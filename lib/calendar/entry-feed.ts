@@ -109,6 +109,24 @@ export function entryFeedFields(ev: FeedEntryRow, url: string): VeventFields {
   }
 }
 
+/**
+ * A booked session as a VEVENT. The service and the time, never who booked: this link is copied from phone to
+ * phone, and the name is one tap away on the team calendar.
+ */
+export function bookingFeedFields(booking: { id: string; startsAt: string; endsAt: string; serviceName: string | null; awaiting: boolean; noShow: boolean }, url: string): VeventFields | null {
+  const start = new Date(booking.startsAt)
+  const end = new Date(booking.endsAt)
+  if (booking.noShow || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null
+  return {
+    uid: `booking-${booking.id}`,
+    summary: `Booked: ${booking.serviceName?.trim() || 'Session'}`,
+    url,
+    start,
+    end,
+    ...(booking.awaiting ? { tentative: true } : {}),
+  }
+}
+
 /** A to-do as the feed reads it. The columns are the CrmTask's own, so the route hands a task straight in. */
 interface FeedTodo {
   id: string
@@ -125,7 +143,7 @@ const DEFAULT_TODO_MINUTES = 30
 /**
  * One to-do as a VEVENT. A to-do with a start time (crm_tasks.start_minute, a minute of the day in the
  * Space's zone) lands as a block of its estimate on that day, as a true instant through the zone; one
- * with only a day keeps the instant it always had, so a subscriber's calendar does not move it. A to-do
+ * with only a day is an all-day entry on that day: noon UTC put it at 4am in California. A to-do
  * with no readable day has no place on a calendar and returns null.
  */
 export function todoFeedFields(task: FeedTodo, zone: string | null | undefined, url: string): VeventFields | null {
@@ -142,8 +160,8 @@ export function todoFeedFields(task: FeedTodo, zone: string | null | undefined, 
   }
   const at = task.startMinute
   if (typeof at !== 'number' || !Number.isInteger(at) || at < 0 || at > 1439) {
-    const start = new Date(due)
-    return { ...common, start, end: start }
+    const start = new Date(`${day}T00:00:00.000Z`)
+    return { ...common, start, end: start, allDay: true }
   }
   const [y, m, d] = day.split('-').map(Number)
   const wall = (minutes: number) => new Date(Date.UTC(y!, m! - 1, d!, 0, minutes)).toISOString()

@@ -30,12 +30,15 @@
 //    destination must subscribe to them.
 //  - charge.dispute.closed (LIVE-623, ADR-1615) — a LOST dispute on a commerce charge is recorded
 //    as a refund of the disputed amount, and a split order's sellers give back their pro rata part
-//    of it by transfer reversal, the way a refund does. Platform account; subscribe to it there.
+//    of it by transfer reversal, the way a refund does. A single seller gives back their share from the
+//    charge's own transfer (LIVE-4671, ADR-2038). Platform account; subscribe to it there.
 //    (A charge.refunded of a split order also reverses its sellers' transfers, inside the commerce
 //    refund recorder.)
 //  - charge.dispute.created (LIVE-2552) — a bank opened a chargeback on any sale (ticket, donation,
 //    order). Staff get a bell that opens the payment in the staff finder; the seller gets a bell
-//    and an email. Nothing is written to the sale. Platform account; subscribe to it there.
+//    and an email. A ticket or gift is held until the bank decides (lib/billing/sale-disputes.ts).
+//    Platform account; subscribe to it there, and to charge.dispute.updated, which is how an inquiry
+//    that becomes a chargeback is heard before it closes.
 //  - LIVE-3159: the LIVE-2667 partner split is OFF (owner 2026-12-08). Nothing new is tagged; a refund or
 //    dispute on a payment tagged while it ran still moves its payout back (lib/billing/partner-split.ts).
 // Unhandled events are acked 200 so Stripe stops retrying.
@@ -55,6 +58,7 @@
 // (lib/billing/bundle-seats.ts) on the same principle — that payer bought SEATS, not a personal
 // membership, so the member tier path must not claim the event.
 
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { NextResponse } from 'next/server'
 import type Stripe from 'stripe'
 import { stripe, STRIPE_WEBHOOK_SECRETS, tierForPrice } from '@/lib/billing/stripe'
@@ -78,6 +82,8 @@ import {
 } from '@/lib/billing/tickets'
 import { huntsAfterOrderDispute, huntsAfterOrderRefund, huntsAfterOrderSession } from '@/lib/hunts/order-hooks'
 import { notifyChargeDisputeOpened } from '@/lib/billing/dispute-notify'
+import { notifyChargeDisputeClosed } from '@/lib/billing/dispute-closed-notify'
+import { recordSaleDispute } from '@/lib/billing/sale-disputes'
 import { huntsAfterChargeRefund, huntsAfterDisputeClosed, huntsAfterTicketSession } from '@/lib/hunts/commerce-webhook'
 import { huntsAfterDonationRefund, huntsAfterDonationSession } from '@/lib/hunts/donation-sync'
 import { huntsAfterInvoicePaid } from '@/lib/hunts/sponsor-settlement'
@@ -172,7 +178,7 @@ export async function POST(req: Request) {
   // profile, so out-of-order Stripe delivery can't re-grant a canceled tier. It is not yet
   // in the generated Database types, so it is called through a localized method cast (repo
   // convention for not-yet-typed RPCs — see lib/gems.ts award_gems_atomic; ADR-246).
-  const applyMembershipEvent = admin.rpc.bind(admin) as unknown as (
+  const applyMembershipEvent = boundRpc<(
     name: 'apply_membership_event_atomic',
     args: {
       _profile: string
@@ -182,7 +188,7 @@ export async function POST(req: Request) {
       _is_supporter: boolean | null
       _customer_id: string | null
     },
-  ) => Promise<{ data: { applied?: boolean; reason?: string } | null; error: { message: string } | null }>
+  ) => Promise<{ data: { applied?: boolean; reason?: string } | null; error: { message: string } | null }>>(admin)
 
   // Supporter was retired as a TIER (ADR-458, rung removed from EntitlementTier 2026-08-24) and
   // maps to crew + the is_supporter PWYW badge. `tier` is a STRING here on purpose: it comes from
@@ -513,24 +519,35 @@ export async function POST(req: Request) {
       }
 
       case 'charge.dispute.created':
+        // Hold the ticket or gift first: this may throw, and a redelivery must not tell anyone twice.
+        await recordSaleDispute(event.data.object as Stripe.Dispute)
         // A bank opened a chargeback (LIVE-2552). Staff and the seller are told now, while there is
-        // still time to answer; the money outcome is recorded when the dispute closes (below).
+        // still time to answer; an order's money outcome is recorded when the dispute closes (below).
         await notifyChargeDisputeOpened(event.data.object as Stripe.Dispute)
         // LIVE-3159: the bank took the money now, so a tagged payment's payout comes back now.
         await partnerSplitAfterChargeChange((event.data.object as Stripe.Dispute).payment_intent)
         break
 
+      case 'charge.dispute.updated':
+        await recordSaleDispute(event.data.object as Stripe.Dispute)
+        break
+
       case 'charge.dispute.closed':
         // A chargeback decided (LIVE-623). Only a LOST one on a commerce order changes anything: the
         // order is recorded refunded for the disputed amount, and a split order's transfers are
-        // reversed pro rata, so the sellers carry their share of it and not the platform alone.
+        // reversed pro rata, so the sellers carry their share of it and not the platform alone. A
+        // single seller's transfer is reversed the same way (LIVE-4671).
         await recordCommerceDisputeClosed(event.data.object as Stripe.Dispute)
+        // A ticket or gift: won, it is released; lost, it is recorded refunded and the seller's share comes back (LIVE-4674).
+        await recordSaleDispute(event.data.object as Stripe.Dispute)
         await huntsAfterDisputeClosed(event.data.object as Stripe.Dispute)
         await huntsAfterOrderDispute(event.data.object as Stripe.Dispute)
         // LIVE-3159: a WON dispute reinstates the money, and a tagged payment's payout goes back out.
         await partnerSplitAfterChargeChange((event.data.object as Stripe.Dispute).payment_intent)
         // LIVE-2740: a LOST chargeback on the purchase that earned Founder status revokes it. Never throws.
         await revokeFoundingOnChargeback(event.data.object as Stripe.Dispute)
+        // Last, once everything that may throw has stood: tell each seller how it ended (LIVE-4675). Never throws.
+        await notifyChargeDisputeClosed(event.data.object as Stripe.Dispute, admin)
         break
 
       case 'transfer.created':

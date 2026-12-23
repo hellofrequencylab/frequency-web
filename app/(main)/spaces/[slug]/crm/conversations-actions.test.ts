@@ -4,20 +4,22 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 // the Space's brand, and the signed per-thread reply alias is masked with the From's display name. The
 // compose path is covered in lib/comms/conversation-compose.test.ts; this locks the console REPLY.
 
+const operator = vi.hoisted(() => ({ id: 'manager-1', inbox: true, sendAllowed: true, coach: vi.fn() }))
 const enqueueEmail = vi.fn()
 const resolveBrand = vi.fn(async (_spaceId: string | null): Promise<Record<string, unknown> | null> => null)
 const appendConversationMessage = vi.fn()
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
-vi.mock('@/lib/auth', () => ({ getCallerProfile: async () => ({ id: 'manager-1', webRole: null }) }))
+vi.mock('@/lib/auth', () => ({ getCallerProfile: async () => ({ id: operator.id, webRole: null }) }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }))
 vi.mock('@/lib/spaces/store', () => ({
-  getVisibleSpaceBySlug: async () => ({ id: 'space-1', name: 'Riverside', brandName: 'Riverside Makers', ownerProfileId: 'owner-1' }),
+  getVisibleSpaceBySlug: async (slug: string) => ({ id: slug === 'west' ? 'space-2' : 'space-1', status: 'active', type: 'business', name: 'Riverside', brandName: 'Riverside Makers', ownerProfileId: 'owner-1' }),
 }))
-vi.mock('@/lib/spaces/entitlements', () => ({ resolveSpaceManageAccess: async () => ({ canManage: true }) }))
+vi.mock('@/lib/spaces/entitlements', () => ({ resolveSpaceManageAccess: async () => ({ canManage: true }), getSpaceCapabilities: async () => ({ role: 'editor', canEditProfile: true }) }))
+vi.mock('@/lib/spaces/function-access', () => ({ spaceFunctionAccessLive: async (_space: unknown, feature: string) => feature === 'inbox' ? operator.inbox : !operator.inbox }))
 vi.mock('@/lib/email', () => ({ enqueueEmail: (...a: unknown[]) => enqueueEmail(...a) }))
 vi.mock('@/lib/comms/send-gate', () => ({ resolveSendGate: async () => ({ allowed: true, reason: 'ok' }) }))
-vi.mock('@/lib/crm/contact-consent', () => ({ canEmailContact: async () => ({ allowed: true }) }))
+vi.mock('@/lib/crm/contact-consent', () => ({ canEmailContact: async () => ({ allowed: operator.sendAllowed }) }))
 vi.mock('@/lib/comms/contact-preferences', () => ({ isContactTopicMuted: async () => false }))
 vi.mock('@/lib/comms/reply-address', () => ({
   conversationSigningAvailable: () => true,
@@ -49,11 +51,15 @@ vi.mock('@/lib/comms/conversation-compose', () => ({
 vi.mock('@/lib/comms/email-brand', () => ({ resolveSpaceEmailBrand: (id: string | null) => resolveBrand(id) }))
 vi.mock('@/lib/comms/workspace', () => ({ listSpaceAssignableAgents: vi.fn() }))
 vi.mock('@/lib/comms/labels', () => ({ CONVERSATION_STATUSES: [], CONVERSATION_PRIORITIES: [] }))
-vi.mock('@/lib/comms/vera-conversation', () => ({ veraDraftReply: vi.fn(), veraSummarize: vi.fn(), veraSuggestTriage: vi.fn() }))
+vi.mock('@/lib/comms/vera-conversation', () => ({ veraDraftReply: operator.coach, veraSummarize: vi.fn(), veraSuggestTriage: vi.fn() }))
 
-import { sendSpaceConversationReplyAction } from './conversations-actions'
+import { draftSpaceConversationReplyAction, sendSpaceConversationReplyAction } from './conversations-actions'
 
 beforeEach(() => {
+  operator.id = 'manager-1'
+  operator.inbox = true
+  operator.sendAllowed = true
+  operator.coach.mockReset().mockResolvedValue({ data: { draft: 'Verify the source.' } })
   enqueueEmail.mockReset().mockResolvedValue(undefined)
   appendConversationMessage.mockReset().mockResolvedValue({ id: 'm1' })
   resolveBrand.mockReset().mockResolvedValue(null)
@@ -83,4 +89,36 @@ describe('sendSpaceConversationReplyAction (Space brand + masked Reply-To)', () 
     expect(sent.replyTo).toBe('Riverside Makers <riverside.r2-1042.deadbeef.cafe@send.test>')
     expect(sent.html).not.toContain('Sent with Frequency')
   })
+})
+
+it('binds coaching, private notes and human replies to the live Inbox role and the correct Space', async () => {
+  const input = { conversationId: 'conv-1', body: 'The studio opens at nine.' }
+  expect(await draftSpaceConversationReplyAction('riverside', input.conversationId)).toHaveProperty('data.draft')
+  expect(operator.coach).toHaveBeenCalledWith('conv-1', 'manager-1')
+  expect(enqueueEmail).not.toHaveBeenCalled()
+  await sendSpaceConversationReplyAction('riverside', { ...input, body: 'Ask the host', isInternal: true })
+  expect(appendConversationMessage).toHaveBeenCalledWith(expect.objectContaining({
+    authorId: 'manager-1', direction: 'internal', isInternal: true,
+  }))
+  expect(enqueueEmail).not.toHaveBeenCalled()
+  operator.id = 'manager-2'
+  expect(await sendSpaceConversationReplyAction('west', input)).toHaveProperty('error')
+  expect(await draftSpaceConversationReplyAction('west', input.conversationId)).toHaveProperty('error')
+  operator.inbox = false
+  expect(await sendSpaceConversationReplyAction('riverside', input)).toHaveProperty('error')
+  expect(await draftSpaceConversationReplyAction('riverside', input.conversationId)).toHaveProperty('error')
+  expect(operator.coach).toHaveBeenCalledTimes(1)
+  operator.id = 'manager-1'
+  operator.inbox = true
+  operator.sendAllowed = false
+  expect(await sendSpaceConversationReplyAction('riverside', input)).toHaveProperty('error')
+  expect(enqueueEmail).not.toHaveBeenCalled()
+  operator.sendAllowed = true
+  await sendSpaceConversationReplyAction('riverside', input)
+  expect(enqueueEmail).toHaveBeenCalledTimes(1)
+  expect(enqueueEmail.mock.calls[0][0].text).toContain(input.body)
+  expect(enqueueEmail.mock.calls[0][0].text).not.toContain('Ask the host')
+  expect(appendConversationMessage).toHaveBeenLastCalledWith(expect.objectContaining({
+    authorId: 'manager-1', direction: 'outbound', conversationId: 'conv-1',
+  }))
 })

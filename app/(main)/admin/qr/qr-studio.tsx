@@ -1,5 +1,7 @@
 'use client'
 
+import { formatStampDay } from '@/lib/utils'
+import { askConfirm } from '@/lib/ui/ask'
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { QrCode, Plus, Pencil, Download, Copy, Check, ExternalLink, Zap, Printer, MapPin, Trash2, Nfc, Cpu } from 'lucide-react'
@@ -167,8 +169,8 @@ function NodeCard({
     })
   }
 
-  function remove() {
-    if (!confirm('Delete this code? Its check-in history goes too. This can’t be undone.')) return
+  async function remove() {
+    if (!(await askConfirm('Delete this code? Its check-in history goes too. This can’t be undone.'))) return
     setError(null)
     start(async () => {
       const res = await deleteNode(node.id)
@@ -228,7 +230,7 @@ function NodeCard({
                 )}
                 {node.valid_until && (
                   <Badge tone="warning">
-                    until {new Date(node.valid_until).toLocaleDateString()}
+                    until {formatStampDay(node.valid_until)}
                   </Badge>
                 )}
               </div>

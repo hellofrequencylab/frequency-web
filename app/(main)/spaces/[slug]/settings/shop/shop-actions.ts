@@ -20,11 +20,11 @@ import {
 } from '@/lib/commerce/products'
 import { cartEnabled } from '@/lib/commerce/cart-flag'
 import { saveSpaceShippingProfile } from '@/lib/commerce/shipping-profiles-store'
-import { paidPriceFloorSentence } from '@/lib/billing/paid-price-floor'
+import { isPriceRefusal, sellingPriceError } from '@/lib/billing/paid-price-floor'
 import { upsertVariants } from '@/lib/commerce/variants'
 import { setOrderFulfillment, lookupGiftCardForSpace, redeemGiftCardForSpace } from '@/lib/commerce/fulfilment'
 import type { GiftCardLookup } from '@/lib/commerce/digital-delivery'
-import { refundSpaceSale, type RefundableSaleKind } from '@/lib/commerce/space-refunds'
+import { refundSpaceSale, type PartRefund, type RefundableSaleKind } from '@/lib/commerce/space-refunds'
 import { normalizeCategory, normalizeTags } from '@/lib/commerce/categories'
 import { productKindForDelivery, sanitizeDelivery, type DeliveryMode, type ProductDelivery } from '@/lib/commerce/delivery'
 import { readStorefrontConfig, withStorefrontConfig } from '@/lib/spaces/storefront'
@@ -62,8 +62,8 @@ async function gateSpaceWrite(slug: string): Promise<{ spaceId: string; role: st
   if (!isConsoleSpaceType(space.type)) return null
   // Shop is a gateable function: enforce the same `shop` on/off + role gate the console page applies, so a
   // write can never bypass a disabled or role-locked Shop (server actions are addressable on their own).
-  const caps = await getSpaceCapabilities(space, caller?.id ?? null)
-  if (!spaceFunctionAccess(space, 'shop', caps.role)) return null
+  const caps = await getSpaceCapabilities(space, caller?.id ?? null, { freshMembership: true })
+  if (!caps.canEditProfile || !spaceFunctionAccess(space, 'shop', caps.role)) return null
   return { spaceId: space.id, role: caps.role ?? null }
 }
 
@@ -183,6 +183,13 @@ function parseVariantInputs(raw: FormDataEntryValue | null): VariantInput[] {
   return out
 }
 
+/** How many of a shipped item there are: a whole number from 0, or null for no limit. */
+function asStock(raw: unknown): number | null {
+  if (raw == null || String(raw).trim() === '') return null
+  const n = Math.floor(Number(raw))
+  return Number.isFinite(n) && n >= 0 ? Math.min(n, 1_000_000) : null
+}
+
 /** What a create reports back to the editor page (LIVE-3293): the new item's id to open it, or one
  *  sentence on why nothing was added. */
 export type CreateItemResult = { id: string } | { error: string }
@@ -211,6 +218,8 @@ export async function createSpaceProductAction(slug: string, formData: FormData)
   const images = parseStringArray(formData.get('images'))
   const tags = normalizeTags(parseStringArray(formData.get('tags')))
   const priceCents = Math.round(priceDollars * 100)
+  const priceRefusal = sellingPriceError(priceCents)
+  if (priceRefusal) return { error: priceRefusal }
   // Market opt-in from the editor: list it in the global Market, or keep it to this Space's page only.
   const marketPublished = formData.get('marketPublished') === '1'
 
@@ -247,6 +256,7 @@ export async function createSpaceProductAction(slug: string, formData: FormData)
         tags,
         priceCents,
         condition,
+        stock: productKind === 'physical' ? asStock(formData.get('stock')) : null,
         // A service books against the Space's own availability calendar (Phase 4, ADR-596).
         bookingSpaceId: productKind === 'service' ? gate.spaceId : undefined,
         // The full quote + policy (price model, duration, deposit, cancellation, no-show) in one write.
@@ -325,18 +335,27 @@ export async function setSpaceProductStatusAction(slug: string, id: string, stat
   return { ok: true }
 }
 
-export async function deleteSpaceProductAction(slug: string, id: string): Promise<void> {
-  if (!(await gateSpaceItem(slug, id))) return
-  await deleteProduct(id)
+/** Answers rather than leaving quietly: a refused delete used to land on the Shop as if it had worked (LIVE-4833). */
+export async function deleteSpaceProductAction(slug: string, id: string): Promise<ItemSaveResult> {
+  if (!(await gateSpaceItem(slug, id))) return { error: ITEM_REFUSED }
+  try {
+    await deleteProduct(id)
+  } catch (e) {
+    console.error('[shop] delete refused', { slug, id, reason: e instanceof Error ? e.message : e })
+    return { error: 'That item could not be deleted. Hide it from the Shop instead.' }
+  }
   revalidateItem(slug, id)
+  return { ok: true }
 }
 
 type ItemSaveResult = { ok: true } | { error: string }
+const SHOP_REFUSED = { error: 'You can no longer change this Shop. Reload the page and try again.' } as const
+const SHIPPING_MAX_DOLLARS = 1000
 const ITEM_REFUSED = 'You can no longer edit this item. Reload the page and try again.'
 
 /** The price floor is written for the seller; anything else the writer throws is not. */
 function itemSaveError(e: unknown): string {
-  return e instanceof Error && e.message === paidPriceFloorSentence('item') ? e.message : 'That did not save. Try again.'
+  return e instanceof Error && isPriceRefusal(e.message) ? e.message : 'That did not save. Try again.'
 }
 
 /** Edit a catalog item in place (F5). Owner-gated to this Space's item, then hands the patch (title,
@@ -362,6 +381,7 @@ export async function updateProductAction(
       safe.productKind = productKindForDelivery(delivery.mode)
     }
   }
+  if (patch.stock !== undefined) safe.stock = asStock(patch.stock)
   if (patch.category !== undefined) safe.category = normalizeCategory(patch.category)
   if (patch.tags !== undefined) safe.tags = normalizeTags(patch.tags)
   try {
@@ -437,9 +457,9 @@ export async function setOrderFulfillmentAction(
   orderId: string,
   status: FulfillmentStatus,
   formData: FormData,
-): Promise<void> {
+): Promise<ItemSaveResult> {
   const gate = await gateSpaceWrite(slug)
-  if (!gate) return
+  if (!gate) return SHOP_REFUSED
   const result = await setOrderFulfillment(
     orderId,
     {
@@ -449,14 +469,18 @@ export async function setOrderFulfillmentAction(
     },
     { kind: 'space', spaceId: gate.spaceId },
   )
-  if (!result.ok) console.warn('[shop] fulfilment refused', { slug, orderId, status, reason: result.error })
+  if (!result.ok) {
+    console.warn('[shop] fulfilment refused', { slug, orderId, status, reason: result.error })
+    return { error: result.error }
+  }
   revalidatePath(`/spaces/${slug}/settings/shop`)
   revalidatePath('/orders')
+  return { ok: true }
 }
 
 /**
  * Refund one of this Space's sales from the Orders tab (LIVE-2550): a shop order, a ticket or a
- * donation, in full. Real money, so the gate is tighter than the rest of the Shop: the owner or a
+ * donation, in full, or part of a shop order (LIVE-4730). Real money, so the gate is tighter than the rest of the Shop: the owner or a
  * Space admin only (an editor can list and fulfil, not send money back). refundSpaceSale pins the
  * sale to this Space before anything moves.
  */
@@ -464,12 +488,15 @@ export async function refundSpaceSaleAction(
   slug: string,
   kind: RefundableSaleKind,
   id: string,
+  part?: PartRefund,
 ): Promise<{ ok: true } | { error: string }> {
   const gate = await gateSpaceWrite(slug)
   if (!gate) return { error: 'You can’t refund sales for this Space.' }
   if (gate.role !== 'admin') return { error: 'Only the owner or an admin can refund a sale.' }
   if (kind !== 'order' && kind !== 'ticket' && kind !== 'donation') return { error: 'That sale can’t be refunded here.' }
-  const result = await refundSpaceSale(gate.spaceId, kind, id)
+  const result = part
+    ? await refundSpaceSale(gate.spaceId, kind, id, { amountCents: Number(part.amountCents), remainingCents: Number(part.remainingCents) })
+    : await refundSpaceSale(gate.spaceId, kind, id)
   revalidatePath(`/spaces/${slug}/settings/shop`)
   revalidatePath('/orders')
   return result
@@ -477,15 +504,15 @@ export async function refundSpaceSaleAction(
 
 /** Save the Storefront tab settings: the renameable tab label + the published toggle (Phase 6 surfaces
  *  the public tab from this). Stored on the fail-safe preferences.storefront node. */
-export async function saveStorefrontSettingsAction(slug: string, formData: FormData): Promise<void> {
+export async function saveStorefrontSettingsAction(slug: string, formData: FormData): Promise<ItemSaveResult> {
   const caller = await getCallerProfile()
   const space = await getVisibleSpaceBySlug(slug, caller?.id ?? null)
-  if (!space) return
+  if (!space) return SHOP_REFUSED
   const { canManage } = await resolveSpaceManageAccess(space, caller?.id ?? null, caller?.webRole)
-  if (!canManage) return
-  if (!isConsoleSpaceType(space.type)) return
-  const caps = await getSpaceCapabilities(space, caller?.id ?? null)
-  if (!spaceFunctionAccess(space, 'shop', caps.role)) return
+  if (!canManage) return SHOP_REFUSED
+  if (!isConsoleSpaceType(space.type)) return SHOP_REFUSED
+  const caps = await getSpaceCapabilities(space, caller?.id ?? null, { freshMembership: true })
+  if (!caps.canEditProfile || !spaceFunctionAccess(space, 'shop', caps.role)) return SHOP_REFUSED
 
   const current = readStorefrontConfig(space.preferences)
   const tabLabel = String(formData.get('tabLabel') ?? '').trim().slice(0, 40) || current.tabLabel
@@ -505,9 +532,12 @@ export async function saveStorefrontSettingsAction(slug: string, formData: FormD
       ? (space.preferences as Record<string, unknown>)
       : {}
   const patch = preferencesPatch(before, next)
-  if (Object.keys(patch).length > 0) await patchSpacePreferences(space.id, patch)
+  if (Object.keys(patch).length > 0 && !(await patchSpacePreferences(space.id, patch))) {
+    return { error: 'We could not save that. Try again in a moment.' }
+  }
   revalidatePath(`/spaces/${slug}/settings/shop`)
   revalidatePath(`/spaces/${slug}/shop`)
+  return { ok: true }
 }
 
 /** A whole number of processing days from the form, 0 to 60, or the fallback. */
@@ -531,30 +561,43 @@ function dollarsToCents(raw: FormDataEntryValue | undefined): number | null {
  * extra item) and are re-parsed by the store; the listing ids are narrowed to this Space's own physical items
  * here, and the store scopes every write to the Space again.
  */
-export async function saveShippingProfileAction(slug: string, profileId: string | null, formData: FormData): Promise<void> {
-  if (!cartEnabled()) return
+export async function saveShippingProfileAction(slug: string, profileId: string | null, formData: FormData): Promise<ItemSaveResult> {
+  if (!cartEnabled()) return SHOP_REFUSED
   const gate = await gateSpaceWrite(slug)
-  if (!gate) return
+  if (!gate) return SHOP_REFUSED
   const name = String(formData.get('name') ?? '').trim().slice(0, 80)
-  if (!name) return
+  if (!name) return { error: 'Give this shipping profile a name.' }
   const min = processingDays(formData.get('processingDaysMin'), 1)
   const max = Math.max(min, processingDays(formData.get('processingDaysMax'), 3))
   const regions = formData.getAll('rateRegion')
   const firsts = formData.getAll('rateFirst')
   const extras = formData.getAll('rateAdditional')
+  // A row the store would drop used to leave that place with no rate and no word about it.
+  const typed = regions.map(String).filter((_, i) => String(firsts[i] ?? '').trim())
+  if ([...firsts, ...extras].some((v) => String(v).trim() && !(dollarsToCents(v) != null && Number(v) <= SHIPPING_MAX_DOLLARS))) {
+    return { error: 'Write each rate as a plain number up to 1,000, like 5 or 5.50.' }
+  }
+  if (extras.some((v, i) => String(v).trim() && !String(firsts[i] ?? '').trim())) return { error: 'Add the first item price beside each extra item price.' }
+  if (new Set(typed).size < typed.length) return { error: 'Two rates are for the same place. Keep one of them.' }
   const rates = regions.flatMap((region, i) => {
     const firstCents = dollarsToCents(firsts[i])
     return firstCents == null ? [] : [{ region: String(region), firstCents, additionalCents: dollarsToCents(extras[i]) ?? 0 }]
   })
   const own = new Set((await listSpaceCatalog(gate.spaceId)).filter((p) => p.productKind === 'physical').map((p) => p.id))
   const productIds = formData.getAll('productIds').map(String).filter((id) => own.has(id))
-  await saveSpaceShippingProfile(
+  const savedId = await saveSpaceShippingProfile(
     gate.spaceId,
     profileId,
     { name, processingDaysMin: min, processingDaysMax: max, rates },
     productIds,
-  )
+  ).catch((err: unknown) => {
+    console.error('[shipping] save failed', { slug, err })
+    return undefined
+  })
+  if (savedId === undefined) return { error: 'We could not save that. Try again in a moment.' }
+  if (!savedId) return { error: 'That shipping profile is no longer here. Reload the page and try again.' }
   revalidatePath(`/spaces/${slug}/settings/shop`)
+  return { ok: true }
 }
 
 // ── The gift card desk (SCAN-1464, owner ruling 2026-12-01: hand redeem now) ─────────────────────
@@ -590,4 +633,19 @@ export async function redeemGiftCardAction(
   if (!res.ok) return { error: res.error }
   const card = await lookupGiftCardForSpace(gate.spaceId, String(input.code ?? ''))
   return card ? { card } : { error: 'Redeemed, but the card could not be read back. Look it up again.' }
+}
+
+/** Retry only the fixed transactional notices for this Space's own settled gift. */
+export async function retryDonationReceiptAction(slug: string, id: string): Promise<{ ok: true } | { error: string }> {
+  const gate = await gateSpaceWrite(slug)
+  if (gate?.role !== 'admin') return { error: 'Only the owner or an admin can retry a receipt.' }
+  const unavailable = { error: 'We could not queue the receipt. The donation is unchanged.' }
+  try {
+    const { retryDonationReceipt } = await import('@/lib/billing/space-donation-checkout')
+    if (!(await retryDonationReceipt(gate.spaceId, id))) return unavailable
+  } catch {
+    return unavailable
+  }
+  revalidatePath(`/spaces/${slug}/settings/shop`)
+  return { ok: true }
 }

@@ -122,7 +122,7 @@ export function planPencilItIn(raw: unknown, today: string): { data: PencilItInP
   }
 }
 
-export type QuickKind = 'pencil' | 'private' | 'unavailable' | 'todo'
+export type QuickKind = 'pencil' | 'meeting' | 'private' | 'unavailable' | 'todo'
 
 interface QuickAddPlan {
   kind: QuickKind
@@ -139,7 +139,7 @@ export function planQuickAdd(raw: unknown): { data: QuickAddPlan } | { error: st
   if (!raw || typeof raw !== 'object') return { error: 'There was nothing to add.' }
   const r = raw as Record<string, unknown>
   const kind = r.kind
-  if (kind !== 'pencil' && kind !== 'private' && kind !== 'unavailable' && kind !== 'todo') return { error: 'Choose what to add.' }
+  if (kind !== 'pencil' && kind !== 'meeting' && kind !== 'private' && kind !== 'unavailable' && kind !== 'todo') return { error: 'Choose what to add.' }
   const title = cleanTitle(r.title)
   if (!title) return { error: 'Give it a name.' }
   const day = r.day === null || r.day === undefined ? null : r.day
@@ -153,12 +153,12 @@ export function planQuickAdd(raw: unknown): { data: QuickAddPlan } | { error: st
   return { data: { kind, title, day, startMin: kind === 'unavailable' ? null : start, durMin: dur, ...(onlyMe ? { onlyMe } : {}) } }
 }
 
-/** The entry form for a private or unavailable quick add. An unavailable span is always all day. */
+/** The entry form for a team meeting, private or unavailable quick add. An unavailable span is always all day. */
 export function quickEntry(
   q: { kind: QuickKind; title: string; day: string | null; startMin: number | null; durMin: number; onlyMe?: boolean },
   timeZone: string,
 ): EntryInput {
-  const timed = q.kind === 'private' && q.startMin !== null
+  const timed = q.kind !== 'unavailable' && q.startMin !== null
   const startMin = q.startMin ?? 0
   return {
     kind: q.kind,

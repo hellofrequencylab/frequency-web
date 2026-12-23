@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4820",
+  "title": "A refused event broadcast leaves no draft campaign behind",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/events/[slug]/manage/broadcast-actions.ts",
+    "ref": "Left open by the last audit, fixed 2026-12-22."
+  },
+  "detail": "An event broadcast from a host's Space made its campaign row first and sent second. When the send was refused, because email was off or the daily limit was reached, the row stayed as a draft in the Space's campaigns, and every new try added another. A refused send queues nothing, so its row is now removed. A send that reached anyone, or tried and failed, keeps its row as the record.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "refused draft not removed",
+    "paths": [
+      "app/(main)/events/[slug]/manage/broadcast-actions.ts"
+    ],
+    "evidence": "Absent before. app/(main)/events/[slug]/manage/broadcast-actions.test.ts.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

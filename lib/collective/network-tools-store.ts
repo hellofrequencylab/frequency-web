@@ -6,8 +6,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getSpaceMembership } from '@/lib/spaces/membership'
 import { listSpaceCalendarEvents } from '@/lib/events/store'
 import {
-  canRunNetworkTools, centralAdminReachesChapter, isNetworkChapter, networkToolsOpen, pendingNetworkEvents,
-  type NetworkEventDecision, type NetworkToolsSpace, type QueueCandidate,
+  canRunNetworkTools, centralAdminReachesChapter, decidedNetworkEvents, isNetworkChapter, networkToolsOpen, pendingNetworkEvents,
+  type DecidedEvent, type NetworkDecisionRow, type NetworkEventDecision, type NetworkToolsSpace, type QueueCandidate,
 } from './network-tools'
 
 const SPACE_COLS = 'id, slug, name, plan, status, type, parent_id, owner_profile_id, time_zone'
@@ -58,7 +58,7 @@ export async function networkToolsAccess(parentId: string, callerId: string | nu
 
 interface NetworkPerson { id: string; name: string }
 interface ChapterRow { id: string; slug: string; name: string; leaders: NetworkPerson[] }
-export interface ChaptersArea { chapters: ChapterRow[]; centralAdmins: NetworkPerson[]; people: NetworkPerson[]; pending: QueueCandidate[] }
+export interface ChaptersArea { chapters: ChapterRow[]; centralAdmins: NetworkPerson[]; people: NetworkPerson[]; pending: QueueCandidate[]; decided: DecidedEvent[] }
 
 async function names(ids: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>()
@@ -82,15 +82,50 @@ async function chapterCandidates(chapter: ToolsSpace): Promise<QueueCandidate[]>
   return rows.map(row => ({ id: row.id, slug: row.slug, title: row.title, starts_at: row.starts_at, time_zone: row.time_zone, is_cancelled: row.is_cancelled, chapterId: chapter.id, chapterName: chapter.name }))
 }
 
+/** The decisions on these events. Read by event id, so an old Network with thousands of past decisions can
+ *  never have a current one fall off the end of a capped read and queue again. */
+async function eventDecisions(parentId: string, eventIds: string[]): Promise<NetworkDecisionRow[]> {
+  const out: NetworkDecisionRow[] = []
+  for (let i = 0; i < eventIds.length; i += 200) {
+    const { data, error } = await db().from('network_event_approvals').select('event_id, status, decided_at')
+      .eq('parent_space_id', parentId).in('event_id', eventIds.slice(i, i + 200))
+    if (error) throw new Error('The event decisions could not be loaded.')
+    out.push(...((data ?? []) as NetworkDecisionRow[]))
+  }
+  return out
+}
+
+/** Has this Network already decided on this event? */
+export async function eventHasDecision(parentId: string, eventId: string): Promise<boolean> {
+  return (await eventDecisions(parentId, [eventId])).length > 0
+}
+
+interface EventFacts {
+  title: string; status: string | null; visibility: string | null; starts_at: string | null; removed_at: string | null
+  space_id: string | null; host_space_id: string | null; host_id: string | null; posted_by_profile_id: string | null
+}
+/** What a notice about a chapter event needs to know. Null when it cannot be read. */
+export async function networkEventFacts(eventId: string): Promise<EventFacts | null> {
+  const { data, error } = await db().from('events')
+    .select('title, status, visibility, starts_at, removed_at, space_id, host_space_id, host_id, posted_by_profile_id').eq('id', eventId).maybeSingle()
+  return error ? null : (data as EventFacts | null)
+}
+
+/** The people named central admin of this parent. */
+export async function centralAdminIds(parentId: string): Promise<string[]> {
+  const { data, error } = await db().from('network_central_admins').select('profile_id').eq('parent_space_id', parentId)
+  if (error) throw new Error('The central admins could not be loaded.')
+  return ((data ?? []) as { profile_id: string }[]).map(row => row.profile_id)
+}
+
 /** Everything the parent's Chapters area shows. The caller has passed networkToolsAccess. */
 export async function loadChaptersArea(parent: ToolsSpace): Promise<ChaptersArea> {
   const chapters = await listNetworkChapters(parent)
   const ids = chapters.map(c => c.id)
-  const [leaderRows, centralRows, parentRows, decisions, parentEvents] = await Promise.all([
+  const [leaderRows, centralRows, parentRows, parentEvents] = await Promise.all([
     ids.length ? db().from('space_members').select('space_id, profile_id').in('space_id', ids).eq('status', 'active').eq('role', 'admin') : { data: [] },
     db().from('network_central_admins').select('profile_id').eq('parent_space_id', parent.id),
     db().from('space_members').select('profile_id').eq('space_id', parent.id).eq('status', 'active').limit(1000),
-    db().from('network_event_approvals').select('event_id').eq('parent_space_id', parent.id).limit(5000),
     listSpaceCalendarEvents(parent.id, { limit: 300, timeZone: parent.time_zone }),
   ])
   const owner = parent.owner_profile_id
@@ -101,13 +136,15 @@ export async function loadChaptersArea(parent: ToolsSpace): Promise<ChaptersArea
   const person = (id: string): NetworkPerson => ({ id, name: named.get(id) ?? 'Unnamed member' })
   const candidates: QueueCandidate[] = []
   for (let i = 0; i < chapters.length; i += 4) candidates.push(...(await Promise.all(chapters.slice(i, i + 4).map(chapterCandidates))).flat())
-  const decided = new Set(((decisions.data ?? []) as { event_id: string }[]).map(row => row.event_id))
+  const decisions = await eventDecisions(parent.id, [...new Set(candidates.map(row => row.id))])
   const fromParent = new Set(parentEvents.map(row => row.id))
+  const nowIso = new Date().toISOString()
   return {
     chapters: chapters.map(c => ({ id: c.id, slug: c.slug, name: c.name, leaders: leaders.filter(l => l.space_id === c.id).map(l => person(l.profile_id)) })),
     centralAdmins: central.map(person).sort((a, b) => a.name.localeCompare(b.name)),
     people: [...new Set(people)].map(person).sort((a, b) => a.name.localeCompare(b.name)),
-    pending: pendingNetworkEvents(candidates, decided, fromParent, new Date().toISOString()),
+    pending: pendingNetworkEvents(candidates, new Set(decisions.map(row => row.event_id)), fromParent, nowIso),
+    decided: decidedNetworkEvents(candidates, decisions, fromParent, nowIso),
   }
 }
 
@@ -131,17 +168,26 @@ export async function approvedNetworkEventIds(parentId: string, eventIds: string
 }
 
 /** Forgets every Network decision on an event (an edit changed what was approved). Best effort: the edit is saved
- *  already, so a failure here is logged by the caller, never reported as a failed save. */
-export async function clearEventDecisions(eventId: string): Promise<boolean> {
-  const { error } = await db().from('network_event_approvals').delete().eq('event_id', eventId)
-  return !error
+ *  already, so a failure here is logged by the caller, never reported as a failed save. 'none' means there was no decision
+ *  to forget, so the event was already waiting and nobody needs telling again. */
+export async function clearEventDecisions(eventId: string): Promise<'cleared' | 'none' | false> {
+  const { data, error } = await db().from('network_event_approvals').delete().eq('event_id', eventId).select('event_id')
+  if (error) return false
+  return (data as unknown[] | null)?.length ? 'cleared' : 'none'
 }
 
-export async function writeEventDecision(parentId: string, chapterId: string, eventId: string, status: NetworkEventDecision, by: string): Promise<boolean> {
-  const { error } = await db().from('network_event_approvals').upsert(
-    { parent_space_id: parentId, event_id: eventId, chapter_space_id: chapterId, status, decided_by: by, decided_at: new Date().toISOString() },
-    { onConflict: 'parent_space_id,event_id' })
-  return !error
+/** Records a decision, or turns the standing one around. 'same' means that very decision already stood (a
+ *  double click, a replay, two admins agreeing), so nothing changed and nobody is told twice. The two
+ *  conditional writes decide it in the database: only one caller ever sees the change as theirs. */
+export async function writeEventDecision(parentId: string, chapterId: string, eventId: string, status: NetworkEventDecision, by: string): Promise<boolean | 'same'> {
+  const row = { chapter_space_id: chapterId, status, decided_by: by, decided_at: new Date().toISOString() }
+  const table = () => db().from('network_event_approvals')
+  const turned = await table().update(row).eq('parent_space_id', parentId).eq('event_id', eventId).neq('status', status).select('event_id')
+  if (turned.error) return false
+  if (turned.data?.length) return true
+  const added = await table().upsert({ parent_space_id: parentId, event_id: eventId, ...row }, { onConflict: 'parent_space_id,event_id', ignoreDuplicates: true }).select('event_id')
+  if (added.error) return false
+  return added.data?.length ? true : 'same'
 }
 
 /** Names a central admin under the parent lock. Returns the database refusal code, or null on success. */

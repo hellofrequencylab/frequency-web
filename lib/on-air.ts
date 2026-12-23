@@ -322,7 +322,7 @@ export function bellToneBySlug(slug: string | null | undefined): BellTone {
 }
 
 // Ambient loops: an optional soft background that plays for the whole sit. The
-// files live in Supabase Storage, in the public audio bucket (moved out of /public/tracks on
+// files live in Supabase Storage, in the recordings bucket (moved out of /public/tracks on
 // 2026-11-23, SCAN-1213: 14 MB of binary no longer rides the repo or a deploy). To change a track,
 // upload it under a NEW file name and point its row here at that name: the stored copies are
 // cached for a year. The player (lib/on-air-ambient.ts) decodes each
@@ -333,7 +333,7 @@ interface AmbientTrack {
   slug: string
   /** Member-facing name (setup chip). Plain words. */
   name: string
-  /** Public URL of the stored .mp3 (`ambientTrackUrl`). */
+  /** Where the .mp3 is stored (`ambientTrackUrl`). The player uses `ambientPlaybackSrc`. */
   src: string
   /** Source / attribution, for licensing records only. */
   credit: string
@@ -342,10 +342,19 @@ interface AmbientTrack {
 /** Where the ambient tracks are stored: bucket and folder, as scripts and the row record them. */
 export const AMBIENT_TRACK_STORE = 'recordings-media/platform/on-air'
 
-/** The public URL of one stored track. The project URL is inlined at build time, so this is a
+/** The stored address of one track, for the record. It does not play once the bucket is private; the
+ *  player asks `ambientPlaybackSrc`. The project URL is inlined at build time, so this is a
  *  constant in the browser; the member app's connect-src already allows the storage host. */
 export function ambientTrackUrl(slug: string): string {
   return `${(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/+$/, '')}/storage/v1/object/public/${AMBIENT_TRACK_STORE}/${slug}.mp3`
+}
+
+/** Where the PLAYER asks for a track. The stored copies sit in the bucket that also holds paid and
+ *  members-only recordings, which is private (20270404170100), so their public address stops
+ *  answering. This door signs a short link for the listed tracks and nothing else
+ *  (app/api/on-air/ambient/[slug]/route.ts). */
+export function ambientPlaybackSrc(slug: string): string {
+  return `/api/on-air/ambient/${encodeURIComponent(slug)}`
 }
 
 export const AMBIENT_TRACKS: AmbientTrack[] = [

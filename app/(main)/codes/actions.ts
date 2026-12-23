@@ -9,6 +9,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { loadRootSpaceId } from '@/lib/spaces/store'
 import { parseStyle, type QrStyle } from '@/lib/qr/style'
 import { generateSlug } from '@/lib/qr/codes'
+import { createCodesWithinCap } from '@/lib/qr/code-quota'
+import { isPersonalScope } from '@/lib/qr/code-scope'
 import { MARKETING_CODE_LIMIT, isValidMarketingPath } from '@/lib/qr/marketing'
 import { parseVcard, type VcardConfig } from '@/lib/vcard'
 import { ok, fail, type ActionResult } from '@/lib/action-result'
@@ -64,10 +66,10 @@ export async function updateMyCodeStyle(codeId: string, style: QrStyle): Promise
   const db = createAdminClient()
   const { data: code } = await db
     .from('qr_codes')
-    .select('owner_profile_id')
+    .select('owner_profile_id, space_id')
     .eq('id', codeId)
     .maybeSingle()
-  if (!code || code.owner_profile_id !== me) return fail('That isn’t your code.')
+  if (!code || code.owner_profile_id !== me || !(await isPersonalScope(code.space_id))) return fail('That isn’t your code.')
 
   const { error } = await db
     .from('qr_codes')
@@ -76,6 +78,7 @@ export async function updateMyCodeStyle(codeId: string, style: QrStyle): Promise
   if (error) return fail('Could not save your design.')
 
   revalidatePath('/codes')
+  revalidatePath('/apps/membership-card')
   return ok()
 }
 
@@ -87,10 +90,12 @@ export async function createMarketingCode(input: MarketingInput): Promise<Action
   const row = cleanMarketing(input)
   if (typeof row === 'string') return fail(row)
 
-  const db = createAdminClient()
   // SCAN-775: count the SAME personal scope /codes lists (root Space or legacy null space_id), so a
   // member's plain Space codes (lib/qr/space-codes.ts also stamps owner_profile_id with purpose null)
   // no longer eat the personal quota and the member is never told to delete a code they cannot see.
+  // This read only answers a full quota early. The writer below counts the same scope again under a lock
+  // and decides, so two tabs cannot both take the last place (lib/qr/code-quota.ts).
+  const db = createAdminClient()
   const rootId = await loadRootSpaceId()
   let countQuery = db
     .from('qr_codes')
@@ -99,27 +104,23 @@ export async function createMarketingCode(input: MarketingInput): Promise<Action
     .is('purpose', null)
   countQuery = rootId ? countQuery.or(`space_id.is.null,space_id.eq.${rootId}`) : countQuery.is('space_id', null)
   const { count } = await countQuery
-  if ((count ?? 0) >= MARKETING_CODE_LIMIT) {
-    return fail(`You can have up to ${MARKETING_CODE_LIMIT} marketing codes. Delete one to add another.`)
-  }
+  const full = `You can have up to ${MARKETING_CODE_LIMIT} marketing codes. Delete one to add another.`
+  if ((count ?? 0) >= MARKETING_CODE_LIMIT) return fail(full)
 
-  const { data, error } = await db
-    .from('qr_codes')
-    .insert({
-      slug: generateSlug(),
-      title: row.title,
-      destination_type: 'url',
-      target_url: row.target_url,
-      owner_profile_id: member.id,
-      created_by: member.id,
-      style: row.style,
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const result = await createCodesWithinCap({
+      spaceId: null,
+      ownerId: member.id,
+      cap: MARKETING_CODE_LIMIT,
+      codes: [{ slug: generateSlug(), title: row.title, target_url: row.target_url, style: row.style }],
     })
-    .select('id')
-    .single()
-  if (error || !data) return fail('Could not create the code.')
-
-  revalidatePath('/codes')
-  return ok({ id: data.id })
+    if (result.status === 'over_cap') return fail(full)
+    if (result.status === 'slug_taken') continue
+    if (result.status === 'failed') break
+    revalidatePath('/codes')
+    return ok({ id: result.ids[0]! })
+  }
+  return fail('Could not create the code.')
 }
 
 export async function updateMarketingCode(id: string, input: MarketingInput): Promise<ActionResult> {
@@ -129,13 +130,16 @@ export async function updateMarketingCode(id: string, input: MarketingInput): Pr
   if (typeof row === 'string') return fail(row)
 
   const db = createAdminClient()
-  // Ownership + that it really is one of this member's marketing codes (purpose null).
+  // Ownership + that it really is one of this member's marketing codes (purpose null, and not a Space's
+  // code they once made: that one answers to the Space's own role check, lib/qr/code-scope.ts).
   const { data: code } = await db
     .from('qr_codes')
-    .select('owner_profile_id, purpose')
+    .select('owner_profile_id, purpose, space_id')
     .eq('id', id)
     .maybeSingle()
-  if (!code || code.owner_profile_id !== member.id || code.purpose !== null) return fail('That isn’t your code.')
+  if (!code || code.owner_profile_id !== member.id || code.purpose !== null || !(await isPersonalScope(code.space_id))) {
+    return fail('That isn’t your code.')
+  }
 
   const { error } = await db
     .from('qr_codes')
@@ -154,10 +158,12 @@ export async function deleteMarketingCode(id: string): Promise<ActionResult> {
   const db = createAdminClient()
   const { data: code } = await db
     .from('qr_codes')
-    .select('owner_profile_id, purpose')
+    .select('owner_profile_id, purpose, space_id')
     .eq('id', id)
     .maybeSingle()
-  if (!code || code.owner_profile_id !== member.id || code.purpose !== null) return fail('That isn’t your code.')
+  if (!code || code.owner_profile_id !== member.id || code.purpose !== null || !(await isPersonalScope(code.space_id))) {
+    return fail('That isn’t your code.')
+  }
 
   const { error } = await db.from('qr_codes').delete().eq('id', id)
   if (error) return fail('Could not delete the code.')

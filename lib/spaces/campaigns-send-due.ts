@@ -26,7 +26,8 @@
 import { inheritedSpacePlan } from '@/lib/collective/member-spaces-store'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { TablesUpdate } from '@/lib/database.types'
-import { resolveAudiencePlan, definitionToFilter } from '@/lib/spaces/audiences'
+import { resolveAudiencePlan } from '@/lib/spaces/audiences'
+import { storedAudience } from './stored-audience'
 import { sendSpaceCampaignSystem } from '@/lib/spaces/email'
 import { sendCampaignNow } from '@/lib/email-studio/send'
 import { loadRootSpaceId } from '@/lib/spaces/store'
@@ -36,6 +37,7 @@ import { SENDING_LEASE_MS } from '@/lib/messaging/status'
 import { campaignCarriesFrequencyFooter } from '@/lib/spaces/campaign-footer'
 import { spaceEmailBrand } from '@/lib/spaces/email-colors'
 import { renderCampaignHtml, type CampaignHtmlOptions } from '@/lib/spaces/campaign-html'
+import { notReachedNote } from './send-limit-note'
 
 /** What one scheduled-send pass reports. */
 interface SendDueResult {
@@ -185,18 +187,19 @@ export async function sendDueCampaigns(
     // 2026-09-05 (scan2 L6-10): the claim stamps the lease (sending_started_at) and clears send_error.
     // A RESUME re-asserts status='sending' AND the stale stamp instead, so of two passes that both saw
     // the expired lease, only the first update matches: the winner's fresh stamp is no longer `lt`.
+    const lease = { spaceId: row.space_id, startedAt: new Date().toISOString() }
     let claimResult: { data: { id: string } | null; error: unknown }
     try {
       // The lease columns landed in 20270345000800; the generated types are regenerated after apply.
       const claimPatch = {
         status: 'sending',
-        sending_started_at: new Date().toISOString(),
+        sending_started_at: lease.startedAt,
         send_error: null,
       } as TablesUpdate<'campaigns'>
-      const claim = db.from('campaigns').update(claimPatch).eq('id', row.id)
+      const claim = db.from('campaigns').update(claimPatch).eq('id', row.id).eq('space_id', lease.spaceId)
       claimResult = await (resumed
         ? claim.eq('status', 'sending').lt('sending_started_at', staleBefore)
-        : claim.eq('status', 'scheduled')
+        : claim.eq('status', 'scheduled').lte('scheduled_for', nowIso)
       )
         .select('id')
         .maybeSingle()
@@ -209,17 +212,32 @@ export async function sendDueCampaigns(
 
     // Resolve the stored audience over THIS Space's own contacts, then deliver via the system seam.
     try {
-      const filter = definitionToFilter(row.audience_filter)
+      const filter = storedAudience(row.audience_filter)
       // ONE resolver for the recipients AND the topic (LIVE-293). A MEMBER-SEGMENT audience (a tier, a
       // circle, an event's RSVPs) is pinned to `marketing`, the strictest consent bar, whatever topic the
       // campaign row carries. Reading the topic off the row here and the audience there is exactly how
       // the two would drift, so the scheduled path asks the same question the interactive one does.
       const plan = await resolveAudiencePlan(row.space_id, filter, row.topic)
-      let recipients = plan.recipients
+      if (plan.unreadable) {
+        // Not an empty audience: the list could not be read in full. Send to nobody and leave the claim;
+        // its lease expires and the next pass tries again, as with an unreadable ledger below.
+        log.error('cron.space_campaigns.audience_unreadable', { id: row.id })
+        continue
+      }
+      const addresses = new Set<string>()
+      const contacts = new Set<string>()
+      let recipients = plan.recipients.filter(r => {
+        const email = r.email.trim().toLowerCase()
+        if (!email || addresses.has(email) || (r.contactId && contacts.has(r.contactId))) return false
+        addresses.add(email)
+        if (r.contactId) contacts.add(r.contactId)
+        return true
+      })
+      const plannedCount = recipients.length
       if (recipients.length === 0) {
         // Nobody matched the saved audience: stamp 'failed' so it is not re-claimed and the operator
         // can see it did not go out (a scheduled send with an empty audience is a mistake, not a retry).
-        await stampStatus(db, row.id, 'failed', 'No contacts matched the saved audience.')
+        await stampStatus(db, row.id, lease, 'failed', 'No contacts matched the saved audience.')
         failed++
         continue
       }
@@ -234,12 +252,12 @@ export async function sendDueCampaigns(
           continue
         }
         recipients = recipients.filter(
-          (r) => !(r.contactId && already.contactIds.has(r.contactId)) && !already.emails.has(r.email.toLowerCase()),
+          (r) => !(r.contactId && already.contactIds.has(r.contactId)) && !already.emails.has(r.email.trim().toLowerCase()),
         )
         log.info('cron.space_campaigns.resumed', { id: row.id, remaining: recipients.length })
         if (recipients.length === 0) {
           // Everyone already has a row: the fan-out had finished, only the terminal stamp was lost.
-          await stampStatus(db, row.id, 'sent', undefined, plan.recipients.length)
+          await stampStatus(db, row.id, lease, 'sent', undefined, plannedCount)
           sent++
           continue
         }
@@ -252,17 +270,18 @@ export async function sendDueCampaigns(
         recipients,
       })
       if (isError(res)) {
-        await stampStatus(db, row.id, 'failed', res.error)
+        await stampStatus(db, row.id, lease, 'failed', res.error)
         failed++
         log.error('cron.space_campaigns.send_failed', { id: row.id, error: res.error })
         continue
       }
       // The delivered total is what the seam sent now plus the recipients a resumed send had already
       // reached (they were filtered out above, so plan minus remaining counts them) (SCAN-705).
-      await stampStatus(db, row.id, 'sent', undefined, res.data.sent + (plan.recipients.length - recipients.length))
+      // Nobody is watching a scheduled send, so the people a limit left out are written on the row (LIVE-4644).
+      await stampStatus(db, row.id, lease, 'sent', notReachedNote(res.data.notReached).trim() || undefined, res.data.sent + (plannedCount - recipients.length))
       sent++
     } catch (err) {
-      await stampStatus(db, row.id, 'failed', briefError(err))
+      await stampStatus(db, row.id, lease, 'failed', briefError(err))
       failed++
       log.error('cron.space_campaigns.send_threw', { id: row.id, error: briefError(err) })
     }
@@ -280,6 +299,7 @@ export async function sendDueCampaigns(
 async function stampStatus(
   db: ReturnType<typeof createAdminClient>,
   id: string,
+  lease: { spaceId: string; startedAt: string },
   status: 'sent' | 'failed',
   error?: string,
   recipientCount?: number,
@@ -289,12 +309,13 @@ async function stampStatus(
       ? ({
           status,
           sent_at: new Date().toISOString(),
-          send_error: null,
+          send_error: error?.slice(0, 300) ?? null,
           recipient_count: recipientCount ?? 0,
         } as TablesUpdate<'campaigns'>)
       : ({ status, send_error: (error ?? 'send failed').slice(0, 300) } as TablesUpdate<'campaigns'>)
   try {
     const { error: stampErr } = await db.from('campaigns').update(patch).eq('id', id)
+      .eq('space_id', lease.spaceId).eq('status', 'sending').eq('sending_started_at', lease.startedAt)
     if (stampErr) log.error('cron.space_campaigns.stamp_failed', { id, status, error: briefError(stampErr) })
   } catch {
     // ignore: the send already happened; the status stamp is non-critical.
@@ -304,7 +325,7 @@ async function stampStatus(
 /** Every recipient of `campaignId` that already has an outreach_sends row in any status but 'failed'
  *  (queued, sent, delivered, bounced, complained, suppressed: all mean "do not send again"). Paged so a
  *  large fan-out is read in full. Null on a read error (the caller treats that as "cannot resume"). */
-async function readLedgerRecipients(
+export async function readLedgerRecipients(
   db: ReturnType<typeof createAdminClient>,
   campaignId: string,
 ): Promise<LedgerRecipients | null> {
@@ -321,7 +342,7 @@ async function readLedgerRecipients(
     const page = data ?? []
     for (const r of page) {
       if (r.contact_id) contactIds.add(r.contact_id)
-      if (r.email) emails.add(r.email.toLowerCase())
+      if (r.email) emails.add(r.email.trim().toLowerCase())
     }
     if (page.length < LEDGER_PAGE) break
   }

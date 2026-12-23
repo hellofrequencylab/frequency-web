@@ -25,6 +25,7 @@ import { getCallerProfile } from '@/lib/auth'
 import { ok, fail, isError, type ActionResult } from '@/lib/action-result'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendBulkDm } from '@/lib/comms/bulk-dm'
+import { notReachedNote } from '@/lib/spaces/send-limit-note'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { routeNotification } from '@/lib/notifications/router'
 import type { PreferenceSubject } from '@/lib/notification-preferences'
@@ -284,7 +285,7 @@ async function sendEnrolleeEmail(
   return {
     channel: 'email',
     ok: true,
-    detail: `Sent to ${n} ${n === 1 ? 'person' : 'people'} who are subscribed to email from this Space.`,
+    detail: `Sent to ${n} ${n === 1 ? 'person' : 'people'} who are subscribed to email from this Space.${notReachedNote(sent.data.notReached)}`,
   }
 }
 

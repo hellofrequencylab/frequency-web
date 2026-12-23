@@ -31,6 +31,7 @@ import {
 } from './stewardship'
 import { getStewardships } from '@/lib/stewardships'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
+import { getCurrentTeamAccess } from '@/lib/spaces/team-access'
 import { countOpenCircleTasks } from '@/lib/crew/circle-tasks'
 import { readSpotlightEnabled, readSpotlightPublished } from '@/lib/profile/spotlight-flags'
 
@@ -305,7 +306,7 @@ export async function getNexusCapabilities(nexusId: string): Promise<Set<Capabil
 
 /** What the caller can do on a specific Event. event.editSettings goes to its
  *  host, platform staff, or whoever manages the event's parent scope — the circle
- *  (getCircleCapabilities) for a circle event, or the owning Space (getSpaceCapabilities)
+ *  (getCircleCapabilities) for a circle event, or the owning Space (getCurrentTeamAccess)
  *  for a space event. "If you run the scope, you run its events."
  *
  *  AUDITED (ADR-834): an accepted event_space_shares row (a Collaborator Space, EC3) grants
@@ -346,19 +347,9 @@ async function readEventCapabilities(eventId: string): Promise<Set<Capability>> 
   if (ev?.scope_type === 'circle' && ev.scope_id) {
     const circleCaps = await getCircleCapabilities(ev.scope_id)
     viewerManagesScope = circleCaps.has('circle.editSettings')
-  } else if (ev?.space_id) {
-    const { data: space } = await admin
-      .from('spaces')
-      .select('id, owner_profile_id')
-      .eq('id', ev.space_id)
-      .maybeSingle()
-    if (space && viewer.profileId) {
-      const spaceCaps = await getSpaceCapabilities(
-        { id: space.id, ownerProfileId: (space as { owner_profile_id: string | null }).owner_profile_id },
-        viewer.profileId,
-      )
-      viewerManagesScope = spaceCaps.canEditProfile
-    }
+  } else if (ev?.space_id && viewer.profileId) {
+    const access = await getCurrentTeamAccess(ev.space_id, 'events')
+    viewerManagesScope = !!access?.canEditProfile && access.actor === viewer.profileId
   }
 
   return resolveCapabilities(viewer, {

@@ -21,7 +21,8 @@
 //
 // Client-safe: no server imports, so the edit form can share the types and the limits.
 
-import { z } from '@/lib/validation'
+import { z } from 'zod'
+
 
 export const GOALS_HREF = '/admin/goals'
 /** The one platform_settings key that holds everything entered by hand on the page. */

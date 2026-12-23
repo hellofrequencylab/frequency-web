@@ -18,6 +18,8 @@ import { pendingReviewCount } from '@/lib/library'
 import { getOutcomeReport } from '@/lib/analytics/outcomes'
 import { getPracticeMetrics } from '@/lib/analytics/practice'
 
+export const metadata = { title: 'Programs · Admin' }
+
 // Programs — the game's operator home, a single DASHBOARD (no sub-tabs): the program
 // stats and the season up top, then ONE section per working sub-page (Seasons, Journeys,
 // Practices, Challenges, Role training, Vera's tips, and the rewards economy), each with
@@ -146,10 +148,10 @@ async function ProgramStats() {
 async function SeasonStats() {
   const [season, report, practice] = await Promise.all([
     getCurrentSeason(),
-    getOutcomeReport(),
+    getOutcomeReport().catch(() => null),
     getPracticeMetrics(),
   ])
-  const rated = report.challenges.filter((c) => c.rate !== null)
+  const rated = (report?.challenges ?? []).filter((c) => c.rate !== null)
   const avgCompletion =
     rated.length > 0 ? Math.round(rated.reduce((s, c) => s + (c.rate ?? 0), 0) / rated.length) : null
   const activationPct = Math.round(practice.activationRate * 100)
@@ -175,7 +177,7 @@ async function SeasonStats() {
           <MiniGrid>
             <MiniStat value={`${activationPct}%`} label="Activation" />
             <MiniStat value={avgCompletion === null ? '–' : `${avgCompletion}%`} label="Challenge completion" />
-            <MiniStat value={rated.length.toLocaleString()} label="Active challenges" />
+            <MiniStat value={report ? rated.length.toLocaleString() : '–'} label="Active challenges" />
             <MiniStat value={practice.wam.toLocaleString()} label="Active · 7d" />
           </MiniGrid>
         </Tile>

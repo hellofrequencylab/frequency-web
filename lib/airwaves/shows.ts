@@ -3,10 +3,12 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { slugify } from '@/lib/utils'
+import { isLibraryAssetExpired } from '@/lib/library/types'
 import {
   asFeedVisibility,
   asShowStatus,
   isRecordingPublic,
+  mediaDoorPath,
   type FeedVisibility,
   type Recording,
   type Show,
@@ -31,13 +33,13 @@ type Result<T> = { ok: true; value: T } | { ok: false; error: string }
 
 // ── Gate (mirrors recordings.ts authorizeSpaceEditor) ────────────────────────────────────────────
 
-type SpaceGateRow = { id: string; owner_profile_id: string | null; entitlements: unknown }
+type SpaceGateRow = { id: string; owner_profile_id: string | null; entitlements: unknown; status: string | null }
 
 async function loadSpaceGateRow(spaceId: string): Promise<SpaceGateRow | null> {
   const id = (spaceId ?? '').trim()
   if (!id) return null
   try {
-    const { data } = await db().from('spaces').select('id, owner_profile_id, entitlements').eq('id', id).maybeSingle()
+    const { data } = await db().from('spaces').select('id, owner_profile_id, entitlements, status').eq('id', id).maybeSingle()
     return (data as SpaceGateRow | null) ?? null
   } catch {
     return null
@@ -53,10 +55,14 @@ async function authorizeSpaceEditor(
   if (!pid) return null
   const row = await loadSpaceGateRow(spaceId)
   if (!row) return null
+  // A suspended or archived Space takes no new Shows or recordings, even from its owner.
+  if (row.status !== 'active') return null
   try {
+    // Read the seat now, not from the request cache: a seat ended while the editor is open must stop the next save.
     const caps = await getSpaceCapabilities(
       { id: row.id, ownerProfileId: row.owner_profile_id, entitlements: row.entitlements },
       pid,
+      { freshMembership: true },
     )
     return caps.canEditProfile ? row.id : null
   } catch {
@@ -226,24 +232,93 @@ async function listEpisodesForShow(showId: string, opts?: { publicOnly?: boolean
   }
 }
 
+/** A saved pointer resolved to what the public feed would list for it right now. */
+interface PublicEpisode {
+  recording: Recording
+  showTitle: string
+}
+
+/**
+ * Of these Recording ids, the ones a visitor could find on a public feed right now: `Anyone`
+ * visibility, published, free, with no entitlement key, in a published Show of the SAME Space whose
+ * feed is public. Everything else is simply absent, so a pointer to a withdrawn Episode, or to an
+ * Episode of a draft or archived Show, resolves to nothing.
+ *
+ * It answers nothing about who is asking. The caller still checks that the Space is visible to its
+ * listener and that the file is usable. Returns null when a read fails, so "could not check" is
+ * never mistaken for "withdrawn". This is the service-role read behind Listen's saved episodes
+ * (lib/airwaves/saved.ts), kept here with the other Show reads so that file needs no bypass of its own.
+ */
+export async function listPublicEpisodesByIds(recordingIds: string[]): Promise<PublicEpisode[] | null> {
+  const ids = [...new Set((recordingIds ?? []).map((id) => (id ?? '').trim()).filter(Boolean))]
+  if (ids.length === 0) return []
+  try {
+    const { data, error } = await db().from('recordings').select(RECORDING_SELECT).in('id', ids).eq('visibility', 'public')
+    if (error || !data) return null
+    const episodes = (data as Array<Record<string, unknown>>).map(mapRecordingRow).filter((r) =>
+      ids.includes(r.id) && r.showId && isRecordingPublic(r) && r.price.mode === 'free' && !r.requiredEntitlement)
+    if (episodes.length === 0) return []
+    const showIds = [...new Set(episodes.flatMap((r) => (r.showId ? [r.showId] : [])))]
+    const shows = await db()
+      .from('podcast_shows')
+      .select('id, space_id, title')
+      .in('id', showIds)
+      .eq('status', 'published')
+      .eq('feed_visibility', 'public')
+    if (shows.error || !shows.data) return null
+    const live = shows.data as Array<{ id: string; space_id: string; title: string | null }>
+    return episodes.flatMap((recording) => {
+      const show = live.find((s) => s.id === recording.showId && s.space_id === recording.spaceId)
+      return show ? [{ recording, showTitle: show.title ?? '' }] : []
+    })
+  } catch {
+    return null
+  }
+}
+
 // ── Loom asset resolution (enclosure + cover) ────────────────────────────────────────────────────
 
 /** The Loom file facts an RSS enclosure / a player needs: the public URL, its MIME, and byte length
  *  (RSS `enclosure length` is required; 0 is tolerated by clients when unknown). */
-interface AssetMeta {
+export interface AssetMeta {
   url: string
   mime: string
   bytes: number
+  /** Where the file is stored, when the row records it. Read only by the media door, to sign a
+   *  short-lived link. Never sent to a browser or written into a feed. */
+  storageBucket?: string
+  storagePath?: string
 }
 
-/** Normalise one library_assets row to enclosure facts, or null when it carries no usable url. */
-function toAssetMeta(row: { url?: unknown; mime?: unknown; bytes?: unknown } | null): AssetMeta | null {
-  if (!row || typeof row.url !== 'string' || !row.url) return null
-  return {
+// Both the player and feeds resolve media here. A URL may survive on a row
+// after a licensing change. Recheck the source on each new resolution.
+const ASSET_FIELDS = 'id, url, mime, bytes, is_protected, expires_at, status, storage_bucket, storage_path'
+type AssetRow = {
+  id?: unknown
+  url?: unknown
+  mime?: unknown
+  bytes?: unknown
+  is_protected?: boolean | null
+  expires_at?: string | null
+  status?: string | null
+  storage_bucket?: unknown
+  storage_path?: unknown
+}
+
+function toAssetMeta(row: AssetRow | null): AssetMeta | null {
+  if (!row || typeof row.url !== 'string' || !row.url.trim()) return null
+  if (row.is_protected || row.status === 'archived' || isLibraryAssetExpired(row.expires_at)) return null
+  if (row.expires_at != null && !Number.isFinite(Date.parse(row.expires_at))) return null
+  const meta: AssetMeta = {
     url: row.url,
     mime: typeof row.mime === 'string' && row.mime ? row.mime : 'audio/mpeg',
     bytes: typeof row.bytes === 'number' && Number.isFinite(row.bytes) ? row.bytes : 0,
   }
+  if (typeof row.storage_bucket === 'string' && row.storage_bucket && typeof row.storage_path === 'string' && row.storage_path) {
+    meta.storageBucket = row.storage_bucket
+    meta.storagePath = row.storage_path
+  }
+  return meta
 }
 
 /** Resolve one library_assets row to its enclosure facts, or null on a miss. */
@@ -251,8 +326,8 @@ export async function getAssetMeta(assetId: string | null | undefined): Promise<
   const id = (assetId ?? '').trim()
   if (!id) return null
   try {
-    const { data } = await db().from('library_assets').select('url, mime, bytes').eq('id', id).maybeSingle()
-    return toAssetMeta(data as { url?: unknown; mime?: unknown; bytes?: unknown } | null)
+    const { data, error } = await db().from('library_assets').select(ASSET_FIELDS).eq('id', id).maybeSingle()
+    return error ? null : toAssetMeta(data as AssetRow | null)
   } catch {
     return null
   }
@@ -268,8 +343,9 @@ export async function getAssetMetaMap(
   const out = new Map<string, AssetMeta>()
   if (ids.length === 0) return out
   try {
-    const { data } = await db().from('library_assets').select('id, url, mime, bytes').in('id', ids)
-    const rows = (data as Array<{ id?: unknown; url?: unknown; mime?: unknown; bytes?: unknown }> | null) ?? []
+    const { data, error } = await db().from('library_assets').select(ASSET_FIELDS).in('id', ids)
+    if (error) return out
+    const rows = (data as AssetRow[] | null) ?? []
     for (const row of rows) {
       const rowId = typeof row.id === 'string' ? row.id : ''
       const meta = toAssetMeta(row)
@@ -281,10 +357,12 @@ export async function getAssetMetaMap(
   return out
 }
 
-/** An Episode paired with its Loom enclosure facts, for the feed + the public page. */
+/** An Episode paired with its enclosure facts, for the feed + the public page. `url` is the media
+ *  door path for this Episode (site-relative), never the file's storage address: the door rechecks
+ *  access on every request, so an address copied out of a feed stops when the Episode is withdrawn. */
 export interface FeedEpisode {
   recording: Recording
-  enclosure: AssetMeta
+  enclosure: { url: string; mime: string; bytes: number }
 }
 
 /** The fully-resolved public feed for a Show: the Show, its cover art URL (or null), and the published
@@ -304,13 +382,18 @@ export interface ShowFeed {
 export async function assembleShowFeed(spaceId: string, showSlug: string): Promise<ShowFeed | null> {
   const show = await getShowBySlug(spaceId, showSlug)
   if (!show) return null
-  if (show.status !== 'published') return null
+  if (show.spaceId !== spaceId || show.status !== 'published') return null
   if (show.feedVisibility !== 'public') return null
 
-  const [coverMeta, episodes] = await Promise.all([
+  const [coverMeta, published] = await Promise.all([
     getAssetMeta(show.coverAssetId),
     listEpisodesForShow(show.id, { publicOnly: true }),
   ])
+
+  // A public feed cannot carry a member or paid enclosure. It has no authenticated listener.
+  const episodes = published.filter((ep) =>
+    ep.spaceId === show.spaceId && ep.showId === show.id && !ep.requiredEntitlement && ep.price.mode === 'free',
+  )
 
   // One batched read for every episode enclosure, not one query per episode (N+1 on the public RSS
   // feed + Show page). An episode whose Loom file cannot be resolved is still dropped, so the feed
@@ -322,7 +405,9 @@ export async function assembleShowFeed(spaceId: string, showSlug: string): Promi
     coverUrl: coverMeta?.url ?? null,
     episodes: episodes.flatMap((recording) => {
       const enclosure = recording.loomAssetId ? enclosures.get(recording.loomAssetId) : undefined
-      return enclosure ? [{ recording, enclosure }] : []
+      return enclosure
+        ? [{ recording, enclosure: { url: mediaDoorPath(recording.id, enclosure.mime), mime: enclosure.mime, bytes: enclosure.bytes } }]
+        : []
     }),
   }
 }

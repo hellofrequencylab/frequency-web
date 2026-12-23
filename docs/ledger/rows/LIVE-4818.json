@@ -1,0 +1,27 @@
+{
+  "id": "LIVE-4818",
+  "title": "Website settings say when a change or a list did not go through",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/website-headline-form.tsx",
+    "ref": "Left open by the last audit, fixed 2026-12-22."
+  },
+  "detail": "A dropped connection while publishing, or while saving the headline, the footer credit, the menu or the logo, threw out of the form and said nothing. A page theme or a starter kit in the website editor did the same, and the theme stayed shown as if it had saved. Each now says so and shows what is really saved. A menu or a photo library that did not load was drawn as nothing; it now says so and offers Try again.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "NOT_SENT",
+    "paths": [
+      "components/sites/website-headline-form.tsx",
+      "components/sites/website-credit-form.tsx",
+      "components/sites/website-publish-controls.tsx",
+      "components/spaces/site-menu-editor.tsx"
+    ],
+    "evidence": "Absent before. components/sites/website-settings-offline.test.tsx and components/sites/editor/shell.save-queue.test.tsx.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

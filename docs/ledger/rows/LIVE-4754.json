@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4754",
+    "title": "Member pages share one head: the Settings link sits with the actions, one style of back link, one italic title word",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/templates/focus-template.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The Settings link opened every page with an empty row; back links came in four styles; form and wizard titles stayed plain while every other member title carried the italic word. All three now follow one rule.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "accent = true",
+        "paths": [
+            "components/templates/focus-template.tsx"
+        ],
+        "evidence": "Read on port 3000 across the first 88 member and public pages; template tests pass.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

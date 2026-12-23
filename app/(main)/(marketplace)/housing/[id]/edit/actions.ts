@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getMyProfileId } from '@/lib/auth'
-import { listingOwnerId, saveListing, unsaveListing, updateListing } from '@/lib/listings'
+import { listingOwnerId, listSavedListingIds, saveListing, unsaveListing, updateListing } from '@/lib/listings'
+import { tellSeekersAboutRoom } from '@/lib/listings/room-alerts'
 import {
   toAccessibilityTags,
   toAddressPrecision,
@@ -14,6 +15,9 @@ import {
   upsertHousingDetail,
 } from '@/lib/listings/housing'
 import { approxCoordsForArea } from '@/lib/marketplace/area-geocode'
+import type { HousingFormState } from '@/lib/listings/form-state'
+import { housingNumberError } from '@/lib/listings/housing-limits'
+import { ROOMMATE_LISTING_TYPES } from '@/lib/listings/types'
 import type { HousingType, RoomType } from '@/lib/listings/types'
 
 // Housing EDIT + favorites actions. The create/status/delete actions live in
@@ -55,16 +59,18 @@ function parseImages(v: FormDataEntryValue | null): string[] {
 
 /** Update a housing listing (base row + housing extension). Validation mirrors
  *  createHousingListingAction field for field, so create and edit can never drift. */
-export async function updateHousingListingAction(listingId: string, formData: FormData): Promise<void> {
+export async function updateHousingListingAction(listingId: string, _prev: HousingFormState, formData: FormData): Promise<HousingFormState> {
   const profileId = await getMyProfileId()
   if (!profileId) redirect(`/sign-in?next=/housing/${listingId}/edit`)
-  if ((await listingOwnerId(listingId)) !== profileId) return
+  if ((await listingOwnerId(listingId)) !== profileId) return { error: 'Only the person who listed this can change it.' }
 
   const title = String(formData.get('title') ?? '').trim()
-  if (!title) return
+  if (!title) return { error: 'Give your listing a title.' }
 
   const listingType = String(formData.get('listing_type') ?? 'rental') as HousingType
-  if (!HOUSING_TYPES.includes(listingType)) return
+  if (!HOUSING_TYPES.includes(listingType)) return { error: 'Choose what kind of listing this is.' }
+  const tooBig = housingNumberError(formData)
+  if (tooBig) return { error: tooBig }
 
   const roomTypeRaw = String(formData.get('room_type') ?? '')
   const roomType = (ROOM_TYPES as readonly string[]).includes(roomTypeRaw) ? (roomTypeRaw as RoomType) : null
@@ -82,7 +88,7 @@ export async function updateHousingListingAction(listingId: string, formData: Fo
   // manifest declares it, the board places listings by it, and this action's contract is that it
   // mirrors createHousingListingAction field for field. A save that would blank it is refused.
   const city = String(formData.get('city') ?? '').trim() || null
-  if (!city) return
+  if (!city) return { error: 'Add the city or town.' }
   const neighborhood = (formData.get('neighborhood') as string) || null
 
   // Re-geocode on edit exactly as create does (ADR-863): without this, changing the city left
@@ -105,9 +111,9 @@ export async function updateHousingListingAction(listingId: string, formData: Fo
     images: parseImages(formData.get('images')),
     ...(coords ?? {}),
   })
-  if (!updated) return
+  if (!updated) return { error: 'That did not save. Try again in a moment.' }
 
-  await upsertHousingDetail(listingId, {
+  const detailsSaved = await upsertHousingDetail(listingId, {
     listingType,
     rentCents: rentDollars ? Math.round(rentDollars * 100) : null,
     depositCents: depositDollars ? Math.round(depositDollars * 100) : null,
@@ -140,10 +146,13 @@ export async function updateHousingListingAction(listingId: string, formData: Fo
     accessibility: toAccessibilityTags(formData.getAll('accessibility').map(String)),
     addressPrecision: toAddressPrecision(formData.get('address_precision')),
     addressLine: (formData.get('address_line') as string) || null,
-  })
+  }).then(() => true, () => false)
 
+  if (detailsSaved && ROOMMATE_LISTING_TYPES.includes(listingType)) await tellSeekersAboutRoom(profileId, { id: listingId, city })
   revalidatePath('/housing')
   revalidatePath(`/housing/${listingId}`)
+  // The base listing exists already. Retrying must edit that same ID, never repost it.
+  if (!detailsSaved) redirect(`/housing/${listingId}/edit?save=partial`)
   redirect(`/housing/${listingId}`)
 }
 
@@ -163,4 +172,10 @@ export async function unsaveListingAction(listingId: string): Promise<void> {
   if (!profileId) return
   await unsaveListing(profileId, listingId)
   revalidatePath('/housing')
+}
+
+/** Has the caller saved this home? The public listing page is cached for everyone, so its heart asks. */
+export async function isListingSavedAction(listingId: string): Promise<boolean> {
+  const profileId = await getMyProfileId()
+  return !!profileId && (await listSavedListingIds(profileId, [listingId])).has(listingId)
 }

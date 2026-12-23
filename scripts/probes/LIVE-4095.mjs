@@ -8,7 +8,7 @@ const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
 const bad = []
 
 const editor = read('components/team/birth-chart-editor.tsx')
-for (const n of ['type="date"', 'type="time"', "I don't know the time", '<LocationAutocomplete', '<Switch', 'saveTeamBirthAction(', 'id="birth-chart"']) {
+for (const n of ['type="date"', 'type="time"', "I don't know the time", '<BirthCitySearch', '<Switch', 'saveTeamBirthAction(', 'id="birth-chart"']) {
   if (!editor.includes(n)) bad.push(`the editor lost ${n}`)
 }
 if (!/Only \{self \? 'you' : subject\} and Team admins/.test(editor)) bad.push('the editor no longer says who can see the details')

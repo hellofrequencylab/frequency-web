@@ -13,6 +13,7 @@
 // write is STAMPED with the staff caller the calling action already authorized; the gate lives at the
 // call site (the staff-gated Studio surface), exactly like lib/crm/interactions.ts.
 
+import { createHash, randomUUID } from 'node:crypto'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 // ── The pure half lives in ./tasks-core (LIVE-037): a client component importing `filterTasks`
@@ -65,7 +66,34 @@ interface TaskQuery {
   eq: (col: string, val: string) => TaskQuery
   in: (col: string, vals: readonly string[]) => TaskQuery
   order: (col: string, opts: { ascending: boolean }) => TaskQuery
+  range: (from: number, to: number) => Promise<{ data: TaskRow[] | null; error: unknown }>
   limit: (n: number) => Promise<{ data: TaskRow[] | null; error: unknown }>
+}
+
+const UNFINISHED = TASK_STATUSES.filter(s => s !== 'done')
+const TASK_PAGE = 500
+/** Far past any real list; it stops a loop, it does not trim one. */
+const MAX_TASK_PAGES = 40
+
+/** A list with no status asked for: every unfinished to-do, then the newest finished ones up to `limit` in
+ *  all. One newest-first read of both let finished work push unfinished work off the end of a busy Space's
+ *  list. Returned newest first, each to-do once. `scoped` makes a fresh query with the caller's own filters. */
+async function readUnfinishedFirst(scoped: () => TaskQuery, limit: number): Promise<CrmTask[]> {
+  const byId = new Map<string, TaskRow>()
+  for (let page = 0; page < MAX_TASK_PAGES; page++) {
+    const { data, error } = await scoped().in('status', UNFINISHED).order('created_at', { ascending: false }).order('id', { ascending: false })
+      .range(page * TASK_PAGE, (page + 1) * TASK_PAGE - 1)
+    if (error || !data) return []
+    for (const row of data) byId.set(row.id, row)
+    if (data.length < TASK_PAGE) break
+  }
+  const room = limit - byId.size
+  if (room > 0) {
+    const { data, error } = await scoped().eq('status', 'done').order('created_at', { ascending: false }).limit(room)
+    if (error || !data) return []
+    for (const row of data) byId.set(row.id, row)
+  }
+  return [...byId.values()].sort((a, b) => b.created_at.localeCompare(a.created_at)).map(mapTaskRow)
 }
 
 /** Map a raw row to a typed CrmTask, fail-closed: an unknown status falls back to 'open' so a future
@@ -98,10 +126,15 @@ export function mapTaskRow(r: TaskRow): CrmTask {
 /**
  * Create one task. Returns the new task id, or null on an invalid input or a write error (FAIL-SAFE).
  * The write is stamped with the space/creator the caller (a staff-gated action) already authorized.
+ *
+ * `once` is for a person adding by hand: a double tap, or a retry after the reply was lost, answers with the
+ * to-do already saved (`repeated`). Its id is made from its content and the minute, so two requests landing
+ * together meet on the primary key and only one row is written.
  */
-export async function createTask(input: CreateTaskInput, spaceId?: string | null): Promise<{ id: string } | null> {
+export async function createTask(input: CreateTaskInput, spaceId?: string | null): Promise<{ id: string; repeated?: true } | null> {
   const row = buildTaskInsert(input, spaceId)
   if (!row) return null
+  if (input.once) return createTaskOnce(row)
   try {
     const db = createAdminClient() as unknown as {
       from: (t: string) => {
@@ -113,6 +146,43 @@ export async function createTask(input: CreateTaskInput, spaceId?: string | null
     const { data, error } = await db.from('crm_tasks').insert([row]).select(ROW_COLS).maybeSingle()
     if (error || !data) return null
     return { id: data.id }
+  } catch {
+    return null
+  }
+}
+
+/** How long the same to-do from the same person counts as a retry: this window and the one before it. */
+const ONCE_WINDOW_MS = 60_000
+
+/** The id one to-do gets inside one window. Pure. */
+function onceTaskId(row: TaskInsert, window: number): string {
+  const h = createHash('sha256').update(JSON.stringify([row, window])).digest('hex')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`
+}
+
+async function createTaskOnce(row: TaskInsert): Promise<{ id: string; repeated?: true } | null> {
+  const window = Math.floor(Date.now() / ONCE_WINDOW_MS)
+  const id = onceTaskId(row, window)
+  try {
+    const db = createAdminClient() as unknown as {
+      from: (t: string) => {
+        select: (c: string) => { in: (c: string, v: string[]) => Promise<{ data: { id: string; status: string }[] | null; error: unknown }> }
+        insert: (rows: (TaskInsert & { id: string })[]) => {
+          select: (c: string) => { maybeSingle: () => Promise<{ data: { id: string } | null; error: { code?: string } | null }> }
+        }
+      }
+    }
+    const saved = async () => (await db.from('crm_tasks').select('id, status').in('id', [id, onceTaskId(row, window - 1)])).data ?? []
+    const write = (as: string) => db.from('crm_tasks').insert([{ ...row, id: as }]).select('id').maybeSingle()
+    const before = await saved()
+    const open = before.find((t) => t.status !== 'done')
+    if (open) return { id: open.id, repeated: true }
+    // Finished and added again: that is a new to-do.
+    const { data, error } = await write(before.length > 0 ? randomUUID() : id)
+    if (data) return { id: data.id }
+    // Either another request won, or this write landed and its reply was lost. Read before saying it failed.
+    if (error && error.code !== '23505') return null
+    return (await saved()).some((t) => t.id === id) ? { id, repeated: true } : null
   } catch {
     return null
   }
@@ -164,6 +234,7 @@ export async function updateTaskStatus(
 
 /** The untyped update-builder shape the scoped writer chains over. */
 interface ScopedUpdateQuery {
+  is: (col: string, val: null) => ScopedUpdateQuery
   eq: (col: string, val: string) => ScopedUpdateQuery
   in: (col: string, vals: readonly string[]) => ScopedUpdateQuery
   select: (cols: string) => PromiseLike<{ data: { id: string }[] | null; error: unknown }>
@@ -395,7 +466,8 @@ export async function getTaskInScope(taskId: string, spaceId: string): Promise<C
 // shares of its own Space, read on the session in lib/calendar/plans-store.ts), so an id from the
 // browser matches no row outside that set. Same authz delegation as the Space-scoped helpers.
 
-/** The to-dos of the given Plans, newest first. Empty when no Plan is named. */
+/** The to-dos of the given Plans, newest first: every unfinished one, and finished ones up to `limit` in all.
+ *  Empty when no Plan is named. */
 export async function listTasksInPlans(planIds: readonly string[], limit = 500): Promise<CrmTask[]> {
   const ids = [...new Set(planIds.filter(Boolean))]
   if (ids.length === 0) return []
@@ -403,14 +475,7 @@ export async function listTasksInPlans(planIds: readonly string[], limit = 500):
     const db = createAdminClient() as unknown as {
       from: (t: string) => { select: (c: string) => TaskQuery }
     }
-    const { data, error } = await db
-      .from('crm_tasks')
-      .select(ROW_COLS)
-      .in('plan_id', ids)
-      .order('created_at', { ascending: false })
-      .limit(Math.min(Math.max(limit, 1), 500))
-    if (error || !data) return []
-    return data.map(mapTaskRow)
+    return await readUnfinishedFirst(() => db.from('crm_tasks').select(ROW_COLS).in('plan_id', ids), Math.min(Math.max(limit, 1), 500))
   } catch {
     return []
   }
@@ -478,7 +543,12 @@ export async function updateTaskStatusInPlans(taskId: string, status: TaskStatus
 
 /** Hand one task of one Plan to a person, or to nobody (null). The Plan id is the scope the caller
  *  proved (its own Plan, or an accepted share); the assignee was checked against both teams. */
-export async function assignTaskInPlan(taskId: string, assigneeProfileId: string | null, planId: string): Promise<boolean> {
+export async function assignTaskInPlan(
+  taskId: string,
+  assigneeProfileId: string | null,
+  planId: string,
+  previous: string | null,
+): Promise<boolean> {
   const id = typeof taskId === 'string' ? taskId.trim() : ''
   const plan = typeof planId === 'string' ? planId.trim() : ''
   if (!id || !plan) return false
@@ -486,12 +556,16 @@ export async function assignTaskInPlan(taskId: string, assigneeProfileId: string
     const db = createAdminClient() as unknown as {
       from: (t: string) => { update: (p: Record<string, unknown>) => ScopedUpdateQuery }
     }
-    const { data, error } = await db
+    const write = db
       .from('crm_tasks')
       .update({ assignee_profile_id: assigneeProfileId, updated_at: new Date().toISOString() })
       .eq('id', id)
       .eq('plan_id', plan)
-      .select('id')
+    // Compare the original assignment atomically so competing changes cannot both notify.
+    const guarded = previous === null
+      ? write.is('assignee_profile_id', null)
+      : write.eq('assignee_profile_id', previous)
+    const { data, error } = await guarded.select('id')
     return !error && !!data?.length
   } catch {
     return false
@@ -544,7 +618,7 @@ interface ListTasksFilter {
 
 /**
  * Read a slice of tasks for a scope, newest-created first (the caller re-sorts for display via
- * sortTasks). Service-role read, FAIL-SAFE (empty array on any error). The caller is responsible for
+ * sortTasks). With no status asked for, every unfinished task comes back and `limit` only trims finished ones. Service-role read, FAIL-SAFE (empty array on any error). The caller is responsible for
  * having authorized the scope it asks for (the staff-gated Studio surface).
  */
 export async function listTasks(filter: ListTasksFilter = {}): Promise<CrmTask[]> {
@@ -553,17 +627,101 @@ export async function listTasks(filter: ListTasksFilter = {}): Promise<CrmTask[]
     const db = createAdminClient() as unknown as {
       from: (t: string) => { select: (c: string) => TaskQuery }
     }
-    let q = db.from('crm_tasks').select(ROW_COLS)
-    if (filter.spaceId) q = q.eq('space_id', filter.spaceId)
-    if (filter.contactId) q = q.eq('contact_id', filter.contactId)
-    if (filter.planId) q = q.eq('plan_id', filter.planId)
+    const scoped = () => {
+      let q = db.from('crm_tasks').select(ROW_COLS)
+      if (filter.spaceId) q = q.eq('space_id', filter.spaceId)
+      if (filter.contactId) q = q.eq('contact_id', filter.contactId)
+      if (filter.planId) q = q.eq('plan_id', filter.planId)
+      return q
+    }
+    let q = scoped()
     // 'open' means still to do, so it brings Doing with it (OPEN_TASK_STATUSES).
     if (filter.status === 'open') q = q.in('status', OPEN_TASK_STATUSES)
     else if (filter.status) q = q.eq('status', filter.status)
+    else return await readUnfinishedFirst(scoped, limit)
     const { data, error } = await q.order('created_at', { ascending: false }).limit(limit)
     if (error || !data) return []
     return data.map(mapTaskRow)
   } catch {
     return []
+  }
+}
+
+// ── FROM A MIND MAP (migration 20270403030000, mindmap_task_handoffs) ───────────────────────────
+//
+// A member sends one branch of a saved map as a to-do. The to-do is an ordinary crm_tasks row; the
+// receipt beside it holds the hand-off key, so the same branch sent twice is one to-do. Authority
+// (a Team seat with Calendar access on an active Space) is re-read by the caller,
+// lib/calendar/mindmap-tasks.ts, before any helper here runs: same authz delegation as above.
+
+type HandoffRpc = {
+  rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }>
+}
+interface MindmapHandoffRow {
+  key: string
+  taskId: string
+  spaceId: string
+  profileId: string | null
+  sourceRef: string | null
+  detachedAt: string | null
+}
+type HandoffDbRow = { handoff_key: string; task_id: string; space_id: string; profile_id: string | null; source_ref: string | null; detached_at: string | null }
+const HANDOFF_COLS = 'handoff_key, task_id, space_id, profile_id, source_ref, detached_at'
+const mapHandoff = (r: HandoffDbRow): MindmapHandoffRow => ({
+  key: r.handoff_key, taskId: r.task_id, spaceId: r.space_id, profileId: r.profile_id, sourceRef: r.source_ref, detachedAt: r.detached_at,
+})
+/** PostgREST and Postgres codes that mean "the hand-off migration is not applied here". */
+const HANDOFF_ABSENT = new Set(['PGRST202', '42883', '42P01', 'PGRST205'])
+
+/**
+ * Create the to-do for a hand-off key in one Space, or get back the one that key already made.
+ * 'absent' means the table or function is not installed, so nothing can be created yet; 'refused'
+ * means the key belongs to another member; 'failed' is any other error. Never throws.
+ */
+export async function receiveMindmapTaskRow(input: {
+  key: string; profileId: string; spaceId: string; title: string; sourceRef: string
+}): Promise<{ status: 'created' | 'duplicate'; taskId: string } | { status: 'absent' | 'refused' | 'failed' }> {
+  try {
+    const db = createAdminClient() as unknown as HandoffRpc
+    const { data, error } = await db.rpc('receive_mindmap_task', {
+      p_key: input.key, p_profile: input.profileId, p_space: input.spaceId, p_title: input.title, p_ref: input.sourceRef,
+    })
+    if (error) return { status: HANDOFF_ABSENT.has(error.code ?? '') ? 'absent' : error.code === '42501' ? 'refused' : 'failed' }
+    const row = data as { task_id?: unknown; created?: unknown } | null
+    if (!row || typeof row.task_id !== 'string' || !row.task_id) return { status: 'failed' }
+    return { status: row.created === true ? 'created' : 'duplicate', taskId: row.task_id }
+  } catch {
+    return { status: 'failed' }
+  }
+}
+
+async function readHandoff(col: 'handoff_key' | 'task_id', value: string): Promise<MindmapHandoffRow | null | 'failed'> {
+  if (!value) return null
+  try {
+    const db = createAdminClient() as unknown as {
+      from: (t: string) => { select: (c: string) => { eq: (c: string, v: string) => { maybeSingle: () => Promise<{ data: HandoffDbRow | null; error: unknown }> } } }
+    }
+    const { data, error } = await db.from('mindmap_task_handoffs').select(HANDOFF_COLS).eq(col, value).maybeSingle()
+    if (error) return 'failed'
+    return data ? mapHandoff(data) : null
+  } catch {
+    return 'failed'
+  }
+}
+
+/** The receipt for a hand-off key: null when none exists, 'failed' when it could not be read. */
+export const getMindmapHandoff = (key: string) => readHandoff('handoff_key', key)
+/** The receipt beside one to-do, if that to-do came from a mind map. */
+export const getMindmapHandoffForTask = (taskId: string) => readHandoff('task_id', taskId)
+
+/** The sender takes back a to-do they sent, while it is still open. Never throws. */
+export async function removeMindmapTaskRow(key: string, profileId: string): Promise<'removed' | 'kept' | 'missing' | 'failed'> {
+  try {
+    const db = createAdminClient() as unknown as HandoffRpc
+    const { data, error } = await db.rpc('remove_mindmap_task', { p_key: key, p_profile: profileId })
+    if (error) return 'failed'
+    return data === 'removed' || data === 'kept' || data === 'missing' ? data : 'failed'
+  } catch {
+    return 'failed'
   }
 }

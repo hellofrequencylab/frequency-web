@@ -1,0 +1,25 @@
+{
+  "id": "LIVE-4666",
+  "title": "An online Circle can be set to hold 100 people",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "components/circles/builder/circle-builder.tsx",
+    "ref": "Left open by the last audit, fixed 2026-12-22."
+  },
+  "detail": "The Member cap in the Circle builder stopped at 50 for every Circle, though the server lets an online one hold 100. The admin form allowed 500, which the database refuses. Both now ask for the number the server accepts for that kind of Circle, from one shared rule, and switching a large online Circle to in person shows the lower number that is kept. In the Circle's settings rail a number that is too high now gets the limit as its answer, not only Try again.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "circleCapCeiling\\(",
+    "paths": [
+      "components/circles/builder/circle-builder.tsx",
+      "app/(main)/admin/circles/circles-client.tsx"
+    ],
+    "evidence": "Absent before. components/circles/builder/circle-cap.test.tsx.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

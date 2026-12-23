@@ -2,10 +2,13 @@ import { Suspense } from 'react'
 import { Crosshair, Search, Trophy, Users } from 'lucide-react'
 import { DashArea, TileGrid, Tile } from '@/components/admin/dash'
 import { Button } from '@/components/ui/button'
+import { NotRead } from '@/components/admin/insights/not-read'
+import { SeoEditForm } from '@/components/admin/insights/seo-edit-form'
 import { chipClasses } from '@/components/ui/chip'
 import { Input, Textarea } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { addSeoCompetitorAction, addSeoKeywordAction, removeSeoCompetitorAction, removeSeoKeywordAction } from '@/app/(main)/admin/insights/seo-actions'
+import { briefError, log } from '@/lib/log'
 import { competitorFor, MAX_ACTIVE_KEYWORDS, movement, movers, standings, unlistedAboveUs, type CheckRow } from '@/lib/seo-tracker/core'
 import { readSearchQueries } from '@/lib/seo-tracker/gsc'
 import { listCompetitors, loadKeywordHistory } from '@/lib/seo-tracker/store'
@@ -92,8 +95,15 @@ async function OurSearches() {
   )
 }
 
-async function Competition() {
-  const [history, competitors] = await Promise.all([loadKeywordHistory(), listCompetitors()])
+/** The stored lists, or null when they could not be read: an empty list is a fact, a failed read is not (LIVE-4668). */
+const orNull = <T,>(read: Promise<T>): Promise<T | null> => read.catch((e) => {
+  log.error('insights.seo_read_failed', { error: briefError(e) })
+  return null
+})
+
+export async function Competition() {
+  const [history, competitors] = await Promise.all([orNull(loadKeywordHistory()), orNull(listCompetitors())])
+  if (!history || !competitors) return <NotRead what="The rank checks" />
   const checks = history.map((h) => h.latest).filter((c): c is CheckRow => c !== null)
   const pending = history.some((h) => h.pending)
   if (checks.length === 0) {
@@ -140,8 +150,9 @@ async function Competition() {
   )
 }
 
-async function Keywords() {
-  const [history, competitors, gsc] = await Promise.all([loadKeywordHistory(), listCompetitors(), readSearchQueries()])
+export async function Keywords() {
+  const [history, competitors, gsc] = await Promise.all([orNull(loadKeywordHistory()), orNull(listCompetitors()), readSearchQueries()])
+  if (!history || !competitors) return <NotRead what="The watched keywords" />
   const gscPos = new Map((gsc?.queries ?? []).map((q) => [q.query, q.position]))
   const rows = [...history].sort((a, b) => (a.latest?.ourPosition ?? 999) - (b.latest?.ourPosition ?? 999) || a.keyword.localeCompare(b.keyword))
   return (
@@ -162,7 +173,7 @@ async function Keywords() {
                     <td className={td}>{top ? `${competitorFor(top.domain, competitors)?.label} ${pos(top.position)}` : <span className="text-muted">-</span>}</td>
                     <td className={`${td} max-w-[14rem] truncate`}>{first ? <a href={first.url} target="_blank" rel="noopener noreferrer nofollow" className="hover:underline">{first.domain}</a> : <span className="text-muted">-</span>}</td>
                     <td className={`${td} text-right`}>
-                      <form action={removeSeoKeywordAction.bind(null, k.id)}><Button type="submit" variant="ghost" size="sm">Stop watching</Button></form>
+                      <SeoEditForm action={removeSeoKeywordAction.bind(null, k.id)}><Button type="submit" variant="ghost" size="sm">Stop watching</Button></SeoEditForm>
                     </td>
                   </tr>
                 )
@@ -170,7 +181,7 @@ async function Keywords() {
             </tbody>
           </table>
         </div>
-        <form action={addSeoKeywordAction} className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+        <div className="mt-5"><SeoEditForm action={addSeoKeywordAction} className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
           <label className="block text-meta font-semibold text-muted">Add keywords (one per line)
             <Textarea name="keywords" rows={2} required maxLength={3000} placeholder="sound bath carlsbad" className="mt-1" />
           </label>
@@ -178,14 +189,15 @@ async function Keywords() {
             <Select name="intent" defaultValue="local" className="mt-1" options={[{ value: 'local', label: 'Local (San Diego)' }, { value: 'host', label: 'Hosts (whole US)' }, { value: 'brand', label: 'Brand (whole US)' }, { value: 'other', label: 'Other (whole US)' }]} />
           </label>
           <Button type="submit" variant="secondary">Watch</Button>
-        </form>
+        </SeoEditForm></div>
       </Tile>
     </TileGrid>
   )
 }
 
-async function Competitors() {
-  const competitors = await listCompetitors()
+export async function Competitors() {
+  const competitors = await orNull(listCompetitors())
+  if (!competitors) return <NotRead what="The competitors" />
   return (
     <TileGrid>
       <Tile span={3} caption="A subdomain counts as its site, so events.meetup.com is Meetup.">
@@ -193,11 +205,11 @@ async function Competitors() {
           {competitors.map((c) => (
             <li key={c.id} className={chipClasses(false, 'flex items-center gap-1')}>
               {c.label}<span className="text-meta text-subtle">{c.domain}</span>
-              <form action={removeSeoCompetitorAction.bind(null, c.id)}><Button type="submit" variant="ghost" size="sm" aria-label={`Remove ${c.label}`}>Remove</Button></form>
+              <SeoEditForm action={removeSeoCompetitorAction.bind(null, c.id)}><Button type="submit" variant="ghost" size="sm" aria-label={`Remove ${c.label}`}>Remove</Button></SeoEditForm>
             </li>
           ))}
         </ul>
-        <form action={addSeoCompetitorAction} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <div className="mt-4"><SeoEditForm action={addSeoCompetitorAction} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
           <label className="block text-meta font-semibold text-muted">Website
             <Input name="domain" required maxLength={200} placeholder="example.com" className="mt-1" />
           </label>
@@ -205,7 +217,7 @@ async function Competitors() {
             <Input name="label" maxLength={80} placeholder="Example" className="mt-1" />
           </label>
           <Button type="submit" variant="secondary">Add competitor</Button>
-        </form>
+        </SeoEditForm></div>
       </Tile>
     </TileGrid>
   )

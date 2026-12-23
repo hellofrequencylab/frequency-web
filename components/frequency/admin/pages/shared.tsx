@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import '@/app/themes/active/admin-pages'
 import { barHeights } from './checkin-stats'
-import { accentTitle } from '@/components/templates/accent-title'
+import { accentTitle } from '@/components/templates/page-heading'
 import { getInitials } from '@/lib/utils'
 
 // THE MEMBER ADMIN PAGE KIT (Frequency, ADR-1740). The pieces every admin page body repeats, written once:

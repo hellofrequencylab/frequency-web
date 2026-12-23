@@ -1,10 +1,11 @@
 import Link from 'next/link'
-import { VISIBLE_LOCATION_COLUMNS, withVisibleLocation } from '@/lib/events/visible-location'
 import { CalendarDays, MapPin, AtSign, Megaphone, Zap, ArrowRight, MessageSquare } from 'lucide-react'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { listableEventIds, openableDispatchIds, type ListableEvent, type OpenableDispatch } from '@/lib/events/dispatch-audience'
 import { relativeTime, eventDateBadge, formatEventDate } from '@/lib/utils'
 import { PostCard, type FeedPost, type RawPost } from './post-card'
 import { buildScopeContextResolver } from '@/lib/feed/post-origin'
+import { keepPostsViewerMayRead } from '@/lib/circles/post-audience'
 import { capsLabel } from '@/components/ui/caps-label'
 
 interface DispatchItem {
@@ -17,15 +18,19 @@ interface DispatchItem {
   linked_task: { id: string; name: string } | null
 }
 
-interface EventItem {
-  id: string
+interface EventItem extends ListableEvent {
   title: string
   starts_at: string
   ends_at: string | null
   location: string | null
+  city: string | null
+  hide_address: boolean | null
   slug: string
   is_cancelled: boolean
 }
+
+const EVENT_SELECT = 'id, title, starts_at, ends_at, location, city, hide_address, slug, is_cancelled, status, removed_at, visibility, scope_type, scope_id, host_id'
+const HOSTED_SHOWN = 5
 
 const POST_SELECT = `
   id, body, post_type, is_pinned, created_at, media_urls,
@@ -82,21 +87,18 @@ export async function ProfileFeed({
 
   const rsvpEventsP = admin
     .from('event_rsvps')
-    .select(`
-      events!event_id (
-        id, title, starts_at, ends_at, location, ${VISIBLE_LOCATION_COLUMNS}, slug, is_cancelled
-      )
-    `)
+    .select(`events!event_id ( ${EVENT_SELECT} )`)
     .eq('profile_id', profileId)
     .eq('status', 'going')
 
   const hostedEventsP = admin
     .from('events')
-    .select(`id, title, starts_at, ends_at, location, ${VISIBLE_LOCATION_COLUMNS}, slug, is_cancelled`)
+    .select(EVENT_SELECT)
     .eq('host_id', profileId)
     .eq('is_cancelled', false)
     .order('starts_at', { ascending: false })
-    .limit(5)
+    // More than are shown, so the ones this viewer may not see do not take the places of the others.
+    .limit(50)
 
   const membershipsP = admin
     .from('memberships')
@@ -107,7 +109,9 @@ export async function ProfileFeed({
   const [ownPostsR, wallPostsR, mentionsR, rsvpEventsR, hostedEventsR, membershipsR] =
     await Promise.all([ownPostsP, wallPostsP, mentionsP, rsvpEventsP, hostedEventsP, membershipsP])
 
-  const ownPosts = (ownPostsR.data ?? []) as unknown as RawPost[]
+  // Service-role reads, so the Circle's rule is applied by hand: a members-only post from a closed
+  // Circle shows here only to a viewer who holds a place in that Circle.
+  const ownPosts = await keepPostsViewerMayRead(admin, (ownPostsR.data ?? []) as unknown as RawPost[], myProfileId)
   const wallPosts = (wallPostsR.data ?? []) as unknown as RawPost[]
 
   // ── Mention posts (skip duplicates already in own/wall) ──────────────────
@@ -126,7 +130,7 @@ export async function ProfileFeed({
       .in('id', mentionPostIds)
       .is('parent_id', null)
       .is('hidden_at', null)
-    mentionPosts = (data ?? []) as unknown as RawPost[]
+    mentionPosts = await keepPostsViewerMayRead(admin, (data ?? []) as unknown as RawPost[], myProfileId)
   }
 
   // ── Post scope (where each post was posted) ──────────────────────────────
@@ -144,10 +148,15 @@ export async function ProfileFeed({
     .map(r => r.events)
     .filter((e): e is EventItem => !!e && !e.is_cancelled)
 
-  const hostedEvents = (hostedEventsR.data ?? []) as unknown as EventItem[]
+  const hosted = (hostedEventsR.data ?? []) as unknown as EventItem[]
+
+  // Service-role reads again: a private, members-only or draft event is named here, with its place and
+  // time, only to a viewer who could open it.
+  const listable = await listableEventIds([...rsvpEvents, ...hosted], myProfileId)
+  const hostedEvents = hosted.filter(e => listable.has(e.id)).slice(0, HOSTED_SHOWN)
 
   const eventSeen = new Set<string>()
-  const allEvents = [...rsvpEvents, ...hostedEvents].map(withVisibleLocation).filter(e => {
+  const allEvents = [...rsvpEvents.filter(e => listable.has(e.id)), ...hostedEvents].filter(e => {
     if (eventSeen.has(e.id)) return false
     eventSeen.add(e.id)
     return true
@@ -174,7 +183,7 @@ export async function ProfileFeed({
   }
 
   const dispatchSelect = `
-    id, title, excerpt, audience_scope, published_at,
+    id, title, excerpt, audience_scope, audience_id, author_id, dispatch_type, published_at,
     author:profiles!author_id ( display_name ),
     linked_task:crew_tasks!linked_task_id ( id, name )
   `
@@ -212,9 +221,13 @@ export async function ProfileFeed({
 
   const dispatchResults = await Promise.all(dispatchPromises)
   const dSeen = new Set<string>()
-  const dispatches = dispatchResults
+  const found = dispatchResults
     .flatMap(r => r.data ?? [])
     .filter(d => { if (dSeen.has(d.id)) return false; dSeen.add(d.id); return true })
+  // These are this member's Dispatches; the reader sees the ones they could open themselves (LIVE-4640).
+  const openIds = await openableDispatchIds(found as unknown as OpenableDispatch[], myProfileId)
+  const dispatches = found
+    .filter(d => openIds.has(d.id))
     .sort((a, b) => new Date(b.published_at).getTime() - new Date(a.published_at).getTime())
 
   // ── Build unified timeline ────────────────────────────────────────────
@@ -338,6 +351,8 @@ function DispatchTimelineCard({ dispatch: d }: { dispatch: DispatchItem }) {
 function EventTimelineCard({ event: e }: { event: EventItem }) {
   const { month, day } = eventDateBadge(e.starts_at)
   const dateStr = formatEventDate(e.starts_at)
+  // The host can hold the address back until someone registers. The town still shows.
+  const place = e.hide_address ? e.city : e.location
 
   return (
     <Link
@@ -359,10 +374,10 @@ function EventTimelineCard({ event: e }: { event: EventItem }) {
           </p>
           <div className="flex items-center gap-2 mt-0.5">
             <span className="text-meta text-muted">{dateStr}</span>
-            {e.location && (
+            {place && (
               <span className="text-meta text-subtle flex items-center gap-1">
                 <MapPin className="w-2.5 h-2.5" />
-                <span className="line-clamp-1">{e.location}</span>
+                <span className="line-clamp-1">{place}</span>
               </span>
             )}
           </div>

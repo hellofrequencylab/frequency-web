@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm, askText } from '@/lib/ui/ask'
 import { Button } from '@/components/ui/button'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
@@ -475,8 +476,8 @@ function BulkBar({
                 ))}
                 <button
                   type="button"
-                  onClick={() => {
-                    const title = window.prompt('New collection name')
+                  onClick={async () => {
+                    const title = await askText('New collection name')
                     if (!title || !title.trim()) return
                     run(async () => {
                       const created = await createCollection(title.trim())
@@ -549,8 +550,8 @@ function BulkBar({
           <button
             type="button"
             disabled={pending}
-            onClick={() => {
-              const cat = window.prompt('Set category (folder) for the selected assets. Leave blank to clear.')
+            onClick={async () => {
+              const cat = await askText('Set category (folder) for the selected assets. Leave blank to clear.')
               if (cat === null) return
               run(() => bulkSetCategory(ids, cat))
             }}
@@ -562,8 +563,8 @@ function BulkBar({
           <button
             type="button"
             disabled={pending}
-            onClick={() => {
-              const tags = window.prompt('Add tags (comma-separated) to the selected assets')
+            onClick={async () => {
+              const tags = await askText('Add tags (comma-separated) to the selected assets')
               if (!tags || !tags.trim()) return
               run(() => bulkAddTags(ids, tags))
             }}
@@ -575,8 +576,8 @@ function BulkBar({
           <button
             type="button"
             disabled={pending}
-            onClick={() => {
-              if (window.confirm(`Archive ${n} asset${n === 1 ? '' : 's'}? They can be restored later.`))
+            onClick={async () => {
+              if (await askConfirm(`Archive ${n} asset${n === 1 ? '' : 's'}? They can be restored later.`))
                 run(() => bulkArchive(ids))
             }}
             className={btn}
@@ -587,8 +588,8 @@ function BulkBar({
           <button
             type="button"
             disabled={pending}
-            onClick={() => {
-              if (window.confirm(`Permanently delete ${n} asset${n === 1 ? '' : 's'}? This cannot be undone.`))
+            onClick={async () => {
+              if (await askConfirm(`Permanently delete ${n} asset${n === 1 ? '' : 's'}? This cannot be undone.`))
                 run(() => bulkDelete(ids))
             }}
             className="inline-flex items-center gap-1.5 rounded-xl border border-danger px-2.5 py-1.5 text-body-sm text-danger hover:bg-danger/10 disabled:opacity-50"

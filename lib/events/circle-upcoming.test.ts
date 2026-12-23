@@ -21,6 +21,7 @@ function row(over: Partial<CircleEventRow> = {}): CircleEventRow {
     title: 'Thursday walk',
     slug: 'thursday-walk',
     location: 'Moonlight Beach',
+    hide_address: false,
     starts_at: '2026-08-01T18:00:00Z',
     scope_id: CIRCLE,
     scope_type: 'circle',
@@ -114,6 +115,11 @@ describe('selectUpcomingForCircle', () => {
       location: 'Moonlight Beach',
       starts_at: '2026-07-29T18:00:00Z',
     })
+  })
+
+  it('prints the city and nothing more when the host hid the address', () => {
+    const hidden = row({ location: '12 Quiet Lane', street: '12 Quiet Lane', city: 'Encinitas', region: 'CA', hide_address: true })
+    expect(selectUpcomingForCircle([hidden], CIRCLE, NOW).events[0].location).toBe('Encinitas, CA')
   })
 
   it('orders by the instant, not the string spelling of the offset', () => {

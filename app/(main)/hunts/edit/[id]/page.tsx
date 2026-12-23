@@ -25,8 +25,9 @@ export default async function EditTrailPage({ params }: { params: Promise<{ id: 
   const state = await loadTrail(id, { profileId })
   if (!state) notFound()
   // FH-032S: once the Trail is live, the publish step links the organiser's route health and the venue report.
-  const manage = state.published && huntSwitchOn('claims')
-    ? { health: `/hunts/${encodeURIComponent(state.slug)}/health`, report: `/hunts/${encodeURIComponent(state.slug)}/report` }
+  // The editor shows them the moment it publishes, so they are handed over before that too.
+  const manage = huntSwitchOn('claims')
+    ? { play: `/play/${encodeURIComponent(state.slug)}`, codes: `/print/trail/${id}`, ...(huntSwitchOn('rewards') ? { station: '/hunts/station' } : {}), health: `/hunts/${encodeURIComponent(state.slug)}/health`, report: `/hunts/${encodeURIComponent(state.slug)}/report` }
     : null
   // FH-044S: a Trail with a live edition releases its open draft as the next edition, so the publish
   // step carries the printed codes forward and shows who is left on the old one before the tap.

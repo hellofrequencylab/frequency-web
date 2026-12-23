@@ -444,10 +444,10 @@ export async function findOpenDealForPayer(
 
 /** Close one deal as WON: its Space's won stage (when it has one), status, closed_at, and optionally
  *  a value and a note on the card. Only ever moves a deal that is not already won, so a replay is a
- *  no-op. Returns true when THIS call won it. */
+ *  no-op. With `fromStageId` it also has to be in that stage still. Returns true when THIS call won it. */
 export async function closeDealAsWon(
   dealId: string,
-  opts: { stageId?: string | null; value?: number | null; note?: string | null; by?: string | null } = {},
+  opts: { stageId?: string | null; value?: number | null; note?: string | null; by?: string | null; fromStageId?: string | null } = {},
 ): Promise<boolean> {
   if (!dealId) return false
   try {
@@ -467,7 +467,7 @@ export async function closeDealAsWon(
       stageId = (stage as { id: string } | null)?.id ?? null
     }
     const now = new Date().toISOString()
-    const { data: moved, error } = await db()
+    let write = db()
       .from('crm_deals')
       .update({
         status: 'won',
@@ -478,7 +478,10 @@ export async function closeDealAsWon(
       })
       .eq('id', dealId)
       .neq('status', 'won')
-      .select('id')
+    if (opts.fromStageId !== undefined) {
+      write = opts.fromStageId === null ? write.is('stage_id', null) : write.eq('stage_id', opts.fromStageId)
+    }
+    const { data: moved, error } = await write.select('id')
     if (error || !((moved as unknown[] | null) ?? []).length) return false
     const note = (opts.note ?? '').trim()
     if (note) {

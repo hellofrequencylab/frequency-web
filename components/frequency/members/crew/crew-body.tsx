@@ -347,7 +347,7 @@ export async function CrewBody({ ctx }: { ctx: CrewContext; headerImage?: string
   const left = weeksLeft(ctx.season)
   const meta = [
     ctx.season?.name ?? 'Between seasons',
-    left !== null ? `${left} ${left === 1 ? 'week' : 'weeks'} left` : null,
+    left === null ? null : left <= 0 ? 'Final days' : `${left} ${left === 1 ? 'week' : 'weeks'} left`,
     `${getRankDef(ctx.rank).label} · ${ctx.finishedCount} of 3 Journeys finished`,
     ctx.membership?.circleName ? `You're in ${ctx.membership.circleName}` : null,
   ]

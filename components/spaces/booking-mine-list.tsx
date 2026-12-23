@@ -58,6 +58,7 @@ function BookingMineRow({
   timezone: string
 }) {
   const router = useRouter()
+  const [notice, setNotice] = useState<string | null>(null)
   const [mode, setMode] = useState<'idle' | 'cancel' | 'reschedule'>('idle')
   const [reason, setReason] = useState('')
   const [slots, setSlots] = useState<OpenSlot[] | null>(null)
@@ -83,9 +84,12 @@ function BookingMineRow({
         setError(result.error)
         return
       }
+      setNotice(result.data?.refundNotice ?? 'Booking cancelled.')
       router.refresh()
     })
   }
+
+  if (notice) return <span role="status" className="text-body-sm text-text">{notice}</span>
 
   return (
     <div className="space-y-3">

@@ -1,0 +1,26 @@
+/* The value ladder on the local pricing page. Colors and type come from .fq-plans (plan-builder.css). */
+.vl.fq-plans .pc-inner {padding-bottom:0}
+.vl .vl-now {margin-top:14px;max-width:72ch;font-size:16px;color:var(--pc-copy)}
+.vl .vl-now a {color:var(--pc-aqua);text-decoration:underline;text-underline-offset:4px;min-height:0}
+.vl :is(.vl-list,.vl-facts) {list-style:none;margin:26px 0 0;padding:0}
+.vl .vl-list>li {--tone:var(--pc-aqua);display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1.2fr) 150px;gap:8px 24px;align-items:center;padding:16px 0 16px 18px;border-top:1px solid var(--pc-line);position:relative}
+.vl .vl-list>li:last-child {border-bottom:1px solid var(--pc-line)}
+.vl .vl-list>li::before {content:"";position:absolute;left:0;top:18px;bottom:18px;width:3px;border-radius:3px;background:var(--tone)}
+.vl .vl-list>li:is([data-rung=app],[data-rung=business]) {--tone:var(--pc-gold)}
+.vl .vl-list>li:is([data-rung=collective],[data-rung=network]) {--tone:var(--pc-lilac)}
+.vl .vl-list p {margin-top:4px;color:var(--pc-copy)}
+.vl .vl-list .vl-up {margin:0}
+.vl .vl-list small {display:block}
+.vl :is(.vl-price,.vl-facts) strong {display:block;font:600 18px/1.3 var(--pc-head);letter-spacing:-.03em;color:var(--pc-text)}
+.vl .vl-list>li>a {justify-self:end}
+.vl :is(.vl-list,.vl-facts) a {color:var(--pc-aqua);white-space:nowrap}
+.vl .vl-facts {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.vl .vl-facts strong {margin:8px 0 6px}
+@container fq-plan (max-width:870px) {
+ .vl .vl-list>li {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+ .vl .vl-list>li>a {justify-self:start}
+ .vl .vl-facts {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container fq-plan (max-width:480px) {
+ .vl :is(.vl-list>li,.vl-facts) {grid-template-columns:minmax(0,1fr)}
+}

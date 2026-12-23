@@ -11,6 +11,8 @@ import { variantResults } from '@/lib/entry-points/ab'
 import { shortLinkUrl } from '@/lib/qr/links'
 import { VariantManager } from './variants-client'
 
+export const metadata = { title: 'Flyer variants · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function VariantsPage({ params }: { params: Promise<{ codeId: string }> }) {

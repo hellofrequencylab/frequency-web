@@ -18,7 +18,7 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
-import { ChevronLeft, ImageIcon } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { PageAdminBar } from '@/components/layout/page-admin-bar'
 import { Breadcrumbs } from '@/components/layout/breadcrumbs'
 import { PageHero, type PageHeroSize, type HeroOverlayStyle } from './page-hero'
@@ -56,8 +56,7 @@ export function DetailTemplate({
    *  bespoke cover (e.g. a hero with a date fallback). Prefer `coverImage` for the standard cover. */
   hero?: React.ReactNode
   /** STANDARD entity cover (the symmetric twin of IndexTemplate's `heroImage`). A string URL
-   *  renders the standard cropped 16:6 cover; an explicit `null` renders the neutral gradient
-   *  placeholder; omit it entirely for no cover (existing pages are unchanged). Ignored when
+   *  renders the standard cropped 16:6 cover; `null` or nothing renders no cover. Ignored when
    *  `hero` is set. */
   coverImage?: string | null
   /** Focal point ("x% y%") from the operator's focal picker, so the crop keeps the subject in frame.
@@ -145,42 +144,36 @@ export function DetailTemplate({
           needed. */}
       {breadcrumb && breadcrumb.length > 0 && <Breadcrumbs trail={breadcrumb} />}
       {/* Cover at the very top of the header. A custom `hero` wins; otherwise the standard
-          `coverImage` treatment renders when the prop is provided (image, or a neutral gradient
-          placeholder for an explicit null). Omitting both leaves no cover. */}
+          `coverImage` treatment renders when there is a photo. No photo leaves no cover: an empty band
+          with a picture icon pushed the page's first action below the fold and read as unfinished. */}
       {hero ? (
         // Tighter under a sticky-nav profile (the Space header): its identity sits ON the hero cover, so the
         // band below is near-empty and a full mb here just wastes head space above the menu.
         <div className={stickyNav ? 'mb-2' : 'mb-4'}>{hero}</div>
-      ) : coverImage !== undefined ? (
+      ) : coverImage ? (
         <div className="mb-4">
-          {coverImage ? (
-            coverFocus || coverSize || coverOverlayStyle ? (
-              // OPERATOR-CONTROLLED COVER. The plain <Image> below is the right default, but it can
-              // only ever render one fixed crop with no overlay, so a page whose operator has set a
-              // focal point, a band height or an overlay treatment had nowhere to put them. Routing
-              // through PageHero `minimal` gives every Detail page the same cover controls the
-              // Space profile already had, from ONE passthrough rather than a bespoke hero per page.
-              //
-              // `heading={false}` is load-bearing: the band below owns this page's single <h1>, and
-              // PageHero's minimal variant otherwise emits an sr-only h1 with the same text.
-              <PageHero
-                variant="minimal"
-                heading={false}
-                title={title}
-                coverImage={coverImage}
-                coverFocus={coverFocus}
-                size={coverSize}
-                overlayStyle={coverOverlayStyle}
-              />
-            ) : (
-              <div className="relative aspect-[16/6] w-full overflow-hidden rounded-card bg-surface-elevated">
-                {/* Above the fold -> preload for LCP (this fork uses `preload`, not `priority`). */}
-                <Image src={coverImage} alt="" fill sizes="(max-width: 1024px) 100vw, 1344px" preload className="object-cover" />
-              </div>
-            )
+          {coverFocus || coverSize || coverOverlayStyle ? (
+            // OPERATOR-CONTROLLED COVER. The plain <Image> below is the right default, but it can
+            // only ever render one fixed crop with no overlay, so a page whose operator has set a
+            // focal point, a band height or an overlay treatment had nowhere to put them. Routing
+            // through PageHero `minimal` gives every Detail page the same cover controls the
+            // Space profile already had, from ONE passthrough rather than a bespoke hero per page.
+            //
+            // `heading={false}` is load-bearing: the band below owns this page's single <h1>, and
+            // PageHero's minimal variant otherwise emits an sr-only h1 with the same text.
+            <PageHero
+              variant="minimal"
+              heading={false}
+              title={title}
+              coverImage={coverImage}
+              coverFocus={coverFocus}
+              size={coverSize}
+              overlayStyle={coverOverlayStyle}
+            />
           ) : (
-            <div className="flex aspect-[16/6] w-full items-center justify-center rounded-card bg-gradient-to-br from-primary-bg via-surface-elevated to-signal-bg text-primary-strong">
-              <ImageIcon className="h-8 w-8 opacity-60" aria-hidden />
+            <div className="relative aspect-[16/6] w-full overflow-hidden rounded-card bg-surface-elevated">
+              {/* Above the fold -> preload for LCP (this fork uses `preload`, not `priority`). */}
+              <Image src={coverImage} alt="" fill sizes="(max-width: 1024px) 100vw, 1344px" preload className="object-cover" />
             </div>
           )}
         </div>

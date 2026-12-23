@@ -124,7 +124,7 @@ interface Scenario {
 
 async function loadSettings(s: Scenario) {
   vi.resetModules()
-  vi.doMock('@/lib/billing/stripe', () => ({
+  vi.doMock('@/lib/billing/enabled', () => ({
     billingEnabled: () => s.stripeConfigured !== false,
   }))
   vi.doMock('@/lib/supabase/admin', () => ({
@@ -157,7 +157,7 @@ async function loadSettings(s: Scenario) {
 
 afterEach(() => {
   vi.useRealTimers()
-  vi.doUnmock('@/lib/billing/stripe')
+  vi.doUnmock('@/lib/billing/enabled')
   vi.doUnmock('@/lib/supabase/admin')
   vi.resetModules()
 })

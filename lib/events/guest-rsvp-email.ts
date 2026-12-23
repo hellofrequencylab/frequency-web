@@ -1,8 +1,9 @@
 import 'server-only'
 
 import { createAdminClient } from '@/lib/supabase/admin'
-import { sendGuestRsvpConfirmationEmail, sendEventRsvpConfirmationEmail } from '@/lib/email'
+import { sendGuestRsvpConfirmationEmail, sendEventRsvpConfirmationEmail, sendEventRequestDeclinedEmail } from '@/lib/email'
 import { resolveSendGate } from '@/lib/comms/send-gate'
+import { notifyEventPeople } from '@/lib/notifications/event-notice'
 // The same module the member-side sendRsvpConfirmation reads it from. Not a client component
 // despite living under components/ — the builder is a pure URL function.
 import { buildGoogleCalendarUrl } from '@/components/events/add-to-calendar'
@@ -113,6 +114,20 @@ function guestVisibleLocation(ev: GuestEmailEvent): { location: string | null; a
   return { addressHidden: ev.hide_address === true, location: publicVisibleLocation(ev) }
 }
 
+/** True when this call may mail the receipt. A missing function (not yet migrated) or any other
+ *  fault answers true: a second email is a smaller harm than none. */
+async function claimGuestReceipt(admin: unknown, rsvpId: string): Promise<boolean> {
+  try {
+    const { data, error } = await (admin as {
+      rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>
+    }).rpc('claim_guest_receipt', { p_rsvp_id: rsvpId })
+    if (error) return true
+    return data !== false
+  } catch {
+    return true
+  }
+}
+
 /** Best-effort. Never throws into the RSVP path: a failed send must not change what the guest sees. */
 export async function sendGuestRsvpReceipt(eventId: string, guestEmail: string): Promise<void> {
   try {
@@ -154,6 +169,12 @@ export async function sendGuestRsvpReceipt(eventId: string, guestEmail: string):
       rsvp.approval_status === 'pending' ? 'pending'
       : rsvp.status === 'going' ? 'going'
       : 'waitlist'
+
+    // ONE RECEIPT PER SUBMIT (20270402020100). A double-tapped form runs this twice; only the call
+    // that wins the claim mints and mails, so the guest gets one email and its seat link is not
+    // rotated dead by a second mint. Before the migration is applied the function is missing and
+    // the receipt sends as it always did.
+    if (!(await claimGuestReceipt(admin, rsvp.id))) return
 
     const evTz = resolveZone(ev.time_zone)
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
@@ -319,5 +340,48 @@ export async function sendRsvpApprovedNotice(eventId: string, rsvpId: string): P
     })
   } catch (e) {
     console.error('[rsvp approved notice]', e)
+  }
+}
+
+/** The other answer (LIVE-4626): tell somebody the host could not say yes this time. A member gets a bell
+ *  and an email behind their own switches; a guest gets the email. Best-effort, never throws. */
+export async function sendRsvpDeclinedNotice(eventId: string, rsvpId: string): Promise<void> {
+  try {
+    const admin = createAdminClient()
+    const ev = await loadGuestEmailEvent(admin, eventId)
+    if (!ev || ev.is_cancelled) return
+    const { data } = await (admin as unknown as UntypedTable)
+      .from('event_rsvps')
+      .select('status, approval_status, profile_id, guest_email, guest_name')
+      .eq('id', rsvpId)
+      .eq('event_id', eventId)
+      .maybeSingle()
+    const rsvp = data as {
+      status: string; approval_status: string | null
+      profile_id: string | null; guest_email: string | null; guest_name: string | null
+    } | null
+    // They may have asked again already. Then there is a request waiting, and this would be wrong.
+    if (!rsvp || rsvp.status !== 'not_going' || rsvp.approval_status !== 'none') return
+
+    let to = rsvp.guest_email
+    let name = rsvp.guest_name
+    if (rsvp.profile_id) {
+      await notifyEventPeople([rsvp.profile_id], null, 'rsvp_declined', eventId, `The host could not say yes to "${ev.title}" this time. You can ask again later.`)
+      const { data: profile } = await admin.from('profiles').select('display_name, auth_user_id').eq('id', rsvp.profile_id).maybeSingle()
+      if (!profile?.auth_user_id) return
+      const { data: { user } } = await admin.auth.admin.getUserById(profile.auth_user_id)
+      if (!user?.email) return
+      if (!(await resolveSendGate(rsvp.profile_id, 'email', 'events', { email: user.email })).allowed) return
+      to = user.email
+      name = profile.display_name
+    }
+    if (!to) return
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
+    await sendEventRequestDeclinedEmail({
+      to, recipientName: name, recipientProfileId: rsvp.profile_id, eventTitle: ev.title,
+      whenAbsolute: formatEventWhen(ev.starts_at, resolveZone(ev.time_zone)), eventUrl: `${appUrl}/events/${ev.slug}`,
+    })
+  } catch (e) {
+    console.error('[rsvp declined notice]', e)
   }
 }

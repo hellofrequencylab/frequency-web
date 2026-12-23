@@ -1,5 +1,7 @@
 'use client'
 
+import { formatStampDay } from '@/lib/utils'
+import { askConfirm } from '@/lib/ui/ask'
 import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Link2, Plus, Pencil, Download, Copy, Check, ExternalLink, Info, Printer, Trash2, Folder as FolderIcon, FolderOpen, ChevronRight } from 'lucide-react'
@@ -285,8 +287,8 @@ function LinkCard({
     })
   }
 
-  function remove() {
-    if (!confirm('Delete this dynamic link? Its scan history goes too. This can’t be undone.')) return
+  async function remove() {
+    if (!(await askConfirm('Delete this dynamic link? Its scan history goes too. This can’t be undone.'))) return
     start(async () => {
       await deletePageQr(link.id)
       router.refresh()
@@ -330,7 +332,7 @@ function LinkCard({
                 {partnerName && <Badge tone="signal">{partnerName}</Badge>}
                 {!link.active && <Badge tone="danger">Retired</Badge>}
                 {link.valid_until && (
-                  <Badge tone="warning">until {new Date(link.valid_until).toLocaleDateString()}</Badge>
+                  <Badge tone="warning">until {formatStampDay(link.valid_until)}</Badge>
                 )}
               </div>
             </div>

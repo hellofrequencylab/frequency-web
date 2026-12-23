@@ -42,6 +42,7 @@ export default async function ConfirmBookingPage({
 
   return (
     <FocusTemplate
+      accent={false}
       width="narrow"
       title="Confirm your booking"
       description="One tap and your time is set. We will email the details with a calendar file."

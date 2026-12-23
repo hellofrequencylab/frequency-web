@@ -58,3 +58,18 @@ describe('relay names', () => {
     expect([...relayCommand.options]).toEqual([...RELAY_COMMANDS])
   })
 })
+
+// Device Studio: writing a chip and setting a board up need the cable in a staff member's computer. The
+// internet relay must never carry them, whoever asks for a wider allow-list.
+describe('what the internet relay can never do', () => {
+  const CABLE_ONLY = ['frequency.write_tag', 'frequency.provision', 'frequency.unprovision', 'frequency.scan', 'frequency.relay_reply', 'wifi.join', 'cli.run', 'system.time']
+
+  it('has no command that writes a tag, sets up a scanner or runs a shell line', () => {
+    for (const cmd of CABLE_ONLY) expect(RELAY_COMMANDS as readonly string[]).not.toContain(cmd)
+    expect(RELAY_COMMANDS.filter((c) => /write|provision|cli|join/.test(c))).toEqual([])
+  })
+
+  it('drops them from an allow-list that asks for them', () => {
+    expect(sanitizeAllowedCommands([...CABLE_ONLY, 'frequency.read_tag'])).toEqual(['frequency.read_tag'])
+  })
+})

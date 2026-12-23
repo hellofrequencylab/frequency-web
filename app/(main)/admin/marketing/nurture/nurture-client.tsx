@@ -3,6 +3,7 @@
 // Per-persona nurture manager (ADR-131). One card per persona: create/toggle its
 // sequence and edit the timed email steps. Reuses the marketing workspace chrome.
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Plus, Trash2, ChevronDown, ChevronRight, Clock, LayoutTemplate } from 'lucide-react'
@@ -81,7 +82,6 @@ function PersonaCard({ row }: { row: PersonaRow }) {
   return (
     <div className="rounded-card border border-border bg-surface lift-1">
       <div className="flex items-center gap-3 p-4">
-        <span className="text-page-title leading-none" aria-hidden>{row.emoji}</span>
         <button
           onClick={() => seq && setOpen((o) => !o)}
           className="min-w-0 flex-1 text-left"
@@ -167,8 +167,8 @@ function StepEditor({ step, index }: { step: StepRowData; index: number }) {
       router.refresh()
     })
   }
-  function remove() {
-    if (!confirm('Delete this step?')) return
+  async function remove() {
+    if (!(await askConfirm('Delete this step?'))) return
     setError(null)
     start(async () => {
       const r = await deleteStep(step.id)

@@ -1,6 +1,7 @@
 import {
   deleteCalendarEntry,
   pickPencilDate,
+  reviewCalendarDates,
   saveCalendarEntry,
   saveCalendarEntryOccurrence,
   skipPencilDate,
@@ -46,6 +47,8 @@ export interface RecordLoad {
 }
 
 export interface DetailsActions {
+  /** Read the target dates, including days beyond the displayed months. */
+  reviewDates?: (entryId: string, from: string, through: string) => ReturnType<typeof reviewCalendarDates>
   /** Create (null) or save one entry. */
   saveEntry: (entryId: string | null, input: EntryInput) => Promise<Done>
   /** Change one date of a repeating entry on its own. */
@@ -87,6 +90,7 @@ async function load<T>(res: Promise<ActionResult<T>>): Promise<{ data: T } | { e
 /** The calendar's own server actions, bound to one Space. */
 export function bindDetailsActions(slug: string): DetailsActions {
   return {
+    reviewDates: (entryId, from, through) => reviewCalendarDates(slug, entryId, from, through),
     saveEntry: (entryId, input) => saveCalendarEntry(slug, entryId, input),
     saveOccurrence: (entryId, day, input) => saveCalendarEntryOccurrence(slug, entryId, day, input),
     skipDate: (entryId, day) => skipPencilDate(slug, entryId, day),

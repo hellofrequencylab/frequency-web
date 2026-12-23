@@ -1,11 +1,13 @@
 'use client'
 
+import { HOUSING_LIMITS } from '@/lib/listings/housing-limits'
 import { useState } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { LocationAutocomplete } from '@/components/admin/location-autocomplete'
-import { buttonClasses } from '@/components/ui/button'
+import { useKeptForm } from '@/components/marketplace/use-kept-form'
+import { HousingSubmit } from '../new/submit'
 import { saveSeekerProfileAction } from '@/app/(main)/marketplace/actions'
 
 // The seeker half (client) — captures budget, move-in, the search LOCATION (city
@@ -128,6 +130,7 @@ function LifestyleSelect({
 
 export function SeekerForm({ initial }: { initial: SeekerFormValues }) {
   const ls: LifestylePrefs = { ...EMPTY_LIFESTYLE, ...(initial.lifestyle ?? {}) }
+  const [state, form] = useKeptForm(saveSeekerProfileAction)
   const [city, setCity] = useState(initial.city)
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
     initial.lat != null && initial.lng != null ? { lat: initial.lat, lng: initial.lng } : null,
@@ -140,7 +143,7 @@ export function SeekerForm({ initial }: { initial: SeekerFormValues }) {
 
   return (
     <form
-      action={saveSeekerProfileAction}
+      {...form}
       className="mb-8 space-y-5 rounded-card border border-border bg-surface p-5 lift-1"
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -148,13 +151,13 @@ export function SeekerForm({ initial }: { initial: SeekerFormValues }) {
           <label htmlFor="budget_min" className={LABEL}>
             Budget min (per month)
           </label>
-          <Input id="budget_min" name="budget_min" type="number" min="0" defaultValue={initial.budgetMin} placeholder="e.g. 600" />
+          <Input id="budget_min" name="budget_min" type="number" min="0" max={HOUSING_LIMITS.rent.max} defaultValue={initial.budgetMin} placeholder="e.g. 600" />
         </div>
         <div>
           <label htmlFor="budget_max" className={LABEL}>
             Budget max (per month)
           </label>
-          <Input id="budget_max" name="budget_max" type="number" min="0" defaultValue={initial.budgetMax} placeholder="e.g. 1200" />
+          <Input id="budget_max" name="budget_max" type="number" min="0" max={HOUSING_LIMITS.rent.max} defaultValue={initial.budgetMax} placeholder="e.g. 1200" />
         </div>
       </div>
 
@@ -269,10 +272,11 @@ export function SeekerForm({ initial }: { initial: SeekerFormValues }) {
 
       <Checkbox name="active" defaultChecked={initial.active} label="Show me as actively looking" wrapperClassName="flex" />
 
+      {state?.error && <p role="alert" className="text-body-sm text-danger">{state.error}</p>}
+      {state?.saved && <p role="status" className="text-body-sm text-success">{state.saved}</p>}
+
       <div className="flex justify-end">
-        <button type="submit" className={buttonClasses('primary', 'md')}>
-          Save and refresh matches
-        </button>
+        <HousingSubmit>Save and refresh matches</HousingSubmit>
       </div>
     </form>
   )

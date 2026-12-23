@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { cancelEventSeriesScoped, toggleCancelEvent } from '../actions'
+import { CancelRefundNote, REINSTATE_NOTE } from '@/components/events/cancel-refund-note'
 import { DangerModal } from '@/components/admin/danger-modal'
 
 /** One line per bucket the series cancel reports (LIVE-206). A bulk money action that only says
@@ -59,12 +60,7 @@ export function CancelToggle({
   }
 
   function handleClick() {
-    // Reinstating is restorative — do it straight away. Cancelling notifies members,
-    // so gate it behind the danger modal (named button, safe default).
-    if (isCancelled) {
-      commit()
-      return
-    }
+    // Both directions write to people and neither calls refunds back, so both are confirmed.
     setConfirmOpen(true)
   }
 
@@ -96,16 +92,31 @@ export function CancelToggle({
       <DangerModal
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
-        title="Cancel this event?"
-        body="Members will see it as cancelled. You can reinstate it afterward."
-        confirmLabel="Cancel event"
+        title={isCancelled ? 'Reinstate this event?' : 'Cancel this event?'}
+        body={
+          isCancelled ? (
+            REINSTATE_NOTE
+          ) : (
+            <>
+              Members will see it as cancelled. You can reinstate it afterward.
+              {confirmOpen && <CancelRefundNote eventId={id} />}
+            </>
+          )
+        }
+        confirmLabel={isCancelled ? 'Reinstate event' : 'Cancel event'}
         onConfirm={commit}
       />
       <DangerModal
         open={seriesOpen}
         onClose={() => setSeriesOpen(false)}
         title="Cancel every remaining date of this series?"
-        body="Takes every date still to come off the calendar in one go and refunds their tickets. Dates that have already happened are left alone. Each date can be reinstated afterward, one at a time."
+        body={
+          <>
+            Takes every date still to come off the calendar in one go and refunds their tickets. Dates that have
+            already happened are left alone. Each date can be reinstated afterward, one at a time.
+            {seriesOpen && <CancelRefundNote eventId={id} scope="series" />}
+          </>
+        }
         confirmLabel="Cancel the series"
         onConfirm={commitSeries}
       />

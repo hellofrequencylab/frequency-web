@@ -102,7 +102,8 @@ export function deleteWarning(plan: EventDeletePlan): string {
   if (!plan.isAnchor || plan.otherDates === 0) {
     return (
       'Permanently removes this event and all its RSVPs and check-ins. If it is one date of a ' +
-      'series, only this date goes. To take it off the calendar without losing it, use Cancel instead.'
+      'series, only this date goes. An event with paid tickets cannot be deleted. To take it off the ' +
+      'calendar and refund its tickets, use Cancel instead.'
     )
   }
   const bits = [
@@ -153,5 +154,18 @@ export function deleteRefusal(plan: EventDeletePlan): string {
     'the remaining dates instead, which refunds paid tickets and can be reversed, open this event ' +
     "and use Cancel the rest of this series. To really delete every date, use the event's own " +
     'settings, where the count is shown before you confirm.'
+  )
+}
+
+/** The server's refusal while tickets still hold somebody's money (LIVE-4809), or null when none do. NULL tickets
+ *  means they could not be counted, which refuses too: a deleted ticket can never be refunded. */
+export function ticketDeleteRefusal(tickets: number | null): string | null {
+  if (tickets === null) {
+    return 'We could not check for paid tickets, so nothing was deleted. Try again in a moment.'
+  }
+  if (tickets === 0) return null
+  return (
+    `${plural(tickets, 'ticket is', 'tickets are')} paid for or being paid for, and deleting would refund nobody, ` +
+    'so nothing was deleted. Use Cancel instead, which refunds every paid ticket. You can delete once the refunds have gone through.'
   )
 }

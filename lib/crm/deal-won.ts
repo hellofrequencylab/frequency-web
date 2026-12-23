@@ -31,11 +31,12 @@ async function afterDealWon(dealId: string, by: string | null = null): Promise<v
 /**
  * Mark ONE deal won: move it to its Space's won stage, stamp it closed, optionally set what it was
  * worth and leave a note on the card. A deal that is already won is left alone (returns false), so a
- * replayed webhook or a double click does nothing twice.
+ * replayed webhook or a double click does nothing twice. With `fromStageId`, a deal that has since left
+ * that stage is left alone too.
  */
 export async function markDealWon(
   dealId: string,
-  opts: { stageId?: string | null; value?: number | null; note?: string | null; by?: string | null } = {},
+  opts: { stageId?: string | null; value?: number | null; note?: string | null; by?: string | null; fromStageId?: string | null } = {},
 ): Promise<boolean> {
   const won = await closeDealAsWon(dealId, opts)
   if (won) {

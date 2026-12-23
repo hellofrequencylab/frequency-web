@@ -113,3 +113,11 @@ describe('console/rail drift guard: same gated module set', () => {
     }
   })
 })
+
+it('keeps Relay Inbox and CRM independently reachable without the members module', () => {
+  const menu = (key: SpaceFunctionKey) => idsOf(resolveSpaceMenu({ canUse: fn => fn === key, canManageMenu: false }))
+  expect(menu('inbox')).toContain('space.conversations')
+  expect(menu('inbox')).not.toContain('space.crm')
+  expect(menu('crm')).toContain('space.crm')
+  expect(menu('crm')).not.toContain('space.conversations')
+})

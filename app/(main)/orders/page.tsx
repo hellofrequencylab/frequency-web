@@ -1,3 +1,4 @@
+import { MyGifts } from './my-gifts'
 import { formatDateMedium } from '@/lib/format-date'
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
@@ -14,6 +15,7 @@ import type { OrderDelivery } from '@/lib/commerce/digital-delivery'
 import { DOWNLOAD_LINK_DAYS, hasExpiringDownload } from '@/lib/commerce/download-links'
 import { listMyEventTickets, type MyTicket } from '@/lib/events/my-tickets'
 import { formatEventDate } from '@/lib/utils'
+import { showCount, showMoreHref } from '@/lib/marketplace/show-more'
 import { listOrdersForBuyer, sellerNames, sellerNameKey, type CommerceOrder } from '@/lib/commerce/orders'
 import { disputesForOrders, type CommerceDispute } from '@/lib/commerce/disputes'
 import { DisputeButton } from '@/components/marketplace/dispute-button'
@@ -167,6 +169,9 @@ function OrderCard({
         </div>
         <span className={pill.tone ? `mk-pill ${pill.tone}` : 'mk-pill'}>{pill.label}</span>
       </div>
+      {!!order.partialRefundCents && (
+        <p className="mk-order-m">Partial refund · {usd(order.partialRefundCents, order.currency)} returned · {usd(order.amountCents - order.partialRefundCents, order.currency)} remaining</p>
+      )}
       {shippingState && order.ships && !byShare ? (
         <ol className="mk-order-steps" aria-label="Where it stands">
           {['Paid', 'Shipped', 'Delivered'].map((label, i) => (
@@ -219,14 +224,19 @@ function OrderCard({
   )
 }
 
+/** Orders per step of "Show older orders". */
+const STEP = 50
+
 export default async function OrdersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; booked?: string; session_id?: string }>
+  searchParams: Promise<{ ok?: string; booked?: string; session_id?: string; view?: string; page?: string; show?: string }>
 }) {
-  const profileId = await getMyProfileId()
-  if (!profileId) redirect('/sign-in?next=/orders')
   const params = await searchParams
+  const profileId = await getMyProfileId()
+  if (!profileId) redirect(params.view === 'giving' ? '/sign-in?next=%2Forders%3Fview%3Dgiving' : '/sign-in?next=/orders')
+  if (params.view === 'giving' && !params.session_id) return <MyGifts profileId={profileId} page={params.page} />
+  if (params.view === 'library' && !params.session_id) redirect('/apps/listen')
   const justPaid = params.ok === '1'
   const justBooked = params.booked === '1'
 
@@ -247,7 +257,11 @@ export default async function OrdersPage({
       }
     }
   }
-  const orders = await listOrdersForBuyer(profileId)
+  const show = showCount(params.show, STEP)
+  // One extra row answers "is there more".
+  const found = await listOrdersForBuyer(profileId, { limit: show + 1 })
+  const orders = found.slice(0, show)
+  const moreHref = showMoreHref('/orders', {}, show, STEP, found.length > show)
   const messaging = cartEnabled()
   const [disputes, names, tickets, reviews, handovers] = await Promise.all([
     disputesForOrders(orders.map((o) => o.id)),
@@ -269,16 +283,20 @@ export default async function OrdersPage({
 
   // The redesign's orders (design_handoff_marketplace_redesign §6): one card per order on the member kit.
   return (
-    <MembersBody className="fqm-market">
+    <MembersBody className="fqm-market mk-history">
       <MemberHead
         kicker="Orders"
         title={<>What you&apos;ve <span className="serif">picked up.</span></>}
         meta={
           count > 0
-            ? `${count} ${count === 1 ? 'order' : 'orders'}. Receipts are in your email too.`
+            ? found.length > show
+                ? `Your latest ${count} orders. Receipts are in your email too.`
+                : `${count} ${count === 1 ? 'order' : 'orders'}. Receipts are in your email too.`
             : "Everything you've bought: event tickets, the Market and the Frequency Store."
         }
       />
+      <Link href="/orders?view=giving" className="btn txt">My donations</Link>
+      <Link href="/apps/listen" className="btn txt">Open my digital library</Link>
       {(justPaid || justBooked) && (
         <div role="status" className="mk-cnote ok">
           {justBooked ? 'You’re booked. Your booking is below.' : 'Payment received. Your order is below.'}
@@ -312,6 +330,11 @@ export default async function OrdersPage({
           {orders.map((o) => (
             <OrderCard key={o.id} order={o} dispute={disputes.get(o.id) ?? null} names={names} messaging={messaging} reviews={reviews} deliveries={handovers.get(o.id) ?? []} />
           ))}
+          {moreHref && (
+            <Link href={moreHref} scroll={false} className="btn sm">
+              Show older orders
+            </Link>
+          )}
         </section>
       )}
     </MembersBody>
@@ -338,8 +361,9 @@ function TicketCard({ ticket }: { ticket: MyTicket }) {
             {ticket.qty} {ticket.qty === 1 ? 'ticket' : 'tickets'} · {amount}
           </p>
         </div>
-        <span className={ticket.refunded ? 'mk-pill muted' : 'mk-pill accent'}>{ticket.refunded ? 'Refunded' : 'Booked'}</span>
+        <span className={ticket.refunded || ticket.onHold ? 'mk-pill muted' : 'mk-pill accent'}>{ticket.refunded ? 'Refunded' : ticket.onHold ? 'On hold' : 'Booked'}</span>
       </div>
+      {ticket.onHold && <p className="mk-order-m">Your bank is reviewing this payment. The ticket will not open the door until the bank decides.</p>}
     </article>
   )
 }

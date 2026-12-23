@@ -116,6 +116,7 @@ describe('the draft self-clears server-side, and there is a way out by hand', ()
     expect(fab).toContain('discardSpaceProfileDraft(slug)')
     expect(fab).toContain('{hasUnpublishedChanges && (')
     // Destructive and irreversible, so it asks first.
-    expect(fab).toMatch(/onDiscard[\s\S]{0,300}window\.confirm\(/)
+    // Declining returns before anything is deleted. The dialog is the site's own, not the browser's (LIVE-4764).
+    expect(fab).toMatch(/function onDiscard\(\) \{\s*if \(!\(await askConfirm\([^)]*\)\)\)\s*return\s/)
   })
 })

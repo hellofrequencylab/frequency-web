@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4707",
+    "title": "A request to join is not counted as going",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/events/[slug]/event-member-page.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "On an event where the host approves each person, someone who had only asked saw 'You are going' at the top of the page, and the host saw them in the Going list and count (3 going for 2 seats). The top button also said 'Join waitlist' on a full event when the first step is a request. The button now says Request to join or Request sent, the host's list and counts leave requests to the approval queue, and a host's message no longer reaches people who have not been let in.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "const isRequested = isPendingApproval",
+        "paths": [
+            "app/(main)/events/[slug]/event-member-page.tsx"
+        ],
+        "evidence": "Absent before. event-primary-action.test.ts covers the button; the counts were seen wrong in Chrome with Jonah on a two-seat event.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

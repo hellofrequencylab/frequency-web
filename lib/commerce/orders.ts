@@ -15,6 +15,9 @@
 // on their transfer row, so a seller's view carries THEIR step, the buyer's read carries each
 // seller's step beside their lines (sellerFulfilments), and the operator reads every share's.
 
+import { SALES_PAGE_SIZE, salesRange } from './orders-view'
+import { checkoutRefundShares, proportionRefund } from './refund-allocation'
+import { sellerKey } from './funds-flow'
 import { completeEarningsRead, assertUsdEarningsRows } from './complete-read'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -56,7 +59,7 @@ interface OrderItem {
 }
 
 /** One seller's share of a split order, from their row in commerce_order_transfers (LIVE-624). */
-export interface OrderShare {
+interface OrderShare {
   /** What this seller's lines came to: the transfer plus the fee kept from it. */
   grossCents: number
   feeCents: number
@@ -64,12 +67,14 @@ export interface OrderShare {
   netCents: number
   /** Cents pulled back from this seller's transfer so far. */
   reversedCents: number
+  /** This seller's committed reversal that has not yet cleared. */
+  reversalPendingCents?: number
   transferStatus: TransferStatus
 }
 
 /** A seller, as the two seller reads take one. The caller has already verified the viewer may act
  *  for it (the maker is the signed-in profile; the Space was resolved through its manage access). */
-export type OrderSellerRef = { kind: 'profile'; id: string } | { kind: 'space'; id: string }
+type OrderSellerRef = { kind: 'profile'; id: string } | { kind: 'space'; id: string }
 
 export interface CommerceOrder {
   id: string
@@ -95,6 +100,8 @@ export interface CommerceOrder {
   createdAt: string
   paidAt: string | null
   refundedAt: string | null
+  /** A direct order only. Never expose the refund for another seller's cart. */
+  partialRefundCents?: number
   items: OrderItem[]
   /** Which funds flow the order took. 'separate' is a split order paid by transfers (LIVE-622). */
   fundsFlow: FundsFlow
@@ -110,7 +117,7 @@ export interface CommerceOrder {
 }
 
 /** Where one seller's share of a split order stands (LIVE-705). No money figure rides here. */
-export interface SellerFulfilment {
+interface SellerFulfilment {
   seller: OrderLineSeller
   fulfillmentStatus: FulfillmentStatus
   fulfilment: OrderFulfilment
@@ -159,7 +166,11 @@ function rowToOrder(r: Record<string, unknown>): CommerceOrder {
     }
   })
   const kinds = items.map((it) => it.productKind)
+  const partial = r.funds_flow !== 'separate' && (r.status === 'paid' || r.status === 'fulfilled')
+    ? partialRefundedCents(r.metadata, Number(r.amount_cents))
+    : 0
   return {
+    ...(partial > 0 ? { partialRefundCents: partial } : {}),
     id: r.id as string,
     buyerProfileId: (r.buyer_profile_id as string) ?? null,
     guestEmail: (r.guest_email as string) ?? null,
@@ -187,6 +198,8 @@ function rowToOrder(r: Record<string, unknown>): CommerceOrder {
 // ── A seller's share of a split order (LIVE-624) ────────────────────────────────────────────────
 
 interface ShareRow {
+  seller_key?: string
+  refund_reversal_cents?: number
   order_id: string
   amount_cents: number
   platform_fee_cents: number
@@ -199,7 +212,7 @@ interface ShareRow {
   fulfilment?: unknown
 }
 
-const SHARE_COLS = 'id, order_id, amount_cents, platform_fee_cents, processing_fee_cents, reversed_cents, status, fulfillment_status, fulfilment'
+const SHARE_COLS = 'id, order_id, seller_key, refund_reversal_cents, amount_cents, platform_fee_cents, processing_fee_cents, reversed_cents, status, fulfillment_status, fulfilment'
 
 /** This seller's transfer rows, newest first. Filtered on the seller's own owner column AND kind, so
  *  no other seller's row is ever read here. Throws on a database error; each caller decides. */
@@ -261,6 +274,7 @@ export function sellerViewOfSplitOrder(order: CommerceOrder, seller: OrderSeller
   // Their step and record, not the order's roll-up: the door below offers THEIR next step (LIVE-705).
   const view = shareView(order, lineSeller, asFulfillmentStatus(row.fulfillment_status), fulfilmentFromRecord(row.fulfilment))
   const grossCents = row.amount_cents + row.platform_fee_cents + (row.processing_fee_cents ?? 0)
+  const pending = row.status === 'created' ? Math.max(0, (row.refund_reversal_cents ?? 0) - row.reversed_cents) : 0
   return {
     ...view,
     amountCents: grossCents,
@@ -270,6 +284,7 @@ export function sellerViewOfSplitOrder(order: CommerceOrder, seller: OrderSeller
       feeCents: row.platform_fee_cents,
       netCents: row.amount_cents,
       reversedCents: row.reversed_cents,
+      ...(pending > 0 ? { reversalPendingCents: pending } : {}),
       transferStatus: row.status,
     },
   }
@@ -312,7 +327,7 @@ function newestFirst(owned: CommerceOrder[], shared: CommerceOrder[], limit: num
     .slice(0, limit)
 }
 
-const LIMIT = (n?: number) => Math.min(Math.max(n ?? 50, 1), 200)
+const LIMIT = (n?: number, max = 200) => Math.min(Math.max(n ?? 50, 1), max)
 
 /**
  * Where every share of these split orders stands, keyed by order id (LIVE-705). One read of the
@@ -359,7 +374,7 @@ export async function listOrdersForBuyer(profileId: string, opts: { limit?: numb
     // A ticket's split money record (LIVE-767) is not a Market purchase; the ticket is on the event.
     .is('metadata->>ticket_event_id', null)
     .order('created_at', { ascending: false })
-    .limit(LIMIT(opts.limit))
+    .limit(LIMIT(opts.limit, 401))
   const orders = ((data ?? []) as unknown as Record<string, unknown>[]).map(rowToOrder)
   const split = orders.filter((o) => o.fundsFlow === 'separate')
   if (!split.length) return orders
@@ -424,6 +439,50 @@ export async function listSpaceOrders(spaceId: string, opts: { limit?: number } 
     splitOrdersForSeller({ kind: 'space', id: spaceId }, settled, limit),
   ])
   return newestFirst(((data ?? []) as unknown as Record<string, unknown>[]).map(rowToOrder), shared, limit)
+}
+
+/** A bounded page of both shop sources. The inner transfer relation gates split rows before
+ * pagination. Only the seller's lines, amounts and status leave this module. `ids` loads those orders
+ * instead of a page (at most one page of them, from ./sales-search.ts), under the same checks. */
+export async function readSpaceOrderPage(spaceId: string, page: number, ids?: string[]) {
+  if (!spaceId) return null
+  const { start, end } = salesRange(page)
+  const settled = ['paid', 'fulfilled', 'refunded']
+  try {
+    const directRows = db().from('commerce_orders').select(ORDER_COLS)
+        .eq('owner_space_id', spaceId).in('status', settled)
+        .order('created_at', { ascending: false }).order('id', { ascending: false })
+    const splitRows = db().from('commerce_orders').select(ORDER_COLS + ',commerce_order_transfers!inner(owner_kind,owner_space_id,' + SHARE_COLS + ')')
+        .eq('funds_flow', 'separate').eq('commerce_order_transfers.owner_kind', 'space')
+        .eq('commerce_order_transfers.owner_space_id', spaceId).in('status', settled)
+        .order('created_at', { ascending: false }).order('id', { ascending: false })
+    const [direct, split] = await Promise.all([
+      ids ? directRows.in('id', ids) : directRows.range(start, end),
+      ids ? splitRows.in('id', ids) : splitRows.range(start, end),
+    ])
+    // PostgREST also returns 416 when a shorter source ended on an earlier page.
+    if ([direct, split].some(({ data, error }) => error
+      ? !(start > 0 && error.code === 'PGRST103')
+      : !Array.isArray(data))) return null
+    const owned = ((direct.data ?? []) as unknown as Record<string, unknown>[]).slice(0, SALES_PAGE_SIZE).map((r) => {
+      if (r.owner_space_id !== spaceId || r.owner_kind !== 'space' || r.funds_flow === 'separate') throw new Error('Mismatched owner')
+      return rowToOrder(r)
+    })
+    const shared = ((split.data ?? []) as unknown as Record<string, unknown>[]).slice(0, SALES_PAGE_SIZE).map((r) => {
+      const shares = r.commerce_order_transfers as (ShareRow & { owner_kind: string; owner_space_id: string })[]
+      if (r.funds_flow !== 'separate' || !Array.isArray(shares) || shares.length !== 1 || shares[0].order_id !== r.id ||
+          shares[0].owner_kind !== 'space' || shares[0].owner_space_id !== spaceId) {
+        throw new Error('Incomplete share')
+      }
+      return sellerViewOfSplitOrder(rowToOrder(r), { kind: 'space', id: spaceId }, shares[0])
+    })
+    return {
+      rows: newestFirst(owned, shared, SALES_PAGE_SIZE * 2),
+      more: [direct, split].some(({ data }) => (data?.length ?? 0) > SALES_PAGE_SIZE),
+    }
+  } catch {
+    return null
+  }
 }
 
 /** How many cents a PARTIAL refund took back off a still-settled order (LIVE-160). A partial refund
@@ -566,7 +625,7 @@ async function ticketEarnings(spaceId: string, sinceDays?: number, strict = fals
 
   let q = db()
     .from('event_tickets')
-    .select('id, currency, amount_cents, platform_fee_cents, status, refunded_at, succeeded_at')
+    .select('id, currency, amount_cents, platform_fee_cents, status, refunded_at, disputed_at, succeeded_at')
     .in('event_id', eventIds)
     .not('succeeded_at', 'is', null)
   if (sinceDays && sinceDays > 0) {
@@ -579,6 +638,7 @@ async function ticketEarnings(spaceId: string, sinceDays?: number, strict = fals
     platform_fee_cents?: number | null
     status?: string | null
     refunded_at?: string | null
+    disputed_at?: string | null
     succeeded_at?: string | null
   }[]
 
@@ -592,7 +652,8 @@ async function ticketEarnings(spaceId: string, sinceDays?: number, strict = fals
     if (r.status === 'refunded' || r.refunded_at) {
       out.refundedCents += amt
       out.orderCount += 1
-    } else if (r.status === 'succeeded') {
+    } else if (r.status === 'succeeded' && !r.disputed_at) {
+      // Money a bank holds in a chargeback is neither earned nor refunded until it is decided.
       out.grossCents += amt
       out.feeCents += fee
       out.cardFeeCents = (out.cardFeeCents ?? 0) + standingCardFee(amt, 0, r.succeeded_at)
@@ -637,7 +698,7 @@ async function donationEarnings(spaceId: string, sinceDays?: number, strict = fa
 
   let q = db()
     .from('space_donations')
-    .select('id, currency, amount_cents, platform_fee_cents, status, refunded_at, source, succeeded_at')
+    .select('id, currency, amount_cents, platform_fee_cents, status, refunded_at, disputed_at, source, succeeded_at')
     .eq('space_id', spaceId)
     .not('succeeded_at', 'is', null)
   if (sinceDays && sinceDays > 0) {
@@ -650,6 +711,7 @@ async function donationEarnings(spaceId: string, sinceDays?: number, strict = fa
     platform_fee_cents?: number | null
     status?: string | null
     refunded_at?: string | null
+    disputed_at?: string | null
     source?: string | null
     succeeded_at?: string | null
   }[]
@@ -660,7 +722,8 @@ async function donationEarnings(spaceId: string, sinceDays?: number, strict = fa
     if (r.status === 'refunded' || r.refunded_at) {
       out.refundedCents += amt
       out.orderCount += 1
-    } else if (r.status === 'succeeded') {
+    } else if (r.status === 'succeeded' && !r.disputed_at) {
+      // Money a bank holds in a chargeback is neither earned nor refunded until it is decided.
       out.grossCents += amt
       out.feeCents += fee
       out.cardFeeCents = (out.cardFeeCents ?? 0) + standingCardFee(amt, 0, r.succeeded_at)
@@ -726,9 +789,44 @@ async function splitShareEarnings(spaceId: string, sinceDays?: number, strict = 
       out.orderCount += 1
     } else if (o.status === 'paid' || o.status === 'fulfilled') {
       const orderRefunded = partialRefundedCents(o.metadata, orderAmount)
-      const refunded = orderAmount > 0 ? Math.min(gross, Math.round((orderRefunded * gross) / orderAmount)) : 0
-      const feeRefunded = gross > 0 ? Math.min(fee, Math.round((fee * refunded) / gross)) : 0
-      const cardRefunded = gross > 0 ? Math.min(card, Math.round((card * refunded) / gross)) : 0
+      // Never round each seller independently. Match the cumulative refund
+      // allocation, including a failed reversal still owed by this seller.
+      const plan = orderRefunded > 0 ? checkoutRefundShares(o.metadata, orderAmount) : null
+      const key = row.seller_key ?? sellerKey({ owner_kind: 'space', owner_space_id: spaceId, owner_profile_id: null })
+      const share = plan?.find(s => s.key === key)
+      if (orderRefunded > 0 && plan && (!share || share.grossCents !== gross || share.transferCents !== row.amount_cents)) {
+        throw new Error('split checkout and seller transfer disagree')
+      }
+      // Historical orders without a split manifest carry only this seller's
+      // weight. Keep their earlier proportional estimate for the gross.
+      const fallback = orderAmount > 0 ? Math.min(gross, Math.round((orderRefunded * gross) / orderAmount)) : 0
+      let part = plan && share
+        ? proportionRefund(orderRefunded, plan).find(s => s.key === key)!
+        : proportionRefund(fallback, [{ key, grossCents: gross, transferCents: row.amount_cents }])[0]
+      // A previous cumulative refund may already have committed the
+      // remainder to another seller. Only this seller's own transfer may be
+      // read here. Use its recorded target to resolve the surviving rounding.
+      if (plan && share && row.refund_reversal_cents != null && row.refund_reversal_cents !== part.reversalCents) {
+        const exact = BigInt(orderRefunded) * BigInt(gross)
+        const floor = Number(exact / BigInt(orderAmount))
+        const ceiling = floor + Number(exact % BigInt(orderAmount) !== BigInt(0))
+        // For wider carts, reserved cents can leave a share below its
+        // floor. Use only a nearby gross that reconciles to the stored net.
+        // Each other seller can reserve at most one old remainder cent.
+        // A two-party allocation is already monotone.
+        const lower = plan.length > 2 ? Math.max(0, floor - (plan.length - 1)) : floor
+        const high = Number(((BigInt(row.refund_reversal_cents) + BigInt(1)) * BigInt(gross) - BigInt(1)) / BigInt(row.amount_cents))
+        const other = row.refund_reversal_cents > part.reversalCents ? ceiling : Math.min(floor, high)
+        if (other >= lower) {
+          const alternate = proportionRefund(other, [share])[0]
+          if (alternate.reversalCents === row.refund_reversal_cents) part = alternate
+        }
+      }
+      const refunded = part.refundCents
+      // Only divide the cents actually absorbed by the two fees. Rounding
+      // both against gross can charge an extra cent to the seller.
+      const cardRefunded = fee + card > 0 ? Math.round((card * part.platformCents) / (fee + card)) : 0
+      const feeRefunded = part.platformCents - cardRefunded
       out.grossCents += gross - refunded
       out.feeCents += fee - feeRefunded
       // The card fee the share bore, as its row recorded it (LIVE-2421), pro rata to what stands.
@@ -910,7 +1008,7 @@ export async function orderStatusCounts(): Promise<Record<string, number>> {
 /** Display names for the sellers a surface is about to list (the operator's transfer ledger, the
  *  buyer's lines of a split order), keyed `profile:<id>` / `space:<id>`. One read per table.
  *  FAIL-SAFE to an empty map: a missing name falls back to the seller kind, never to an error. */
-export async function sellerNames(sellers: Array<{ kind: string; profileId: string | null; spaceId: string | null }>): Promise<Map<string, string>> {
+export async function sellerNames(sellers: Array<{ kind: string; profileId: string | null; spaceId: string | null }>, strict = false): Promise<Map<string, string>> {
   const out = new Map<string, string>()
   const profileIds = [...new Set(sellers.filter((s) => s.kind === 'profile' && s.profileId).map((s) => s.profileId as string))]
   const spaceIds = [...new Set(sellers.filter((s) => s.kind === 'space' && s.spaceId).map((s) => s.spaceId as string))]
@@ -919,13 +1017,16 @@ export async function sellerNames(sellers: Array<{ kind: string; profileId: stri
       profileIds.length ? db().from('profiles').select('id, display_name').in('id', profileIds) : Promise.resolve({ data: [] }),
       spaceIds.length ? db().from('spaces').select('id, name').in('id', spaceIds) : Promise.resolve({ data: [] }),
     ])
+    if (strict && [profiles, spaces].some(result => !Array.isArray(result.data) || ('error' in result && result.error)))
+      throw new Error('Buyer names could not be loaded')
     for (const p of (profiles.data ?? []) as { id: string; display_name?: string | null }[]) {
       if (p.display_name) out.set(`profile:${p.id}`, p.display_name)
     }
     for (const sp of (spaces.data ?? []) as { id: string; name?: string | null }[]) {
       if (sp.name) out.set(`space:${sp.id}`, sp.name)
     }
-  } catch {
+  } catch (error) {
+    if (strict) throw error
     // Names are decoration here; the figures beside them are what the surface is for.
   }
   return out

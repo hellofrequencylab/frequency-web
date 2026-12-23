@@ -5,7 +5,9 @@ import type { CardPanel } from './types'
 
 /** Site Watch: open findings by severity, the "Fix today" titles first. */
 export const SiteWatchCard: CardPanel = async () => {
-  const { findings, lastRun } = await readSiteWatch()
+  const watch = await readSiteWatch().catch(() => null)
+  if (!watch) return <Tile label="Site Watch" span={2} caption="Site Watch could not be read just now. Reload to try again."><Link href="/admin/site-watch" className="text-meta font-semibold text-primary-strong hover:underline">Open Site Watch</Link></Tile>
+  const { findings, lastRun } = watch
   const open = findings.filter((f) => f.status === 'open')
   const critical = open.filter((f) => f.severity === 'critical')
   const warn = open.filter((f) => f.severity === 'warn')

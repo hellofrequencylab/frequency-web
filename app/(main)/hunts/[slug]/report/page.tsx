@@ -49,6 +49,7 @@ export default async function HuntVenueReportPage({ params, searchParams }: {
   return (
     <FocusTemplate
       eyebrow="Frequency Hunts"
+      back={{ href: '/apps', label: 'My apps' }}
       title="Venue report"
       description="Stops, rewards and opted-in contacts for your venue on this Trail. Counts only, never a player."
       width="xl"

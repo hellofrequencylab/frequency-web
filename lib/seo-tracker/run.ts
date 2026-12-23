@@ -32,7 +32,8 @@ const PENDING_BATCH = MAX_ACTIVE_KEYWORDS + 50
 
 async function collect(exhausted: () => boolean): Promise<Pick<RankRunResult, 'collected' | 'stillPending' | 'failed'>> {
   const db = createAdminClient()
-  const { data } = await db.from('seo_rank_checks').select('id, task_id, created_at').eq('status', 'pending').order('created_at').limit(PENDING_BATCH)
+  const { data, error } = await db.from('seo_rank_checks').select('id, task_id, created_at').eq('status', 'pending').order('created_at').limit(PENDING_BATCH)
+  if (error) throw new Error(`Could not read the queued rank checks: ${error.message}`)
   let collected = 0, stillPending = 0, failed = 0
   const queue = [...(data ?? [])]
   const worker = async () => {
@@ -79,16 +80,19 @@ async function seedFromSearchConsole(): Promise<number> {
 async function postWeek(now: Date): Promise<Pick<RankRunResult, 'posted' | 'seeded'> | null> {
   const db = createAdminClient()
   const monday = weekStart(now)
-  const { count } = await db.from('seo_rank_checks').select('id', { count: 'exact', head: true }).gte('checked_on', monday)
+  const { count, error: countError } = await db.from('seo_rank_checks').select('id', { count: 'exact', head: true }).gte('checked_on', monday)
+  // Not knowing whether this week was posted is not "it was not": each post is paid for. Tomorrow's run asks again.
+  if (countError) throw new Error(`Could not tell whether this week was checked: ${countError.message}`)
   if (count) return null
   const seeded = await seedFromSearchConsole()
   const keywords = (await listActiveKeywords()).slice(0, MAX_ACTIVE_KEYWORDS)
   if (!keywords.length) return { posted: 0, seeded }
   const today = now.toISOString().slice(0, 10)
-  const { data: rows } = await db
+  const { data: rows, error: rowsError } = await db
     .from('seo_rank_checks')
     .upsert(keywords.map((k) => ({ keyword_id: k.id, checked_on: today, provider: 'dataforseo', status: 'pending' })), { onConflict: 'keyword_id,checked_on', ignoreDuplicates: true })
     .select('id, keyword_id')
+  if (rowsError) throw new Error(`Could not record this week's rank checks: ${rowsError.message}`)
   const byKeyword = new Map(keywords.map((k) => [k.id, k]))
   const asks = (rows ?? []).flatMap((r) => {
     const k = byKeyword.get(r.keyword_id)

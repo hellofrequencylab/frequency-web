@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { RefreshCw, Check, AlertCircle, Trash2, Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -28,9 +29,9 @@ export function RequeueButton({ kind, label }: { kind?: string; label: string })
       <Button
         size="sm"
         disabled={pending}
-        onClick={() => {
+        onClick={async () => {
           const scope = kind ? `all "${kind}" jobs` : 'every dead-lettered job'
-          if (!confirm(`Requeue ${scope}? They will retry on the next drain.`)) return
+          if (!(await askConfirm(`Requeue ${scope}? They will retry on the next drain.`))) return
           start(async () => setResult(await requeueDeadLetters(kind)))
         }}
       >
@@ -63,9 +64,9 @@ export function DiscardButton({ kind, label }: { kind?: string; label: string })
       <button
         type="button"
         disabled={pending}
-        onClick={() => {
+        onClick={async () => {
           const scope = kind ? `all "${kind}" dead-lettered jobs` : 'every dead-lettered job'
-          if (!confirm(`Discard ${scope}? This is terminal: they will not retry. Use Requeue instead if the failure was a temporary outage.`)) return
+          if (!(await askConfirm(`Discard ${scope}? This is terminal: they will not retry. Use Requeue instead if the failure was a temporary outage.`))) return
           start(async () => setResult(await discardDeadLetters(kind)))
         }}
         className="inline-flex items-center gap-1.5 rounded-control border border-border bg-surface hover:bg-surface-elevated text-muted hover:text-text text-meta font-semibold px-3 py-1.5 lift-1 transition-colors disabled:opacity-60"
@@ -100,8 +101,8 @@ export function DrainQueueButton() {
       <Button
         size="sm"
         disabled={pending}
-        onClick={() => {
-          if (!confirm('Send every queued email and push now? This does the same work as the cron.')) return
+        onClick={async () => {
+          if (!(await askConfirm('Send every queued email and push now? This does the same work as the cron.'))) return
           start(async () => setResult(await drainQueueNow()))
         }}
       >

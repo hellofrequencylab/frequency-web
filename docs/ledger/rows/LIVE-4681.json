@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4681",
+  "title": "A lister is told when staff put their listing back",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/marketplace/actions.ts",
+    "ref": "Owner decision, 2026-12-22 (ADR-2039)."
+  },
+  "detail": "Staff could undo a listing takedown, but the lister was never told. The lister now gets a bell row and a push, under their own notification switches, that opens the listing. The words follow the status it returned to, so a closed one is never called live. Only the undo the database counted sends it, so a double click or a second member of staff tells them once. Its reports stay settled, as before.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "await notifyListingRestored(listingId, outcome",
+    "paths": [
+      "app/(main)/admin/marketplace/actions.ts"
+    ],
+    "evidence": "Absent before. lib/marketplace/listing-restored-notice.test.ts and app/(main)/admin/marketplace/listing-put-back-notice.test.ts.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

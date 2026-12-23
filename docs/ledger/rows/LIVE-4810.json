@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4810",
+  "title": "Tell the host when somebody asks to join or says yes",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/events/actions.ts",
+    "ref": "Critical audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "Only the oldest RSVP button told the host about an answer. Request to join and the ordinary Going button said nothing, so a request could wait in a queue the host never opened. Both now tell the host, once per real change, and a whole Run counts as one yes.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "kind, eventId, hostRsvpLine\\(kind, ev\\.title\\)",
+    "paths": [
+      "app/(main)/events/[slug]/social-actions.ts"
+    ],
+    "evidence": "Absent before. rsvp-answers.test.ts and social-actions.host-notice.test.ts cover repeats, edits, requests, Runs, refusals and the host's own answer.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

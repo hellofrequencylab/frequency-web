@@ -1,3 +1,5 @@
+import Link from 'next/link'
+import { dealsForReview } from '@/lib/crm/deal-review'
 import { Briefcase } from 'lucide-react'
 import { getDeals, getStages } from '@/lib/crm/pipeline'
 import { SectionHeader } from '@/components/ui/section-header'
@@ -34,6 +36,7 @@ export async function SpacePipeline({
 }) {
   const [stages, deals] = await Promise.all([getStages(spaceId), getDeals(spaceId)])
 
+  const review = slug && editable ? dealsForReview(deals) : []
   const showEditor = editable && !!slug && stages.length > 0
   const dealCounts: Record<string, number> = {}
   for (const d of deals) if (d.stage_id) dealCounts[d.stage_id] = (dealCounts[d.stage_id] ?? 0) + 1
@@ -56,6 +59,23 @@ export async function SpacePipeline({
   return (
     <section>
       <SectionHeader title="Pipeline" count={deals.length} />
+
+      {slug && review.length > 0 && (
+        <details className="mb-3 rounded-control border border-border bg-surface p-3">
+          <summary className="cursor-pointer text-body-sm font-semibold">Deals to review ({review.length})</summary>
+          <p className="mt-1 text-meta text-muted">Open deals past their expected close or unchanged for two weeks. Check recent messages before following up.</p>
+          <ul className="mt-2 max-h-64 divide-y divide-border overflow-y-auto">
+            {review.map(({ deal, reason }) => (
+              <li key={deal.id}>
+                <Link href={`/spaces/${slug}/crm/deals/${deal.id}`} prefetch={false} className="flex flex-wrap items-center justify-between gap-1 py-3 text-body-sm hover:underline">
+                  <span className="font-medium">{deal.title}</span>
+                  <span className="text-meta text-muted">{reason} · {deal.owner?.display_name || 'Unassigned'}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       {showEditor && (
         <div className="mb-3">

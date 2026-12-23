@@ -351,6 +351,7 @@ export default async function CircleDetailLayout({
   const circleShell = (
     <FqCircleShell
       spaceLink={owner ? { href: `/spaces/${owner}`, name: spaceDisplayName ?? owner } : null}
+      libraryLink={!!user}
       notices={
         <>
           {isDraft && (
@@ -358,8 +359,13 @@ export default async function CircleDetailLayout({
               <span className="t1">This circle is in draft</span>
               <span className="t2">
                 Only you can see it. It stays off the Circles directory, map, and search until you publish
-                it from the builder.
+                it.
               </span>
+              {isHost && (
+                <Link className="btn pa" href={`/circles/${slug}/edit`} style={{ alignSelf: 'flex-start' }}>
+                  Finish and publish
+                </Link>
+              )}
             </div>
           )}
           {user && <CircleHandoffBanner circleId={circle.id} />}

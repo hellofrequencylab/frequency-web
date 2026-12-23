@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { authorizeCaller } from '@/lib/contract/caller'
 import { fail, failFrom, ok, rateLimited, readInput } from '@/lib/contract/respond'
 import { toProfileView } from '@/lib/contract/views'
-import { getPublicProfileByHandle } from '@/lib/profiles/public-profile'
+import { currentHandleForOldHandle, getPublicProfileByHandle } from '@/lib/profiles/public-profile'
 import { hasBlocked } from '@/lib/blocking'
 
 // GET /api/v1/profile/{handle} (LIVE-716): a member's public profile, the public fields only
@@ -18,7 +18,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ hand
   if (!auth.ok) return fail(auth.code, auth.message)
   try {
     const handle = readInput(z.string().regex(/^[a-z0-9_]{1,40}$/i), (await params).handle).toLowerCase()
-    const row = await getPublicProfileByHandle(handle)
+    let row = await getPublicProfileByHandle(handle)
+    if (!row) {
+      // A handle the member changed still finds them while it is held for them. The view carries the
+      // current handle, so the app learns the new one from the answer.
+      const moved = await currentHandleForOldHandle(handle)
+      row = moved ? await getPublicProfileByHandle(moved) : null
+    }
     if (!row) return fail('not_found', 'That member could not be found.')
     const { city: _city, ...view } = toProfileView(row)
     void _city

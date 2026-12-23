@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { z, parseInput, uuid, requiredText, positiveIntAmount } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput, uuid, requiredText, positiveIntAmount } from '@/lib/validation'
 
 const UUID = '00000000-0000-4000-a000-000000000001'
 

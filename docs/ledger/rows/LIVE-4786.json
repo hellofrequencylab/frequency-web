@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4786",
+    "title": "A new Circle's card and opening post say its name twice",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/circles/about-line.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The create wizard keeps every word a Host typed, so an About often opens with the Circle's own name. The card, the Space card, the public list and the opening post now skip that one line; the stored words are unchanged.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "export function aboutBesideName",
+        "paths": [
+            "lib/circles/about-line.ts"
+        ],
+        "evidence": "Read from phone photos on 2026-12-22; lib/circles/about-line.test.ts.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

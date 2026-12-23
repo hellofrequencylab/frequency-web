@@ -13,6 +13,8 @@ import { isoDaysAgo } from '@/lib/utils'
 import { Analytics, type AnalyticsData } from '../analytics'
 import { ScanLocator } from '../scan-locator'
 
+export const metadata = { title: 'QR stats · Admin' }
+
 type AcqCodeRow = { slug: string; signups: number; scans: number; rate: number | null }
 type SpaceCheckinRow = { spaceId: string; name: string; slug: string | null; total: number; qr: number; nfc: number; device: number }
 

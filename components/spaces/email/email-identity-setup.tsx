@@ -29,7 +29,7 @@ export function EmailIdentitySetup({spaceId,slug,domain,paid,paidPlan=paid}:{spa
    {ready&&setup&&<Button disabled={pending} onClick={()=>run(async()=>{const r=await saveEmailIdentity(spaceId,setup.domainId,values.localPart,values.displayName,purpose);if(isError(r))throw new Error(r.error);setMessage('Sender selected for new messages of this type. Existing queued messages keep their original identity.')})}>Use this sender</Button>}
   </>}
   {!paid&&<FieldControl def={purposeField} value={values.purpose} onChange={v=>setValues({...values,purpose:String(v)})} disabled={pending}/>}
-  <Button variant="ghost" disabled={pending} onClick={()=>run(async()=>{const r=await resetEmailIdentity(spaceId,purpose);if(isError(r))throw new Error(r.error);setMessage('New messages of this type use Frequency. Previously sent replies keep their routing.')})}>Use Frequency sender</Button>
+  <Button variant="secondary" disabled={pending} onClick={()=>run(async()=>{const r=await resetEmailIdentity(spaceId,purpose);if(isError(r))throw new Error(r.error);setMessage('New messages of this type use Frequency. Previously sent replies keep their routing.')})}>Use Frequency sender</Button>
   {pending&&<p role="status" className="text-body-sm text-muted">Checking email setup…</p>}{message&&<p role="status" className="text-body-sm text-muted">{message}</p>}{error&&<p role="alert" className="text-body-sm text-danger">{error}</p>}
  </section>
 }

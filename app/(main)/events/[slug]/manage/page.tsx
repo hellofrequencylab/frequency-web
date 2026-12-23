@@ -16,7 +16,8 @@ import { EventBroadcastSection } from './broadcast-section'
 import { RefundsOwedNotice } from './refunds-owed'
 import { EventDangerZone } from './event-danger-zone'
 import { EventDoorSection } from './door-section'
-import { getCallerProfile } from '@/lib/auth'
+import { getCallerProfile, getMyProfileId } from '@/lib/auth'
+import { doorAccess } from '@/lib/events/door-access'
 import { spaceTeamIds, spaceTeamPeople } from '@/lib/threads/team'
 import { ItemThread } from '@/components/threads/item-thread'
 import { resolveHostingSpaceIdFromRow } from '@/lib/events/host-space'
@@ -118,7 +119,24 @@ export default async function ManageEventPage({
   // 'event.editSettings' capability) may manage it. 404 (not 403) so a private
   // event slug never leaks via this route.
   const caps = await getEventCapabilities(event.id)
-  if (!caps.has('event.editSettings')) notFound()
+  if (!caps.has('event.editSettings')) {
+    const actor = await getMyProfileId()
+    if (!actor || (await doorAccess(event.id, actor)) !== 'cohost') notFound()
+    // A cohost can open the door without receiving the owner's CRM or financial controls.
+    // A document navigation is required for the scanner's camera permissions.
+    return (
+      <DashboardTemplate eyebrow="Manage event" title={event.title} description="Cohost access"
+        back={{ href: `/events/${event.slug}`, label: 'Back to event' }} width="default">
+        {event.is_cancelled ? <p>This event has been cancelled.</p> : (
+          <Button asChild><a href={`/scan/door/${event.slug}`}><ScanLine aria-hidden />Scan tickets</a></Button>
+        )}
+      </DashboardTemplate>
+    )
+  }
+
+  // The door has its own, narrower gate (lib/events/door-access.ts): a Space editor who does not hold
+  // Events manages the event and cannot scan. Offer the scanner only to someone it will open for.
+  const canScan = !!(await doorAccess(event.id, await getMyProfileId()))
 
   // The team thread (LIVE-2527) belongs to the Space that hosts the event, and only its team sees it.
   // The one resolver excludes the root tenant, so a personal event has no team thread (LIVE-075).
@@ -142,11 +160,13 @@ export default async function ManageEventPage({
         <div className="flex flex-wrap gap-2">
           {/* The door scanner (LIVE-4170). A plain <a>, not a Link: the scanner needs its own document to
               get the camera=(self) policy (next.config.ts CAMERA_ROUTES). */}
-          <Button asChild size="sm">
-            <a href={`/scan/door/${event.slug}`}>
-              <ScanLine className="h-3.5 w-3.5" aria-hidden /> Scan tickets
-            </a>
-          </Button>
+          {canScan && (
+            <Button asChild size="sm">
+              <a href={`/scan/door/${event.slug}`}>
+                <ScanLine className="h-3.5 w-3.5" aria-hidden /> Scan tickets
+              </a>
+            </Button>
+          )}
           <Button asChild variant="secondary" size="sm">
             <Link href={`/events/${event.slug}/manage?section=settings`}>
               <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit details

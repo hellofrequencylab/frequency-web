@@ -8,12 +8,19 @@ import { buttonClasses } from '@/components/ui/button'
 import { listSegmentsDetailed, describeSegment, type SegmentSummary } from '@/lib/traits/segments'
 import { SegmentRowActions } from './segment-row-actions'
 
+export const metadata = { title: 'Segments · Admin' }
+
 // Staff-only: saved audiences over tags + computed traits (MEMBER-DATA-PLATFORM.md
 // Phase 3). Live member counts + a sample of who's in each — the lists you act on
 // for marketing, win-back, and early access. Index/Table (ADR-233 §3.3): the saved
 // audiences browse in one DataTable on the canvas. Operators build/edit/delete them
 // here (P5); built-in (is_system) segments are read-only.
 export const dynamic = 'force-dynamic'
+
+/** Built-in segments were saved with a decision number and long dashes in their text; staff read plain words. */
+function plainDescription(text: string): string {
+  return text.replace(/\s*Internal \(ADR-\d+\)\.?/g, '').replace(/\s+[—–]\s+/g, ', ').trim()
+}
 
 export default async function SegmentsPage() {
   // Read to view the index. The build/edit/delete actions re-gate at WRITE level.
@@ -36,7 +43,7 @@ export default async function SegmentsPage() {
             )}
           </p>
           <p className="mt-0.5 truncate font-mono text-meta text-muted">{describeSegment(s.definition)}</p>
-          {s.description && <p className="mt-1 max-w-md text-meta text-muted">{s.description}</p>}
+          {s.description && <p className="mt-1 max-w-md text-meta text-muted">{plainDescription(s.description)}</p>}
         </div>
       ),
     },

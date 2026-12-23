@@ -5,8 +5,10 @@ import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { getSpaceVerification } from '@/lib/spaces/nonprofit-verification'
 import { createSpaceLoadoutCheckout, createSpaceBillingPortal, recordSpacePlanFromSessionId, spaceHasLiveSubscription } from '@/lib/billing/space-plan-checkout'
+import { spacePlanEndedUnpaid, UNPAID_PLAN_REFUSAL } from '@/lib/billing/unpaid-plan'
 import { type BillingInterval } from '@/lib/billing/pricing-keys'
 import { applySpacePlanChange, quoteSpacePlanChange, CHANGEABLE_PLANS, type ChangeablePlan, type PlanChangeQuote } from '@/lib/billing/space-plan-change'
+import { applySpacePlanMixChange, quoteSpacePlanMixChange, type PlanMixChangeQuote } from '@/lib/billing/space-plan-mix-change'
 import { asAddonKey, asSpacePlan } from '@/lib/pricing/plans'
 import { viaStripe } from '@/lib/billing/via-stripe'
 import { onPageCheckoutAvailable } from '@/lib/billing/stripe-browser'
@@ -99,6 +101,7 @@ export async function startSpaceLoadoutCheckout(
   }
   // LIVE-3250: a second checkout would be a second bill. Say so plainly instead of "not available".
   if (await spaceHasLiveSubscription(auth.spaceId)) {
+    if (await spacePlanEndedUnpaid(auth.spaceId)) return fail(UNPAID_PLAN_REFUSAL)
     return fail('This Space already has a paid plan. Change it from Plan and usage instead of buying a second one.')
   }
   const addons = (input.addons ?? []).map((a) => asAddonKey(a)).filter((a): a is NonNullable<typeof a> => a !== null)
@@ -197,4 +200,27 @@ export async function applySpacePlanChangeAction(
   if (!res.value.ok) return fail(res.value.error)
   await track('commerce.checkout_started', { kind: 'space_plan_change', plan: gate.target, interval, direction: res.value.quote.direction }, gate.auth.profileId).catch(() => false)
   return ok(res.value.quote)
+}
+
+/** What changing this Space's plan mix would cost, and when it would start. Changes nothing. Owner only.
+ *  The selection is untrusted: the library re-validates it and recomputes every figure. */
+export async function quoteSpacePlanMixChangeAction(slug: string, selection: unknown): Promise<ActionResult<PlanMixChangeQuote>> {
+  const auth = await authorizeOwner(slug)
+  if (!auth) return fail('Only the Space owner can change the plan.')
+  const res = await viaStripe('spaces/billing quoteSpacePlanMixChange', () => quoteSpacePlanMixChange(auth.spaceId, selection))
+  if ('error' in res) return fail(res.error)
+  return res.value.ok ? ok(res.value.quote) : fail(res.value.error)
+}
+
+/** Change this Space's plan mix. More starts now and is charged now; less waits for the end of the paid
+ *  period. Owner only, and does nothing while plan mixes are off (plan_mix_enabled). */
+export async function applySpacePlanMixChangeAction(slug: string, selection: unknown): Promise<ActionResult<PlanMixChangeQuote>> {
+  const auth = await authorizeOwner(slug)
+  if (!auth) return fail('Only the Space owner can change the plan.')
+  if (!(await rateLimitOk('space_plan_mix_change', auth.spaceId, 10, '1 h', { whenUnconfigured: 'allow' }))) {
+    return fail('Too many plan changes. Try again in a little while.')
+  }
+  const res = await viaStripe('spaces/billing applySpacePlanMixChange', () => applySpacePlanMixChange(auth.spaceId, selection))
+  if ('error' in res) return fail(res.error)
+  return res.value.ok ? ok(res.value.quote) : fail(res.value.error)
 }

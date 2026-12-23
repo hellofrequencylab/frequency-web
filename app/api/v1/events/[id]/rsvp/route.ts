@@ -4,6 +4,7 @@ import { asCaller, authorizeCaller } from '@/lib/contract/caller'
 import { fail, failFrom, ok, rateLimited, readInput } from '@/lib/contract/respond'
 import { createClient } from '@/lib/supabase/server'
 import { setRsvpStatus } from '@/app/(main)/events/actions'
+import { isRsvpClosed } from '@/lib/events/rsvp-gate'
 
 // /api/v1/events/{id}/rsvp (LIVE-716): POST { status } sets the caller's RSVP, DELETE cancels it
 // (not_going). Both run the web's setRsvpStatus, which holds the gate (open, the booking window,
@@ -23,7 +24,7 @@ async function handle(request: Request, params: Promise<{ id: string }>, intent:
     return await asCaller(auth, async () => {
       const res = await setRsvpStatus(id, status)
       if (!res) return fail('forbidden', 'RSVPs are closed for this event.')
-      if ('error' in res) return fail('internal', res.error)
+      if ('error' in res) return fail(isRsvpClosed(res.error) ? 'forbidden' : 'internal', res.error)
       const { data: row } = await (await createClient())
         .from('event_rsvps')
         .select('status, approval_status')

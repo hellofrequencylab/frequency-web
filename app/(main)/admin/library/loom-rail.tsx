@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm, askText } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -90,8 +91,8 @@ export function LoomRail({
 
   const noFilter = !active.kind && !active.category && !active.collectionId
 
-  function newCollection() {
-    const title = window.prompt('New collection name')
+  async function newCollection() {
+    const title = await askText('New collection name')
     if (!title || !title.trim()) return
     setError(null)
     start(async () => {
@@ -101,8 +102,8 @@ export function LoomRail({
     })
   }
 
-  function rename(id: string, current: string) {
-    const title = window.prompt('Rename collection', current)
+  async function rename(id: string, current: string) {
+    const title = await askText('Rename collection', current)
     if (!title || !title.trim() || title.trim() === current) return
     setError(null)
     start(async () => {
@@ -112,8 +113,8 @@ export function LoomRail({
     })
   }
 
-  function remove(id: string, title: string) {
-    if (!window.confirm(`Delete the "${title}" collection? The assets stay in the library.`)) return
+  async function remove(id: string, title: string) {
+    if (!(await askConfirm(`Delete the "${title}" collection? The assets stay in the library.`))) return
     setError(null)
     start(async () => {
       const res = await deleteCollection(id)
@@ -179,7 +180,7 @@ export function LoomRail({
               href={buildHref(base, { kind: k })}
               active={active.kind === k}
               icon={<Layers className="h-4 w-4" />}
-              label={k}
+              label={k.charAt(0).toUpperCase() + k.slice(1)}
               count={n}
             />
           ))}

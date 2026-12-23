@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { FqIcon } from '@/components/frequency/icon'
 import { MembersBody } from '@/components/frequency/members/shared/members-body'
 import { phStyle } from '@/components/frequency/members/shared/avatar'
+import { libraryResume } from '@/lib/journeys/library-resume'
 import type { MemberJourneyProgress } from '@/lib/journeys/progress'
 import { splitTitle } from '@/lib/journeys/lesson-markdown'
 import { stepKindLine } from '@/lib/journeys/step-kind'
@@ -111,7 +112,7 @@ export function LibraryBody({ journeys, filter }: { journeys: MemberJourneyProgr
   const shown = filter === 'all' ? journeys : journeys.filter((j) => stateOf(j) === filter)
   // The way back in: the newest Journey with a step to take now; else one waiting on its next week.
   const open = journeys.filter((j) => stateOf(j) !== 'done')
-  const resume = open.find((j) => j.nextLesson && !j.opensAt) ?? open[0] ?? null
+  const resume = libraryResume(journeys)
   const allDone = journeys.length > 0 && open.length === 0
 
   return (
@@ -122,6 +123,7 @@ export function LibraryBody({ journeys, filter }: { journeys: MemberJourneyProgr
             <h1 className="h1">
               Your <span className="serif">Library</span>
             </h1>
+            <Link className="btn" href="/academy">Academy</Link>
             {journeys.length > 0 && !allDone ? (
               <Link className="btn" href="/journeys">
                 <FqIcon name="search" /> Find a Journey

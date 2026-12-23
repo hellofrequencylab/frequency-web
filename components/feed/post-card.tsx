@@ -209,9 +209,8 @@ export function PostCard({
     // Announcements and pinned posts are unaffected: they tint the HAIRLINE (see `cardBorder`
     // above), never the fill, so they follow the fill wherever it goes and stay in the same
     // visual family as an ordinary post.
-    // `id="post-<id>"` is the post's only address: there is no standalone permalink route, so a
-    // mention notification deep-links to /feed#post-<id> (lib/notifications/href) and the browser
-    // scrolls here. `scroll-mt-24` keeps the card clear of the sticky header on that jump.
+    // The post's own page is /posts/<id> (LIVE-4613), which its time links to and notices open.
+    // `id="post-<id>"` stays for links written before that page: /feed#post-<id> scrolls here. `scroll-mt-24` keeps the card clear of the sticky header on that jump.
     <article
       id={`post-${post.id}`}
       className={`scroll-mt-24 rounded-card border bg-surface-post lift-1 ${cardBorder}`}
@@ -294,7 +293,7 @@ export function PostCard({
               )}
             </div>
             <p className="mt-0.5 flex items-center gap-1.5 text-meta text-subtle">
-              <span className="truncate">{relativeTime(post.created_at)}</span>
+              <Link href={`/posts/${post.id}`} className="block truncate hover:underline">{relativeTime(post.created_at)}</Link>
               {/* Zaps this post has earned, by the author's identity (not down in
                   the action row) — a small calm chip, shown only once it's earned. */}
               {zapsEarned > 0 && (

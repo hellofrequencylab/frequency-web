@@ -5,6 +5,9 @@ import 'server-only'
 //
 // authz-delegated: server-only; the admin actions call requireAdmin before any write here, the page is staff-gated,
 // and the cron checks CRON_SECRET.
+//
+// Every read and write here throws when it fails (LIVE-4668): an empty watch list, "no check has run" and "saved"
+// are only ever said when they are true, and the cron never pays for checks on the strength of a failed read.
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { parseStoredResults, type CheckRow, type Competitor, type KeywordIntent } from './core'
@@ -19,12 +22,14 @@ interface KeywordHistory extends WatchedKeyword {
 }
 
 export async function listCompetitors(): Promise<Array<Competitor & { id: string }>> {
-  const { data } = await createAdminClient().from('seo_competitors').select('id, domain, label').order('label')
+  const { data, error } = await createAdminClient().from('seo_competitors').select('id, domain, label').order('label')
+  if (error) throw new Error(`Could not read the competitors: ${error.message}`)
   return data ?? []
 }
 
 export async function listActiveKeywords(): Promise<WatchedKeyword[]> {
-  const { data } = await createAdminClient().from('seo_keywords').select('id, keyword, intent, location, source').eq('active', true).order('keyword')
+  const { data, error } = await createAdminClient().from('seo_keywords').select('id, keyword, intent, location, source').eq('active', true).order('keyword')
+  if (error) throw new Error(`Could not read the watched keywords: ${error.message}`)
   return (data ?? []).map((k) => ({ ...k, intent: k.intent as KeywordIntent }))
 }
 
@@ -33,12 +38,13 @@ export async function loadKeywordHistory(): Promise<KeywordHistory[]> {
   const keywords = await listActiveKeywords()
   if (!keywords.length) return []
   const since = new Date(Date.now() - 70 * 86_400_000).toISOString().slice(0, 10)
-  const { data } = await createAdminClient()
+  const { data, error } = await createAdminClient()
     .from('seo_rank_checks')
     .select('keyword_id, checked_on, status, our_position, results')
     .gte('checked_on', since)
     .order('checked_on', { ascending: false })
     .limit(5000)
+  if (error) throw new Error(`Could not read the rank checks: ${error.message}`)
   const byKeyword = new Map<string, NonNullable<typeof data>>()
   for (const row of data ?? []) {
     const list = byKeyword.get(row.keyword_id) ?? []
@@ -59,23 +65,28 @@ export async function loadKeywordHistory(): Promise<KeywordHistory[]> {
 }
 
 export async function addCompetitor(domain: string, label: string): Promise<void> {
-  await createAdminClient().from('seo_competitors').upsert({ domain, label }, { onConflict: 'domain' })
+  const { error } = await createAdminClient().from('seo_competitors').upsert({ domain, label }, { onConflict: 'domain' })
+  if (error) throw new Error(`Could not save the competitor: ${error.message}`)
 }
 
 export async function removeCompetitor(id: string): Promise<void> {
-  await createAdminClient().from('seo_competitors').delete().eq('id', id)
+  const { error } = await createAdminClient().from('seo_competitors').delete().eq('id', id)
+  if (error) throw new Error(`Could not remove the competitor: ${error.message}`)
 }
 
-/** Adds (or re-activates) a keyword. Returns false when the watch list is full. */
+/** Adds (or re-activates) a keyword. Returns false only when the watch list is full; a failure throws. */
 export async function addKeyword(keyword: string, intent: KeywordIntent, location: string, source: 'manual' | 'search_console', cap: number): Promise<boolean> {
   const db = createAdminClient()
-  const { count } = await db.from('seo_keywords').select('id', { count: 'exact', head: true }).eq('active', true)
+  const { count, error: countError } = await db.from('seo_keywords').select('id', { count: 'exact', head: true }).eq('active', true)
+  if (countError) throw new Error(`Could not count the watched keywords: ${countError.message}`)
   if ((count ?? 0) >= cap) return false
   const { error } = await db.from('seo_keywords').upsert({ keyword, intent, location, source, active: true }, { onConflict: 'keyword,location' })
-  return !error
+  if (error) throw new Error(`Could not save the keyword: ${error.message}`)
+  return true
 }
 
 /** Stops watching a keyword. Its past checks stay, so turning it back on keeps the history. */
 export async function deactivateKeyword(id: string): Promise<void> {
-  await createAdminClient().from('seo_keywords').update({ active: false }).eq('id', id)
+  const { error } = await createAdminClient().from('seo_keywords').update({ active: false }).eq('id', id)
+  if (error) throw new Error(`Could not stop watching the keyword: ${error.message}`)
 }

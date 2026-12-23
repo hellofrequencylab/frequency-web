@@ -1,6 +1,7 @@
 // Member event page. Signed-in visitors reach this file through a proxy rewrite
 // from /events/<slug> to /events/<slug>/full (lib/nav/member-event-rewrite.ts).
 // The public ISR body lives in ./page.tsx.
+import { CohostDoorLink, showCohostDoorLink } from './cohost-door-link'
 import { formatDateMedium, formatDateWeekday, formatTimeShort } from '@/lib/format-date'
 import type { Metadata } from 'next'
 import { Suspense, type ReactNode } from 'react'
@@ -113,7 +114,7 @@ import { OpenAdminBarButton } from '@/components/admin/open-admin-bar-button'
 import { nextOccurrence, recurrenceLineFor } from '@/lib/events/recurrence'
 import { TICKETING_ENABLED } from '@/lib/events/ticketing'
 import { mapsSearchUrl, eventMapsQuery } from '@/lib/events/maps-link'
-import { canAccessEventOnlineLink, isAdmitted } from '@/lib/events/admission'
+import { canAccessEventOnlineLink, isAdmitted, isPendingApproval } from '@/lib/events/admission'
 import { FqEventBody } from '@/components/frequency/members/event/event-body'
 import {
   FQ_EVENT_JOIN_ID,
@@ -1152,7 +1153,9 @@ export default async function EventDetailPage({
         )
       : null
 
-  const isGoing = myRsvpStatus === 'going'
+  // A request the host has not answered is stored as `going` + pending. It is not a seat (LIVE-4707).
+  const isRequested = isPendingApproval({ status: myRsvpStatus, approval_status: myApprovalStatus })
+  const isGoing = myRsvpStatus === 'going' && !isRequested
   const isWaitlisted = myRsvpStatus === 'waitlist'
 
   // "Filling up" only when GENUINELY near-full: real capacity, seats remain, and
@@ -1303,6 +1306,8 @@ export default async function EventDetailPage({
   const cohosts = cohostsRaw as CohostView[]
   const cohostInvites = cohostInvitesRaw as CohostView[]
   const isCohost = myProfileId != null && cohosts.some((c) => c.profileId === myProfileId)
+  // An accepted cohost runs the door and has no Manage page, so their link to the scanner is here.
+  const cohostDoor = showCohostDoorLink({ isCohost, canManage, isCancelled: event.is_cancelled })
 
   // The minimal "with …" mention for the hosted-by line: up to two Collaborator names, then a count.
   // The full featured credit (logo cards) is the Collaborators box in the host column.
@@ -1594,8 +1599,9 @@ export default async function EventDetailPage({
           </p>
         )}
 
-        {/* SHOW MY TICKET (LIVE-4170): a registered member's pass, the QR the host scans at the door. */}
-        {myProfileId && viewerRegistered && !hasEnded && !event.is_cancelled && (
+        {/* SHOW MY TICKET (LIVE-4170): the QR the host scans at the door. Only for someone with a seat: the
+            door turns a waitlisted pass away, so offering one there promised a place (LIVE-4706). */}
+        {myProfileId && viewerRegistered && (myRsvpStatus !== 'waitlist' || ownsTicket) && !hasEnded && !event.is_cancelled && (
           <Link
             href={`/events/${event.slug}/ticket`}
             className="inline-flex items-center gap-2 text-body-sm font-bold text-primary-strong hover:underline"
@@ -1651,6 +1657,7 @@ export default async function EventDetailPage({
             status={myRsvpStatus as 'going' | 'maybe' | 'waitlist' | 'not_going' | null}
             plusOnes={myPlusOnes}
             isFull={capacityInfo.isFull}
+            needsApproval={extra?.rsvp_requires_approval === true}
             initialNote={myRsvpNote}
             membership={membershipFold}
             paymentsReady={paymentsReady}
@@ -1889,7 +1896,7 @@ export default async function EventDetailPage({
               </form>
             )}
           </div>
-        ) : !ticketsMode && myProfileId && !hasEnded && !rsvpWindowOpen && !isGoing && !isWaitlisted ? (
+        ) : !ticketsMode && myProfileId && !hasEnded && !isRequested && !rsvpWindowOpen && !isGoing && !isWaitlisted ? (
           /* The host's booking window is shut and this member holds no seat, so there is nothing to
              change. Say which side of the window we are on rather than rendering a control the
              action would refuse. Anyone who ALREADY answered falls through to the ordinary controls
@@ -1971,7 +1978,7 @@ export default async function EventDetailPage({
                 outside it (capture_guest_rsvp), so showing the form would be showing a form that
                 silently does nothing, which is exactly the failure ADR-1150 found here. */}
             {rsvpWindowOpen ? (
-              <GuestRsvpForm eventId={event.id} isFull={capacityInfo.isFull} />
+              <GuestRsvpForm slug={event.slug} eventId={event.id} isFull={capacityInfo.isFull} needsApproval={extra?.rsvp_requires_approval === true} />
             ) : (
               <p className="text-body-sm text-muted">{rsvpWindowLine}</p>
             )}
@@ -2385,6 +2392,7 @@ export default async function EventDetailPage({
               }
             />
             {canReportEvent && <ReportLink targetType="event" targetId={event.id} className="btn sm" />}
+            {cohostDoor && <CohostDoorLink slug={event.slug} className="btn sm" />}
             {canManage && (
               <>
                 <Link className="btn sm" href={`/events/${event.slug}/manage`}>
@@ -2488,6 +2496,8 @@ export default async function EventDetailPage({
     ownsTicket,
     soldOut: allTiersSoldOut,
     going: isGoing,
+    requested: isRequested,
+    needsApproval: extra?.rsvp_requires_approval === true,
     waitlisted: isWaitlisted,
     full: capacityInfo.isFull,
     listed: listedForOrganizer,
@@ -2704,6 +2714,8 @@ export default async function EventDetailPage({
                     className="btn txt"
                   />
                 </>
+              ) : cohostDoor ? (
+                <CohostDoorLink slug={event.slug} className="btn txt" />
               ) : null
             }
           />

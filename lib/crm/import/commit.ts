@@ -14,6 +14,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import type { Database } from '@/lib/database.types'
+import { COULD_NOT_REMOVE, deleteImportedContacts, type KeptContact } from './undo-contacts'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createContact, updateContact, existingContactKeys, listContactsForMerge, deleteContact, type ContactMergeRow } from '@/lib/connections/store'
 import { getSpaceById } from '@/lib/spaces/store'
@@ -546,6 +547,8 @@ export async function commitImport(
 // ── Undo (rollback a committed import) ─────────────────────────────────────────
 export interface RollbackResult {
   deleted: number
+  /** Contacts the undo could not remove, each with the reason. While any remain the undo can run again. */
+  kept: KeptContact[]
 }
 
 /**
@@ -555,20 +558,25 @@ export interface RollbackResult {
  * source='import' + consent_state='unknown' so a row a human later edited/subscribed is left alone. A
  * confirmed import (LIVE-2312) also deletes the rows it created as 'subscribed', and puts any existing
  * contact it confirmed back to 'unknown'.
- * Idempotent + fail-safe: an already-rolled-back import returns { deleted: 0 }. Owner-gated (member)
+ * Idempotent: an already-rolled-back import returns { deleted: 0 }. Contacts the database will not let go
+ * (someone who has written in) are returned with the reason, and the import stays open to another undo. Owner-gated (member)
  * / team-gated (space) exactly like the commit.
  */
 export async function rollbackImport(id: string, createdBy: string): Promise<ActionResult<RollbackResult>> {
   const row = await getImport(id, createdBy)
   if (!row) return fail('We could not find that import.')
   if (row.status !== 'committed') return fail('That import has not been brought in yet.')
-  if (row.rolledBackAt) return ok({ deleted: 0 })
+  if (row.rolledBackAt) return ok({ deleted: 0, kept: [] })
 
   let deleted = 0
+  let kept: KeptContact[] = []
   if (row.targetKind === 'member') {
     for (const contactId of row.createdIds) {
       if (await deleteContact(createdBy, contactId)) deleted++
+      else kept.push({ id: contactId, name: 'A contact', reason: COULD_NOT_REMOVE })
     }
+    // Another undo then counts only the ones still here.
+    if (kept.length) await updateImport(id, createdBy, { createdIds: kept.map((contact) => contact.id) })
   } else {
     // Resolve + re-gate the scope exactly as the commit did.
     let spaceId: string | null = null
@@ -586,58 +594,17 @@ export async function rollbackImport(id: string, createdBy: string): Promise<Act
       }
     }
     if (!spaceId) return fail('We could not reach that contact list right now.')
-    deleted = await deleteImportedContacts(spaceId, row.id)
-  }
-
-  await updateImport(id, createdBy, { rolledBackAt: new Date().toISOString() })
-  return ok({ deleted })
-}
-
-/** A delete filtered by any number of `.eq()`s, then `.select('id')`. */
-interface DeleteChain {
-  eq: (c: string, v: string) => DeleteChain
-  select: (c: string) => Promise<{ data: { id: string }[] | null; error: unknown }>
-}
-
-/** Delete the sealed `contacts` rows a Space / platform import created (tagged by batch id), guarded
- *  to import leads that are still unknown/unedited. Returns the count deleted. Fail-safe to 0. */
-async function deleteImportedContacts(spaceId: string, batchId: string): Promise<number> {
-  try {
-    const db = createAdminClient() as unknown as {
-      from: (t: string) => {
-        delete: () => {
-          eq: (c: string, v: string) => DeleteChain
-        }
-      }
+    try {
+      ;({ deleted, kept } = await deleteImportedContacts(spaceId, row.id))
+    } catch {
+      return fail('We could not finish the undo. Try again to remove the rest.')
     }
-    const { data, error } = await db
-      .from('contacts')
-      .delete()
-      .eq('space_id', spaceId)
-      .eq('meta->>import_batch', batchId)
-      .eq('source', 'import')
-      .eq('consent_state', 'unknown')
-      .select('id')
-    let deleted = error || !data ? 0 : data.length
-    // A confirmed import (LIVE-2312) created its rows as 'subscribed'. Those are still this import's
-    // own rows when the subscription is the one THIS import confirmed, so they go too. A contact that
-    // subscribed some other way carries no attestation for this import and is left alone.
-    const confirmed = await db
-      .from('contacts')
-      .delete()
-      .eq('space_id', spaceId)
-      .eq('meta->>import_batch', batchId)
-      .eq('source', 'import')
-      .eq('consent_state', 'subscribed')
-      .eq('meta->consent_attestation->>import', batchId)
-      .select('id')
-    if (!confirmed.error && confirmed.data) deleted += confirmed.data.length
     // A contact that was already here and that this import confirmed goes back to 'unknown'.
-    await revertConfirmedConsent(spaceId, batchId)
-    return deleted
-  } catch {
-    return 0
+    await revertConfirmedConsent(spaceId, row.id)
   }
+
+  if (!kept.length) await updateImport(id, createdBy, { rolledBackAt: new Date().toISOString() })
+  return ok({ deleted, kept })
 }
 
 /** Put back to 'unknown' the existing contacts a confirmed import subscribed (LIVE-2312). Best-effort. */

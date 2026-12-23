@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { ExternalLink, MoreHorizontal } from 'lucide-react'
+import { tellConnectionLost } from '@/components/studio/spark/lost-connection'
 import { buttonClasses } from '@/components/ui/button'
 import { deleteSpaceProductAction, duplicateSpaceProductAction } from '../../shop-actions'
 
@@ -14,6 +15,7 @@ export function ItemMoreMenu({ slug, id, viewHref }: { slug: string; id: string;
   const router = useRouter()
   const [confirming, setConfirming] = useState(false)
   const [pending, startTransition] = useTransition()
+  const [error, setError] = useState<string | null>(null)
   const base = `/spaces/${slug}/settings/shop`
 
   return (
@@ -35,8 +37,11 @@ export function ItemMoreMenu({ slug, id, viewHref }: { slug: string; id: string;
             disabled={pending}
             onClick={() =>
               startTransition(async () => {
-                await deleteSpaceProductAction(slug, id)
-                router.push(base)
+                setError(null)
+                const res = await deleteSpaceProductAction(slug, id).catch(tellConnectionLost(setError))
+                if (!res) return
+                if ('error' in res) setError(res.error)
+                else router.push(base)
               })
             }
             className={buttonClasses('danger', 'md')}
@@ -56,8 +61,10 @@ export function ItemMoreMenu({ slug, id, viewHref }: { slug: string; id: string;
               disabled={pending}
               onClick={() =>
                 startTransition(async () => {
-                  const copy = await duplicateSpaceProductAction(slug, id)
-                  router.push(copy ? `${base}/items/${copy}` : base)
+                  setError(null)
+                  const copy = await duplicateSpaceProductAction(slug, id).catch(tellConnectionLost(setError))
+                  if (copy) router.push(`${base}/items/${copy}`)
+                  else if (copy === null) setError('That item could not be copied. Reload the page and try again.')
                 })
               }
               className="block w-full rounded-control-nested px-3 py-2 text-left text-body-sm text-text hover:bg-surface-elevated"
@@ -74,6 +81,7 @@ export function ItemMoreMenu({ slug, id, viewHref }: { slug: string; id: string;
           </div>
         </details>
       )}
+      {error ? <p role="alert" className="text-body-sm text-danger">{error}</p> : null}
     </div>
   )
 }

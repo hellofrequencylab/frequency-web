@@ -486,7 +486,7 @@ function ContactRow({
       {row.handle && (
         <Link
           href={`/people/${row.handle}`}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-control bg-primary px-2.5 py-1.5 text-meta font-semibold text-on-primary transition-colors hover:bg-primary-hover"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-control border border-border px-2.5 py-1.5 text-meta font-semibold text-text transition-colors hover:bg-surface-elevated"
         >
           <UserRound className="h-3.5 w-3.5" aria-hidden />
           Profile

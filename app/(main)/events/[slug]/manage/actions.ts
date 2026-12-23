@@ -16,8 +16,8 @@ import {
   deleteQuestion,
   type QuestionType,
 } from '@/lib/events/questions'
-import { approveRsvpById } from '@/lib/events/rsvp-depth'
-import { sendRsvpApprovedNotice } from '@/lib/events/guest-rsvp-email'
+import { approveRsvpById, declineRsvpById } from '@/lib/events/rsvp-depth'
+import { sendRsvpApprovedNotice, sendRsvpDeclinedNotice } from '@/lib/events/guest-rsvp-email'
 
 // Host Manage Dashboard actions (EVENTS-REWORK A2).
 //
@@ -141,6 +141,16 @@ export async function approveEventRsvpFromManage(
   // no account to reopen anything with, would never find out at all.
   await sendRsvpApprovedNotice(eventId, rsvpId).catch(() => {})
   revalidateManage(slug)
+}
+
+/** Turn one waiting request down, and tell the person kindly (LIVE-4626). They may ask again later. */
+export async function declineEventRsvpFromManage(eventId: string, slug: string, rsvpId: string): Promise<{ error?: string }> {
+  if (!(await authorizeManager(eventId))) return { error: 'Only the hosts can answer requests.' }
+  const declined = await declineRsvpById(eventId, rsvpId)
+  if (!declined.ok) return { error: declined.error }
+  if (declined.tell) await sendRsvpDeclinedNotice(eventId, rsvpId).catch(() => {})
+  revalidateManage(slug)
+  return {}
 }
 
 // ── Follow up (buying-intent) ─────────────────────────────────────────────────

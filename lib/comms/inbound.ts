@@ -485,6 +485,16 @@ export async function routeInboundReply(parsed: ParsedInboundMessage): Promise<I
  */
 export async function recordConversationReply(conv: ConversationRow, parsed: ParsedInboundMessage): Promise<InboundRouteResult> {
   try {
+    // The Space deleted this person (LIVE-4684). The old thread keeps their words without them, so a new
+    // message must not land there and give it a sender again. It opens a new thread, as a first message does.
+    if (conv.contactDeleted) {
+      if (!conv.spaceId) return { status: 'no_conversation', conversationId: conv.id, ref: conv.ref }
+      return await recordSpaceInboxMessage(
+        { kind: 'ready', spaceId: conv.spaceId, ownerProfileId: conv.ownerProfileId, brandName: '', address: '' },
+        { ...parsed, inReplyTo: null, referencesIds: null },
+      )
+    }
+
     // Append the inbound message. author = the counterpart.
     const senderMismatch = !!conv.externalEmail && conv.externalEmail.toLowerCase() !== parsed.from
     const authorKind = conv.memberProfileId ? 'member' : 'contact'

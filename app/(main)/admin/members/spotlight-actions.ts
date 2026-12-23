@@ -6,7 +6,8 @@ import { createClient } from '@/lib/supabase/server'
 import { mergeProfileMetaPath } from '@/lib/profiles/meta'
 import { logAdminAction } from '@/lib/admin/audit'
 import { isJanitor, asWebRole } from '@/lib/core/roles'
-import { parseInput, z, uuid } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput, uuid } from '@/lib/validation'
 
 // Janitor-only: turn a member's Spotlight (their opt-in public mini-site) ON or OFF.
 // This is the per-user switch — the whole feature is dark by default, and a janitor
@@ -27,6 +28,11 @@ async function requireJanitor(): Promise<{ id: string }> {
     throw new Error('Janitor only')
   }
   return { id: profile.id }
+}
+
+/** The public page is cached for an hour, so a takedown has to expire it or the member's content stays readable. */
+function expirePublicPage(handle: string | null) {
+  if (handle) revalidatePath(`/spotlight/${handle}`)
 }
 
 const input = z.object({ profileId: uuid, enabled: z.boolean() })
@@ -75,7 +81,7 @@ export async function resetSpotlightToDefault(profileId: string): Promise<void> 
   const { profileId: pid } = parseInput(z.object({ profileId: uuid }), { profileId })
 
   const admin = createAdminClient()
-  const { data: target } = await admin.from('profiles').select('id').eq('id', pid).maybeSingle()
+  const { data: target } = await admin.from('profiles').select('id, handle').eq('id', pid).maybeSingle()
   if (!target) throw new Error('Member not found')
 
   // 2026-09-07 (LIVE-171): the three calmed fields merge INSIDE the `spotlight` key server-side, so
@@ -87,6 +93,7 @@ export async function resetSpotlightToDefault(profileId: string): Promise<void> 
     published: false,
   })
   if (error) throw new Error(error)
+  expirePublicPage(target.handle)
   const { error: themeErr } = await admin.from('profiles').update({ profile_theme: null }).eq('id', pid)
   if (themeErr) throw new Error(themeErr.message)
 
@@ -101,12 +108,13 @@ export async function forceUnpublishSpotlight(profileId: string): Promise<void> 
   const { profileId: pid } = parseInput(z.object({ profileId: uuid }), { profileId })
 
   const admin = createAdminClient()
-  const { data: target } = await admin.from('profiles').select('id').eq('id', pid).maybeSingle()
+  const { data: target } = await admin.from('profiles').select('id, handle').eq('id', pid).maybeSingle()
   if (!target) throw new Error('Member not found')
 
   // 2026-09-07 (LIVE-171): only `published` is sent, merged INSIDE the `spotlight` key server-side.
   const { error } = await mergeProfileMetaPath(admin, pid, ['spotlight'], { published: false })
   if (error) throw new Error(error)
+  expirePublicPage(target.handle)
 
   await logAdminAction({ actorId: caller.id, action: 'spotlight.force_unpublish', targetType: 'profile', targetId: pid })
   revalidatePath('/admin/members')

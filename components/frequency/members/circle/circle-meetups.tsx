@@ -3,10 +3,11 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { setRsvpStatus } from '@/app/(main)/events/actions'
+import { answerEvent } from '@/app/(main)/events/answer-actions'
 import { isError } from '@/lib/action-result'
 import { goingLine } from '@/lib/circles/going-line'
 import type { MeetupPick } from '@/lib/circles/page-facts'
+import { notSeatedLine, saidYes, YES_LABEL, type EventAnswer } from '@/lib/events/event-answer'
 import { FqIcon } from '@/components/frequency/icon'
 import { FqAvatar } from '@/components/frequency/members/shared/avatar'
 import { FqCopyLink } from '@/components/frequency/members/shared/copy-link'
@@ -14,10 +15,11 @@ import { fqToast } from '@/components/frequency/members/shell/toast'
 
 // THE MEETUPS PANEL (templates/circles/Circles.dc.html, "do something different"): the next dates as
 // cards in a scrolling row, the chosen date below them with the circle's one primary action. The
-// answer is the viewer's real RSVP: `setRsvpStatus` runs every server gate (booking window,
-// capacity, approval), the card settles at once and rolls back when the write is refused.
+// answer is the viewer's real RSVP: `answerEvent` saves it through `setRsvpStatus`, which runs every
+// server gate (booking window, capacity, approval), and says what it became: a seat, a waitlist place or
+// a request. The card settles at once and rolls back when the write is refused.
 
-type Answer = 'going' | 'no' | null
+type Answer = EventAnswer | null
 export type MeetupView = 'member' | 'new' | 'visitor' | 'host'
 
 function first(name: string): string {
@@ -42,7 +44,7 @@ export function FqMeetups({
   const [pending, start] = useTransition()
   const [sel, setSel] = useState(0)
   const [answers, setAnswers] = useState<Record<string, Answer>>(() =>
-    Object.fromEntries(picks.map((p) => [p.id, p.mine === 'going' ? 'going' : p.mine === 'not_going' ? 'no' : null])),
+    Object.fromEntries(picks.map((p) => [p.id, p.mine])),
   )
   if (picks.length === 0) return null
 
@@ -53,21 +55,25 @@ export function FqMeetups({
   const status = (p: MeetupPick) =>
     answers[p.id] === 'going'
       ? others(p) > 0 ? `✓ You + ${others(p)}` : '✓ You'
-      : answers[p.id] === 'no'
+      : saidYes(answers[p.id])
+        ? YES_LABEL[answers[p.id] as 'waitlist' | 'asked']
+      : answers[p.id] === 'not_going'
         ? 'Not this time'
+        : p.full ? 'Full'
         : goingNow(p) > 0 ? `${goingNow(p)} going` : 'Be first'
 
   function answer(p: MeetupPick, next: Answer, message: string) {
     const before = answers[p.id] ?? null
     setAnswers((a) => ({ ...a, [p.id]: next }))
     start(async () => {
-      const res = await setRsvpStatus(p.id, next === 'going' ? 'going' : 'not_going', { slug: p.slug })
-      if (res && isError(res)) {
+      const res = await answerEvent(p.id, saidYes(next) ? 'going' : 'not_going', p.slug)
+      if (isError(res)) {
         setAnswers((a) => ({ ...a, [p.id]: before }))
-        fqToast('We could not save that. Try again.')
+        fqToast(res.error)
         return
       }
-      fqToast(message)
+      if (saidYes(next)) setAnswers((a) => ({ ...a, [p.id]: res.data }))
+      fqToast(notSeatedLine(res.data) ?? message)
       router.refresh()
     })
   }
@@ -144,11 +150,11 @@ export function FqMeetups({
             <Link className="btn pa lg fqc-go" href={`/events/${pick.slug}`}>
               See the meetup
             </Link>
-          ) : mine === 'going' ? (
+          ) : saidYes(mine) ? (
             <>
               <div className="fqc-is-going">
                 <span className="fqc-is-going-l">
-                  <FqIcon name="check" /> You&apos;re going
+                  <FqIcon name={mine === 'going' ? 'check' : 'clock'} /> {mine === 'going' ? "You're going" : YES_LABEL[mine]}
                 </span>
                 <button type="button" className="btn txt" disabled={pending} onClick={() => answer(pick, null, 'You are off the list.')}>
                   Change
@@ -166,11 +172,11 @@ export function FqMeetups({
                 </a>
               </div>
             </>
-          ) : mine === 'no' ? (
+          ) : mine === 'not_going' ? (
             <>
               <div className="fqc-skipped">
                 <span>Not this time</span>
-                <button type="button" className="btn txt" disabled={pending} onClick={() => answer(pick, 'going', "You're going. Your circle can see it.")}>
+                <button type="button" className="btn txt" disabled={pending} onClick={() => answer(pick, pick.asks ? 'asked' : pick.full ? 'waitlist' : 'going', "You're going. Your circle can see it.")}>
                   Undo
                 </button>
               </div>
@@ -182,11 +188,11 @@ export function FqMeetups({
                 type="button"
                 className="btn pa lg fqc-go"
                 disabled={pending}
-                onClick={() => answer(pick, 'going', "You're going. Your circle can see it.")}
+                onClick={() => answer(pick, pick.asks ? 'asked' : pick.full ? 'waitlist' : 'going', "You're going. Your circle can see it.")}
               >
-                <FqIcon name="check" /> I&apos;m going
+                <FqIcon name={pick.asks || pick.full ? 'clock' : 'check'} /> {pick.asks ? 'Ask to join' : pick.full ? 'Join waitlist' : "I'm going"}
               </button>
-              <button type="button" className="btn txt" disabled={pending} onClick={() => answer(pick, 'no', 'Noted. Come when you can.')}>
+              <button type="button" className="btn txt" disabled={pending} onClick={() => answer(pick, 'not_going', 'Noted. Come when you can.')}>
                 Can&apos;t make this one
               </button>
             </>

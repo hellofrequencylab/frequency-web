@@ -25,6 +25,9 @@ import { huntSwitchOn } from './flags'
 import { evaluate, validateGraph } from './graph'
 import { issueClaimToken, verifyClaimToken } from './placement'
 import { finishRunIfDone } from './run-finish'
+import { markClosed } from './closures'
+import { claimAtActiveSpace } from './claim-space-guard'
+import { loadClosedPlacements } from './live-closures'
 import { loadPublishedTrail } from './run-store'
 import { huntRpc, loadUniquePlacementMission } from './staff-store'
 import { allocateTeamAward, applyTeamClaim, createTeam, joinTeam, leaveTeam, lockTeam, rosterFirstName, teamAwardUnits, type TeamResult } from './teams'
@@ -237,32 +240,43 @@ export async function claimAsTeamMember(
     return { ok: false, reason: 'bad_token' }
   }
 
-  const [trail, missionKey, first] = await Promise.all([
+  const [trail, missionKey, first, closed] = await Promise.all([
     loadPublishedTrail(input.slug),
     loadUniquePlacementMission(placement.huntId, team.versionId, placement.id),
     teamProgress(client, team.runId),
+    loadClosedPlacements(placement.huntId, team.versionId),
   ])
   if (!missionKey) return { ok: false, reason: 'mission_binding_unavailable' }
   if (!trail || trail.huntId !== team.huntId || trail.versionId !== team.versionId || trail.huntState !== 'published'
     || !first || !validateGraph(trail.graph).ok) return { ok: false, reason: 'eligibility_unavailable' }
 
+  // As on the solo door: stops whose place has left are counted out, so they do not lock the stops after them.
+  const route = markClosed(trail.graph, closed)
   // Same shape as the solo claim (FH-049T): credits and count from one snapshot, one reread at most.
   let snapshot = first
   for (let attempt = 0; attempt < 2; attempt++) {
-    const evaluation = evaluate(trail.graph, snapshot.credits, input.nowEpoch * 1000)
+    const evaluation = evaluate(route, snapshot.credits, input.nowEpoch * 1000)
     if (evaluation.credited.includes(missionKey)) return { ok: true, result: 'already_credited', replayed: false }
+    // As on the solo door: a code at a place already read as closed is answered as closed, with no command.
+    if (closed?.includes(placement.id)) return { ok: true, result: 'venue_not_active', replayed: false }
     if (!evaluation.eligible.includes(missionKey)) return { ok: false, reason: 'mission_not_eligible' }
-    const out = await applyTeamClaim(huntRpc(), {
-      actorId,
-      teamId: team.teamId,
-      runId: team.runId,
-      missionKey,
-      placementId: placement.id,
-      evidenceId: `node:${placement.id}`,
-      assurance: 'signed_node',
-      idempotencyKey: input.idempotencyKey,
-      expectedProgressCount: snapshot.total,
-    })
+    // As on the solo door: the venue Space is read immediately before the write and again after it, and
+    // a credit that landed after a suspension is voided (lib/hunts/claim-space-guard.ts).
+    const guarded = await claimAtActiveSpace(client, huntRpc(), { huntId: team.huntId, versionId: team.versionId, runId: team.runId, missionKey, placementId: placement.id, assurance: 'signed_node' },
+      () => applyTeamClaim(huntRpc(), {
+        actorId,
+        teamId: team.teamId,
+        runId: team.runId as string,
+        missionKey,
+        placementId: placement.id,
+        evidenceId: `node:${placement.id}`,
+        assurance: 'signed_node',
+        idempotencyKey: input.idempotencyKey,
+        expectedProgressCount: snapshot.total,
+      }))
+    if (guarded.step === 'unreadable') return { ok: false, reason: 'eligibility_unavailable' }
+    if (guarded.step !== 'answered') return { ok: true, result: 'venue_not_active', replayed: false }
+    const out = guarded.out
     if (out.result !== 'stale_progress' || attempt === 1) {
       // FH-050: the credit that meets the finish rule finishes the team's run.
       if (out.result === 'credited') await finishRunIfDone(team.runId).catch(() => null)

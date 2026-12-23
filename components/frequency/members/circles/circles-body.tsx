@@ -1,4 +1,6 @@
+import { ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
+import { TemplateHeaderArt } from '@/components/circles/template-art'
 import { MemberHead } from '@/components/frequency/members/shared/member-head'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Suspense } from 'react'
@@ -145,7 +147,13 @@ function StarterIdeas({ starters }: { starters: CircleCardData[] }) {
       <div className="g3">
         {tiles.map((c) => (
           <Link key={c.id} className="card fqm-card" href={`/circles/starter/${c.slug}`}>
-            <span className="ph" style={c.imageUrl ? { backgroundImage: `url('${c.imageUrl}')` } : undefined} />
+            {c.imageUrl || !c.primaryPillar ? (
+              <span className="ph" style={c.imageUrl ? { backgroundImage: `url('${c.imageUrl}')` } : undefined} />
+            ) : (
+              <span className="ph">
+                <TemplateHeaderArt slug={c.slug} primaryPillar={c.primaryPillar} />
+              </span>
+            )}
             <span className="fqm-card-b">
               <span className="h3">{c.name}</span>
               {c.about && <span className="t2 fqm-body-ink mc-clamp-2">{c.about}</span>}
@@ -276,6 +284,7 @@ export function FqCirclesBody({
     locatable,
     listedCount,
     hitFetchCap,
+    readFailed,
     fetchLimit,
     interestChips,
     nexuses,
@@ -284,6 +293,8 @@ export function FqCirclesBody({
   const yours = cards.filter((c) => mine.has(c.id))
   const starters = cards.filter((c) => c.isStarter && !mine.has(c.id))
   const near = cards.filter((c) => !c.isStarter && !mine.has(c.id))
+  // The query also filters memberships. Count those matches and keep their next meetup visible.
+  const matches = [...yours, ...near]
   const shelfOf = (k: CircleKind) => near.filter((c) => c.kind === k)
   const myChannels = new Set(yours.flatMap((c) => c.channelIds ?? []))
   const resonant = resonantFor(near.filter((c) => c.kind === 'community'), home, myChannels).slice(0, 12)
@@ -335,8 +346,18 @@ export function FqCirclesBody({
       />
       {content.body && <p className="body fqm-intro">{content.body}</p>}
 
-      <WhatIsACircle open={yours.length === 0} />
+      {!readFailed && <WhatIsACircle open={yours.length === 0} />}
 
+      {readFailed ? (
+        <section className="sec" role="alert">
+          <EmptyState
+            variant="error"
+            title="Circles did not load"
+            description="This does not mean there are none. Reload the page to try again."
+          />
+        </section>
+      ) : (
+        <>
       {!plain && (
         <>
       <div className="fqm-tools">
@@ -414,14 +435,6 @@ export function FqCirclesBody({
         </>
       )}
 
-      {!plain && filtering && yours.length > 0 && (
-        <div className="g3" id="your-circles">
-          {yours.map((c) => (
-            <CircleTile key={c.id} c={c} next={nextMeetups?.get(c.id)} />
-          ))}
-        </div>
-      )}
-
       {!plain && !filtering && (
         <>
           {/* Owner, 2026-12-09 (SCAN-1581): the Circles neighbors start lead the page, and the way to
@@ -486,7 +499,7 @@ export function FqCirclesBody({
         <div className="sec-h">
           <span className="h2">Results</span>
           <span className="meta">
-            {near.length} {near.length === 1 ? 'Circle' : 'Circles'}
+            {matches.length} {matches.length === 1 ? 'Circle' : 'Circles'}
           </span>
         </div>
         <nav className="chips fqm-chips" aria-label="Channels">
@@ -506,10 +519,10 @@ export function FqCirclesBody({
             Showing the first {fetchLimit} Circles. Search or filter to find what you are looking for.
           </p>
         )}
-        {near.length > 0 ? (
+        {matches.length > 0 ? (
           <div className="g3">
-            {near.map((c) => (
-              <CircleTile key={c.id} c={c} />
+            {matches.map((c) => (
+              <CircleTile key={c.id} c={c} next={nextMeetups?.get(c.id)} />
             ))}
           </div>
         ) : (
@@ -544,6 +557,8 @@ export function FqCirclesBody({
           </nav>
         </div>
       )}
+        </>
+      )}
       <Suspense fallback={null}>
         <CirclesHubLinks />
       </Suspense>
@@ -554,6 +569,13 @@ export function FqCirclesBody({
   // whole body sits inside the zone when there is anything to map.
   return (
     <MembersBody>
+      {/* The way back to the member's app library. Signed in only: a visitor has no library. */}
+      {signedIn && (
+        <Link className="mu-back fqm-back" href="/apps">
+          <ChevronLeft aria-hidden />
+          My apps
+        </Link>
+      )}
       {mapOn ? (
         <MapZone circles={locatable} starterSeeds={[]}>
           {body}

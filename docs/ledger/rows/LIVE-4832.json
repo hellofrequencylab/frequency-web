@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4832",
+    "title": "Housing with a number too big saved half the listing",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/listings/housing-limits.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "A rent, size or stay past the database limit left the listing as a draft without its home details and never named the box. The form and both saves now share one set of maximums, places have a length limit, and the form says it is saving.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "HOUSING_LIMITS",
+        "paths": [
+            "lib/listings/housing-limits.ts"
+        ],
+        "evidence": "housing-limits.test.ts",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

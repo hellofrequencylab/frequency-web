@@ -30,6 +30,7 @@
 import type { PartnerRow } from './authz'
 import { buildMerchantReport, claimVenues, coarse, type ReportFacts } from './merchant-report'
 import { partnerLive } from './partners'
+import { rewardsOutOfReach, type RewardNeed } from './reward-reach'
 
 /** An active run whose last confirmed stop is older than this is stalled, not just between stops. */
 export const STALL_HOURS = 24
@@ -44,6 +45,10 @@ export type RouteFacts = ReportFacts & {
   placements: readonly { id: string; medium: string; revokedAt: string | null; healthStatus: string }[]
   outbox: OutboxCounts
   venueNames: Readonly<Record<string, string>>
+  /** Venue Spaces of this Hunt that are not active right now (suspended, archived). Their stops are closed. */
+  inactiveSpaces?: readonly string[]
+  /** The current version's rewards that are still offered (not retired), with the stops each one names. Absent when not loaded. */
+  rewardNeeds?: readonly RewardNeed[]
   /**
    * The current version's finale, when it names one (FH-031): the host Event's title (null when the
    * Event cannot be read), whether it is still on, and the outbox rows addressed to that finale.
@@ -81,6 +86,19 @@ type RouteHealth = {
   venues: VenueCounts[]
   /** Partner venues no longer live (withdrawn, suspended, ended) that still hold counts on this Trail. */
   formerVenues: VenueCounts[]
+  /**
+   * Stops no player can visit right now: every placement is at a venue that withdrew or was ended, or
+   * whose Space is not active, or was pulled. Players finish on the stops that are left (owner decision, 21 December 2026).
+   */
+  closedStops: { title: string; venue: string | null; why: 'withdrew' | 'ended' | 'space_inactive' | 'code_pulled' }[]
+  /** No stop of the current version can be visited: nobody new can finish. */
+  noStopOpen: boolean
+  /**
+   * Rewards a closed stop puts out of reach: each names a closed stop (by title), so only players who
+   * confirmed that stop before it closed can claim it; or it is for finishing and no stop is left.
+   * Titles only, never a player or a count of who holds what.
+   */
+  rewardsOutOfReach: { title: string; why: 'stop_closed' | 'no_finish'; stops: string[] }[]
   messages: { waiting: number; sending: number; sent: number; failed: number }
   /** The finale and its broadcast, or null when the current version names no finale. */
   finale: { title: string | null; eventOn: boolean; sent: number; waiting: number; sending: number; failed: number } | null
@@ -139,6 +157,30 @@ export function buildRouteHealth(facts: RouteFacts, nowIso: string): RouteHealth
       })),
   }))
 
+  // A stop is closed when it has placements and none can take a visit: pulled, at a venue whose partner
+  // row is not in force, or at a venue whose Space is not active (the same rule as lib/hunts/closures.ts
+  // and hunt_claim_apply).
+  const partnerOf = new Map(facts.partners.map((p) => [p.spaceId, p]))
+  const inactive = new Set(facts.inactiveSpaces ?? [])
+  const closedStops: RouteHealth['closedStops'] = []
+  const closedKeys = new Set<string>()
+  let bound = 0
+  for (const m of facts.missions) {
+    const own = facts.bindings.filter((b) => b.versionId === version && b.missionKey === m.missionKey)
+    if (own.length === 0) continue
+    bound++
+    const left = own.map((b) => {
+      const partner = b.venueSpaceId ? partnerOf.get(b.venueSpaceId) : undefined
+      if (partner && !partnerLive(partner, nowIso)) return { venueSpaceId: b.venueSpaceId, why: partner.status === 'withdrawn' ? ('withdrew' as const) : ('ended' as const) }
+      if (b.venueSpaceId && inactive.has(b.venueSpaceId)) return { venueSpaceId: b.venueSpaceId, why: 'space_inactive' as const }
+      return placementOf.get(b.placementId)?.revokedAt != null ? { venueSpaceId: b.venueSpaceId, why: 'code_pulled' as const } : null
+    })
+    if (left.some((l) => l === null)) continue
+    const first = left.find((l) => l?.why !== 'code_pulled') ?? left[0]
+    closedKeys.add(m.missionKey)
+    closedStops.push({ title: m.title, venue: first?.venueSpaceId ? facts.venueNames[first.venueSpaceId] ?? 'A venue' : null, why: first?.why ?? 'code_pulled' })
+  }
+
   const placements = { open: 0, closed: 0, damaged: 0, missing: 0, unchecked: 0 }
   for (const p of facts.placements) {
     placements[p.revokedAt === null ? 'open' : 'closed']++
@@ -157,6 +199,8 @@ export function buildRouteHealth(facts: RouteFacts, nowIso: string): RouteHealth
     .map(counts)
     .filter((v) => v.confirmedStops + v.awaitingReview + v.handedOver > 0)
 
+  const noStopOpen = bound > 0 && closedStops.length === facts.missions.length
+  const titleOf = new Map(facts.missions.map((m) => [m.missionKey, m.title]))
   return {
     status: facts.hunt.status,
     runs,
@@ -164,6 +208,9 @@ export function buildRouteHealth(facts: RouteFacts, nowIso: string): RouteHealth
     placements,
     venues,
     formerVenues,
+    closedStops,
+    noStopOpen,
+    rewardsOutOfReach: rewardsOutOfReach(facts.rewardNeeds ?? [], closedKeys, noStopOpen).map((r) => ({ ...r, stops: r.stops.map((k) => titleOf.get(k) ?? 'A stop') })),
     messages: messageCounts(facts.outbox),
     finale: facts.finale ? { title: facts.finale.title, eventOn: facts.finale.eventOn, ...messageCounts(facts.finale.outbox) } : null,
   }

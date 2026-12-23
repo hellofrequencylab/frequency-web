@@ -100,6 +100,18 @@ export interface OwnedCard {
   active: boolean
   createdAt: string
   lastUsedAt: string | null
+  /** A Space issued it for its own counter (space_id set). The holder may switch it off, and only
+   *  the Space switches it back on. */
+  spaceIssued: boolean
+  /** Staff replaced it with another card. It stays off for good. */
+  replaced: boolean
+  /** It is off because its holder switched it off (not the Space). For a Space-issued card that is
+   *  the one case the Space can switch back on. False when unknown. */
+  pausedByHolder: boolean
+  /** The Space's own list only: this team card is off and its Space did not switch it off with its own
+   *  switch, so it was revoked (Counter scanners, "It stops working for good") and the switch does not
+   *  bring it back. False when unknown (a database without migration 20270402060200). */
+  revokedBySpace?: boolean
 }
 
 type CardListRow = {
@@ -111,7 +123,42 @@ type CardListRow = {
   last_used_at: string | null
 }
 
-async function toOwnedCards(rows: CardListRow[]): Promise<OwnedCard[]> {
+/** The ids, among one owner's cards, that staff have replaced. Read apart from the list and FAIL-SAFE
+ *  to none, so the list still loads on a database without the replacement columns (migration
+ *  20270402060000); there the database has no replaced cards to mark. */
+async function replacedCardIds(heldBy: 'profile_id' | 'face_space_id', id: string): Promise<Set<string>> {
+  try {
+    const { data, error } = await db().from('member_cards').select('id').eq(heldBy, id).not('replaced_by', 'is', null)
+    return new Set(error ? [] : ((data ?? []) as { id: string }[]).map((r) => r.id))
+  } catch {
+    return new Set()
+  }
+}
+
+/** The ids, among one owner's off cards, that the holder switched off themselves. FAIL-SAFE to none,
+ *  like replacedCardIds, for a database without the switch-back-on columns (migration 20270402060100). */
+async function holderPausedCardIds(heldBy: 'profile_id' | 'face_space_id', id: string): Promise<Set<string>> {
+  try {
+    const { data, error } = await db().from('member_cards').select('id').eq(heldBy, id).eq('active', false).not('paused_by_holder_at', 'is', null)
+    return new Set(error ? [] : ((data ?? []) as { id: string }[]).map((r) => r.id))
+  } catch {
+    return new Set()
+  }
+}
+
+/** The ids, among a Space's off team cards, that the Space switched off with its own switch. Null when
+ *  that cannot be told (a database without the Space pause column, migration 20270402060200), so the
+ *  list then claims nothing about a revoke. */
+async function spacePausedCardIds(spaceId: string): Promise<Set<string> | null> {
+  try {
+    const { data, error } = await db().from('member_cards').select('id').eq('face_space_id', spaceId).eq('active', false).not('paused_by_space_at', 'is', null)
+    return error ? null : new Set(((data ?? []) as { id: string }[]).map((r) => r.id))
+  } catch {
+    return null
+  }
+}
+
+async function toOwnedCards(rows: CardListRow[], replaced: Set<string>, paused: Set<string> = new Set(), spacePaused: Set<string> | null = null): Promise<OwnedCard[]> {
   const spaceIds = [...new Set(rows.map((r) => r.space_id).filter((v): v is string => !!v))]
   const names = new Map<string, string>()
   if (spaceIds.length) {
@@ -126,6 +173,10 @@ async function toOwnedCards(rows: CardListRow[]): Promise<OwnedCard[]> {
     active: !!r.active,
     createdAt: r.created_at,
     lastUsedAt: r.last_used_at,
+    spaceIssued: !!r.space_id,
+    replaced: replaced.has(r.id),
+    pausedByHolder: !r.active && paused.has(r.id),
+    revokedBySpace: spacePaused !== null && !r.active && !replaced.has(r.id) && !spacePaused.has(r.id),
   }))
 }
 
@@ -134,14 +185,18 @@ const CARD_LIST_COLS = 'id, card_number, space_id, active, created_at, last_used
 /** The member's own cards (not the ones registered to a Space), newest first. */
 export async function listMyCards(profileId: string): Promise<OwnedCard[]> {
   try {
-    const { data } = await db()
-      .from('member_cards')
-      .select(CARD_LIST_COLS)
-      .eq('profile_id', profileId)
-      .is('face_space_id', null)
-      .order('created_at', { ascending: false })
-      .limit(20)
-    return toOwnedCards((data ?? []) as CardListRow[])
+    const [{ data }, replaced, paused] = await Promise.all([
+      db()
+        .from('member_cards')
+        .select(CARD_LIST_COLS)
+        .eq('profile_id', profileId)
+        .is('face_space_id', null)
+        .order('created_at', { ascending: false })
+        .limit(20),
+      replacedCardIds('profile_id', profileId),
+      holderPausedCardIds('profile_id', profileId),
+    ])
+    return toOwnedCards((data ?? []) as CardListRow[], replaced, paused)
   } catch {
     return []
   }
@@ -151,47 +206,149 @@ export async function listMyCards(profileId: string): Promise<OwnedCard[]> {
 export async function listSpaceCards(spaceId: string): Promise<OwnedCard[]> {
   if (!(await loyaltyOwnerGate(spaceId))) return []
   try {
-    const { data } = await db()
-      .from('member_cards')
-      .select(CARD_LIST_COLS)
-      .eq('face_space_id', spaceId)
-      .order('created_at', { ascending: false })
-      .limit(50)
-    return toOwnedCards((data ?? []) as CardListRow[])
+    const [{ data }, replaced, spacePaused] = await Promise.all([
+      db()
+        .from('member_cards')
+        .select(CARD_LIST_COLS)
+        .eq('face_space_id', spaceId)
+        .order('created_at', { ascending: false })
+        .limit(50),
+      replacedCardIds('face_space_id', spaceId),
+      spacePausedCardIds(spaceId),
+    ])
+    return toOwnedCards((data ?? []) as CardListRow[], replaced, new Set(), spacePaused)
   } catch {
     return []
   }
 }
 
-/** Pause or un-pause one of the member's own cards (the lost-card switch for a single card). */
-export async function setMyCardActive(cardId: string, active: boolean): Promise<boolean> {
+/** What a card switch answers. 'cap': the member already holds the most live cards allowed. 'revoked':
+ *  a Space asked to switch on a team card it had revoked, and a revoke is for good. */
+type CardSwitchOutcome = 'ok' | 'cap' | 'revoked' | 'failed'
+
+type DbError = { code?: string; message?: string } | null
+
+/** The database's own refusal of a card switched on past the cap (trigger member_cards_hold_cap,
+ *  migrations 20270402130000 and 20270402130100). */
+const capRefused = (error: DbError): boolean => error?.code === '23514' && /member_card_cap/.test(error.message ?? '')
+/** The database does not have a column the write named (a drafted migration is not applied there). */
+const columnMissing = (error: DbError): boolean => error?.code === '42703' || error?.code === 'PGRST204'
+
+/**
+ * Pause or un-pause one of the member's own cards (the lost-card switch for a single card). The scope
+ * is the list's: a card registered to a Space (face_space_id) is the Space's to switch, never its
+ * holder's. Off works on any other card the member holds, and leaves the holder's mark
+ * (paused_by_holder_at) so that, for a card a Space issued, that Space can switch it back on
+ * (switchMemberCardBackOn in lib/devices/store.ts). The mark is written only while the card is on, so
+ * pressing off on a card the Space already revoked never turns the revoke into a pause. On works only
+ * on a Frequency-wide card (space_id null): a holder must not undo a Space's revocation. A replaced
+ * card is refused by the database (member_cards_replaced_stays_off), and so is a card switched on past
+ * the cap ('cap'). 'ok' only when a card of theirs is in the asked state, so another member's card id
+ * reads as a failure, not a silent success.
+ */
+export async function switchMyCard(cardId: string, active: boolean): Promise<CardSwitchOutcome> {
   const profileId = await getMyProfileId()
-  if (!profileId) return false
+  if (!profileId) return 'failed'
   try {
-    const { error } = await db()
-      .from('member_cards')
-      .update(active ? { active: true, revoked_at: null } : { active: false, revoked_at: new Date().toISOString() })
-      .eq('id', cardId)
-      .eq('profile_id', profileId)
-    return !error
+    if (active) {
+      const { data, error } = await db()
+        .from('member_cards')
+        .update({ active: true, revoked_at: null })
+        .eq('id', cardId)
+        .eq('profile_id', profileId)
+        .is('face_space_id', null)
+        .is('space_id', null)
+        .select('id')
+      if (capRefused(error)) return 'cap'
+      return !error && ((data as unknown[] | null)?.length ?? 0) > 0 ? 'ok' : 'failed'
+    }
+    const now = new Date().toISOString()
+    const off = (mark: boolean) =>
+      db()
+        .from('member_cards')
+        .update(mark ? { active: false, revoked_at: now, paused_by_holder_at: now } : { active: false, revoked_at: now })
+        .eq('id', cardId)
+        .eq('profile_id', profileId)
+        .is('face_space_id', null)
+        .eq('active', true)
+        .select('id')
+    let { data, error } = await off(true)
+    // The lost-card switch must work whether or not the drafted column exists yet.
+    if (columnMissing(error)) ({ data, error } = await off(false))
+    if (error) return 'failed'
+    if (((data as unknown[] | null)?.length ?? 0) > 0) return 'ok'
+    // No live card of theirs matched. Already off (a second press) is what they asked for.
+    const { data: held } = await db().from('member_cards').select('id').eq('id', cardId).eq('profile_id', profileId).is('face_space_id', null).eq('active', false).maybeSingle()
+    return held ? 'ok' : 'failed'
   } catch {
-    return false
+    return 'failed'
   }
 }
 
-/** Switch one card registered to a Space on or off, behind the Space owner gate (LIVE-1297). */
-export async function setSpaceCardActive(spaceId: string, cardId: string, active: boolean): Promise<boolean> {
-  if (!(await loyaltyOwnerGate(spaceId))) return false
+/** switchMyCard as a yes or no. */
+export async function setMyCardActive(cardId: string, active: boolean): Promise<boolean> {
+  return (await switchMyCard(cardId, active)) === 'ok'
+}
+
+/**
+ * Switch one card registered to a Space (a team card) on or off, behind the Space owner gate
+ * (LIVE-1297). Off works on a live card of that Space and leaves the Space's mark
+ * (paused_by_space_at, migration 20270402060200); the mark is written only while the card is on, so
+ * pressing off on a revoked card never turns the revoke into a pause. On works only on a card that
+ * carries the mark: a card revoked under Counter scanners ("It stops working for good",
+ * revokeMemberCard in lib/devices/store.ts) wrote the same columns before, and this switch used to
+ * bring it back. It now answers 'revoked'. The database refuses a replaced card
+ * (member_cards_replaced_stays_off) and a card switched on past the cap ('cap'). 'ok' only when one
+ * of that Space's cards is in the asked state. On a database without the mark column the switch
+ * works both ways as it did before, because nothing there can tell a pause from a revoke.
+ */
+export async function switchSpaceCard(spaceId: string, cardId: string, active: boolean): Promise<CardSwitchOutcome> {
+  if (!(await loyaltyOwnerGate(spaceId))) return 'failed'
+  const count = (data: unknown): number => (data as unknown[] | null)?.length ?? 0
   try {
-    const { error } = await db()
-      .from('member_cards')
-      .update(active ? { active: true, revoked_at: null } : { active: false, revoked_at: new Date().toISOString() })
-      .eq('id', cardId)
-      .eq('face_space_id', spaceId)
-    return !error
+    const theirs = () => db().from('member_cards')
+    if (active) {
+      const on = (marked: boolean) => {
+        const q = theirs().update({ active: true, revoked_at: null }).eq('id', cardId).eq('face_space_id', spaceId)
+        return (marked ? q.eq('active', false).not('paused_by_space_at', 'is', null) : q).select('id')
+      }
+      let { data, error } = await on(true)
+      const unmarked = columnMissing(error)
+      if (unmarked) ({ data, error } = await on(false))
+      if (capRefused(error)) return 'cap'
+      if (error) return 'failed'
+      if (count(data) > 0) return 'ok'
+      if (unmarked) return 'failed'
+      // Nothing matched. Already on is what they asked for; off without the Space's mark is a revoke.
+      const { data: held } = await theirs().select('id, active').eq('id', cardId).eq('face_space_id', spaceId).maybeSingle()
+      return !held ? 'failed' : held.active ? 'ok' : 'revoked'
+    }
+    const now = new Date().toISOString()
+    const off = (mark: boolean) => {
+      const q = theirs()
+        .update(mark ? { active: false, revoked_at: now, paused_by_space_at: now } : { active: false, revoked_at: now })
+        .eq('id', cardId)
+        .eq('face_space_id', spaceId)
+      return (mark ? q.eq('active', true) : q).select('id')
+    }
+    let { data, error } = await off(true)
+    if (columnMissing(error)) {
+      ;({ data, error } = await off(false))
+      return !error && count(data) > 0 ? 'ok' : 'failed'
+    }
+    if (error) return 'failed'
+    if (count(data) > 0) return 'ok'
+    // No live card of that Space matched. Already off (a second press, or a revoked card) is what they asked for.
+    const { data: held } = await theirs().select('id').eq('id', cardId).eq('face_space_id', spaceId).eq('active', false).maybeSingle()
+    return held ? 'ok' : 'failed'
   } catch {
-    return false
+    return 'failed'
   }
+}
+
+/** switchSpaceCard as a yes or no. */
+export async function setSpaceCardActive(spaceId: string, cardId: string, active: boolean): Promise<boolean> {
+  return (await switchSpaceCard(spaceId, cardId, active)) === 'ok'
 }
 
 // ── The tap ──────────────────────────────────────────────────────────────────────────────────────

@@ -1,55 +1,19 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getMyProfileId } from '@/lib/auth'
 import { log } from '@/lib/log'
-import { mapNotificationRow, type NotificationRpcRow } from '@/lib/notifications-map'
-import { snoozeUntil, type InboxItem } from '@/lib/notifications/inbox'
+import { inboxPath, noticeId, parseInboxCursor, parseInboxView, snoozeUntil } from '@/lib/notifications/inbox'
 
-// THE INBOX READS AND WRITES (LIVE-2526). Everything runs on the member's own session: the list
-// through the same `my_notifications` RPC the bell uses (it carries the actor's public fields), the
-// snooze and archive state through the "users read own" policy, and every write through "users
-// update own", so a stranger's id changes nothing. Each failure logs first and reads as an error,
-// never as an empty Inbox.
+// THE INBOX WRITES (LIVE-2526). Every write runs on the member's own session through "users update own",
+// so a stranger's id changes nothing. The reads are lib/notifications/inbox-store.ts.
 
-const INBOX_LIMIT = 100
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-export type InboxLoad = { kind: 'ok'; items: InboxItem[] } | { kind: 'error' }
-
-export async function loadInbox(): Promise<InboxLoad> {
-  if (!(await getMyProfileId())) return { kind: 'ok', items: [] }
-  const supabase = await createClient()
-  const { data, error } = await supabase.rpc('my_notifications', { _limit: INBOX_LIMIT })
-  if (error) {
-    log.error('notifications.inbox.list_failed', { code: error.code, message: error.message })
-    return { kind: 'error' }
-  }
-  const rows = ((data as NotificationRpcRow[] | null) ?? []).map(mapNotificationRow)
-  if (rows.length === 0) return { kind: 'ok', items: [] }
-  const { data: state, error: stateError } = await supabase
-    .from('notifications')
-    .select('id, snoozed_until, archived_at')
-    .in(
-      'id',
-      rows.map((r) => r.id),
-    )
-  if (stateError) {
-    log.error('notifications.inbox.state_failed', { code: stateError.code, message: stateError.message })
-    return { kind: 'error' }
-  }
-  const byId = new Map(((state ?? []) as { id: string; snoozed_until: string | null; archived_at: string | null }[]).map((s) => [s.id, s]))
-  return {
-    kind: 'ok',
-    items: rows.map((r) => ({ ...r, snoozed_until: byId.get(r.id)?.snoozed_until ?? null, archived_at: byId.get(r.id)?.archived_at ?? null })),
-  }
-}
-
-async function updateOwn(id: unknown, patch: { snoozed_until?: string | null; archived_at?: string | null; read_at?: string }): Promise<void> {
-  if (typeof id !== 'string' || !UUID_RE.test(id)) return
+async function updateOwn(id: unknown, patch: { snoozed_until?: string | null; archived_at?: string | null; read_at?: string | null }): Promise<void> {
+  if (!noticeId(id)) return
   if (!(await getMyProfileId())) return
-  const { error } = await (await createClient()).from('notifications').update(patch).eq('id', id)
+  const { error } = await (await createClient()).from('notifications').update(patch).eq('id', id as string)
   if (error) {
     log.error('notifications.inbox.update_failed', { code: error.code, message: error.message })
     throw new Error('That notice could not be changed.')
@@ -57,15 +21,25 @@ async function updateOwn(id: unknown, patch: { snoozed_until?: string | null; ar
   revalidatePath('/inbox')
 }
 
-/** Done: the notice leaves every view. Marking it done also marks it read. */
+/** Done: the notice leaves every view. Marking it done also marks it read. The page comes back where it
+ *  was, with a line that offers Undo; that is an address, so it works before any script loads. */
 export async function archiveNotice(formData: FormData): Promise<void> {
   const now = new Date().toISOString()
-  await updateOwn(formData.get('id'), { archived_at: now, read_at: now })
+  const id = noticeId(formData.get('id'))
+  if (!id) return
+  await updateOwn(id, { archived_at: now, read_at: now })
+  redirect(inboxPath({ ...place(formData), done: { id, unread: formData.get('unread') === '1' } }))
 }
 
-/** Back from Done, into its view. */
+/** Back from Done, into its view, as unread as it was. */
 export async function unarchiveNotice(formData: FormData): Promise<void> {
-  await updateOwn(formData.get('id'), { archived_at: null })
+  await updateOwn(formData.get('id'), { archived_at: null, ...(formData.get('unread') === '1' ? { read_at: null } : {}) })
+  redirect(inboxPath(place(formData)))
+}
+
+/** The view and page the form was pressed on. */
+function place(formData: FormData) {
+  return { view: parseInboxView(formData.get('view')), before: parseInboxCursor(formData.get('before')) }
 }
 
 /** Hide the notice until a time picked from the fixed choices. */

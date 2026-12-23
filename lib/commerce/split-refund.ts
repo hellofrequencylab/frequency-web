@@ -67,6 +67,9 @@
 // platform revenue, so its reversal is not a finance row either: the transfer table records it.
 
 import type Stripe from 'stripe'
+import { sellerKey } from './funds-flow'
+import { checkoutRefundShares, proportionRefund, type RefundSplit } from './refund-allocation'
+export { proportionRefund, type RefundPart, type RefundSplit } from './refund-allocation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { stripe } from '@/lib/billing/stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -85,7 +88,7 @@ import {
 /** How long a worker's claim on a row stands if it dies mid-flight. Two Stripe calls take seconds;
  *  the reconciler leaves a row alone for RECONCILE_STALE_MS anyway, so this only has to outlive a
  *  function timeout. */
-export const REVERSAL_LEASE_MS = 5 * 60_000
+const REVERSAL_LEASE_MS = 5 * 60_000
 
 function db(): SupabaseClient {
   return createAdminClient()
@@ -119,73 +122,6 @@ export function isDeterministicStripeRefusal(err: unknown): boolean {
     e.type === 'StripeCardError' ||
     e.type === 'StripePermissionError'
   )
-}
-
-// ── The proportion (pure) ───────────────────────────────────────────────────────────────────────
-
-/** One seller share of an order, as the refund divides it. `transferCents` is what the seller was
- *  sent (gross minus the platform fee); a share the platform kept whole has `transferCents` 0. */
-export interface RefundSplit {
-  key: string
-  grossCents: number
-  transferCents: number
-}
-
-/** One share of a refund: `refundCents` is this share's part of what the buyer got back, split into
- *  `reversalCents` (taken back from the seller's transfer) and `platformCents` (the platform fee on
- *  that part, which the platform gives up). */
-export interface RefundPart {
-  key: string
-  refundCents: number
-  reversalCents: number
-  platformCents: number
-}
-
-/**
- * Divide a refund across the seller shares of an order, pro rata to each share's gross. PURE.
- *
- * 1. The refund shares are largest-remainder rounded, so they sum EXACTLY to the refund (clamped to
- *    the order gross): the floor of each exact share first, then one cent each to the largest
- *    remainders, ties to the larger share and then to list order, so the answer is deterministic.
- * 2. Each refund share is split transfer:gross into the seller's reversal and the platform's fee.
- *    The reversal is floored, so a rounding cent is the platform's and never taken from a seller,
- *    and a full refund reverses each transfer exactly (a share of g returns g × t / g = t).
- * So a reversal never exceeds its transfer, and reversal + platform = refund for every share.
- */
-export function proportionRefund(refundedCents: number, splits: RefundSplit[]): RefundPart[] {
-  const clean = splits.map((s) => {
-    const gross = Math.max(0, Math.trunc(Number(s.grossCents) || 0))
-    return { key: s.key, gross, transfer: Math.max(0, Math.min(gross, Math.trunc(Number(s.transferCents) || 0))) }
-  })
-  const total = clean.reduce((n, s) => n + s.gross, 0)
-  const zero = () => clean.map((s) => ({ key: s.key, refundCents: 0, reversalCents: 0, platformCents: 0 }))
-  if (total <= 0) return zero()
-  const refund = Math.max(0, Math.min(total, Math.round(Number.isFinite(refundedCents) ? refundedCents : 0)))
-  if (refund === 0) return zero()
-
-  // BigInt: a refund times a gross can pass 2^53 on an order of a few hundred thousand dollars.
-  const bigRefund = BigInt(refund)
-  const bigTotal = BigInt(total)
-  const shares = clean.map((s, i) => {
-    const exact = bigRefund * BigInt(s.gross)
-    return { i, cents: Number(exact / bigTotal), rem: exact % bigTotal }
-  })
-  let left = refund - shares.reduce((n, s) => n + s.cents, 0)
-  const byRemainder = [...shares].sort((a, b) => {
-    if (a.rem !== b.rem) return a.rem > b.rem ? -1 : 1
-    return clean[b.i].gross - clean[a.i].gross || a.i - b.i
-  })
-  for (const s of byRemainder) {
-    if (left <= 0) break
-    s.cents += 1
-    left -= 1
-  }
-
-  return clean.map((s, i) => {
-    const cents = shares[i].cents
-    const reversal = s.gross > 0 ? Number((BigInt(cents) * BigInt(s.transfer)) / BigInt(s.gross)) : 0
-    return { key: s.key, refundCents: cents, reversalCents: reversal, platformCents: cents - reversal }
-  })
 }
 
 // ── One reversal ────────────────────────────────────────────────────────────────────────────────
@@ -322,7 +258,7 @@ export interface SplitReversalSummary {
   noticedSellers: number
 }
 
-export type SplitReversalRefusal = 'not_found' | 'destination' | 'bad_ledger'
+type SplitReversalRefusal = 'not_found' | 'destination' | 'bad_ledger'
 
 const emptySummary = (): SplitReversalSummary => ({
   targeted: 0,
@@ -339,6 +275,7 @@ interface SplitOrder {
   funds_flow: string | null
   status: string
   amount_cents: number
+  metadata: unknown
 }
 
 /**
@@ -367,7 +304,7 @@ export async function reverseSplitTransfers(
 ): Promise<SplitReversalSummary | { refused: SplitReversalRefusal }> {
   const { data, error } = await db()
     .from('commerce_orders')
-    .select('id, funds_flow, status, amount_cents')
+    .select('id, funds_flow, status, amount_cents, metadata')
     .eq('id', orderId)
     .maybeSingle()
   if (error) throw new Error(`order ${orderId} unreadable: ${error.message}`)
@@ -399,13 +336,22 @@ export async function reverseSplitTransfers(
   const rows = await listOrderTransfers(orderId)
   // Every seller share, including one whose fee took its whole gross (no row; the platform kept it
   // and so bears its part of the refund): the rows' gross, and the rest of the order as one share.
-  const splits: RefundSplit[] = rows.map((r) => ({
+  // INSERT timestamps often tie. Use the frozen checkout position, then
+  // immutable row id as a fallback. Only ledger amounts set reversal targets.
+  const plan = checkoutRefundShares(order.metadata, order.amount_cents) ?? []
+  const rank = new Map(plan.map((part, index) => [part.key, index]))
+  const position = (r: OrderTransfer) => rank.get(sellerKey({
+    owner_kind: r.ownerKind, owner_space_id: r.ownerSpaceId, owner_profile_id: r.ownerProfileId,
+  })) ?? plan.length
+  const ordered = [...rows].sort((a, b) => position(a) - position(b) || a.id.localeCompare(b.id))
+  const splits: RefundSplit[] = ordered.map((r) => ({
     key: r.id,
     // The share's whole gross: the transfer, Frequency's fee and the card fee the share bore
     // (LIVE-2421). The reversal stays the transfer's pro rata part, the same as a destination
     // refund takes back the seller's net and leaves the platform its pro rata part of both fees.
     grossCents: r.amountCents + r.platformFeeCents + r.processingFeeCents,
     transferCents: r.amountCents,
+    priorTargetCents: r.refundReversalCents,
   }))
   const rest = order.amount_cents - splits.reduce((n, s) => n + s.grossCents, 0)
   if (rest < 0) {
@@ -415,6 +361,10 @@ export async function reverseSplitTransfers(
   }
   if (rest > 0) splits.push({ key: '', grossCents: rest, transferCents: 0 })
   const parts = new Map(proportionRefund(refunded, splits).map((p) => [p.key, p]))
+
+  // A stale cumulative delivery must never raise another row's target after a
+  // larger delivery committed more than this allocation can account for.
+  if (rows.some(r => (parts.get(r.id)?.reversalCents ?? 0) < r.refundReversalCents)) return out
 
   if (full) out.cancelled = await cancelOpenTransfers(orderId)
 
@@ -469,7 +419,7 @@ export async function reverseSplitRefundForPaymentIntent(
 
 // ── Reconcile (the cron) ────────────────────────────────────────────────────────────────────────
 
-export interface ReversalReconcileSummary {
+interface ReversalReconcileSummary {
   /** Orders whose owed reversals were worked. */
   orders: number
   reversed: number

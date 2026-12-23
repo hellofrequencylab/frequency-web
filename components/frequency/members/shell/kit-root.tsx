@@ -6,6 +6,7 @@
 
 import { usePathname } from 'next/navigation'
 import { areaFor } from './nav'
+import { AskHost } from '@/components/ui/ask-host'
 import { isConsoleRoute } from '@/lib/nav/console-route'
 
 export function MembersKitRoot({ profileHref, children }: { profileHref: string; children: React.ReactNode }) {
@@ -16,6 +17,7 @@ export function MembersKitRoot({ profileHref, children }: { profileHref: string;
   return (
     <div data-kit="members" data-area={area} data-theme="commons" data-energy="flow" data-console={isConsoleRoute(pathname) ? '' : undefined}>
       {children}
+      <AskHost />
     </div>
   )
 }

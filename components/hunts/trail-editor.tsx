@@ -38,6 +38,7 @@ import {
   type StopVenue,
   type TrailDraft,
 } from '@/lib/hunts/draft'
+import { MAX_REWARDS, stockFrom } from '@/lib/hunts/reward-draft'
 import type { TrailEditorState } from '@/lib/hunts/store'
 import { publishTrailAction, routeTestedAction, saveTrailAction } from '@/app/(main)/hunts/actions'
 import { saveChallengesAction } from '@/app/(main)/hunts/challenge-actions'
@@ -62,6 +63,9 @@ const VENUE_FIELD: FieldDef | undefined = VENUE_DEF && { ...VENUE_DEF, section: 
 // The pass benefit fields (FH-036S), from the manifest's repeat like the stops.
 const BENEFITS_REPEAT = HUNT_MANIFEST.repeats?.find((r) => r.arrayPath === 'benefits')
 const BENEFIT_FIELDS: FieldDef[] = (BENEFITS_REPEAT?.fields ?? []).map((f) => ({ ...f, section: BENEFITS_REPEAT?.section ?? 'publishing' }))
+const REWARDS_REPEAT = HUNT_MANIFEST.repeats?.find((r) => r.arrayPath === 'rewards')
+const REWARD_FIELDS: FieldDef[] = (REWARDS_REPEAT?.fields ?? []).map((f) => ({ ...f, section: REWARDS_REPEAT?.section ?? 'publishing' }))
+const REWARD_PLACEHOLDER: Record<string, string> = { title: 'e.g. A free tea at the last stop', stock: 'e.g. 25' }
 const BENEFIT_PLACEHOLDER: Record<string, string> = { label: 'e.g. Tasting flight at the last stop', code: 'e.g. tasting-flight' }
 
 const STOP_PLACEHOLDER: Record<string, string> = {
@@ -77,6 +81,20 @@ const COACH_QUESTIONS = [
   'How would you describe the spot to a friend on the phone?',
 ]
 
+/** What a passed publish check says, so a row never reads as a bare "Done." (LIVE-4740). */
+const CHECK_DONE: Record<string, string> = {
+  stops_count: 'Enough stops.',
+  graph: 'The stops lead to a finish.',
+  stop_text: 'Place and clue written.',
+  stop_placement: 'A code goes up here.',
+  stop_staff_venue: 'Staff can confirm visits here.',
+  title: 'The trail has a title.',
+  benefits: 'Each pass benefit has a name and code.',
+  rewards: 'Rewards are named.',
+  route_test: 'Walked once in preview.',
+  permission: 'Permission confirmed.',
+}
+
 const scalar = (v: string | string[]): string => (Array.isArray(v) ? (v[0] ?? '') : v)
 // A manifest toggle is a boolean on the stop; every other stop field is text.
 const STOP_TOGGLES = new Set(STOP_FIELDS.filter((f) => f.kind === 'toggle').map((f) => f.path))
@@ -88,7 +106,7 @@ const stopValue = (s: Stop, path: string): string => {
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
 
 /** The live Trail's other screens (FH-032S): route health for organisers, the venue report for venue staff. */
-type ManageLinks = { health: string; report: string }
+type ManageLinks = { play: string; codes: string; station?: string; health: string; report: string }
 
 /** FH-044S: the edition actions the page hands in, for a Trail that already has a live edition. */
 export type EditionActions = { release: typeof releaseEditionAction; preview: typeof previewReleaseAction }
@@ -289,6 +307,13 @@ export function TrailEditor({ initial, manage = null, edition = null, finaleEven
     }))
   const addBenefit = () => edit((d) => ((d.benefits ?? []).length >= MAX_BENEFITS ? d : { ...d, benefits: [...(d.benefits ?? []), { label: '', code: '' }] }))
   const removeBenefit = (i: number) => edit((d) => ({ ...d, benefits: (d.benefits ?? []).filter((_, j) => j !== i) }))
+
+  // ── Rewards for finishing (LIVE-4741) ────────────────────────────────────────────────────
+  const rewards = draft.rewards ?? []
+  const setReward = (i: number, path: string, value: string) =>
+    edit((d) => ({ ...d, rewards: (d.rewards ?? []).map((r, j) => (j !== i ? r : path === 'stock' ? { ...r, stock: stockFrom(value) } : { ...r, title: value })) }))
+  const addReward = () => edit((d) => ((d.rewards ?? []).length >= MAX_REWARDS ? d : { ...d, rewards: [...(d.rewards ?? []), { title: '', stock: null }] }))
+  const removeReward = (i: number) => edit((d) => ({ ...d, rewards: (d.rewards ?? []).filter((_, j) => j !== i) }))
 
   // ── Preview (in memory, writes nothing) ──────────────────────────────────────────────────
   const [credited, setCredited] = useState<string[]>([])
@@ -541,7 +566,7 @@ export function TrailEditor({ initial, manage = null, edition = null, finaleEven
             </Button>
           )}
           <StudioNote>
-            <strong>Writing a clue.</strong> {COACH_QUESTIONS[draft.stops.length % COACH_QUESTIONS.length]} Print or place a code at each stop so people can prove they were here.
+            <strong>Writing a clue.</strong> {COACH_QUESTIONS[draft.stops.length % COACH_QUESTIONS.length]} Each stop gets its own code to print once you publish, so people can prove they were here.
           </StudioNote>
         </div>
       )}
@@ -619,7 +644,8 @@ export function TrailEditor({ initial, manage = null, edition = null, finaleEven
             <div className="rounded-card border border-primary bg-surface p-4 text-body text-text">
               {justPublished === 'public'
                 ? 'Thanks. A person will look at this before it goes on the public list. Your link already works.'
-                : 'Your trail is live. Share the link.'}
+                : 'Your trail is live.'}{' '}
+              {manage && 'Print the stop codes and put one up at each stop, then share the trail.'}
             </div>
           )}
           {published && !justPublished && (
@@ -629,6 +655,9 @@ export function TrailEditor({ initial, manage = null, edition = null, finaleEven
           )}
           {published && manage && (
             <div className="flex flex-wrap gap-2">
+              <Link href={manage.codes} prefetch={false} className={buttonClasses('primary', 'md')}>Print stop codes</Link>
+              <Link href={manage.play} prefetch={false} className={buttonClasses('secondary', 'md')}>Open the trail</Link>
+              {manage.station && rewards.length > 0 && <Link href={manage.station} prefetch={false} className={buttonClasses('secondary', 'md')}>Hand over rewards</Link>}
               <Link href={manage.health} prefetch={false} className={buttonClasses('secondary', 'md')}>Route health</Link>
               <Link href={manage.report} prefetch={false} className={buttonClasses('secondary', 'md')}>Venue report</Link>
             </div>
@@ -666,13 +695,14 @@ export function TrailEditor({ initial, manage = null, edition = null, finaleEven
               </StudioField>
             </section>
           )}
-          <ul className="space-y-2">
+          {/* Once live, the checklist has done its job: the publish itself moves the revision it checks. */}
+          {!published && <ul className="space-y-2">
             {checklist.items.map((item, i) => (
               <li key={`${item.code}-${item.stop ?? ''}-${i}`} className="flex items-start gap-2 text-body-sm">
                 {item.ok ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden /> : <Lock className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />}
                 <span className={item.ok ? 'text-muted' : 'text-text'}>
                   {item.stop !== undefined ? `Stop ${item.stop + 1}: ` : ''}
-                  {item.ok ? (item.code === 'route_test' ? 'Walked once in preview.' : item.code === 'permission' ? 'Permission confirmed.' : 'Done.') : item.message}
+                  {item.ok ? (CHECK_DONE[item.code] ?? 'Ready.') : item.message}
                   {!item.ok && item.code === 'route_test' && (
                     <>
                       {' '}
@@ -692,13 +722,41 @@ export function TrailEditor({ initial, manage = null, edition = null, finaleEven
                 </span>
               </li>
             ))}
-          </ul>
+          </ul>}
           <Checkbox
             label="I have permission to place a code at each of these places."
             checked={permission}
             onChange={(e) => setPermission(e.target.checked)}
             disabled={published || conflict !== null}
           />
+          {initial.offersRewards && REWARDS_REPEAT && (
+            <section className="space-y-3 rounded-card border border-border bg-surface p-4" aria-label={REWARDS_REPEAT.label}>
+              <p className="text-body font-semibold text-text">{REWARDS_REPEAT.label}</p>
+              <p className="text-body-sm text-muted">Optional. Everyone who finishes can claim one, then shows a code to your team to collect it.</p>
+              {rewards.map((r, i) => (
+                <div key={i} className="space-y-2 border-t border-border pt-3">
+                  {REWARD_FIELDS.map((def) => (
+                    <StudioField key={def.path} label={def.label}>
+                      <FieldControl
+                        def={def}
+                        value={def.path === 'stock' ? (r.stock === null ? '' : String(r.stock)) : r.title}
+                        onChange={(v) => setReward(i, def.path, scalar(v))}
+                        placeholder={REWARD_PLACEHOLDER[def.path]}
+                        disabled={conflict !== null}
+                      />
+                    </StudioField>
+                  ))}
+                  <Button variant="ghost" size="xs" onClick={() => removeReward(i)} disabled={conflict !== null}>
+                    Remove {r.title.trim() || `reward ${i + 1}`}
+                  </Button>
+                </div>
+              ))}
+              <Button variant="secondary" size="sm" onClick={addReward} disabled={rewards.length >= MAX_REWARDS || conflict !== null}>
+                Add a reward
+              </Button>
+              <p className="text-body-sm text-subtle">Changing this list is an edit, so the trail asks for one more preview walk and a fresh publish.</p>
+            </section>
+          )}
           {initial.passBenefits && BENEFITS_REPEAT && (
             <section className="space-y-3 rounded-card border border-border bg-surface p-4" aria-label={BENEFITS_REPEAT.label}>
               <p className="text-body font-semibold text-text">{BENEFITS_REPEAT.label}</p>

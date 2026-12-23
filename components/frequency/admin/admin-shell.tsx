@@ -7,6 +7,7 @@ import type { AdminNavItem } from './nav-model'
 import type { LaunchBoxView } from '@/lib/launch/box-state'
 import { AskVeraButton } from '@/components/frequency/members/messages/ask-vera-button'
 import { ConsoleLaunch } from './console-launch'
+import { getInitials } from '@/lib/utils'
 import '@/app/themes/active/kit-members'
 import '@/app/themes/active/kit-admin'
 import '@/app/themes/active/admin-shell'
@@ -76,7 +77,7 @@ function bg(url: string | null) {
 function SpaceCard({ space }: { space: AdminShellSpace }) {
   const body = (
     <>
-      <span className="av" style={bg(space.avatarUrl)} aria-hidden />
+      <span className="av" style={bg(space.avatarUrl)} aria-hidden>{space.avatarUrl ? null : getInitials(space.name)}</span>
       <span className="grow">
         <span className="t1" style={{ display: 'block' }}>{space.name}</span>
         <span className="t2">{space.role}</span>
@@ -94,7 +95,7 @@ function SpaceCard({ space }: { space: AdminShellSpace }) {
       <div className="ad-switch-menu">
         {space.switchTo.map((option) => (
           <Link key={option.key} href={option.href}>
-            <span className="av s" style={bg(option.avatarUrl)} aria-hidden />
+            <span className="av s" style={bg(option.avatarUrl)} aria-hidden>{option.avatarUrl ? null : getInitials(option.label)}</span>
             <span className="grow">{option.label}</span>
           </Link>
         ))}
@@ -177,7 +178,7 @@ export function AdminShell({ homeHref, crumbRoot, navLabel, space, items, search
               </Link>
               {/* Phone only (CSS): who this console is, one tap to its home. The switcher is in the sidebar on a wide screen and in the More sheet on a phone. */}
               <Link href={homeHref} className="ad-top-id">
-                <span className="av" style={bg(space.avatarUrl)} aria-hidden />
+                <span className="av" style={bg(space.avatarUrl)} aria-hidden>{space.avatarUrl ? null : getInitials(space.name)}</span>
                 <span className="grow"><b>{space.name}</b><small>{space.role}</small></span>
                 <span className="sr-only">Console home</span>
               </Link>
@@ -201,7 +202,7 @@ export function AdminShell({ homeHref, crumbRoot, navLabel, space, items, search
                   <ConsoleLaunch launch={launch} />
                 </Suspense>
               )}
-              <Link className="ap-me" href={me.href} title={me.name} aria-label={me.name} style={bg(me.avatarUrl)} />
+              <Link className="ap-me" href={me.href} title={me.name} aria-label={me.name} style={bg(me.avatarUrl)}>{me.avatarUrl ? null : getInitials(me.name)}</Link>
             </header>
             <Suspense fallback={null}>
               {topMenu ? <AdminTopMenu items={items} /> : <AdminPhoneStrip items={items} />}

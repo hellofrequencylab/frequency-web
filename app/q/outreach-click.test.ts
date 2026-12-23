@@ -78,7 +78,7 @@ const codeRow = (sourceTag: string | null, sentMsAgo: number): Row => ({
 })
 
 async function click(): Promise<string> {
-  const res = await GET(new Request('https://frequency.test/q/abc', { headers: { 'user-agent': BROWSER } }), {
+  const res = await GET(new Request('https://frequency.test/q/abc', { headers: { 'user-agent': BROWSER, cookie: 'fq_consent=granted' } }), {
     params: Promise.resolve({ slug: 'abc' }),
   })
   await new Promise((r) => setTimeout(r, 0))

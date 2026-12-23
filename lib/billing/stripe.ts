@@ -83,11 +83,7 @@ export const STRIPE_WEBHOOK_SECRETS: string[] = [STRIPE_WEBHOOK_SECRET, STRIPE_C
   .map((s) => s.trim())
   .filter((s) => s.length > 0)
 
-/** Billing is live as soon as a Stripe key is present (the connector sets it). A price
- *  id is optional — checkout falls back to an inline price. */
-export function billingEnabled(): boolean {
-  return !!stripe
-}
+export { billingEnabled } from './enabled'
 
 /** Whether the configured key is LIVE mode (`sk_live_` / `rk_live_`), false for a test key, null
  *  when billing is off. Read off the key itself: Stripe does not put the mode on the account object,

@@ -57,7 +57,7 @@ If an item requires a paid plan, Frequency shows the available plans and trial. 
 
 ## See what Collective turns on
 
-**Collective is for separate groups that partner.** It includes the Business tools, plus shared listings and a shared calendar with your partners, a custom domain included, five editable QR codes, and higher allowances. The finder's fee is the same as on Business. See [Collective](/help/spaces/collective).
+**Collective is for separate groups that partner.** It includes the Business tools, plus shared listings and a shared calendar with your partners, a custom domain included, more editable QR codes, and higher allowances. The finder's fee is the same as on Business. See [Collective](/help/spaces/collective).
 
 ## See what Network turns on
 

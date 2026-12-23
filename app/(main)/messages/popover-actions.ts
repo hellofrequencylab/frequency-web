@@ -1,6 +1,7 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { THREAD_PAGE } from '@/lib/messages/older'
 import { dmTitle } from '@/lib/messages/dm-title'
 import { canPostToRoom, type RoomVisibility } from '@/lib/messages/room-access'
 
@@ -105,10 +106,10 @@ export async function fetchMessagesSummary(): Promise<MessagesSummary> {
     // saves a full round trip; the RPC is already scoped to the caller's own memberships via
     // auth.uid(), so widening the id list cannot widen what it can see. Only the five that
     // survive the `.limit(5)` below are ever read out of the map.
-    const rpcAll = supabase.rpc.bind(supabase) as unknown as (
-      fn: string,
-      args: Record<string, unknown>,
-    ) => Promise<{ data: unknown; error: unknown }>
+    type RoomsRpc = { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> }
+    // Bound to its client (LIVE-053). Taken untyped: binding the typed method is too deep for tsc.
+    const bindRpc = (supabase: RoomsRpc) => supabase.rpc.bind(supabase)
+    const rpcAll = bindRpc(supabase as unknown as RoomsRpc)
     const [roomsRes, unreadRes] = await Promise.all([
       supabase
         .from('rooms')
@@ -253,7 +254,7 @@ export async function loadDockDmThread(conversationId: string): Promise<
     supabase.from('conversation_participants').select('profile_id').eq('conversation_id', conversationId).eq('profile_id', myProfileId).maybeSingle(),
     supabase.from('conversation_participants').select('profile_id').eq('conversation_id', conversationId),
     (supabase).rpc('message_peer_profiles'),
-    supabase.from('messages').select('id, conversation_id, sender_id, body, created_at').eq('conversation_id', conversationId).order('created_at', { ascending: false }).limit(100),
+    supabase.from('messages').select('id, conversation_id, sender_id, body, created_at').eq('conversation_id', conversationId).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(THREAD_PAGE),
   ])
   if (!convRes.data || !myPartRes.data) return null // am_participant gate
 
@@ -307,7 +308,7 @@ export async function loadDockRoomThread(roomId: string): Promise<
     // question from every other kind, and the tune-in row is keyed on scope_id.
     supabase.from('rooms').select('id, name, visibility, scope_id').eq('id', roomId).maybeSingle(),
     supabase.from('room_members').select('room_id').eq('room_id', roomId).eq('profile_id', myProfileId).maybeSingle(),
-    supabase.from('room_messages').select('id, room_id, author_id, body, created_at').eq('room_id', roomId).order('created_at', { ascending: false }).limit(100),
+    supabase.from('room_messages').select('id, room_id, author_id, body, created_at').eq('room_id', roomId).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(THREAD_PAGE),
   ])
   if (!roomRes.data) return null // am_room_member / open-read gate
 

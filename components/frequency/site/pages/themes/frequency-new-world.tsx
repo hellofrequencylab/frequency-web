@@ -149,7 +149,7 @@ export function FrequencyNewWorld() {
       qual: 'Profile',
       surface: 'space',
       body: 'Your page on Frequency, where people looking for their people find you. Frequency keeps its frame; the page wears your fonts, your accent and your offers.',
-      lives: 'frequency.com/spaces/yourplace',
+      lives: 'frequencylocal.com/spaces/yourplace',
       wears: 'Frequency, with your fonts and accent',
       changes: 'You are found by people already looking.',
     },
@@ -192,7 +192,7 @@ export function FrequencyNewWorld() {
           <div className="nwf-split">
             <div className="nwf-top">
               <div className="label">
-                <b>Theme</b>New World · by Frequency
+                <b>Theme Kit</b>New World · by Frequency
               </div>
               <h1 className="nwf-h1 nwf-name" style={vars({ '--nwf-chars': 'New World'.length })}>
                 New World
@@ -256,7 +256,7 @@ export function FrequencyNewWorld() {
                   ) : p.surface === 'site' ? (
                     <NewWorldBrowser src={shotFor(p.surface)} alt={`New World: ${p.name.toLowerCase()}`} url="yourplace.com" width={1280} height={800} sizes="(max-width: 900px) 92vw, 640px" />
                   ) : p.surface === 'space' ? (
-                    <NewWorldBrowser src={shotFor(p.surface)} alt="New World: space" url="frequency.com/spaces/yourplace" width={1280} height={770} sizes="(max-width: 900px) 92vw, 640px" />
+                    <NewWorldBrowser src={shotFor(p.surface)} alt="New World: space" url="frequencylocal.com/spaces/yourplace" width={1280} height={770} sizes="(max-width: 900px) 92vw, 640px" />
                   ) : (
                     <NewWorldMail src={shotFor(p.surface)} alt="New World: email" sizes="(max-width: 900px) 70vw, 380px" />
                   )}

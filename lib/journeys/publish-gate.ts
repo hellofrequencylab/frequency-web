@@ -10,6 +10,7 @@
 // Server-only (admin client = service_role). Fully typed reads (journey_plans.space_id/author_id/
 // visibility are in the generated types; the ADR-246 untyped casts this file carried are retired).
 
+import { spaceAllowanceVerdict } from '@/lib/pricing/space-allowance'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getSpaceById, loadRootSpaceId } from '@/lib/spaces/store'
 import { asSpacePlan } from '@/lib/pricing/plans'
@@ -76,19 +77,50 @@ interface PublishCheck {
   message?: string
 }
 
+/** What the plan says about publishing one Journey, before anything is counted.
+ *  `open`: nothing to count (a draft target, the grace window, an unlimited plan, a Journey that is
+ *  already live). `refused`: the plan says no whatever the count is. `counted`: publishing takes one
+ *  place of `cap`, in the Space's allotment (`spaceId` set) or the author's (`spaceId` null). */
+type JourneyPublishRule =
+  | { kind: 'open' }
+  | { kind: 'refused'; message: string }
+  | { kind: 'counted'; cap: number; spaceId: string | null; authorId: string | null; message: string }
+
 /**
- * May `planId` be published at `target` visibility under the tier allotments (ADR-838)?
+ * May `planId` be published at `target` visibility under the tier allotments (ADR-838)? The rule
+ * below, then the owner's other published Journeys counted against its cap.
+ *
+ * This COUNTS AND ANSWERS; it does not write, so two requests can both be told yes. It is the early,
+ * friendly answer and the fallback. The answer that holds under a race is the locked
+ * count-and-write, takeJourneyPublishSlot in lib/journeys/capacity.ts.
+ */
+export async function checkJourneyPublish(planId: string, target: JourneyVisibility): Promise<PublishCheck> {
+  // The beta grace short-circuit, before any read. The rule below asks it too, for its other caller.
+  const { featureGatesLive } = await import('@/lib/pricing/settings')
+  if (!(await featureGatesLive())) return { ok: true }
+  const rule = await resolveJourneyPublishRule(planId, target)
+  if (rule.kind === 'open') return { ok: true }
+  if (rule.kind === 'refused') return { ok: false, message: rule.message }
+  const currentPublishedCount = await countPublishedForOwner(!!rule.spaceId, rule.spaceId, rule.authorId, planId)
+  if (Math.max(0, currentPublishedCount) >= rule.cap) return { ok: false, message: rule.message }
+  return { ok: true }
+}
+
+/**
+ * The publish RULE for `planId` at `target`, with the owner and the cap resolved and nothing counted
+ * yet. Shared by the count-then-answer check below and by the locked count-and-write
+ * (lib/journeys/capacity.ts), so both read one ladder.
  *  - Going to a draft (`private`) is always allowed.
  *  - `public` (library listing) requires a PAID owner (the live lever, unchanged).
  *  - A private -> published transition consumes a publish slot against the OWNER's allotment
  *    (resolveJourneyAccess.publishCap — free 1, Crew a higher placeholder cap, paid Space
  *    unlimited; all read from PLACEHOLDER_METER_LIMITS). Re-publishing an already-published
  *    Journey never re-trips the cap.
- * Self-contained: resolves the owner + tier signal + count from the DB. Fail-open on an
- * unresolved row (the action's own authz still gates the write).
+ * Self-contained: resolves the owner + tier signal from the DB. Fail-open on an unresolved row (the
+ * action's own authz still gates the write).
  */
-export async function checkJourneyPublish(planId: string, target: JourneyVisibility): Promise<PublishCheck> {
-  if (!isPublishedVisibility(target)) return { ok: true }
+export async function resolveJourneyPublishRule(planId: string, target: JourneyVisibility): Promise<JourneyPublishRule> {
+  if (!isPublishedVisibility(target)) return { kind: 'open' }
 
   // 🔴 HONOUR THE BETA GRACE WINDOW, like every other gate in the product (ADR-874).
   //
@@ -103,7 +135,7 @@ export async function checkJourneyPublish(planId: string, target: JourneyVisibil
   // already returns false (= grant) on any error, so a settings hiccup keeps publishing open rather
   // than locking someone out of their own work.
   const { featureGatesLive } = await import('@/lib/pricing/settings')
-  if (!(await featureGatesLive())) return { ok: true }
+  if (!(await featureGatesLive())) return { kind: 'open' }
 
   let row: OwnerRow | null = null
   try {
@@ -116,7 +148,7 @@ export async function checkJourneyPublish(planId: string, target: JourneyVisibil
   } catch {
     row = null
   }
-  if (!row) return { ok: true }
+  if (!row) return { kind: 'open' }
 
   // Resolve the OWNER context: a Space-owned Journey (space_id set, not the root space) reads the
   // Space plan; a personal Journey reads the author's membership tier. The resolver is asked AS the
@@ -148,23 +180,28 @@ export async function checkJourneyPublish(planId: string, target: JourneyVisibil
 
   // Library listing (public) is the paid lever, regardless of the count (unchanged behavior).
   if (target === 'public' && !canListJourneyInLibrary({ paid })) {
-    return { ok: false, message: LIBRARY_LISTING_PAID_MESSAGE }
+    return { kind: 'refused', message: LIBRARY_LISTING_PAID_MESSAGE }
   }
   // Already published (unlisted/public) -> already counted; changing among published states is free.
-  if (isPublishedVisibility(row.visibility)) return { ok: true }
-
-  // The allotment check: count the owner's other published Journeys against the resolver's cap.
-  if (access.publishCap != null) {
-    const currentPublishedCount = await countPublishedForOwner(spaceScoped, row.space_id, row.author_id, planId)
-    if (Math.max(0, currentPublishedCount) >= access.publishCap) {
-      return {
-        ok: false,
-        message:
-          access.publishCap <= FREE_PUBLISHED_JOURNEY_LIMIT
-            ? FREE_JOURNEY_CAP_MESSAGE
-            : JOURNEY_PUBLISH_CAP_MESSAGE,
-      }
-    }
+  if (isPublishedVisibility(row.visibility)) return { kind: 'open' }
+  if (access.publishCap == null) return { kind: 'open' }
+  const cap = spaceScoped ? await withPurchasedPublishCap(row.space_id!, access.publishCap) : access.publishCap
+  return {
+    kind: 'counted',
+    cap,
+    spaceId: spaceScoped ? row.space_id : null,
+    authorId: row.author_id,
+    message: cap <= FREE_PUBLISHED_JOURNEY_LIMIT ? FREE_JOURNEY_CAP_MESSAGE : JOURNEY_PUBLISH_CAP_MESSAGE,
   }
-  return { ok: true }
+}
+
+/** The higher of the plan's publish cap and an allowance the Space bought (the meter seam reads the
+ *  purchased-allowance ledger). It only ever lifts: an unenforced or failed answer keeps the plan's number. */
+async function withPurchasedPublishCap(spaceId: string, planCap: number): Promise<number> {
+  try {
+    const seam = await spaceAllowanceVerdict(spaceId, 'space_journey_publish', 0)
+    return seam.enforced && seam.allowance != null && seam.allowance > planCap ? seam.allowance : planCap
+  } catch {
+    return planCap
+  }
 }

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const H = vi.hoisted(() => ({
   rows: {} as Record<string, Record<string, unknown> | null>,
-  order: vi.fn(async (_id: string) => ({ ok: true }) as { ok?: true; error?: string }),
+  order: vi.fn(async (_id: string, _opts?: unknown) => ({ ok: true }) as { ok?: true; error?: string }),
   ticket: vi.fn(async (_id: string, _eventId: string) => ({ ok: true }) as { ok?: true; error?: string }),
   donation: vi.fn(async (_id: string, _spaceId: string) => ({ ok: true }) as { ok?: true; error?: string }),
 }))
@@ -42,6 +42,15 @@ describe('refundSpaceSale (LIVE-2550)', () => {
     H.rows.commerce_orders = { id: 'o1', owner_space_id: 's1', funds_flow: 'destination' }
     expect(await refundSpaceSale('s1', 'order', 'o1')).toEqual({ ok: true })
     expect(H.order).toHaveBeenCalledWith('o1')
+  })
+
+  it('passes on a part of an order, and refuses a part of a ticket or donation (LIVE-4730)', async () => {
+    H.rows.commerce_orders = { id: 'o1', owner_space_id: 's1', funds_flow: 'destination' }
+    const part = { amountCents: 200, remainingCents: 1000 }
+    expect(await refundSpaceSale('s1', 'order', 'o1', part)).toEqual({ ok: true })
+    expect(H.order).toHaveBeenCalledWith('o1', { part })
+    expect(await refundSpaceSale('s1', 'donation', 'd1', part)).toHaveProperty('error')
+    expect(H.donation).not.toHaveBeenCalled()
   })
 
   it('refuses another Space’s order without moving money', async () => {

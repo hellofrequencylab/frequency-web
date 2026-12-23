@@ -4,6 +4,7 @@
 // person reads and the links they tap, and reads the "Group: title" habit in to-do titles as a real
 // group header, so a long project reads as a few short lists. No React, no IO.
 
+import { followUpSource } from '@/lib/crm/follow-up-source'
 import { classifyUrl } from './project-links'
 
 interface TodoLink {
@@ -58,7 +59,12 @@ export function todoDetails(notes: string | null | undefined): TodoDetails {
   const lines: TodoTextRun[][] = []
   const links: TodoLink[] = []
   const seen = new Set<string>()
-  for (const raw of String(notes ?? '').slice(0, 8000).split(/\r?\n/)) {
+  const source = followUpSource(notes)
+  if (source) {
+    links.push({ href: source.href, label: 'Open conversation' })
+    seen.add(source.href)
+  }
+  for (const raw of String(source?.description ?? notes ?? '').slice(0, 8000).split(/\r?\n/)) {
     const line = raw.trim()
     if (!line) continue
     const only = LINK_LINE_RE.exec(line)

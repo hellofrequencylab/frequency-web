@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import type { EntryInput } from '@/lib/calendar/entries'
+import { STALE_ENTRY, type EntryInput } from '@/lib/calendar/entries'
 import type { SuiteItem, SuitePlan, SuiteTask } from '@/lib/calendar/planner/adapters'
 import { findClashes } from '@/lib/calendar/planner/clash'
 import type { PlannerData } from '@/lib/calendar/planner/types'
@@ -174,7 +174,13 @@ async function mount(m: Mount) {
   await act(async () => {
     root!.render(<SuiteDetails sel={m.sel} data={data} ctx={ctx} actions={m.actions ?? actionsOf()} say={say} onSelect={onSelect} onClose={onClose} />)
   })
-  return { say, onSelect, onClose }
+  const refresh = async (next: SuiteItem[]) => {
+    const latest = { ...ctx, clashes: findClashes(next), itemById: new Map(next.map(i => [i.id, i])) }
+    await act(async () => {
+      root!.render(<SuiteDetails sel={m.sel} data={{ ...data, items: next }} ctx={latest} actions={m.actions ?? actionsOf()} say={say} onSelect={onSelect} onClose={onClose} />)
+    })
+  }
+  return { say, onSelect, onClose, refresh }
 }
 
 const $ = (sel: string) => document.querySelector<HTMLElement>(sel)
@@ -210,6 +216,18 @@ async function click(el: Element) {
 describe('a date', () => {
   const sel: SuiteSelection = { kind: 'item', id: 'entry-a:2026-10-21' }
 
+  it('discards a title change on Escape without saving it on blur', async () => {
+    const actions = actionsOf()
+    await mount({ sel, items: [item()], actions })
+    const title = field('Title') as HTMLTextAreaElement
+    title.focus()
+    await type(title, 'Discard this title')
+    await press(title, 'Escape')
+    expect(actions.saveEntry).not.toHaveBeenCalled()
+    expect(title.value).toBe('Supper club')
+    expect(document.activeElement).not.toBe(title)
+  })
+
   it('renames in place when the person leaves the title, and not when nothing changed', async () => {
     const actions = actionsOf()
     await mount({ sel, items: [item()], actions })
@@ -230,6 +248,57 @@ describe('a date', () => {
     expect(field('Notes for the team').getAttribute('placeholder')).toBe('Doors, setup, who brings what')
     const words = [...document.querySelectorAll('.cal-actions button')].map((b) => b.textContent)
     expect(words).toEqual(['Copy to next week', 'Cancel', 'Delete'])
+  })
+
+  it('reviews a time edit that would overlap an unavailable block before saving', async () => {
+    const actions = actionsOf()
+    const closure = item({ id: 'closed', entryId: 'closed', kind: 'unavailable', startMin: 20 * 60, durMin: 30 })
+    await mount({ sel, items: [item(), closure], actions })
+    const move = () => act(async () => {
+      const start = field('Starts') as HTMLSelectElement
+      start.value = String(19 * 60)
+      start.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await move()
+    expect(actions.saveEntry).not.toHaveBeenCalled()
+    await click(button('Keep original time'))
+    expect(actions.saveEntry).not.toHaveBeenCalled()
+    await move()
+    await click(button('Move anyway'))
+    expect(actions.saveEntry).toHaveBeenCalledExactlyOnceWith('entry-a', expect.objectContaining({ startTime: '19:00', timeZone: 'America/Los_Angeles' }))
+  })
+
+  it('checks a day outside the displayed calendar, retains a failed lookup and warns before saving', async () => {
+    const day = '2027-03-14'
+    const reviewDates = vi.fn()
+      .mockResolvedValueOnce({ error: 'Could not check the new date.' })
+      .mockResolvedValueOnce({ data: [{ id: 'closed', date: day, title: 'Unavailable', kind: 'unavailable', startMin: null, durMin: 60 }] })
+    const actions = actionsOf({ reviewDates })
+    await mount({ sel, items: [item({}, { revision: 'current' })], actions })
+    await type(field('Date') as HTMLInputElement, day)
+    expect(reviewDates).toHaveBeenCalledWith('entry-a', day, day)
+    expect(actions.saveEntry).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('Your unsaved change: 2027-03-14')
+    await click(button('Retry on latest version'))
+    expect(actions.saveEntry).not.toHaveBeenCalled()
+    await click(button('Move anyway'))
+    expect(actions.saveEntry).toHaveBeenCalledExactlyOnceWith('entry-a', expect.objectContaining({ startDate: day, revision: 'current' }))
+  })
+
+  it('keeps the pending time edit and retries only against the refreshed entry', async () => {
+    const saveEntry = vi.fn().mockResolvedValueOnce({ error: STALE_ENTRY }).mockResolvedValueOnce({ data: { revision: 'third' } })
+    const { refresh } = await mount({ sel, items: [item({}, { revision: 'old' })], actions: actionsOf({ saveEntry }) })
+    await act(async () => {
+      const start = field('Starts') as HTMLSelectElement
+      start.value = String(19 * 60)
+      start.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(button('Retry on latest version').disabled).toBe(true)
+    expect(document.body.textContent).toContain('Your unsaved change: 7 PM')
+    await refresh([item({}, { revision: 'fresh', notes: 'New notes' })])
+    await click(button('Retry on latest version'))
+    expect(saveEntry).toHaveBeenLastCalledWith('entry-a', expect.objectContaining({ revision: 'fresh', notes: 'New notes', startTime: '19:00' }))
+    expect(document.body.textContent).not.toContain('Your unsaved change')
   })
 
   it('changes the start and the length through the entry write', async () => {

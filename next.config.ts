@@ -440,6 +440,14 @@ const nextConfig: NextConfig = {
     // ⚠️ A PAGE THAT NEEDS sharp gets it stripped here, and fails soft. Rasterise from a route
     // handler through `deliverCard`. `check:og-trace` fails the build if a card route ever loses
     // sharp (DEPLOY-SAFETY rule 6), and reports how many pages still carry it.
+    // The root card's generator is development only (it 404s in production), so its function never
+    // rasterises and does not need the 18 MB library either.
+    '/app/dev/og-root-card/route': [
+      './node_modules/sharp/**',
+      './node_modules/@img/**',
+      './node_modules/**/node_modules/sharp/**',
+      './node_modules/**/node_modules/@img/**',
+    ],
     '/app/**/page': [
       './node_modules/sharp/**',
       './node_modules/@img/**',

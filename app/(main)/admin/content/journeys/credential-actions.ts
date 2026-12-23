@@ -9,7 +9,8 @@ import { sendCredentialEmail } from '@/lib/email'
 import { SITE_URL } from '@/lib/site'
 import { courseHref } from '@/lib/courses/tracks'
 import { log } from '@/lib/log'
-import { parseInput, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 
 const decideInput = z.object({
   id: z.string().uuid(),

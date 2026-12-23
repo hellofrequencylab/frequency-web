@@ -103,6 +103,7 @@ export const SUSPENSION_EXEMPT: Record<string, string> = {
   community_book_submissions: 'coursework sent to staff review only, written by the holder\'s own action (service role only); never shown to another member',
   loom_functions: 'Loom function declarations written by the staff-only composer through lib/loom/store.ts (service role only)',
   commerce_order_transfers: 'transfer ledger written by settle, the Stripe webhook and the reconciler (service role only)',
+  commerce_dispute_reversals: 'lost chargeback ledger written by the Stripe webhook and the reconciler (service role only)',
   // RETIRED (LIVE-361): the contribution charge and its recorder are gone, so nothing writes this
   // any more. The table stays because it is schema, and it is still listed here on purpose --
   // dropping the verdict would make a live table unaccounted for, which is the gap this file

@@ -12,10 +12,12 @@ import { revalidatePath } from 'next/cache'
 import { getCallerProfile } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
-import { resolveSpaceManageAccess } from '@/lib/spaces/entitlements'
+import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/entitlements'
+import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
+import { isConsoleSpaceType } from '@/lib/spaces/types'
+import { saveConversationFollowUp, finishConversationFollowUp } from '@/lib/crm/space-conversation-follow-up'
 import { escapeLike } from '@/lib/search-sanitize'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
-import { enqueueEmail } from '@/lib/email'
 import { resolveSendGate } from '@/lib/comms/send-gate'
 import { canEmailContact } from '@/lib/crm/contact-consent'
 import { canAddSpaceContact } from '@/lib/crm/contact-allowance'
@@ -34,6 +36,9 @@ import {
   type AppendMessageInput,
 } from '@/lib/comms/conversations'
 import { conversationBatchWindowMinutes, queueOutboundMessage } from '@/lib/comms/outbound-batch'
+import { isRepeatedReply, readReplyThread, replyAttemptKey, replyMessageId } from '@/lib/comms/reply-thread'
+import { sendReplyOnce } from '@/lib/comms/reply-once'
+import { inquiryReplySource } from '@/lib/concierge/reply-source'
 import { brandSignature } from '@/lib/comms/signature'
 import { startConversationMessage, resolveSpaceConversationSender, brandSenderUnavailable } from '@/lib/comms/conversation-compose'
 import { bodyToHtml, renderReplyEmail } from '@/lib/comms/email-template'
@@ -44,8 +49,12 @@ import { listSpaceAssignableAgents } from '@/lib/comms/workspace'
 import { CONVERSATION_STATUSES, CONVERSATION_PRIORITIES, type ConversationPriority } from '@/lib/comms/labels'
 import { veraDraftReply, veraSummarize, veraSuggestTriage } from '@/lib/comms/vera-conversation'
 import { readOfferTimes } from '@/lib/messages/offer-times-read'
+import { isBlockedBetween } from '@/lib/blocking'
+import { makeChatToken } from '@/lib/comms/chat-token'
+import { loadSupportChatHistory, type ChatMessage } from '@/lib/comms/support-chat'
 
 interface SpaceGate {
+  space: NonNullable<Awaited<ReturnType<typeof getVisibleSpaceBySlug>>>
   spaceId: string
   slug: string
   brandName: string
@@ -54,7 +63,7 @@ interface SpaceGate {
 }
 
 /** Re-run the space-manage gate. Returns the resolved space context or an error message. */
-async function gateSpace(slug: string): Promise<{ gate: SpaceGate } | { error: string }> {
+async function gateSpace(slug: string, needsCrm = false): Promise<{ gate: SpaceGate } | { error: string }> {
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
   if (!viewerProfileId) return { error: 'Sign in to continue.' }
@@ -62,10 +71,21 @@ async function gateSpace(slug: string): Promise<{ gate: SpaceGate } | { error: s
   if (!space) return { error: 'We could not find that space.' }
   const { canManage } = await resolveSpaceManageAccess(space, viewerProfileId, caller?.webRole)
   if (!canManage) return { error: 'You do not manage this space.' }
+  const caps = await getSpaceCapabilities(space, viewerProfileId, { freshMembership: true })
+  if (space.status !== 'active' || !isConsoleSpaceType(space.type) || !caps.canEditProfile ||
+      !await spaceFunctionAccessLive(space, 'inbox', caps.role, space.plan)) {
+    return { error: 'You need Inbox access to work with this conversation.' }
+  }
+  if (needsCrm) {
+    if (!await spaceFunctionAccessLive(space, 'crm', caps.role, space.plan)) {
+      return { error: 'You need CRM access to add a follow-up in this Space.' }
+    }
+  }
   return {
     gate: {
+      space,
       spaceId: space.id,
-      slug,
+      slug: space.slug ?? slug,
       brandName: space.brandName ?? space.name,
       ownerProfileId: space.ownerProfileId ?? null,
       viewerProfileId,
@@ -77,8 +97,9 @@ async function gateSpace(slug: string): Promise<{ gate: SpaceGate } | { error: s
 async function gateConversation(
   slug: string,
   conversationId: string,
+  needsCrm = false,
 ): Promise<{ gate: SpaceGate; conv: ConversationRow } | { error: string }> {
-  const gated = await gateSpace(slug)
+  const gated = await gateSpace(slug, needsCrm)
   if ('error' in gated) return gated
   const conv = await getConversationById((conversationId ?? '').trim())
   if (!conv) return { error: 'That conversation no longer exists.' }
@@ -120,11 +141,23 @@ export async function sendSpaceConversationReplyAction(
   // Tenant reply aliases switched on without a receiving domain (EMAIL-013): refuse before anything is
   // queued or recorded, the same rule compose follows.
   if (!spaceReplyAliasReady(gate.spaceId)) return fail('Replies for this Space are not set up yet. Nothing was sent.')
+  // External contacts can opt out at the address or Space level even without a member account.
+  // Keep the internal-note path separate. This check runs again on every send attempt.
+  const permission = await canEmailContact(conv.externalEmail, 'transactional', gate.spaceId)
+  if (!permission.allowed) return fail('This address cannot receive email from this Space. Nothing was sent.')
   if (conv.memberProfileId) {
     // A 1:1 reply in an active conversation is transactional — send unless the address is hard-suppressed.
     const gateResult = await resolveSendGate(conv.memberProfileId, 'email', 'transactional', { email: conv.externalEmail })
     if (!gateResult.allowed) return fail('This address has bounced or marked us as spam, so this reply cannot go out.')
   }
+
+  const thread = await readReplyThread(conv.id)
+  // The first request got through and its answer was lost. It is on the thread already.
+  if (isRepeatedReply(thread, gate.viewerProfileId, body)) {
+    revalidatePath(`/spaces/${slug}/crm/conversations`)
+    return ok()
+  }
+  const attempt = replyAttemptKey(thread, conv.id, gate.viewerProfileId, body)
 
   let from: string
   let identityId: string | null
@@ -136,6 +169,10 @@ export async function sendSpaceConversationReplyAction(
   // The Space reply's From is the BRAND, so the signature must be the brand's, not the acting manager's
   // personal saved signature (which resolveSignature would return). Use the brand-scoped helper.
   const signature = brandSignature(gate.brandName)
+  // Someone who asked through Concierge learns whether a published answer or a person replied.
+  const source = conv.relayInquiry
+    ? await inquiryReplySource({ ...gate.space, slug: gate.slug }, gate.brandName, body)
+    : null
   const subject = replySubject(conv.subject)
   const storedHtml = bodyToHtml(body) // clean body for the thread + CRM mirror
   const mirror: AppendMessageInput['mirror'] =
@@ -160,9 +197,11 @@ export async function sendSpaceConversationReplyAction(
       to: conv.externalEmail,
       body,
       html: storedHtml,
-      signature,
+      // A burst becomes one email with one signature, so it names the person and never a single source.
+      signature: source ? `${signature}\nA person at ${gate.brandName} wrote this reply.` : signature,
       authorKind: 'staff',
       authorId: gate.viewerProfileId,
+      externalMessageId: attempt ? replyMessageId(newConversationMessageId(conv.ref), conv.ref, attempt) : null,
       mirror,
     })
     if (!queued) return fail('Could not queue the reply. Try again.')
@@ -173,10 +212,13 @@ export async function sendSpaceConversationReplyAction(
     // A Space reply wears the Space's brand (owner ruling 2026-10-12, LIVE-898); the resolver is null
     // on a read fault, which renders the plain wrapper rather than refusing the reply.
     const brand = await resolveSpaceEmailBrand(gate.spaceId)
-    const { html: emailHtml, text: emailText } = renderReplyEmail(body, signature, brand, null, conversationManageUrl(conv.memberProfileId))
-    const messageId = newConversationMessageId(conv.ref)
-    try {
-      await enqueueEmail({
+    const { html: emailHtml, text: emailText } = renderReplyEmail(body, source ? `${signature}\n${source.line}` : signature, brand, null, conversationManageUrl(conv.memberProfileId))
+    const messageId = replyMessageId(newConversationMessageId(conv.ref), conv.ref, attempt)
+    const problem = await sendReplyOnce({
+      thread,
+      attempt,
+      messageId,
+      email: {
         to: conv.externalEmail,
         from,
         // The From's display name masks the signed per-thread alias (EMAIL-013); the alias rides underneath.
@@ -184,28 +226,98 @@ export async function sendSpaceConversationReplyAction(
         subject,
         html: emailHtml,
         text: emailText,
-        headers: { 'Message-ID': messageId },
-      })
-    } catch {
-      return fail('Could not queue the reply. Try again.')
-    }
-    await appendConversationMessage({
-      conversationId: conv.id,
-      direction: 'outbound',
-      authorKind: 'staff',
-      authorId: gate.viewerProfileId,
-      body,
-      bodyHtml: storedHtml,
-      externalMessageId: messageId,
-      mirror,
+      },
+      record: {
+        conversationId: conv.id,
+        authorKind: 'staff',
+        authorId: gate.viewerProfileId,
+        body,
+        bodyHtml: storedHtml,
+        metadata: source?.metadata ?? null,
+        mirror,
+      },
     })
+    if (problem) return fail(problem)
   }
 
-  if (conv.status === 'open' || conv.status === 'in_progress') {
+  // Inquiry lifecycle is driven by the recorded human message in PostgreSQL.
+  // A queued batch stays open until the drain records the actual outbound send.
+  if (!conv.relayInquiry && (conv.status === 'open' || conv.status === 'in_progress')) {
     await updateConversationFields(conv.id, { status: 'waiting' })
   }
   revalidatePath(`/spaces/${slug}/crm/conversations`)
   return ok()
+}
+
+/** Is this thread a site message? An email thread is answered by email only: a chat
+ *  reply on one would be stored as sent and never reach anybody. */
+async function isSiteMessage(conv: ConversationRow): Promise<boolean> {
+  const { data } = await createAdminClient().from('comms_conversations').select('channel').eq('id', conv.id).maybeSingle()
+  return data?.channel === 'in_app'
+}
+const NOT_A_SITE_MESSAGE = 'This conversation is not a site message.'
+
+/** The messages of a site message this Space owns (LIVE-4723). The staff version of this action sends anyone
+ *  who is not Frequency staff to the Feed, so a Space owner could not open the thread at all. */
+export async function loadSpaceLiveChatAction(
+  slug: string,
+  input: { conversationId: string },
+): Promise<ActionResult<{ messages: ChatMessage[] }>> {
+  const gated = await gateConversation(slug, input.conversationId)
+  if ('error' in gated) return fail(gated.error)
+  if (!await isSiteMessage(gated.conv)) return fail(NOT_A_SITE_MESSAGE)
+  const { ref } = gated.conv
+  return ok({ messages: await loadSupportChatHistory({ ref, token: makeChatToken(ref) }) })
+}
+
+/** Answer a site message as the Space. It lands in the person's Frequency inbox; no email goes out. */
+export async function sendSpaceLiveChatReplyAction(
+  slug: string,
+  input: { conversationId: string; body: string },
+): Promise<ActionResult<ChatMessage>> {
+  const gated = await gateConversation(slug, input.conversationId)
+  if ('error' in gated) return fail(gated.error)
+  if (!await isSiteMessage(gated.conv)) return fail(NOT_A_SITE_MESSAGE)
+  const { gate, conv } = gated
+  const body = (input.body ?? '').trim().slice(0, 4000)
+  if (!body) return fail('Write a reply first.')
+  if (conv.memberProfileId && await isBlockedBetween(gate.viewerProfileId, conv.memberProfileId)) {
+    return fail('You cannot message this person. Nothing was sent.')
+  }
+  const out = await appendConversationMessage({
+    conversationId: conv.id,
+    direction: 'outbound',
+    authorKind: 'staff',
+    authorId: gate.viewerProfileId,
+    body,
+    channel: 'in_app',
+    mirror: conv.memberProfileId || conv.contactId
+      ? {
+          ownerProfileId: gate.ownerProfileId ?? gate.viewerProfileId,
+          subjectKind: conv.memberProfileId ? 'profile' : 'contact',
+          subjectId: (conv.memberProfileId ?? conv.contactId)!,
+          spaceId: gate.spaceId,
+          subject: conv.subject,
+          scope: conversationScopeRef(conv),
+        }
+      : null,
+  })
+  if (!out || !('id' in out)) return fail('Could not send. Try again.')
+  if (!conv.relayInquiry && (conv.status === 'open' || conv.status === 'in_progress')) {
+    await updateConversationFields(conv.id, { status: 'waiting' })
+  }
+  revalidatePath(`/spaces/${slug}/crm/conversations`)
+  return ok({ id: out.id, author: 'staff', body, at: new Date().toISOString() })
+}
+
+/** Does the person being handed a conversation hold Inbox on this Space right now? This is a check on
+ *  the ASSIGNEE, read fresh. The caller's own right to act is gateConversation, at the top of the action. */
+async function assigneeHoldsInbox(
+  space: NonNullable<Awaited<ReturnType<typeof getVisibleSpaceBySlug>>>,
+  profileId: string,
+): Promise<boolean> {
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
+  return caps.canEditProfile && (await spaceFunctionAccessLive(space, 'inbox', caps.role, space.plan))
 }
 
 /** Triage a conversation this space owns: status / priority / assignee (+ optional handoff note). The
@@ -241,12 +353,13 @@ export async function setSpaceConversationTriageAction(
     if (input.assignedTo) {
       const agents = await listSpaceAssignableAgents(gate.spaceId, gate.ownerProfileId)
       if (!agents.some((a) => a.id === input.assignedTo)) return fail('You can only assign to your own team.')
+      if (!(await assigneeHoldsInbox(gate.space, input.assignedTo))) return fail('Choose a teammate with Inbox access.')
     }
     patch.assignedTo = input.assignedTo || null
   }
   if (Object.keys(patch).length === 0) return ok()
 
-  const okUpdate = await updateConversationFields(conv.id, patch)
+  const okUpdate = await updateConversationFields(conv.id, patch, { spaceId: gate.spaceId, assignedTo: conv.assignedTo })
   if (!okUpdate) return fail('Could not update the conversation. Try again.')
 
   if (assigneeChanged) {
@@ -306,16 +419,14 @@ export async function summarizeSpaceConversationAction(
   return veraSummarize(gated.conv.id, gated.gate.viewerProfileId)
 }
 
-/** Suggest + apply a priority for a conversation this space owns (persists reversibly). */
+/** Suggest a priority for a conversation this space owns (changes nothing; the person applies it). */
 export async function suggestSpaceConversationTriageAction(
   slug: string,
   conversationId: string,
 ): Promise<ActionResult<{ priority: ConversationPriority; reason: string }>> {
   const gated = await gateConversation(slug, conversationId)
   if ('error' in gated) return fail(gated.error)
-  const result = await veraSuggestTriage(gated.conv.id, gated.gate.viewerProfileId)
-  revalidatePath(`/spaces/${slug}/crm/conversations`)
-  return result
+  return veraSuggestTriage(gated.conv.id, gated.gate.viewerProfileId)
 }
 
 /** Resolve one of THIS space's own contacts by email (space_id-pinned). Returns the contact + linked
@@ -466,3 +577,69 @@ function replySubject(subject: string | null): string {
 }
 
 // bodyToHtml comes from lib/comms/email-template.ts (EMAIL-023): one copy, palette ink.
+
+// authz-ok: gateConversation checks manager, CRM access and thread ownership. The contact
+// must still match the one displayed when the manager reviewed the proposed follow-up.
+export async function addSpaceConversationFollowUp(
+  slug: string,
+  conversationId: string,
+  reviewedContactId: string,
+  input: { dealId: string | null; days: number; assigneeId?: string; previousId?: string | null },
+): Promise<ActionResult<{ existing: boolean }>> {
+  if (!input || typeof conversationId !== 'string') return fail('Choose a conversation first.')
+  const gated = await gateConversation(slug, conversationId, true)
+  if ('error' in gated) return fail(gated.error)
+  const { gate, conv } = gated
+  if (!conv.contactId || conv.contactId !== reviewedContactId) return fail('The contact changed. Refresh before adding a follow-up.')
+  let assigneeId = gate.viewerProfileId
+  if (input.assigneeId !== undefined && input.assigneeId !== gate.viewerProfileId) {
+    const agents = await listSpaceAssignableAgents(gate.spaceId, gate.ownerProfileId)
+    const agent = agents.find(person => person.id === input.assigneeId)
+    if (!agent) return fail('Choose an active teammate in this Space.')
+    const caps = await getSpaceCapabilities(gate.space, agent.id, { freshMembership: true })
+    if (!caps.canEditProfile || !await spaceFunctionAccessLive(gate.space, 'inbox', caps.role, gate.space.plan) ||
+        !await spaceFunctionAccessLive(gate.space, 'crm', caps.role, gate.space.plan)) {
+      return fail('This teammate cannot access the conversation. Choose another person.')
+    }
+    assigneeId = agent.id
+  }
+  const result = await saveConversationFollowUp(
+    { ...gate, assigneeId, contactId: conv.contactId, conversationId: conv.id, ref: conv.ref, timeZone: gate.space.timeZone },
+    input,
+  )
+  if ('data' in result) {
+    refreshFollowUp(gate.slug)
+    if (input.dealId) revalidatePath(`/spaces/${gate.slug}/crm/deals/${input.dealId}`)
+  }
+  return result
+}
+
+function refreshFollowUp(slug: string) {
+  for (const path of ['settings/today', 'settings/todos', 'settings/calendar', 'crm', 'crm/conversations']) {
+    revalidatePath(`/spaces/${slug}/${path}`)
+  }
+}
+
+// authz-ok: the Space owner/editor, CRM, contact and thread gates run again on every attempt.
+// The store also checks the original assignee and the exact version the operator reviewed.
+export async function completeSpaceConversationFollowUp(
+  slug: string, conversationId: string, reviewedContactId: string,
+  input: { taskId: string; updatedAt: string },
+): Promise<ActionResult> {
+  if (!input || typeof input.taskId !== 'string' || typeof input.updatedAt !== 'string' || typeof conversationId !== 'string') {
+    return fail('Choose a follow-up first.')
+  }
+  const gated = await gateConversation(slug, conversationId, true)
+  if ('error' in gated) return fail(gated.error)
+  const { gate, conv } = gated
+  if (!conv.contactId || conv.contactId !== reviewedContactId) return fail('The contact changed. Refresh to continue.')
+  const result = await finishConversationFollowUp({
+    spaceId: gate.spaceId, slug: gate.slug, contactId: conv.contactId, conversationId: conv.id,
+    viewerProfileId: gate.viewerProfileId,
+  }, input)
+  if ('data' in result) {
+    refreshFollowUp(gate.slug)
+    revalidatePath('/spaces/[slug]/crm/deals/[id]', 'page')
+  }
+  return result
+}

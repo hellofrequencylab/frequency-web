@@ -1,6 +1,7 @@
 'use client'
 
-import { useMemo, useState, useTransition } from 'react'
+import { askConfirm } from '@/lib/ui/ask'
+import { useMemo, useRef, useState, useTransition } from 'react'
 import { createHandleSearch } from '@/lib/mentions/search-handles-client'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -85,14 +86,21 @@ export function SpaceCirclesManager({
   const [attachable, setAttachable] = useState<{ id: string; name: string; slug: string }[] | null>(null)
   const [pickedCircle, setPickedCircle] = useState<string>('')
 
+  /** One key per Circle being named. A second tap, or a retry after a lost answer, sends the same
+   *  key, so the Space gets one Circle and one place is used. A new key once it has been made. */
+  const createKey = useRef<string | null>(null)
+
   function create() {
     setError(null)
+    createKey.current ??= crypto.randomUUID()
+    const key = createKey.current
     start(async () => {
-      const res = await createSpaceCircleAction(spaceSlug, newName)
+      const res = await createSpaceCircleAction(spaceSlug, newName, key)
       if (isError(res)) {
         setError(res.error)
         return
       }
+      createKey.current = null
       setNewName('')
       setAdding(false)
       router.refresh()
@@ -149,9 +157,9 @@ export function SpaceCirclesManager({
     })
   }
 
-  function endRun(runId: string, state: 'completed' | 'cancelled', circleName: string) {
+  async function endRun(runId: string, state: 'completed' | 'cancelled', circleName: string) {
     const verb = state === 'completed' ? 'Finish' : 'Cancel'
-    if (!window.confirm(`${verb} the Run for ${circleName}? Members keep the progress they earned.`)) {
+    if (!(await askConfirm(`${verb} the Run for ${circleName}? Members keep the progress they earned.`))) {
       return
     }
     setError(null)
@@ -181,8 +189,8 @@ export function SpaceCirclesManager({
   /** Take back an unanswered handoff. Without this the circle was stuck: the unique partial index
    *  refuses a second pending offer, and the error text told the operator to "cancel that first"
    *  with nothing to cancel it with. */
-  function cancelOffer(offerId: string, circleName: string) {
-    if (!window.confirm(`Take back the handoff for ${circleName}? They will no longer be able to accept it.`)) return
+  async function cancelOffer(offerId: string, circleName: string) {
+    if (!(await askConfirm(`Take back the handoff for ${circleName}? They will no longer be able to accept it.`))) return
     setError(null)
     start(async () => {
       const res = await cancelSpaceCircleOfferAction(spaceSlug, offerId)
@@ -204,8 +212,8 @@ export function SpaceCirclesManager({
     searchHandles(q).then((found) => { if (found) setHandoffHits(found) })
   }
 
-  function handOff(circleId: string, circleName: string, toProfileId: string, toName: string) {
-    if (!window.confirm(`Offer ${circleName} to ${toName}? It stays yours until they accept.`)) return
+  async function handOff(circleId: string, circleName: string, toProfileId: string, toName: string) {
+    if (!(await askConfirm(`Offer ${circleName} to ${toName}? It stays yours until they accept.`))) return
     setError(null)
     start(async () => {
       const res = await offerSpaceCircleAction(spaceSlug, { circleId, toProfileId })
@@ -220,7 +228,7 @@ export function SpaceCirclesManager({
     })
   }
 
-  function move(circleId: string, circleName: string) {
+  async function move(circleId: string, circleName: string) {
     if (!pickedTarget) {
       setError('Pick where it should go.')
       return
@@ -230,7 +238,7 @@ export function SpaceCirclesManager({
         ? ({ kind: 'person', profileId: viewerProfileId } as const)
         : ({ kind: 'space', spaceId: pickedTarget } as const)
     const where = pickedTarget === 'me' ? 'you' : targets.find((t) => t.id === pickedTarget)?.name
-    if (!window.confirm(`Move ${circleName} to ${where}? Its members and any Run go with it.`)) return
+    if (!(await askConfirm(`Move ${circleName} to ${where}? Its members and any Run go with it.`))) return
 
     setError(null)
     start(async () => {
@@ -259,7 +267,11 @@ export function SpaceCirclesManager({
                 id="new-circle-name"
                 type="text"
                 value={newName}
-                onChange={(e) => setNewName(e.target.value)}
+                onChange={(e) => {
+                  // A different name is a different request.
+                  createKey.current = null
+                  setNewName(e.target.value)
+                }}
                 placeholder="Tuesday morning group"
                 disabled={pending}
                 className="min-w-0 flex-1 py-1.5"

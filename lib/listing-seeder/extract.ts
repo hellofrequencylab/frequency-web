@@ -16,7 +16,8 @@ import { completeRaw } from '@/lib/ai/complete'
 import { aiEnabled } from '@/lib/ai/client'
 
 import { featureOverBudget } from '@/lib/ai/usage'
-import { citedField, lenientList, validateModelValue, z } from '@/lib/ai/schema'
+import { z } from 'zod'
+import { citedField, lenientList, validateModelValue } from '@/lib/ai/schema'
 import { PROPERTY_TYPES, AMENITIES } from '@/lib/listings/types'
 import type { ListingExtraction, ListingHints, ListingSeedKind } from './types'
 

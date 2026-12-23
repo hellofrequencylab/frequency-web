@@ -5,7 +5,8 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { logAdminAction } from '@/lib/admin/audit'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import { setSpaceBetaPriceGrant, readSpaceBetaPriceGrant } from '@/lib/billing/space-beta-grant'
-import { parseInput, z, uuid } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput, uuid } from '@/lib/validation'
 
 // THE PRIVATE BETA PRICE GRANT — the staff write (ADR-1061), behind the "Beta price grant" section
 // on /admin/spaces/[id]. The owner closed the beta window (ADR-1060) but had already offered the

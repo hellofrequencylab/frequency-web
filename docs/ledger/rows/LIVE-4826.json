@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4826",
+    "title": "A create that opens its page straight away showed only a spinner while it waited",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/studio/spark/spark-shell.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Creates that redirect never get to say they saved, so the button only spun. The shared wizard shell now says it is still working once a step has waited two seconds.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "Still working on it",
+        "paths": [
+            "components/studio/spark/spark-shell.tsx"
+        ],
+        "evidence": "components/studio/spark/spark-shell.test.tsx",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

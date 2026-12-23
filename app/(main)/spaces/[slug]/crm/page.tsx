@@ -67,7 +67,7 @@ export default async function SpaceCrmBoardPage({
   if (!space) notFound()
 
   const brandName = space.brandName ?? space.name
-  const caps = await getSpaceCapabilities(space, viewerProfileId)
+  const caps = await getSpaceCapabilities(space, viewerProfileId, { freshMembership: true })
   // The CRM gate now runs through the LIVE per-Space resolver (ADR-370): it folds the plan ENTITLEMENT
   // (the on/off switch via spaceHasEntitlement), the per-Space MIN-ROLE (CRM defaults to 'admin', which
   // reproduces the old caps.isAdmin threshold; an operator/owner can lower it via the feature grids),
@@ -102,7 +102,7 @@ export default async function SpaceCrmBoardPage({
   const boardHref = `/spaces/${space.slug}/crm`
   // LIVE-897: the deep sub-views render the tab bar themselves, so they carry the same Conversations door
   // CrmBody derives for the default board (a manager of a console Space).
-  const conversationsHref = crmConversationsHref(space.slug, space.type, caps.canEditProfile)
+  const conversationsHref = crmConversationsHref(space.slug, space.type, caps.canEditProfile && await spaceFunctionAccessLive(space, 'inbox', caps.role, space.plan))
 
   // CONTACT DETAIL MODE: when a contact is selected (?contact=<id>) the board hands the full surface to
   // the on-board detail (identity + fields + timeline + deals + note composer). The detail read is

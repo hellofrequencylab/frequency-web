@@ -20,6 +20,7 @@ import {
   deleteSequenceStep as deleteSequenceStepImpl,
   setSpaceSequenceEnabled as setSpaceSequenceEnabledImpl,
   deleteSpaceSequence as deleteSpaceSequenceImpl,
+  previewSequenceAudience as previewSequenceAudienceImpl,
   startSequenceForAudience as startSequenceForAudienceImpl,
   dealEnrollQueue as dealEnrollQueueImpl,
   enrollDealsInSequence as enrollDealsInSequenceImpl,
@@ -30,6 +31,7 @@ import {
   skipHeldDripEmailAction as skipHeldDripEmailImpl,
 } from '@/lib/spaces/automation'
 import type { DealQueue, DealEnrollApproval } from '@/lib/crm/deal-enroll'
+import { veraDealLine } from '@/lib/crm/deal-line'
 import { type ActionResult } from '@/lib/action-result'
 
 // The automation surface lives at /spaces/<slug>/settings/automation. Revalidate it so the rule +
@@ -189,6 +191,10 @@ export async function deleteSpaceSequence(
   return res
 }
 
+export async function previewSequenceAudience(spaceId: string, sequenceId: string) {
+  return previewSequenceAudienceImpl(spaceId, sequenceId)
+}
+
 /** START a sequence over its saved audience (the operator's manual RUNNER lever): enroll every matching
  *  contact at step one. Gated on canEditProfile AND the `crm.space.automation` entitlement (see the
  *  implementation, requireAutomationEditor). */
@@ -196,8 +202,10 @@ export async function startSequenceForAudience(
   spaceId: string,
   slug: string,
   sequenceId: string,
+  revision: string,
 ): Promise<ActionResult<{ enrolled: number }>> {
-  const res = await startSequenceForAudienceImpl(spaceId, sequenceId)
+  if (!revision || typeof revision !== 'string') return { error: 'Review this sequence before starting.' }
+  const res = await startSequenceForAudienceImpl(spaceId, sequenceId, revision)
   if (!('error' in res)) revalidateAutomation(slug)
   return res
 }
@@ -227,7 +235,7 @@ export async function enrollDealsInSequence(
 
 /** Vera's one line for a Deal, for the person to edit. Gated like Start. */
 export async function writeDealLineWithVera(spaceId: string, dealId: string): Promise<ActionResult<{ line: string }>> {
-  return dealLineWithVeraImpl(spaceId, dealId)
+  return dealLineWithVeraImpl(spaceId, dealId, veraDealLine)
 }
 
 // ── Held by the email check (LIVE-3052) ─────────────────────────────────────────────────────────

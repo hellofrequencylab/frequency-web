@@ -16,7 +16,7 @@ if (!/pickCreatorStage\(list, outcome === 'held' \? 'held' : 'contacted'\)/.test
 if (!/Send \$\{who\} the Founding Year link/.test(core) || !/Rebook \$\{who\}/.test(core)) bad.push('an outcome leaves no next to-do')
 if (!core.includes('export function nextMorningPacific(')) bad.push('a no-show rebook is not set for the next morning')
 if (!/export async function markCreatorCall\([\s\S]{0,120}requireCrm\(\)/.test(actions)) bad.push('the outcome action is not gated to Console staff')
-if (!page.includes("actions.markCreatorCall!(deal.id, 'held')") || !page.includes("actions.markCreatorCall!(deal.id, 'no_show')")) bad.push('the deal page offers no Held / No-show')
+if (!page.includes("actions.markCreatorCall!(deal.id, 'held', deal.stage_id)") || !page.includes("actions.markCreatorCall!(deal.id, 'no_show', deal.stage_id)")) bad.push('the deal page offers no Held / No-show')
 
 if (bad.length) {
   console.error('LIVE-2720: ' + bad.join('; '))

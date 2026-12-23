@@ -115,6 +115,10 @@ export function fqEventPrimaryAction(input: {
   ownsTicket: boolean
   soldOut: boolean
   going: boolean
+  /** Asked to join, and the host has not answered yet. */
+  requested: boolean
+  /** The host approves each person, so the first step is a request even when the event is full. */
+  needsApproval: boolean
   waitlisted: boolean
   full: boolean
   /** LIVE-3252: an unclaimed listing (or a private claim draft) takes no RSVP and no ticket, so the header
@@ -128,7 +132,9 @@ export function fqEventPrimaryAction(input: {
     return { label: 'Get tickets', icon: 'ticket', done: false }
   }
   if (input.going || input.ownsTicket) return { label: "You're going", icon: 'check', done: true }
+  if (input.requested) return { label: 'Request sent', icon: 'clock', done: true }
   if (input.waitlisted) return { label: 'On the waitlist', icon: 'clock', done: true }
+  if (input.needsApproval) return { label: 'Request to join', icon: 'event', done: false }
   if (input.full) return { label: 'Join waitlist', icon: 'clock', done: false }
   return { label: 'RSVP', icon: 'event', done: false }
 }

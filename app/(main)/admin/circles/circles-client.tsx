@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { DangerModal } from '@/components/admin/danger-modal'
 import { ImageUpload } from '@/components/ui/image-upload'
 import { StudioWindow } from '@/components/studio/studio-window'
+import { circleCapCeiling } from '@/lib/circles/caps'
 import type { CircleBase } from '@/lib/types/circle'
 
 type CircleRow = CircleBase & {
@@ -161,7 +162,7 @@ function CircleForm({
       </div>
 
       <Field label="Member cap">
-        <Input type="number" min="1" max="500" value={cap} onChange={e => setCap(e.target.value)} required disabled={isPending} />
+        <Input type="number" min="1" max={circleCapCeiling(type)} value={cap} onChange={e => setCap(e.target.value)} required disabled={isPending} />
       </Field>
 
       {hubs.length > 0 && (

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Globe, Loader2 } from 'lucide-react'
 import { Button, buttonClasses } from '@/components/ui/button'
 import { isError } from '@/lib/action-result'
+import { NOT_SENT } from '@/lib/ui/not-sent'
 import { setWebsitePublished } from '@/app/(main)/spaces/[slug]/manage/layout/actions'
 
 // Publish / View / Unpublish for a Space's website (LIVE-741), on the Profile & Settings Website card.
@@ -29,7 +30,8 @@ export function WebsitePublishControls({
   function setPublished(next: boolean) {
     setError(null)
     start(async () => {
-      const result = await setWebsitePublished(slug, next)
+      const result = await setWebsitePublished(slug, next).catch(() => null)
+      if (!result) return setError(NOT_SENT)
       if (isError(result)) return setError(result.error)
       router.refresh()
     })
@@ -55,7 +57,7 @@ export function WebsitePublishControls({
           </Button>
         )}
       </div>
-      {error && <p className="text-body-sm text-danger">{error}</p>}
+      {error && <p role="alert" className="text-body-sm text-danger">{error}</p>}
     </div>
   )
 }

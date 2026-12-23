@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4640",
+  "title": "An event update reaches the event's people, not every member",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/events/dispatch-audience.ts",
+    "ref": "Found in the six-area audit, 2026-12-22."
+  },
+  "detail": "A host's update sent as a Dispatch is stored as a community-wide one, so its title and first lines were listed for every member in the right rail and on Around You, private events included, and any published Dispatch opened from its link. The lists now bring in an event update only for people who answered the event or belong to its Circle, and opening, liking, commenting and voting ask the Dispatch's own audience. A member's profile shows a visitor only the Dispatches that visitor could open. Migration 20270404120000 closes the same reads through the API; until it is applied a signed-in member with the public key can still query them directly.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export async function openableDispatchIds",
+    "paths": [
+      "lib/events/dispatch-audience.ts"
+    ],
+    "evidence": "Absent before. lib/events/dispatch-open.test.ts covers who opens what and the refusals; test/local-db/dispatch_audience.py shows the policy before and after on a real PostgreSQL.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

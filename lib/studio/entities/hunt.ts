@@ -49,7 +49,7 @@ export const HUNT_MANIFEST: EntityManifest = {
     { key: 'publishing', title: 'Publish', desc: 'Where the trail can be found once it is live.' },
   ],
   fields: [
-    { path: 'title', label: 'Title', kind: 'text', section: 'identity', placement: 'spark', required: true, editPlane: 'rail' },
+    { path: 'title', label: 'Title', kind: 'text', section: 'identity', placement: 'spark', required: true, editPlane: 'rail', maxLength: 120 },
     { path: 'hook', label: 'One-line hook', kind: 'text', section: 'identity', placement: 'spark', editPlane: 'rail' },
     { path: 'area', label: 'Area', kind: 'text', section: 'identity', placement: 'spark', editPlane: 'rail' },
     { path: 'audience', label: 'Who it is for', kind: 'text', section: 'identity', placement: 'spark', editPlane: 'rail' },
@@ -71,7 +71,7 @@ export const HUNT_MANIFEST: EntityManifest = {
         { path: 'place', label: 'Place', kind: 'text', required: true },
         { path: 'clue', label: 'Clue', kind: 'longtext', required: true, prose: true },
         { path: 'hint', label: 'Hint (optional)', kind: 'text' },
-        { path: 'placementReady', label: 'A code is printed or placed here', kind: 'toggle' },
+        { path: 'placementReady', label: 'I will put a code here', kind: 'toggle' },
         // FH-020X: staff at the place confirm each visit, so the stop's mission publishes at staff
         // assurance (lib/hunts/draft.ts `publishRows`). A scan alone no longer counts there.
         { path: 'staffConfirmed', label: 'Staff at this place confirm each visit', kind: 'toggle' },
@@ -132,6 +132,19 @@ export const HUNT_MANIFEST: EntityManifest = {
         { path: 'hint', label: 'Hint after the second wrong try (optional)', kind: 'text' },
         { path: 'fork', label: 'Fork: players pick one stop', kind: 'select', options: HUNT_CHALLENGE_GROUPS },
         { path: 'standIn', label: 'Stand-in: either stop counts', kind: 'select', options: HUNT_CHALLENGE_GROUPS },
+      ],
+    },
+    // LIVE-4741: what everyone who finishes gets (TrailDraft.rewards), written to hunt_rewards at publish.
+    // The editor offers it only while HUNTS_REWARDS_ENABLED is on.
+    {
+      arrayPath: 'rewards',
+      label: 'Rewards for finishing',
+      over: 'array',
+      section: 'publishing',
+      itemLabel: (item, index) => (typeof item.title === 'string' && item.title) || `Reward ${index + 1}`,
+      fields: [
+        { path: 'title', label: 'What they get', kind: 'text', required: true },
+        { path: 'stock', label: 'How many you have (blank for no limit)', kind: 'number' },
       ],
     },
     // FH-036S: what a paid pass for this trail includes. Published with the version as `policy.benefits`

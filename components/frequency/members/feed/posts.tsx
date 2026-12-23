@@ -292,7 +292,7 @@ export function PostItem({
           <span className="fa-src">
             {where && scope ? <Link href={scope.href}>{where}</Link> : null}
             {where ? ' · ' : ''}
-            {relativeTime(post.created_at)}
+            <Link href={`/posts/${post.id}`}>{relativeTime(post.created_at)}</Link>
           </span>
         </span>
         {why && <span className="fa-whytag">{why}</span>}

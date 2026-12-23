@@ -42,13 +42,13 @@ function db() {
 }
 
 /** The gate plus the deal check: the caller manages this Space, and the deal is this Space's. */
-async function gateDeal(slug: string, dealId: string): Promise<{ spaceId: string; slug: string; me: string | null } | null> {
+async function gateDeal(slug: string, dealId: string): Promise<{ spaceId: string; slug: string; me: string | null; revision: string } | null> {
   const auth = await resolveStageManagerAccess(slug)
   if (!auth || typeof dealId !== 'string' || !dealId) return null
-  const { data } = await db().from('crm_deals').select('id').eq('id', dealId).eq('space_id', auth.spaceId).maybeSingle()
+  const { data } = await db().from('crm_deals').select('id, updated_at').eq('id', dealId).eq('space_id', auth.spaceId).maybeSingle()
   if (!data) return null
   const caller = await getCallerProfile()
-  return { ...auth, me: caller?.id ?? null }
+  return { ...auth, revision: data.updated_at, me: caller?.id ?? null }
 }
 
 const DENIED = 'You do not have permission to edit this deal.'
@@ -67,6 +67,7 @@ export async function updateSpaceDeal(
   slug: string,
   dealId: string,
   patch: {
+    expectedUpdatedAt?: string
     title?: string
     contactName?: string | null
     value?: number
@@ -77,7 +78,11 @@ export async function updateSpaceDeal(
   const g = await gateDeal(slug, dealId)
   if (!g) return fail(DENIED)
   const p = patch && typeof patch === 'object' ? patch : {}
-  const row: Record<string, unknown> = { updated_at: new Date().toISOString() }
+  const conflict = 'Someone else changed this deal. Refresh and review it before saving.'
+  if (!g.revision || (p.expectedUpdatedAt !== undefined && p.expectedUpdatedAt !== g.revision)) return fail(conflict)
+  // A new revision must differ even if two saves land in one millisecond.
+  const changed = new Date(Math.max(Date.now(), Date.parse(g.revision) + 1)).toISOString()
+  const row: Record<string, unknown> = { updated_at: changed }
   if (p.title !== undefined) {
     const title = typeof p.title === 'string' ? p.title.replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE) : ''
     if (!title) return fail('A deal needs a title.')
@@ -92,12 +97,16 @@ export async function updateSpaceDeal(
     if (owner && !(await onTeam(g.spaceId, owner))) return fail('Pick someone on the team.')
     row.owner_id = owner
   }
-  const { error } = await db()
+  const { data, error } = await db()
     .from('crm_deals')
     .update(row as Database['public']['Tables']['crm_deals']['Update'])
     .eq('id', dealId)
     .eq('space_id', g.spaceId)
+    .eq('updated_at', g.revision)
+    .select('id')
+    .maybeSingle()
   if (error) return fail('Could not save the deal. Try again.')
+  if (!data) return fail(conflict)
   revalidateDeal(g.slug, dealId)
   return ok()
 }

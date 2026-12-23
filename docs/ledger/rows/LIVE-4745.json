@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4745",
+    "title": "Someone invited to a team by name can accept, and hears about it in the app",
+    "lane": "live",
+    "priority": "P1",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/spaces/invites.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "After LIVE-4725 hid a member's address from the inviter, accepting compared the signed-in address with that hidden value, so every invite sent by name was refused. The invited person also got no notice in the app, and neither did the other owner when a collaborator request was sent, answered or ended.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "address !== normalizeEmail\\(row\\?\\.email\\)",
+        "paths": [
+            "lib/spaces/invites.ts"
+        ],
+        "evidence": "Chrome, Jonah invited Omar on the preview, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

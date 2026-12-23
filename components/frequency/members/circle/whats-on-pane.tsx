@@ -84,7 +84,7 @@ export async function FqWhatsOnPane({
                     <span className="t1">{e.title}</span>
                     <span className="t2">{meta}</span>
                   </Link>
-                  {viewerId ? <GoButton eventId={e.id} slug={e.slug} going={r?.mine === 'going'} /> : null}
+                  {viewerId ? <GoButton eventId={e.id} slug={e.slug} going={r?.mine === 'going'} answer={r?.mine ?? null} /> : null}
                 </li>
               )
             })}

@@ -2,12 +2,15 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { getListing } from '@/lib/marketplace'
+import { SaveListingButton } from '@/components/marketplace/save-listing-button'
+import { ReportButton } from '@/components/marketplace/report-button'
 import { ListingDetailTemplate } from '@/components/templates/listing-detail-template'
 import { listingDetailFromMarket } from '@/lib/listings-shared/detail-view'
 import { listingMetadata } from '@/lib/listings-shared/listing-seo'
 import { getListingComments } from '@/lib/marketplace/listing-comments'
 import { getHighestOfferCents } from '@/lib/marketplace/listing-offers'
 import { approxCoordsForArea } from '@/lib/marketplace/area-geocode'
+import { switchedOffAreas } from '@/lib/marketplace/visibility'
 import { ViewerProvider } from '@/components/layout/viewer-chrome'
 import { ViewerListingClaim } from '@/components/marketplace/listing-claim-box'
 
@@ -27,7 +30,7 @@ export async function generateStaticParams(): Promise<{ id: string }[]> {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
   const listing = await getListing(id)
-  if (!listing) return { title: 'Listing not found', robots: { index: false, follow: false } }
+  if (!listing || (await switchedOffAreas()).has('market')) return { title: 'Listing not found', robots: { index: false, follow: false } }
   return listingMetadata(listingDetailFromMarket(listing, { isOwner: false }))
 }
 
@@ -39,6 +42,9 @@ export default async function ListingPage({
   const { id } = await params
   const listing = await getListing(id)
   if (!listing || listing.status !== 'active') notFound()
+  // An area an operator is holding back has no public page either. Turning it on refreshes this route
+  // (setAreaVisibilityAction), so a cached "not found" does not outlive the hold.
+  if ((await switchedOffAreas()).has('market')) notFound()
 
   const [comments, highestOfferCents] = await Promise.all([
     getListingComments('market_listing', id),
@@ -66,6 +72,12 @@ export default async function ListingPage({
         canComment={false}
         canModerate={false}
         myProfileId={null}
+        report={
+          <div className="mk-foot-row">
+            <SaveListingButton board="classifieds" check listingId={id} initialSaved={false} signedIn={false} signInNext={detailPath} />
+            <ReportButton targetKind="listing" targetId={id} />
+          </div>
+        }
         contactNote={`Meet up to swap. No in-app payment. Message ${firstName} to arrange it.`}
       />
     </ViewerProvider>

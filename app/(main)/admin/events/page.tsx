@@ -15,6 +15,8 @@ import { ChatRoutesToggle } from './chat-routes-toggle'
 import { EventSearchSection } from './event-search-section'
 import { FilterBar } from '@/components/admin/filter-bar'
 
+export const metadata = { title: 'Events · Admin' }
+
 // /admin/events (Operations > Community): circle events on top, then the Posted
 // events oversight area (the Poster Events engine: claim links, host handover,
 // removal + clawback) and the Poster quality panel. The slow posted-events reads

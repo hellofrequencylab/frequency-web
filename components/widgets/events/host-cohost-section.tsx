@@ -49,7 +49,8 @@ export function HostCohostSection({
   eventId: string
   /** False when the viewer is signed out or is the host themselves. */
   canMessage: boolean
-  signInHref: string
+  /** Null when the viewer is signed in: the host sees no button about messaging themselves. */
+  signInHref: string | null
 }) {
   const hasHost = !!spaceHost || !!host
   const hasSpaceCohosts = collaboratorSpaces.length > 0

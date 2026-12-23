@@ -33,7 +33,7 @@ describe('Reach measurement explanations', () => {
     expect(html).toContain('A dash means the count is unavailable')
     expect(html).toContain('--')
     const route = readFileSync('app/(main)/spaces/[slug]/settings/reach/page.tsx', 'utf8')
-    expect(route).toContain('getSpaceProfileEvidence(space.id, 30)')
+    expect(route).toContain('getSpaceProfileEvidence(space.id, days)')
     expect(route).not.toContain('getSpaceProfileStats')
     expect(route).toContain('profileViews: stats.profileViews')
   })

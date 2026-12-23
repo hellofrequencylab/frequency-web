@@ -9,6 +9,8 @@ import { scanInviteEnabled } from '@/lib/connections/invite'
 import { ContactsRosterClient } from './contacts-roster-client'
 import { ScanInviteToggle } from './scan-invite-toggle'
 
+export const metadata = { title: 'Contacts · Admin' }
+
 // THE CRM CONTACTS TAB (Resonance CRM · ADR-625): the whole roster in one place. Members,
 // subscribers, and imported leads, each read through the classifier (status / community role /
 // business standing / activity / Spaces / relationship kinds) with plenty of sorting + faceting, plus

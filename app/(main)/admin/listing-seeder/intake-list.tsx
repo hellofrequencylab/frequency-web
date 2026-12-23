@@ -12,16 +12,16 @@ import type { ListingIntakeStatus, ListingSeedKind } from '@/lib/listing-seeder/
 import type { ListingIntakeListItem } from './actions'
 import { DeleteIntakeButton } from './delete-intake-button'
 
-/** The one status vocabulary for a seed: glyph (PRESENTATION legend) + pill tone + label. */
+/** The one status vocabulary for a seed: pill tone + label. */
 export const LISTING_STATUS_META: Record<
   ListingIntakeStatus,
-  { glyph: string; tone: 'success' | 'warning' | 'danger' | 'info' | 'neutral'; label: string }
+  { tone: 'success' | 'warning' | 'danger' | 'info' | 'neutral'; label: string }
 > = {
-  intake: { glyph: '⏳', tone: 'neutral', label: 'Extracting' },
-  researching: { glyph: '⏳', tone: 'info', label: 'Extracting' },
-  review: { glyph: '⚠️', tone: 'warning', label: 'In review' },
-  applied: { glyph: '✅', tone: 'success', label: 'Published' },
-  failed: { glyph: '🔴', tone: 'danger', label: 'Failed' },
+  intake: { tone: 'neutral', label: 'Extracting' },
+  researching: { tone: 'info', label: 'Extracting' },
+  review: { tone: 'warning', label: 'In review' },
+  applied: { tone: 'success', label: 'Published' },
+  failed: { tone: 'danger', label: 'Failed' },
 }
 
 const KIND_META: Record<ListingSeedKind, { label: string; icon: typeof Tag }> = {
@@ -67,7 +67,7 @@ export function IntakeList({ intakes }: { intakes: ListingIntakeListItem[] }) {
             meta={
               <>
                 <StatusChip tone={meta.tone} size="sm">
-                  {meta.glyph} {meta.label}
+                  {meta.label}
                 </StatusChip>
                 <span className="text-2xs text-muted">{relativeTime(it.updatedAt)}</span>
               </>

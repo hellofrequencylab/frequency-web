@@ -99,9 +99,10 @@ describe('door taxonomy', () => {
 })
 
 describe('consent posture (capture != marketing consent)', () => {
-  it('a default Space-QR grab is NOT mailable; an offer-unlock flips it', () => {
+  it('a Space-QR grab is NOT mailable, offer or not; only a tick is (LIVE-4682)', () => {
     expect(isMailableDoor('space_qr')).toBe(false)
-    expect(isMailableDoor('space_qr', { offerUnlocked: true })).toBe(true)
+    expect(isMailableDoor('space_qr', { offerUnlocked: true })).toBe(false)
+    expect(isMailableDoor('space_qr', { optedIn: true })).toBe(true)
   })
 
   it('a lead magnet is consent-native (mailable); event + share-back are not', () => {
@@ -147,7 +148,8 @@ describe('consent posture (capture != marketing consent)', () => {
   it('default sealed lead stays unknown; mailable door lifts unknown -> subscribed', () => {
     expect(consentStateForDoor('space_qr', 'unknown')).toBe('unknown')
     expect(consentStateForDoor('lead_magnet', 'unknown')).toBe('subscribed')
-    expect(consentStateForDoor('space_qr', 'unknown', { offerUnlocked: true })).toBe('subscribed')
+    expect(consentStateForDoor('space_qr', 'unknown', { offerUnlocked: true })).toBe('unknown')
+    expect(consentStateForDoor('space_qr', 'unknown', { optedIn: true })).toBe('subscribed')
   })
 
   it('NEVER re-subscribes an unsubscribed lead and never downgrades a subscriber', () => {

@@ -43,6 +43,7 @@ import {
   SESSION_MODE_META,
   SESSION_MODE_ORDER,
   WARMUP_PRESETS,
+  ambientPlaybackSrc,
   ambientTrackBySlug,
   bellToneBySlug,
   breathPositionAt,
@@ -710,7 +711,7 @@ export function OnAirSession({
     const track = ambientTrackBySlug(slug)
     const ctx = ensureCtx()
     if (!track || !ctx) return
-    ambient.current = createAmbient(ctx, track.src, { fadeInSec, autoStopAfterSec, volume: ambientVolume })
+    ambient.current = createAmbient(ctx, ambientPlaybackSrc(track.slug), { fadeInSec, autoStopAfterSec, volume: ambientVolume })
   }
 
   /** Live-set the ambient loudness from the volume slider: move a playing loop (or audition) to the

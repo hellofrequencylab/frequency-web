@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4696",
+    "title": "Create pages no longer show settings for something that does not exist yet",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/layout/page-chrome.ts",
+        "ref": "Circle walk-through on the preview, 2026-12-22."
+    },
+    "detail": "With the settings panel open, Start a Circle showed Circle settings, and Start an event showed a cancel control, because the word new in the address was read as an item. Create and list pages now use the general panel. The address row in the event, practice and Circle settings also fits the panel, where its Update button had been cut off.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "export const NON_ENTITY_SEGMENTS",
+        "paths": [
+            "lib/layout/page-chrome.ts"
+        ],
+        "evidence": "Absent before. page-chrome.test.ts compares the list with the route folders, so a new sibling page cannot be missed.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

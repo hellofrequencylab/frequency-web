@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4743",
+    "title": "The chapters card shows the real number included and how to start a chapter",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/spaces/[slug]/settings/billing/member-space-editor.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The card said extra chapters start beyond the ten included when a Network includes three, and an owner with no second Space had no way forward. Partner listing buttons touched each other, offered both Decline and Cancel for the same request, and the invite form asked for a slug.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "quote.included} included",
+        "paths": [
+            "app/(main)/spaces/[slug]/settings/billing/member-space-editor.tsx"
+        ],
+        "evidence": "Chrome, sample Network and Collective on the preview, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

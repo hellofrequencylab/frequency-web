@@ -33,7 +33,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }))
 
-import { notifyChargeDisputeOpened, sellerDisputeLine, staffDisputeLine, DISPUTE_NOTIFICATION_TYPE } from './dispute-notify'
+import { notifyDisputeReversalStuck, notifyChargeDisputeOpened, sellerDisputeLine, staffDisputeLine, DISPUTE_NOTIFICATION_TYPE } from './dispute-notify'
 
 const dispute = (over: Record<string, unknown> = {}) =>
   ({ id: 'dp_1', amount: 4400, currency: 'usd', payment_intent: 'pi_1', ...over }) as unknown as Stripe.Dispute
@@ -54,6 +54,24 @@ describe('the words', () => {
     const seller = sellerDisputeLine({ amountLabel: '$44', kind: 'donation', title: 'House of Fates' })
     expect(seller).toContain('disputed $44 on your donation "House of Fates"')
     expect(`${staff}${seller}`).not.toMatch(/[–—]/)
+  })
+})
+
+describe('what a loss costs the seller (LIVE-4671, LIVE-4674)', () => {
+  it('is said on an order, a ticket and a gift', () => {
+    const line = (kind: 'order' | 'ticket' | 'donation') => sellerDisputeLine({ amountLabel: '$44', kind, title: 'Candle' })
+    for (const kind of ['order', 'ticket', 'donation'] as const) {
+      expect(line(kind)).toContain('we take back what you were paid for that amount. We return our fee on it')
+      expect(line(kind)).not.toMatch(/[–—]/)
+    }
+  })
+
+  it('tells staff when the seller’s share will not come back, and says so when nobody was told', async () => {
+    const stuck = { disputeId: 'dp_1', paymentIntentId: 'pi_1', disputedCents: 4400, currency: 'usd' }
+    expect(await notifyDisputeReversalStuck(stuck)).toBe(true)
+    expect(m.inserts[0]).toMatchObject({ recipient_id: 'staff-1', type: DISPUTE_NOTIFICATION_TYPE, reference_type: 'payment', reference_id: 'pi_1' })
+    m.staff = []
+    expect(await notifyDisputeReversalStuck(stuck)).toBe(false)
   })
 })
 

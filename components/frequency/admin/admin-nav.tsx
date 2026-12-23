@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { FqIcon } from '@/components/frequency/icon'
 import { activeNav, foldAfterScroll, itemBadge, menuGroups, phoneSlots, slideTypes, type AdminNavItem, type AdminNavLeaf } from './nav-model'
+import { getInitials } from '@/lib/utils'
 
 // The sidebar navigation and the top bar's breadcrumb (shell.js): client components only because the active
 // row follows the URL across soft navigations, which a layout cannot see. Both read the same resolver, so
@@ -152,6 +153,16 @@ function useFold() {
 export function AdminTopMenu({ items }: { items: AdminNavItem[] }) {
   const { item, leaf } = useActive(items)
   const folded = useFold()
+  // The row scrolls sideways with no bar, so the page you are on is brought into view: a tab past the right
+  // edge (Connections, the last of ten) otherwise reads as no tab lit at all.
+  const menuRef = useRef<HTMLDivElement>(null)
+  const leafKey = leaf?.key
+  useEffect(() => {
+    menuRef.current?.querySelectorAll<HTMLElement>('.ad-tm-row').forEach((row) => {
+      const on = row.querySelector<HTMLElement>('a.on')
+      if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2
+    })
+  }, [leafKey])
   if (!item || item.external || !item.children?.length) return null
   const groups = menuGroups(item)
   const onHome = !leaf || leaf.href === item.href
@@ -173,7 +184,7 @@ export function AdminTopMenu({ items }: { items: AdminNavItem[] }) {
   )
   if (!grouped) {
     return (
-      <div className="ad-topmenu" data-fold={folded ? '1' : undefined} style={{ viewTransitionName: 'ad-topmenu' }}>
+      <div ref={menuRef} className="ad-topmenu" data-fold={folded ? '1' : undefined} style={{ viewTransitionName: 'ad-topmenu' }}>
         <nav className="ad-tm-row ad-tm-pages" aria-label={`${item.label} pages`}>
           {home}
           {groups[0].leaves.map(page)}
@@ -182,7 +193,7 @@ export function AdminTopMenu({ items }: { items: AdminNavItem[] }) {
     )
   }
   return (
-    <div className="ad-topmenu" data-fold={folded ? '1' : undefined} style={{ viewTransitionName: 'ad-topmenu' }}>
+    <div ref={menuRef} className="ad-topmenu" data-fold={folded ? '1' : undefined} style={{ viewTransitionName: 'ad-topmenu' }}>
       <nav className="ad-tm-row ad-tm-groups" aria-label={`${item.label} sections`}>
         {home}
         {groups.map((g) => {
@@ -253,12 +264,12 @@ export function AdminPhoneBar({ items, label, space, links }: AdminPhoneBarProps
         <section id="ad-more-sheet" className="ad-pm-sheet" role="dialog" aria-label="More">
           <span className="ad-pm-grab" aria-hidden />
           <div className="ad-pm-card">
-            <span className="av" style={bg(space.avatarUrl)} aria-hidden />
+            <span className="av" style={bg(space.avatarUrl)} aria-hidden>{space.avatarUrl ? null : getInitials(space.name)}</span>
             <span className="grow"><b>{space.name}</b><small>{space.role}</small></span>
           </div>
           {space.switchTo.map((option) => (
             <Link key={option.key} href={option.href} className="ad-pm-row">
-              <span className="av s" style={bg(option.avatarUrl)} aria-hidden />
+              <span className="av s" style={bg(option.avatarUrl)} aria-hidden>{option.avatarUrl ? null : getInitials(option.label)}</span>
               <span>Switch to {option.label}</span>
             </Link>
           ))}

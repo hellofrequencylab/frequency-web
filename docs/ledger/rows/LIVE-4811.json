@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4811",
+  "title": "Sign-in never strands a member who already has an account",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/sign-in/actions.ts",
+    "ref": "Second audit, 2026-12-22, after Daniel reported sign-in not working."
+  },
+  "detail": "After Forgot password, a later sign-in could land on the new-password form. A reset failed for anyone with an authenticator. Create an account with a known address waited for an email that is never sent. A brief profile read failure sent a member to sign-up. Sign-in dropped the part of a link after the question mark. Still open: a code in the reset email, which also needs the live email template changed.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "error.code === 'insufficient_aal'",
+    "paths": [
+      "app/sign-in/actions.ts"
+    ],
+    "evidence": "Absent before. app/sign-in/sign-in-dead-ends.test.ts and lib/auth.viewer-read.test.ts cover the behaviour.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

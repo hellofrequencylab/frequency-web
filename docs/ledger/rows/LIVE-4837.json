@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4837",
+    "title": "A Spotlight link with a bad address vanished while the page said Saved",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/spotlight/spotlight-page-editor.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The save dropped any link or social row it could not use and said Saved. The editor now names the link and keeps what was typed.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "unusableAddress\\(page\\)",
+        "paths": [
+            "components/spotlight/spotlight-page-editor.tsx"
+        ],
+        "evidence": "lib/spotlight/link-in-bio.test.ts",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

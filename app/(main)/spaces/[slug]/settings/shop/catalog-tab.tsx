@@ -3,6 +3,7 @@ import { CalendarClock, Package, SearchX } from 'lucide-react'
 import { EmptyState } from '@/components/ui/empty-state'
 import { buttonClasses } from '@/components/ui/button'
 import { UnderlineTabs } from '@/components/ui/underline-tabs'
+import { lowStockWarnings } from '@/lib/commerce/variants'
 import { listSpaceCatalog } from '@/lib/commerce/products'
 import { marketGroupForKind, type CommerceProduct, type ServiceConfig } from '@/lib/commerce/types'
 import { cartEnabled } from '@/lib/commerce/cart-flag'
@@ -98,6 +99,7 @@ export async function CatalogTab({
   query?: CatalogQuery
 }) {
   const all = await listSpaceCatalog(spaceId)
+  const alerts = readOnly ? [] : await lowStockWarnings(all)
   const counts = catalogCounts(all)
   const items = applyCatalogQuery(all, query)
   const base = `/spaces/${slug}/settings/shop`
@@ -157,6 +159,24 @@ export async function CatalogTab({
         />
       ) : (
         <>
+          {!alerts ? (
+            <p role="status" className="text-body-sm text-muted">Stock alerts are unavailable. Check inventory before selling.</p>
+          ) : alerts.length > 0 && (
+            <details className="rounded-card border border-border bg-surface p-4 text-body-sm">
+              <summary className="cursor-pointer font-semibold">Low stock · {alerts.length}</summary>
+              <p className="my-2 text-muted">Tracked items and options with three or fewer left, across the catalog. Open one to update inventory.</p>
+              <ul className="max-h-80 divide-y divide-border overflow-y-auto">
+                {alerts.map((item, index) => (
+                  <li key={item.id + ':' + index}>
+                    <Link prefetch={false} href={`${base}/items/${item.id}`} className="flex min-h-11 items-center justify-between gap-3 py-2">
+                      <span className="min-w-0 break-words underline">{item.name}</span>
+                      <strong className="shrink-0">{item.left === 0 ? 'Out of stock' : item.left + ' left'}</strong>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           <UnderlineTabs
             label="Catalog views"
             activeHref={catalogHref(base, { ...query, view: query.view })}

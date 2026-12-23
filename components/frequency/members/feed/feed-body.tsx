@@ -16,7 +16,8 @@ import { FeedStream, type FeedSort, type JourneyRun } from './posts'
 import { FrequencyPhonePanels } from '../shell/right-rail'
 import { loadPostPublishList } from '@/lib/launch/get-started-io'
 import { LaunchGetStartedBox } from '@/components/launch/launch-get-started'
-import { loadGameStats } from '@/components/sidebar/right-sidebar'
+import { optionalGameStats } from '@/components/sidebar/optional-game-stats'
+import { saidYes } from '@/lib/events/event-answer'
 import { browsableAreas } from '@/lib/marketplace/visibility'
 
 // THE FREQUENCY MEMBER FEED (design_handoff/frequency/templates/members/README.md, the centre
@@ -158,7 +159,7 @@ export async function FrequencyFeed(p: FrequencyFeedProps) {
 
       {/* The right rail's panels, on a phone only (hidden at 768px and up). loadGameStats is the
           layout's request-cached read, so this is the same promise's data, not a second query. */}
-      <FrequencyPhonePanels profileId={p.profileId} stats={loadGameStats(p.profileId).catch(() => null)} />
+      <FrequencyPhonePanels profileId={p.profileId} stats={optionalGameStats(p.profileId)} />
 
       <Suspense fallback={null}>
         <NeedsSection profileId={p.profileId} nextLesson={nextLesson} />
@@ -247,7 +248,7 @@ async function NeedsSection({ profileId, nextLesson }: { profileId: string; next
 
 async function CaughtUp({ eventsP }: { eventsP: Promise<HomeEvents> }) {
   const { ranked } = await eventsP
-  const alt = ranked.find((e) => (e.slot === 'now' || e.slot === 'tonight') && e.myStatus !== 'going')
+  const alt = ranked.find((e) => (e.slot === 'now' || e.slot === 'tonight') && !saidYes(e.myStatus))
   const dist = alt ? distanceLabel(alt.distanceMi) : null
   const where = alt ? `${alt.live ? 'still on' : `on ${alt.when.toLowerCase()}`}${dist ? `, ${dist} away` : ''}` : null
   return (

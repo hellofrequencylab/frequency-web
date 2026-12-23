@@ -400,7 +400,7 @@ async function findCancelledBooking(
 ): Promise<Record<string, unknown> | null> {
   try {
     let q = looseFrom(admin, 'space_bookings')
-      .select('id, ends_at, service_type_id')
+      .select('id, ends_at, service_type_id, host_profile_id')
       .eq('space_id', ctx.spaceId)
       .eq('starts_at', ctx.startsAt)
       .eq('status', 'cancelled')
@@ -554,7 +554,7 @@ export async function notifyBookingConfirmed(ctx: BookingNotifyContext): Promise
 async function ringBookingBell(
   profileId: string,
   b: {
-    kind: 'requested' | 'confirmed'
+    kind: 'requested' | 'confirmed' | 'cancelled'
     actorId: string | null
     who: string | null
     serviceName: string | null
@@ -701,6 +701,10 @@ export async function notifyBookingCancelled(
      *  booking is looked up by who booked it and when. */
     bookingId?: string | null
     endsAt?: string | null
+    /** The teammate the booking was given to (BOOK-019). Omitted, it is read off the cancelled booking. */
+    hostProfileId?: string | null
+    /** Who pressed cancel. They know already, so their own bell stays quiet. */
+    cancelledBy?: string | null
   },
   reason: string | null,
 ): Promise<void> {
@@ -712,7 +716,7 @@ export async function notifyBookingCancelled(
 
     // BOOK-008 / BOOK-014: name the service and remove the calendar event, even when the caller named neither.
     const found =
-      ctx.bookingId && ctx.endsAt && ctx.serviceName ? null : await findCancelledBooking(admin, ctx)
+      ctx.bookingId && ctx.endsAt && ctx.serviceName && ctx.hostProfileId !== undefined ? null : await findCancelledBooking(admin, ctx)
     const bookingId = ctx.bookingId ?? (typeof found?.id === 'string' ? found.id : null)
     const endsAt = ctx.endsAt ?? (typeof found?.ends_at === 'string' ? found.ends_at : null)
     const serviceName = ctx.serviceName ?? (await serviceNameOf(admin, found?.service_type_id))
@@ -752,8 +756,11 @@ export async function notifyBookingCancelled(
         icsBase64,
       })
     }
-    if (ctx.ownerProfileId && ctx.ownerProfileId !== ctx.memberProfileId) {
-      const owner = await resolveRecipient(admin, ctx.ownerProfileId)
+    // The owner, and the host the booking was given to: whoever was told it was booked is told it is off.
+    const hostId = ctx.hostProfileId ?? (typeof found?.host_profile_id === 'string' ? found.host_profile_id : null)
+    const team = [...new Set([ctx.ownerProfileId, hostId])].filter((id): id is string => !!id && id !== ctx.memberProfileId)
+    for (const teamId of team) {
+      const owner = await resolveRecipient(admin, teamId)
       if (owner) {
         await sendBookingCancelledEmail({
           to: owner.email,
@@ -767,6 +774,18 @@ export async function notifyBookingCancelled(
           icsBase64,
         })
       }
+      if (teamId === ctx.cancelledBy) continue
+      // The bell too, as when it was booked. Cancelled by the team, the row must not read as the booker's doing.
+      const byBooker = !ctx.cancelledBy || ctx.cancelledBy === ctx.memberProfileId
+      await ringBookingBell(teamId, {
+        kind: 'cancelled',
+        actorId: byBooker ? ctx.memberProfileId : (ctx.cancelledBy ?? null),
+        who: byBooker && ctx.guest ? ctx.guest.name : null,
+        serviceName,
+        when: whenAbsolute,
+        spaceSlug: ctx.spaceSlug,
+        spaceId: ctx.spaceId,
+      })
     }
   } catch (err) {
     console.error('[booking-notify] cancel failed', err)

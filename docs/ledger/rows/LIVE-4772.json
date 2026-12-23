@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4772",
+    "title": "Staff pages print emoji as status marks and icons",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/admin/messaging/control-panel.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Seeders, the message ledger, the campaign list and the entry point templates used emoji for status and icons, which match nothing else and change by device. They now use the status chip and drawn icons.",
+    "verify": {
+        "kind": "grep-absent",
+        "pattern": "✅",
+        "paths": [
+            "components/admin/messaging/control-panel.tsx"
+        ],
+        "evidence": "Seen in the 2026-12-22 walk of every page on the local preview.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

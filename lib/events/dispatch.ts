@@ -2,6 +2,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import type { PushPayload } from '@/lib/push'
 import { routeNotification } from '@/lib/notifications/router'
 import { resolveEventDispatchAudience } from '@/lib/events/dispatch-audience'
+import { AudienceReadError, readRowsForIds } from '@/lib/audience/read-every-row'
 import { sendSms, isSmsProvisioned } from '@/lib/comms/sms'
 import { sendEventUpdateEmail } from '@/lib/email'
 import { resolveSendGate } from '@/lib/comms/send-gate'
@@ -285,25 +286,27 @@ export async function fanOutEventEmail(
   title: string | null,
   body: string,
 ): Promise<number> {
-  const recipients = await resolveEventDispatchAudience(eventId)
+  const recipients = await resolveEventDispatchAudience(eventId, { strict: true })
   if (recipients.length === 0) return 0
 
   const admin = createAdminClient()
-  const { data: ev } = await admin
+  const { data: ev, error: evError } = await admin
     .from('events')
     .select('title, slug')
     .eq('id', eventId)
     .maybeSingle()
+  if (evError) throw new AudienceReadError('event')
   if (!ev) return 0
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
   const eventUrl = `${appUrl}/events/${ev.slug}`
   const subject = await eventMuteSubject(admin, eventId)
 
-  const { data: profs } = await admin
-    .from('profiles')
-    .select('id, display_name, auth_user_id')
-    .in('id', recipients)
-  const profiles = (profs ?? []) as { id: string; display_name: string | null; auth_user_id: string | null }[]
+  // In parts, and a part that fails throws (LIVE-4813): a long guest list did not fit one request, the
+  // error was dropped, and the host read that everyone had been emailed.
+  const profs = await readRowsForIds('guest list', recipients, (part) =>
+    admin.from('profiles').select('id, display_name, auth_user_id').in('id', part),
+  )
+  const profiles = profs as { id: string; display_name: string | null; auth_user_id: string | null }[]
 
   let sent = 0
   for (const p of profiles) {
@@ -347,18 +350,17 @@ export async function fanOutEventSms(
   title: string,
   body: string,
 ): Promise<number> {
-  const recipients = await resolveEventDispatchAudience(eventId)
+  const recipients = await resolveEventDispatchAudience(eventId, { strict: true })
   if (recipients.length === 0) return 0
 
   const admin = createAdminClient()
   // Pull home_timezone for the batch so the quiet-hours check is per-member-accurate.
   const tzByProfile = new Map<string, string | null>()
   try {
-    const { data } = await admin
-      .from('profiles')
-      .select('id, home_timezone')
-      .in('id', recipients)
-    for (const p of (data ?? []) as { id: string; home_timezone: string | null }[]) {
+    const zones = await readRowsForIds('time zones', recipients, (part) =>
+      admin.from('profiles').select('id, home_timezone').in('id', part),
+    )
+    for (const p of zones as { id: string; home_timezone: string | null }[]) {
       tzByProfile.set(p.id, p.home_timezone)
     }
   } catch {
@@ -410,7 +412,7 @@ export async function fanOutEventPush(
   eventId: string,
   payload: PushPayload,
 ): Promise<number> {
-  const recipients = await resolveEventDispatchAudience(eventId)
+  const recipients = await resolveEventDispatchAudience(eventId, { strict: true })
   // The hosting Circle, so a member who muted it in /settings is not pushed (see eventMuteSubject).
   const subject = await eventMuteSubject(createAdminClient(), eventId)
 

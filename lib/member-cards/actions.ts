@@ -10,7 +10,8 @@ import { searchTagTargets } from '@/lib/devices/tag-targets'
 import { TAG_KIND_LABEL } from '@/lib/devices/tag-target-kinds'
 import { SITE_URL } from '@/lib/site'
 import { normalizeFaceInput, type CardFace } from './face'
-import { setMyCardActive, setSpaceCardActive, writeMyFace, writeSpaceFace } from './store'
+import { SCANNER_LIMITS } from '@/lib/devices/store'
+import { switchMyCard, switchSpaceCard, writeMyFace, writeSpaceFace } from './store'
 
 export async function saveMyCardFace(raw: unknown): Promise<ActionResult<CardFace>> {
   const parsed = normalizeFaceInput(raw, false)
@@ -29,12 +30,17 @@ export async function saveSpaceCardFace(spaceId: string, raw: unknown): Promise<
 
 export async function setMyCardOn(cardId: string, on: boolean): Promise<ActionResult> {
   if (typeof cardId !== 'string' || !cardId) return fail('Could not change that card.')
-  return (await setMyCardActive(cardId, on === true)) ? ok() : fail('Could not change that card.')
+  const out = await switchMyCard(cardId, on === true)
+  if (out === 'cap') return fail(`You already have ${SCANNER_LIMITS.cardsPerMember} cards switched on. Switch one off first.`)
+  return out === 'ok' ? ok() : fail('Could not change that card.')
 }
 
 export async function setSpaceCardOn(spaceId: string, cardId: string, on: boolean): Promise<ActionResult> {
   if (typeof spaceId !== 'string' || !spaceId || typeof cardId !== 'string' || !cardId) return fail('Could not change that card.')
-  return (await setSpaceCardActive(spaceId, cardId, on === true)) ? ok() : fail('Could not change that card.')
+  const out = await switchSpaceCard(spaceId, cardId, on === true)
+  if (out === 'cap') return fail(`This member already has ${SCANNER_LIMITS.cardsPerMember} cards switched on here. Switch one off first.`)
+  if (out === 'revoked') return fail('That card was revoked, so it stays off.')
+  return out === 'ok' ? ok() : fail('Could not change that card.')
 }
 
 /** One page a card can open, for the editor's search box (LIVE-1301). */

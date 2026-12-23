@@ -16,6 +16,8 @@ const H = vi.hoisted(() => ({
   claimError: null as { code?: string } | null,
   rpcCalls: [] as Array<{ name: string; args: Record<string, unknown> }>,
   deleteCalls: [] as string[],
+  saleDisputes: [] as string[],
+  saleDisputeFails: false,
   calls: [] as string[], // recorder / connect handlers invoked, in order
   // Every Checkout Session a payout-channel recorder was handed, with the payment_status it
   // carried (L2-06): the real recorders no-op on anything but 'paid', so "records once" at the
@@ -49,6 +51,9 @@ vi.mock('@/lib/billing/tips', () => ({
 }))
 vi.mock('@/lib/billing/dispute-notify', () => ({
   notifyChargeDisputeOpened: async () => { H.calls.push('disputeOpened') },
+}))
+vi.mock('@/lib/billing/sale-disputes', () => ({
+  recordSaleDispute: async (d: Stripe.Dispute) => { H.saleDisputes.push(`${d.id}:${d.status}`); if (H.saleDisputeFails) throw new Error('database down') },
 }))
 vi.mock('@/lib/billing/tickets', () => ({
   recordTicketFromSession: async (s: Stripe.Checkout.Session) => { seen('ticket', s) },
@@ -145,6 +150,8 @@ function plainEvent(type: string, object: Record<string, unknown> = {}): Stripe.
 const iso = (created: number) => new Date(created * 1000).toISOString()
 
 beforeEach(() => {
+  H.saleDisputes = []
+  H.saleDisputeFails = false
   H.event = undefined as unknown as Stripe.Event
   H.rpcResult = { data: { applied: true }, error: null }
   H.claimError = null
@@ -368,6 +375,21 @@ describe('stripe webhook — consolidated payout-channel dispatch', () => {
     expect(res.status).toBe(200)
     expect(H.calls).toEqual(['disputeClosed'])
     expect(H.rpcCalls).toHaveLength(0)
+  })
+
+  it('hands every dispute event to the ticket and gift recorder, once each', async () => {
+    for (const [type, status] of [['created', 'needs_response'], ['updated', 'under_review'], ['closed', 'won']]) {
+      H.event = plainEvent(`charge.dispute.${type}`, { id: 'dp_1', status, amount: 4400, payment_intent: 'pi_1' })
+      expect((await post()).status).toBe(200)
+    }
+    expect(H.saleDisputes).toEqual(['dp_1:needs_response', 'dp_1:under_review', 'dp_1:won'])
+  })
+
+  it('asks for the event again when the hold could not be saved, before anyone is told', async () => {
+    H.saleDisputeFails = true
+    H.event = plainEvent('charge.dispute.created', { id: 'dp_1', status: 'needs_response', amount: 4400, payment_intent: 'pi_1' })
+    expect((await post()).status).toBe(500)
+    expect(H.calls).toEqual([])
   })
 
   it('acks an unhandled event type with 200', async () => {

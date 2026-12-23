@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/field'
 import { ProgressTrack } from '@/components/ui/progress-track'
 import { Select } from '@/components/ui/select'
 import { StatCard } from '@/components/ui/stat-card'
-import { isError, type ActionResult } from '@/lib/action-result'
+import { fail, isError, type ActionResult } from '@/lib/action-result'
 import type { PlanCommentView } from '@/lib/calendar/plan-comments'
 import { orderPlanTodos } from '@/lib/calendar/plan-todo-order'
 import type { SpacePlan } from '@/lib/calendar/plans'
@@ -116,7 +116,7 @@ export function ProjectPage({
   const run = (work: () => Promise<ActionResult<unknown>>, after?: () => void) => {
     setError(null)
     start(async () => {
-      const res = await work()
+      const res = await work().catch(() => fail('We could not confirm that was saved. Try again.'))
       if (isError(res)) {
         setError(res.error)
         return

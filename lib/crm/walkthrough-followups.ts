@@ -20,7 +20,7 @@ import {
 
 // WALKTHROUGH FOLLOW-UPS (LIVE-2938). Two short notes from Daniel to someone who booked the free walkthrough:
 //   - picked a time but never pressed the confirm link: one nudge 20 minutes after the hold, while it is still open;
-//   - missed it (the host pressed No-show on the Deal, or marked a member's booking a no-show): the same day,
+//   - missed it (the host pressed No-show on the Deal, or marked a booking a no-show): the same day,
 //     with the booking link to pick another time.
 // Both ride the existing outbox (the process-queue cron) as delayed jobs; no new cron. Each job is keyed per
 // booking (notification_queue.dedupe_key), and the send stamps contacts.meta.walkthrough_followups, so each
@@ -46,6 +46,7 @@ type Q = {
   order: (k: string, o: { ascending: boolean }) => Q
   limit: (n: number) => Q
   update: (row: Row) => Q
+  delete: () => Q
   maybeSingle: () => Promise<{ data: Row | null; error?: unknown }>
   then: Promise<{ data: Row[] | null; error?: unknown }>['then']
 }
@@ -87,6 +88,21 @@ export async function scheduleWalkthroughMissed(bookingId: string): Promise<void
     await enqueue(WALKTHROUGH_MISSED_KIND, { bookingId }, { dedupeKey: `${WALKTHROUGH_MISSED_KIND}:${bookingId}` })
   } catch (err) {
     log.warn('walkthrough.missed.schedule_failed', { error: err instanceof Error ? err.message : String(err) })
+  }
+}
+
+/** A no-show mark was taken back: drop its missed note if it has not gone out. Never throws. */
+export async function cancelWalkthroughMissed(bookingId: string): Promise<void> {
+  try {
+    const { error } = await db()
+      .from('notification_queue')
+      .delete()
+      .eq('kind', WALKTHROUGH_MISSED_KIND)
+      .eq('dedupe_key', `${WALKTHROUGH_MISSED_KIND}:${bookingId}`)
+      .eq('status', 'pending')
+    if (error) log.warn('walkthrough.missed.cancel_failed', { error: String((error as { message?: string }).message ?? error) })
+  } catch (err) {
+    log.warn('walkthrough.missed.cancel_failed', { error: err instanceof Error ? err.message : String(err) })
   }
 }
 

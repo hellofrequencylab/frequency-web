@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4806",
+  "title": "Find a public trail, and carry on one you started",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/hunts/edit/page.tsx",
+    "ref": "Critical audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "Public trails had no page that listed them, and a member who closed a trail could only get back with the link. /play now lists public trails and the member's own started ones, behind HUNTS_ENABLED. The editor promises a person looks before a trail is listed, so Frequency staff approve each edition on the moderation page and nothing is listed before that.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export async function listPublicTrails",
+    "paths": [
+      "lib/hunts/run-store.ts"
+    ],
+    "evidence": "Absent before. lib/hunts/find-trails.test.ts proves private, unlisted, paused and unapproved trails are never named; app/(public)/play/page.test.tsx covers the switch.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

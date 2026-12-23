@@ -22,6 +22,12 @@ describe('isAllowedSellingPrice', () => {
     expect(sellingPriceError(100, 'ticket')).toBe('A paid ticket starts at $3. Set it to free, or to $3 or more.')
     expect(sellingPriceError(100, 'item')).toBe('A paid item starts at $3. Set it to $3 or more.')
   })
+
+  it('stops at a million dollars and says so (LIVE-4830)', () => {
+    expect(sellingPriceError(100_000_000)).toBeNull()
+    expect(sellingPriceError(100_000_001)).toBe('The highest price is $1,000,000.')
+    expect(sellingPriceError(100_000_001, 'item', 100_000_001)).toBeNull()
+  })
 })
 
 describe('applyTicketTierFloor', () => {

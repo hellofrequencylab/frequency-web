@@ -17,7 +17,9 @@
 
 import { z } from 'zod'
 
-export { z }
+// Written as `export … from`, never `export { z }`: that second form keeps all of Zod, every language included, in
+// every page that reaches this file (390 KB instead of 105 KB). App code imports `z` from 'zod' directly.
+export { z } from 'zod'
 
 type ModelJsonResult<T> = { ok: true; data: T } | { ok: false; reason: 'no-json' | 'bad-json' | 'bad-shape'; detail?: string }
 

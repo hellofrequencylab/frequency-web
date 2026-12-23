@@ -19,6 +19,7 @@ import { spotlightLookOf, spotlightWearsTheme } from '@/components/spotlight/the
 import { HOUSE_KIT_OPT_IN, spaceLooksFor } from '@/lib/spotlight/layouts'
 import { readSiteStyle } from '@/lib/theme/site-style'
 import { SpaceSpotlightEditor } from '@/components/spotlight/space-spotlight-editor'
+import { SpotlightLibraryLink } from '@/components/spotlight/library-link'
 import { getSpaceLayoutRailData } from '../rail-getters'
 import { spaceCanTakePayments } from '@/lib/pricing/payments-gate'
 import { loadUpgradeOffer } from '@/lib/pricing/business-offer'
@@ -141,6 +142,7 @@ export default async function SpaceSpotlightEditorPage({ params }: { params: Pro
   return (
     <ConsoleFocusTemplate
       back={consoleBack(slug, 'dashboard')}
+      actions={<SpotlightLibraryLink slug={space.slug} />}
       eyebrow="Manage space"
       title="Spotlight"
       description="One link for your bio or business card. Pick what it shows; bookings, sales and messages still land in your console."

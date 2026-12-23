@@ -36,6 +36,7 @@ export default async function HuntPage({ params }: { params: Promise<{ slug: str
   return (
     <FocusTemplate
       eyebrow={`A hunt hosted by ${hunt.hostSpaceName}`}
+      back={{ href: '/apps', label: 'My apps' }}
       title={hunt.title}
       description={hunt.description ?? `Check in at every stop between ${huntWindow(hunt.startsOn, hunt.endsOn)} to earn the reward.`}
       width="default"

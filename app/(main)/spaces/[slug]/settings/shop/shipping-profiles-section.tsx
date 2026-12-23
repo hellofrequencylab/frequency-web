@@ -1,5 +1,6 @@
 import { Truck } from 'lucide-react'
 import { buttonClasses } from '@/components/ui/button'
+import { AnswerForm } from '@/components/marketplace/answer-form'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
@@ -62,7 +63,7 @@ function ProfileForm({
   const key = profile?.id ?? 'new'
   const rows: (ShippingRate | null)[] = [...(profile?.rates ?? []), ...Array.from({ length: BLANK_ROWS }, () => null)]
   return (
-    <form action={saveShippingProfileAction.bind(null, slug, profile?.id ?? null)} className="mt-3 space-y-4">
+    <AnswerForm action={saveShippingProfileAction.bind(null, slug, profile?.id ?? null)} clearOnSave={!profile} className="mt-3 space-y-4">
       <div>
         <label htmlFor={`ship-name-${key}`} className={LABEL}>
           Profile name
@@ -112,7 +113,7 @@ function ProfileForm({
           Save shipping profile
         </button>
       </div>
-    </form>
+    </AnswerForm>
   )
 }
 

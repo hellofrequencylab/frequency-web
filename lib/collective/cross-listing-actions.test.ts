@@ -58,3 +58,26 @@ describe('Collective cross-listing actions',()=>{
     state.status='pending';state.conflict=true;expect(failed(await respondCollectiveCrossListing('listing','accepted'))).toBe(true)
   })
 })
+
+it('requires target review, allows decline and re-request, and rejects stale approvals after withdrawal', async () => {
+  const request = async () => {
+    state.caller = 'source-owner'
+    expect(failed(await requestCollectiveCrossListing('journey', 'subject', 'target'))).toBe(false)
+    state.status = (state.written.at(-1) as {status:string}).status
+  }
+  const respond = async (caller:string, next:'declined'|'accepted'|'revoked') => {
+    state.caller = caller
+    expect(failed(await respondCollectiveCrossListing('listing', next))).toBe(false)
+    expect(state.written.at(-1)).toMatchObject({status:next,responded_by:caller})
+    state.status = next
+  }
+  await request()
+  await respond('target-owner', 'declined')
+  expect(failed(await respondCollectiveCrossListing('listing', 'accepted'))).toBe(true)
+  await request()
+  await respond('target-owner', 'accepted')
+  await respond('source-owner', 'revoked')
+  state.caller = 'target-owner'
+  expect(failed(await respondCollectiveCrossListing('listing', 'accepted'))).toBe(true)
+  expect(state.written).toHaveLength(5)
+})

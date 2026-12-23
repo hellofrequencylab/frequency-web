@@ -60,7 +60,7 @@ async function planSeat(slug: string, planId: string): Promise<PlanSeat | { erro
   if (!caller?.id) return { error: 'Sign in to answer.' }
   const space = await getVisibleSpaceBySlug(slug, caller.id)
   if (!space) return { error: 'You do not have access to this calendar.' }
-  const caps = await getSpaceCapabilities(space, caller.id)
+  const caps = await getSpaceCapabilities(space, caller.id, { freshMembership: true })
   if (!caps.canEditProfile || !spaceFunctionAccess(space, 'events', caps.role)) return { error: 'You do not have access to this calendar.' }
   const plan = await getSpacePlan(space.id, planId)
   if (!plan) return { error: 'That Plan no longer exists.' }

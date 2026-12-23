@@ -7,7 +7,8 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireProfileId } from '@/lib/auth'
-import { parseInput, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 import { isOnTeam } from '@/lib/team/profile'
 import { saveMyCheckIn } from '@/lib/team/checkins'
 

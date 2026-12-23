@@ -1,6 +1,8 @@
 import { sanitizeOrTerm } from '@/lib/search-sanitize'
 import { FrequencySearch } from '@/components/frequency/members/search/search-body'
 
+export const metadata = { title: 'Search' }
+
 // ── Types ─────────────────────────────────────────────────────────────────────
 // The rows and the three gated reads live in ./search-data.ts, shared with the Frequency body.
 
@@ -10,11 +12,6 @@ import { FrequencySearch } from '@/components/frequency/members/search/search-bo
 // "that is the first N", and the UI says which (see `truncated` below). The tab count
 // is shown ONLY when the window is complete: a truncated window is a floor, not a
 // total, and printing it as a total was the bug (FINALIZE-PLAN §9.3).
-
-
-
-
-
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 

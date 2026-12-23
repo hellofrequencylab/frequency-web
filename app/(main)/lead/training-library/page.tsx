@@ -27,7 +27,7 @@ export default async function LeaderTrainingPage() {
     <IndexTemplate
       {...hero}
       eyebrow="Leadership"
-      title="Leader Training"
+      title="Leader training"
       description="Guides for people who run Circles and author Journeys. Read these before you build."
       back={{ href: '/lead', label: 'Leadership' }}
     >

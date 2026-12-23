@@ -30,7 +30,7 @@ import type { RoleHolders } from '@/lib/calendar/playbooks'
 export async function updateSpaceDeal(
   slug: string,
   dealId: string,
-  patch: { title?: string; contactName?: string | null; value?: number; expectedCloseDate?: string | null; ownerId?: string | null },
+  patch: { expectedUpdatedAt?: string; title?: string; contactName?: string | null; value?: number; expectedCloseDate?: string | null; ownerId?: string | null },
 ): Promise<ActionResult> {
   return updateSpaceDealImpl(slug, dealId, patch)
 }

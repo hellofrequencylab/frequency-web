@@ -10,9 +10,8 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getSpaceById } from '@/lib/spaces/store'
-import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
-import type { PartnerRow, RoleGrant } from './authz'
+import { venueStandingNow } from './venue-standing'
+import { ownerSpaceRoleOf, type Actor, type PartnerRow, type RoleGrant } from './authz'
 import type { StationFacts } from './redemption'
 
 // eslint-disable-next-line no-restricted-syntax -- the FH-005 hunt tables are not in the generated types yet (ADR-246 exception)
@@ -105,18 +104,20 @@ export async function loadStationFacts(staffId: string, huntId: string): Promise
 
   const candidates = [...new Set([h.owner_space_id, ...partnerRows.filter((p) => p.status === 'accepted').map((p) => p.spaceId)].filter((id): id is string => !!id))]
   const staffVenueSpaceIds: string[] = []
+  let ownerSpaceRole: Actor['ownerSpaceRole'] = null
+  // Read now, for each venue: the Space must be active and the seat direct and active (venue-standing.ts).
   for (const spaceId of candidates) {
-    const space = await getSpaceById(spaceId)
-    if (!space) continue
-    const caps = await getSpaceCapabilities(space, staffId)
-    if (caps.canEditProfile) staffVenueSpaceIds.push(spaceId)
+    const standing = await venueStandingNow(spaceId, staffId)
+    if (standing?.canEditProfile) staffVenueSpaceIds.push(spaceId)
+    // LIVE-4805: a manager of the Space that owns the Hunt runs its station and its review queue.
+    if (spaceId === h.owner_space_id) ownerSpaceRole = ownerSpaceRoleOf(standing)
   }
 
   return {
     hunt: { id: h.id, visibility: h.visibility, ownerProfileId: h.owner_profile_id, ownerSpaceId: h.owner_space_id },
     grants,
     partners: partnerRows,
-    actor: { profileId: staffId },
+    actor: { profileId: staffId, ownerSpaceRole },
     venueSpaceId: staffVenueSpaceIds[0] ?? null,
     staffVenueSpaceIds,
   }

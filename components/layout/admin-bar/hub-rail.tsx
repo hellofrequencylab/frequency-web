@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { UserCircle, Sparkles, Zap, Users, CreditCard, Store, Globe, GitBranch } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
 import { StatCard } from '@/components/ui/stat-card'
 import type { BankLink } from '@/lib/admin/rail-bank'
 import { getMemberHubData, type MemberHubData } from '@/app/(main)/settings/rail-getters'
@@ -34,10 +32,10 @@ function BankGrid({ bank }: { bank: readonly BankLink[] }) {
             <a
               key={link.href}
               href={link.href}
-              className="flex min-h-[44px] items-center gap-2 rounded-control border border-border px-3 py-2 text-body-sm font-medium text-text transition-colors hover:border-border-strong hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none"
+              className="flex min-h-[44px] items-center gap-1.5 rounded-control border border-border px-2.5 py-2 text-meta font-medium text-text transition-colors hover:border-border-strong hover:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-reduce:transition-none"
             >
               <Icon className="h-4 w-4 shrink-0 text-subtle" aria-hidden />
-              <span className="min-w-0 truncate">{link.label}</span>
+              <span className="min-w-0 leading-tight [overflow-wrap:anywhere]">{link.label}</span>
             </a>
           )
         })}
@@ -46,7 +44,13 @@ function BankGrid({ bank }: { bank: readonly BankLink[] }) {
   )
 }
 
-/** The stats grid shell — a 2-up grid of StatCards. */
+/** A value that is a word ("Business", "Published"): smaller than a number, so it stays on one line. */
+function word(value: string) {
+  return <span className="text-body-sm">{value}</span>
+}
+
+/** The stats grid shell: a 2-up grid of small StatCards. The rail is narrow, so tiles carry no icon (it sat
+ *  on top of the label) and short labels (LIVE-4719). */
 function StatGrid({ children }: { children: React.ReactNode }) {
   return <div className="grid grid-cols-2 gap-2">{children}</div>
 }
@@ -87,16 +91,16 @@ function MemberHub({ bank }: { bank: readonly BankLink[] }) {
       ) : data ? (
         <>
           <StatGrid>
-            <StatCard label="Profile complete" value={`${data.completeness}%`} icon={UserCircle} href={profileHref} />
-            <StatCard label="Spotlight" value={SPOTLIGHT_LABEL[data.spotlight]} icon={Sparkles} size="sm" />
+            <StatCard label="Profile" value={`${data.completeness}%`} size="xs" href={profileHref} />
+            <StatCard label="Spotlight" value={word(SPOTLIGHT_LABEL[data.spotlight])} size="xs" />
             <StatCard
               label="Zaps"
               value={data.zaps.toLocaleString()}
-              icon={Zap}
+              size="xs"
               detail={data.streak > 0 ? `${data.streak} day streak` : undefined}
             />
-            <StatCard label="Connections" value={data.connections.toLocaleString()} icon={Users} />
-            <StatCard label="Plan" value={data.planLabel} icon={CreditCard} size="sm" href="/settings/billing" />
+            <StatCard label="Friends" value={data.connections.toLocaleString()} size="xs" />
+            <StatCard label="Plan" value={word(data.planLabel)} size="xs" href="/settings/billing" />
           </StatGrid>
           {data.nudge && (
             <div className="rounded-card border border-border bg-surface-elevated/40 p-3">
@@ -119,9 +123,9 @@ function MemberHub({ bank }: { bank: readonly BankLink[] }) {
 }
 
 /** One Space stat item; dropped when its value is null (the viewer cannot source that tool). */
-function spaceTile(label: string, value: number | string | null, icon: LucideIcon, href?: string) {
+function spaceTile(label: string, value: number | string | null, href?: string) {
   if (value === null) return null
-  return <StatCard key={label} label={label} value={typeof value === 'number' ? value.toLocaleString() : value} icon={icon} size="sm" href={href} />
+  return <StatCard key={label} label={label} value={typeof value === 'number' ? value.toLocaleString() : word(value)} size="xs" href={href} />
 }
 
 /** The Space Hub: members + pipeline + services + page state + plan (each tile dropped when unavailable). */
@@ -148,11 +152,11 @@ function SpaceHub({ slug, bank }: { slug: string; bank: readonly BankLink[] }) {
 
   const tiles = data
     ? [
-        spaceTile('Members', data.members, Users, `/spaces/${slug}/settings/members`),
-        spaceTile('Pipeline', data.pipeline, GitBranch, `/spaces/${slug}/crm`),
-        spaceTile('Services', data.services, Store),
-        spaceTile('Page', data.published ? 'Published' : 'Draft', Globe),
-        spaceTile('Plan', data.planLabel, CreditCard),
+        spaceTile('Members', data.members, `/spaces/${slug}/settings/members`),
+        spaceTile('Pipeline', data.pipeline, `/spaces/${slug}/crm`),
+        spaceTile('Services', data.services),
+        spaceTile('Page', data.published ? 'Published' : 'Draft'),
+        spaceTile('Plan', data.planLabel),
       ].filter(Boolean)
     : []
 

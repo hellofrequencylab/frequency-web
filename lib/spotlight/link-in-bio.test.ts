@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY_PAGE, MAX_PAGE_LINKS, readPageSettings, safeWebUrl, validatePageSettings, visibleLinks } from './link-in-bio'
+import { EMPTY_PAGE, MAX_PAGE_LINKS, readPageSettings, safeWebUrl, unusableAddress, validatePageSettings, visibleLinks } from './link-in-bio'
 
 describe('safeWebUrl', () => {
   it('keeps http and https, adds https to a bare domain', () => {
@@ -71,5 +71,22 @@ describe('visibleLinks', () => {
       now,
     )
     expect(out.map((l) => l.id)).toEqual(['a', 'e'])
+  })
+})
+
+describe('unusableAddress (LIVE-4837)', () => {
+  const link = (title: string, url: string) => ({ id: 'a', title, url, icon: 'link' as const, hidden: false, highlight: false })
+  const said = (links: ReturnType<typeof link>[], socials: { kind: 'email' | 'website'; url: string }[] = []) =>
+    unusableAddress({ links, socials } as Parameters<typeof unusableAddress>[0])
+
+  it('names the link the save would have dropped without a word', () => {
+    expect(said([link('Book', 'javascript:alert(1)')])).toContain('The link "Book" needs a web address')
+    expect(said([link('', 'nope')])).toContain('One of your links needs a web address')
+    expect(said([link('Book', 'https://')])).toContain('"Book"')
+  })
+
+  it('checks the email row too, and lets good and untouched rows through', () => {
+    expect(said([], [{ kind: 'email', url: 'nope' }])).toContain('email')
+    expect(said([link('Book', 'maya.com'), link('', 'https://')], [{ kind: 'email', url: 'maya@example.com' }])).toBeNull()
   })
 })

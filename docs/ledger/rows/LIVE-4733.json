@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4733",
+    "title": "The ticket scanner shows clean over the site header",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/scan/screen-layer.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The door scanner and the in-app scanner were stacked under the site header, so the menu showed through the event title, and Enter ticket manually and Open guest list were dark on a dark panel.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "createPortal",
+        "paths": [
+            "components/scan/screen-layer.tsx"
+        ],
+        "evidence": "Chrome, Local Member at /scan/door/[slug] on the sample preview, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

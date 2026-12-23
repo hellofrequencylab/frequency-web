@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { buildVevent } from '@/lib/events/ics'
-import { entryFeedFields, todoFeedFields, type FeedEntryRow } from './entry-feed'
+import { entryFeedFields, bookingFeedFields, todoFeedFields, type FeedEntryRow } from './entry-feed'
 
 // PASS 9: THE PRIVATE FEED CARRIES A PLAN'S HOLDS AND A TIMED TO-DO'S HOUR. A held date reads as a
 // tentative Hold on a subscriber's phone, and a to-do with a start time lands at that hour in the
-// Space's zone instead of as a point at noon.
+// Space's zone and one with only a day is an all-day entry.
 
 const NOW = new Date('2026-10-20T12:00:00Z')
 const url = 'https://example.test/spaces'
@@ -71,10 +71,10 @@ describe('a to-do in the feed', () => {
     expect(block).toContain('DTEND:20261021T164500Z')
   })
 
-  it('with only a day keeps the instant it always had', () => {
+  it('with only a day is an all-day entry, so it never shows at 4am', () => {
     const block = buildVevent(todoFeedFields(todo, 'America/Los_Angeles', url)!, NOW)
-    expect(block).toContain('DTSTART:20261021T120000Z')
-    expect(block).toContain('DTEND:20261021T120000Z')
+    expect(block).toContain('DTSTART;VALUE=DATE:20261021')
+    expect(block).not.toContain('DTEND')
   })
 
   it('reads a start time in the zone it was given, not the server clock', () => {
@@ -86,6 +86,20 @@ describe('a to-do in the feed', () => {
     expect(todoFeedFields({ ...todo, dueAt: null }, null, url)).toBeNull()
     expect(todoFeedFields({ ...todo, dueAt: 'soon' }, null, url)).toBeNull()
     const odd = buildVevent(todoFeedFields({ ...todo, startMinute: 1440 }, 'America/Los_Angeles', url)!, NOW)
-    expect(odd).toContain('DTSTART:20261021T120000Z')
+    expect(odd).toContain('DTSTART;VALUE=DATE:20261021')
+  })
+})
+
+describe('a booked session in the team feed (LIVE-4727)', () => {
+  const booking = { id: 'b1', startsAt: '2026-12-23T17:00:00Z', endsAt: '2026-12-23T18:00:00Z', serviceName: 'Private sound session', awaiting: false, noShow: false }
+  it('carries the service and the time, and has no way to carry who booked', () => {
+    const block = buildVevent(bookingFeedFields({ ...booking, who: 'Maya Ellis', note: 'Sore back' } as typeof booking, 'https://x.test')!).join('\n')
+    expect(block).toContain('SUMMARY:Booked: Private sound session')
+    expect(block).toContain('DTSTART:20261223T170000Z')
+    expect(block).not.toMatch(/Maya|Sore/)
+  })
+  it('leaves out a no-show and marks an unconfirmed hold as tentative', () => {
+    expect(bookingFeedFields({ ...booking, noShow: true }, '')).toBeNull()
+    expect(bookingFeedFields({ ...booking, awaiting: true }, '')).toMatchObject({ tentative: true })
   })
 })

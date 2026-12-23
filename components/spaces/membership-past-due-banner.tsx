@@ -1,18 +1,21 @@
 import Link from 'next/link'
 import { AlertTriangle } from 'lucide-react'
+import { MembershipCardButton } from '@/components/spaces/membership-card-button'
 import {
   spacePastDueMemberBody,
   spacePastDueMemberTitle,
   type PastDueSpaceMembership,
 } from '@/lib/spaces/membership-dunning'
 
-// SPACE MEMBERSHIP PAST-DUE BANNER (LIVE-429 / ADR-1478). Display only.
-// Access stays open. No em dashes (CONTENT-VOICE §10).
+// SPACE MEMBERSHIP PAST-DUE BANNER (LIVE-429 / ADR-1478). It says the payment failed and opens
+// Stripe's own page to change the card (LIVE-4801). Access stays open. No em dashes (CONTENT-VOICE §10).
 
 export function MembershipPastDueBanner({
+  membershipId,
   spaceName,
   href,
 }: {
+  membershipId: string
   spaceName: string
   href?: string | null
 }) {
@@ -25,6 +28,9 @@ export function MembershipPastDueBanner({
           <p className="mt-1 text-body-sm leading-relaxed text-muted">
             {spacePastDueMemberBody(spaceName)}
           </p>
+          <div className="mt-3">
+            <MembershipCardButton membershipId={membershipId} />
+          </div>
           {href ? (
             <p className="mt-3">
               <Link
@@ -48,6 +54,7 @@ export function MembershipPastDueList({ rows }: { rows: PastDueSpaceMembership[]
       {rows.map((row) => (
         <MembershipPastDueBanner
           key={row.membershipId}
+          membershipId={row.membershipId}
           spaceName={row.spaceName}
           href={`/spaces/${row.spaceSlug}`}
         />

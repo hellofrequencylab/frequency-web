@@ -1,5 +1,6 @@
 'use client'
 
+import { tell } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { Pencil, Check, X, Loader2 } from 'lucide-react'
 import { renameConversation } from '@/app/(main)/messages/actions'
@@ -21,7 +22,7 @@ export function ConversationRenameButton({
         await renameConversation(conversationId, value)
         setEditing(false)
       } catch (err) {
-        alert(err instanceof Error ? err.message : 'Failed to rename')
+        await tell(err instanceof Error ? err.message : 'Failed to rename')
       }
     })
   }

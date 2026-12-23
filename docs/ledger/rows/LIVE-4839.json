@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4839",
+    "title": "A long link in a bio, review or message ran off the page",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/globals.css",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Text members type did not break a long word or link, so a profile bio was cut off at the edge. It now wraps everywhere. The large photo circle also shows its initials at full size.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "overflow-wrap: anywhere",
+        "paths": [
+            "app/globals.css"
+        ],
+        "evidence": "tried on the profile page with a 400 letter word",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

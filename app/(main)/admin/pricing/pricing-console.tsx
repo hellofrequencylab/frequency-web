@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { Check } from 'lucide-react'
 import { AdminSection } from '@/components/templates'
@@ -59,9 +60,11 @@ export function PricingConsole({ data }: { data: PricingConsoleData }) {
     <>
       {/* The OFF banner sets the whole page's frame: nothing is live. OFF = everything granted,
           nothing charged. */}
-      <Banner tone={data.stripe.live ? 'warning' : 'info'} title={data.stripe.live ? 'Billing is LIVE' : 'Billing is OFF'}>
+      <Banner tone={data.stripe.live ? 'warning' : 'info'} title={data.stripe.live ? 'Billing is LIVE' : data.flags.billing_live ? 'Billing is ON, but Stripe is not connected' : 'Billing is OFF'}>
         {data.stripe.live
           ? 'The master switch is on and Stripe is configured. Charges can happen. Turn the master switch off to stop all billing.'
+          : data.flags.billing_live
+          ? 'The master switch is on, but no Stripe key is set here, so no card can be charged. Charges start the moment a key is added.'
           : 'Off means everything granted, nothing charged. While the master switch is off, every member and space keeps full access exactly as today and no card is ever charged. Editing prices here is safe: nothing goes live until you flip the master switch.'}
       </Banner>
 
@@ -819,14 +822,14 @@ function FlagRow({
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
 
-  function toggle() {
+  async function toggle() {
     const next = !on
     // Turning billing ON is the single most consequential flip in the product: real charges can happen
     // from that moment. Confirm it, matching the house pattern for far smaller destructive actions.
     if (
       flagKey === 'billing_live' &&
       next &&
-      !window.confirm('Turn billing ON? Real charges can happen from this moment. Every priced, enabled plan becomes live.')
+      !(await askConfirm('Turn billing ON? Real charges can happen from this moment. Every priced, enabled plan becomes live.'))
     ) {
       return
     }
@@ -1316,10 +1319,10 @@ function SyncRow({
   const [done, setDone] = useState<string | null>(null)
   const btnLabel = label ?? (action === 'catalog' ? 'Sync the catalog to Stripe' : 'Sync legacy products')
 
-  function sync() {
+  async function sync() {
     // This writes real Products + Prices to the live Stripe account. Idempotent and safe while billing
     // is off, but still an external mutation on click, so confirm it like every other write of this weight.
-    if (!window.confirm('Create or update Stripe products and prices now? This writes to your live Stripe account.')) {
+    if (!(await askConfirm('Create or update Stripe products and prices now? This writes to your live Stripe account.'))) {
       return
     }
     setError(null)

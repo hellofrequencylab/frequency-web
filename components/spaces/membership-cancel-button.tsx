@@ -50,7 +50,7 @@ export function MembershipCancelButton({
           className={fq ? 'btn sm ink' : 'inline-flex items-center gap-1 rounded-control border border-danger px-2.5 py-1 text-meta font-semibold text-danger transition-colors hover:bg-danger-bg disabled:opacity-50'}
         >
           {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : null}
-          Confirm
+          Yes, {label.charAt(0).toLowerCase() + label.slice(1)}
         </button>
         <button
           type="button"

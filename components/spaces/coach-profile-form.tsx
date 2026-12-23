@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { COACH_PROFILE_FIELDS, type SpaceCoachProfile } from '@/lib/spaces/coach-profile'
 import { saveSpaceCoachProfile } from '@/app/(main)/spaces/[slug]/settings/coach/actions'
@@ -32,7 +33,7 @@ export function CoachProfileForm({ spaceId, initial, readOnly = false }: { space
     </div>)}
     <div className="flex flex-wrap gap-3">
       <Button type="submit" disabled={readOnly || pending}>{pending ? 'Saving…' : 'Save preferences'}</Button>
-      <Button type="button" variant="secondary" disabled={readOnly || pending} onClick={() => { if (window.confirm('Clear all saved coach preferences for this Space?')) save(true) }}>Clear preferences</Button>
+      <Button type="button" variant="secondary" disabled={readOnly || pending} onClick={async () => { if (await askConfirm('Clear all saved coach preferences for this Space?')) save(true) }}>Clear preferences</Button>
     </div>
     <p role="status" aria-live="polite" className="text-body-sm text-muted">{notice}</p>
   </form>

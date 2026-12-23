@@ -10,10 +10,12 @@
  * Then the refund side (LIVE-623, ADR-1615): every transfer a split refund still owes back is
  * reversed again, and every one over the same ceiling is logged as stuck
  * (lib/commerce/split-refund.ts reconcileSplitReversals).
+ * Then the lost chargebacks a single seller still owes back (LIVE-4671, lib/commerce/dispute-reversal.ts).
  * Then the sales side (LIVE-2564): a ticket, donation or order paid in Stripe but still pending here
  * is settled (lib/billing/sales-reconcile.ts reconcilePendingSales), 25 sessions per kind.
  * Then the start-up split (LIVE-3870, lib/billing/startup-split.ts): each counted payment is brought to
  * its 50/50 target for Daniel and Emily, a dry run unless STARTUP_SPLIT_LIVE.
+ * Then the missed ticket refunds (LIVE-4623): a paid ticket on a cancelled event with no refund queued gets one.
  * Idempotent and bounded; safe to run at any time. Requires CRON_SECRET.
  */
 
@@ -23,11 +25,13 @@ import { withCronHeartbeat } from '@/lib/observability/cron-heartbeat'
 import { cronBudget } from '@/lib/cron/budget'
 import { reconcileTransfers } from '@/lib/commerce/transfers'
 import { reconcileSplitReversals } from '@/lib/commerce/split-refund'
+import { reconcileDisputeReversals } from '@/lib/commerce/checkout'
 import { huntsRepairPass } from '@/lib/hunts/commerce-webhook'
 import { huntsSponsorPass } from '@/lib/hunts/sponsor-settlement'
 import { reconcilePendingSales } from '@/lib/billing/sales-reconcile'
 import { reconcilePartnerSplits } from '@/lib/billing/partner-split'
 import { reconcileStartupSplit } from '@/lib/billing/startup-split'
+import { queueMissingTicketRefunds } from '@/lib/events/cancellation'
 import { log, briefError } from '@/lib/log'
 
 export const dynamic = 'force-dynamic'
@@ -40,6 +44,11 @@ async function handler(req: NextRequest) {
     const budget = cronBudget(100)
     const result = await reconcileTransfers({ limit: budget.items, exhausted: budget.exhausted })
     const reversals = await reconcileSplitReversals({ limit: budget.items, exhausted: budget.exhausted })
+    // LIVE-4671: a lost chargeback whose reversal did not land is tried again. Logged, never fatal to the pass.
+    const disputeReversals = await reconcileDisputeReversals({ limit: budget.items, exhausted: budget.exhausted }).catch((err) => {
+      log.error('cron.reconcile_transfers.dispute_reversals_failed', { error: briefError(err) })
+      return null
+    })
     // FH-037S: the Hunt benefit repair scan rides this pass. Dark until HUNTS_COMMERCE_ENABLED, and a failure
     // is logged, never allowed to fail the transfer reconcile.
     const hunts = await huntsRepairPass(budget.items).catch((err) => {
@@ -66,9 +75,14 @@ async function handler(req: NextRequest) {
       log.error('cron.reconcile_transfers.startup_split_failed', { error: briefError(err) })
       return null
     })
+    // LIVE-4623: a paid ticket on a cancelled event that never got its refund queued gets one now.
+    const ticketRefunds = await queueMissingTicketRefunds({ limit: 100, exhausted: budget.exhausted }).catch((err) => {
+      log.error('cron.reconcile_transfers.ticket_refunds_failed', { error: briefError(err) })
+      return null
+    })
     const summary = budget.summary(result.orders + reversals.orders, result.remainingOrders + reversals.remainingOrders)
-    log.info('cron.reconcile_transfers', { ...result, reversals, sales, partnerSplit, startupSplit, ...summary })
-    return NextResponse.json({ ok: true, ...result, reversals, hunts, sponsors, sales, partnerSplit, startupSplit, budget: summary })
+    log.info('cron.reconcile_transfers', { ...result, reversals, disputeReversals, sales, partnerSplit, startupSplit, ticketRefunds, ...summary })
+    return NextResponse.json({ ok: true, ...result, reversals, disputeReversals, hunts, sponsors, sales, partnerSplit, startupSplit, ticketRefunds, budget: summary })
   } catch (err) {
     log.error('cron.reconcile_transfers.failed', { error: briefError(err) })
     return NextResponse.json({ error: 'transfer reconcile failed' }, { status: 500 })

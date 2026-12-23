@@ -31,7 +31,7 @@ import type { GuestTicketTier } from '@/components/events/guest-ticket-form'
 export type PublicJoinDoor =
   | { kind: 'cancelled' }
   | { kind: 'ended' }
-  | { kind: 'rsvp'; isFull: boolean; note?: string }
+  | { kind: 'rsvp'; isFull: boolean; note?: string; needsApproval?: boolean }
   | { kind: 'rsvp_closed'; line: string }
   | { kind: 'tickets'; tiers?: GuestTicketTier[]; priceLabel?: string }
   | { kind: 'tickets_closed'; line: string }
@@ -57,6 +57,8 @@ export type JoinDoorInput = {
   paymentsReady: boolean
   rsvpWindowLine: string | null
   isFull: boolean
+  /** The host says yes to each guest, so the door asks rather than promises. */
+  needsApproval?: boolean
 }
 
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`
@@ -101,7 +103,7 @@ export function resolvePublicJoinDoor(input: JoinDoorInput): PublicJoinDoor {
   const general = input.tiers.find((t) => guestCanBuy(t) && !t.notYetOnSale && !t.salesClosed)
   const doorCents = general ? (general.pricingMode === 'fixed' ? general.priceCents ?? 0 : 0) : input.flatPriceCents
   const note = doorCents > 0 ? `Pay the ${dollars(doorCents)} at the door.` : undefined
-  return { kind: 'rsvp', isFull: input.isFull, ...(note ? { note } : {}) }
+  return { kind: 'rsvp', isFull: input.isFull, ...(note ? { note } : {}), ...(input.needsApproval ? { needsApproval: true } : {}) }
 }
 
 type EventRow = {
@@ -115,6 +117,7 @@ type EventRow = {
   details: unknown
   host_id: string | null
   host_space_id: string | null
+  rsvp_requires_approval: boolean | null
 }
 
 type TierRow = {
@@ -145,7 +148,7 @@ export async function loadPublicJoinDoor(eventId: string): Promise<{ door: Publi
     const [{ data: ev }, { data: rawTiers }, capacity] = await Promise.all([
       admin
         .from('events')
-        .select('id, starts_at, ends_at, time_zone, is_cancelled, join_mode, price_cents, details, host_id, host_space_id')
+        .select('id, starts_at, ends_at, time_zone, is_cancelled, join_mode, price_cents, details, host_id, host_space_id, rsvp_requires_approval')
         .eq('id', eventId)
         .maybeSingle(),
       admin
@@ -204,6 +207,7 @@ export async function loadPublicJoinDoor(eventId: string): Promise<{ door: Publi
       paymentsReady,
       rsvpWindowLine: rsvpWindowNote(rsvpWindowStateFromDetails(event.details, zone)),
       isFull: capacity.isFull,
+      needsApproval: event.rsvp_requires_approval === true,
     })
     return { door, going: capacity.going }
   } catch (err) {

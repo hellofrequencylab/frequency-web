@@ -59,7 +59,7 @@
 >    `PLACEHOLDER_METER_LIMITS` in `lib/pricing/meter-limits.ts` (free, business and collective columns;
 >    Non Profit and Independent read Business, Non Profit Collective reads Collective). Counts enforce
 >    when `pricing_settings.beta_grace` passes `2026-12-01`, with no deploy. QR codes: a free Space gets a
->    downloadable stock code, Business 3 editable, Collective and Non Profit 5.
+>    downloadable stock code, Business 3 editable, Collective and Non Profit 5. From February 1, 2027: Business and Non Profit 25, Collective 100.
 > 7. **Crew is support plus a host kit**, read from the meter map (`circle_host`, `event_create`,
 >    `event_guests`, `journey_publish`, `journey_enrollees`, each `.crew`). Presets and floor come from
 >    `catalog.pwyw`. The word is "contribute what you want" (ADR-1084).

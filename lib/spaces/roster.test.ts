@@ -19,9 +19,9 @@ vi.mock('@/lib/auth', () => ({
 }))
 
 const OWNER = 'owner-0000-4000-a000-0000000ownr'
-let resolvedSpace: { id: string; slug: string; ownerProfileId?: string | null } | null = {
+let resolvedSpace: { id: string; slug: string; status: string; ownerProfileId?: string | null } | null = {
   id: 'space-1',
-  slug: 'river-studio',
+  slug: 'river-studio', status: 'active',
   ownerProfileId: OWNER,
 }
 vi.mock('./store', () => ({
@@ -47,17 +47,17 @@ const { updateSpaceMemberRole, setSpaceMemberStatus, removeSpaceMember } = vi.ho
   setSpaceMemberStatus: vi.fn<(...args: unknown[]) => Promise<boolean>>(async () => true),
   removeSpaceMember: vi.fn<(...args: unknown[]) => Promise<boolean>>(async () => true),
 }))
-// `getSpaceMembership` is what the seat guards read to decide whether a change NEWLY consumes a
+// `readSpaceMembershipFresh` is what the seat guards read to decide whether a change NEWLY consumes a
 // seat, so it is a seam too: without it these tests could not tell "suspended admin" from "active
 // admin", which is the entire distinction the reactivation wall turns on.
-const { getSpaceMembership } = vi.hoisted(() => ({
-  getSpaceMembership: vi.fn<(...args: unknown[]) => Promise<{ role: string; status: string } | null>>(
+const { readSpaceMembershipFresh } = vi.hoisted(() => ({
+  readSpaceMembershipFresh: vi.fn<(...args: unknown[]) => Promise<{ role: string; status: string } | null>>(
     async () => null,
   ),
 }))
 vi.mock('./membership', async () => {
   const actual = await vi.importActual<typeof import('./membership')>('./membership')
-  return { ...actual, updateSpaceMemberRole, setSpaceMemberStatus, removeSpaceMember, getSpaceMembership }
+  return { ...actual, updateSpaceMemberRole, setSpaceMemberStatus, removeSpaceMember, readSpaceMembershipFresh }
 })
 
 // The seat wall itself. Real in production and GATED on featureGatesLive(), which is why this whole
@@ -77,6 +77,24 @@ vi.mock('./seats', async () => {
   }
 })
 
+const { pendingLink, email } = vi.hoisted(() => ({
+  pendingLink: vi.fn(),
+  email: vi.fn(),
+}))
+vi.mock('@/lib/profiles/account-email', () => ({ profileAccountEmail: email }))
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => ({ from: (table: string) => ({
+    update: (patch: unknown) => {
+      const filters: Record<string, string> = {}
+      const query = {
+        eq: (field: string, value: string) => { filters[field] = value; return query },
+        then: (resolve: (value: unknown) => void) => resolve(pendingLink(table, patch, filters)),
+      }
+      return query
+    },
+  }) }),
+}))
+
 import {
   normalizeProfileIds,
   isManageableTarget,
@@ -93,12 +111,14 @@ const BOB = 'bob00000-0000-4000-a000-0000000000bo'
 
 beforeEach(() => {
   currentProfileId = OWNER
-  resolvedSpace = { id: 'space-1', slug: 'river-studio', ownerProfileId: OWNER }
+  resolvedSpace = { id: 'space-1', slug: 'river-studio', status: 'active', ownerProfileId: OWNER }
   canManageMembers = true
+  pendingLink.mockReset().mockReturnValue({ error: null })
+  email.mockReset().mockResolvedValue(' LOCAL-MEMBER@example.test ')
   updateSpaceMemberRole.mockClear().mockResolvedValue(true)
   setSpaceMemberStatus.mockClear().mockResolvedValue(true)
   removeSpaceMember.mockClear().mockResolvedValue(true)
-  getSpaceMembership.mockClear().mockResolvedValue(null)
+  readSpaceMembershipFresh.mockClear().mockResolvedValue({ role: 'viewer', status: 'active' })
   seatsAvailable = true
 })
 
@@ -123,7 +143,16 @@ describe('setMemberRole — gated + owner-protected', () => {
   it('an owner / admin changes a member role', async () => {
     const result = await setMemberRole('space-1', ALICE, 'moderator')
     expect(isError(result)).toBe(false)
-    expect(updateSpaceMemberRole).toHaveBeenCalledWith('space-1', ALICE, 'moderator')
+    expect(updateSpaceMemberRole).toHaveBeenCalledWith('space-1', ALICE, 'moderator', expect.objectContaining({ status: 'active' }))
+  })
+
+  it('withdraws old links so a pending promotion cannot undo a role downgrade', async () => {
+    readSpaceMembershipFresh.mockResolvedValue({ role: 'admin', status: 'active' })
+    expect(await setMemberRole('space-1', ALICE, 'viewer')).not.toHaveProperty('error')
+    expect(pendingLink.mock.invocationCallOrder[0]).toBeLessThan(updateSpaceMemberRole.mock.invocationCallOrder[0])
+    pendingLink.mockReturnValueOnce({ error: { message: 'offline' } })
+    expect(await setMemberRole('space-1', BOB, 'viewer')).toHaveProperty('error')
+    expect(updateSpaceMemberRole).toHaveBeenCalledTimes(1)
   })
 
   it('a non-manager is rejected and nothing is written', async () => {
@@ -155,16 +184,37 @@ describe('setMemberRole — gated + owner-protected', () => {
 
 describe('removeMember / suspendMember / reactivateMember — gated + owner-protected', () => {
   it('an owner / admin removes a member', async () => {
+    readSpaceMembershipFresh.mockResolvedValueOnce({ role: 'editor', status: 'active' })
     const result = await removeMember('space-1', ALICE)
     expect(isError(result)).toBe(false)
-    expect(removeSpaceMember).toHaveBeenCalledWith('space-1', ALICE)
+    expect(removeSpaceMember).toHaveBeenCalledWith('space-1', ALICE, expect.objectContaining({ role: 'editor' }))
+  })
+
+  it('withdraws only the selected recipient’s pending links in the managed Space before removal', async () => {
+    readSpaceMembershipFresh.mockResolvedValueOnce({ role: 'editor', status: 'active' })
+    expect(await removeMember('space-1', ALICE)).not.toHaveProperty('error')
+    expect(pendingLink).toHaveBeenCalledWith('space_invites', { status: 'revoked' }, {
+      space_id: 'space-1', status: 'pending', email: 'local-member@example.test',
+    })
+    expect(pendingLink.mock.invocationCallOrder[0]).toBeLessThan(removeSpaceMember.mock.invocationCallOrder[0])
+  })
+
+  it('does not report offboarding if invite withdrawal fails or the target belongs elsewhere', async () => {
+    readSpaceMembershipFresh.mockResolvedValueOnce(null)
+    expect(await removeMember('space-1', BOB)).toHaveProperty('error')
+    expect(email).not.toHaveBeenCalled()
+    readSpaceMembershipFresh.mockResolvedValueOnce({ role: 'admin', status: 'active' })
+    pendingLink.mockReturnValueOnce({ error: { message: 'offline' } })
+    expect(await removeMember('space-1', ALICE)).toHaveProperty('error')
+    expect(removeSpaceMember).not.toHaveBeenCalled()
   })
 
   it('suspend flips status to suspended; reactivate flips it to active', async () => {
     await suspendMember('space-1', ALICE)
-    expect(setSpaceMemberStatus).toHaveBeenCalledWith('space-1', ALICE, 'suspended')
+    expect(setSpaceMemberStatus).toHaveBeenCalledWith('space-1', ALICE, 'suspended', expect.objectContaining({ status: 'active' }))
+    readSpaceMembershipFresh.mockResolvedValueOnce({ role: 'viewer', status: 'suspended' })
     await reactivateMember('space-1', ALICE)
-    expect(setSpaceMemberStatus).toHaveBeenCalledWith('space-1', ALICE, 'active')
+    expect(setSpaceMemberStatus).toHaveBeenCalledWith('space-1', ALICE, 'active', expect.objectContaining({ status: 'suspended' }))
   })
 
   it('a non-manager cannot remove / suspend', async () => {
@@ -184,6 +234,7 @@ describe('removeMember / suspendMember / reactivateMember — gated + owner-prot
 
   it('reports the failure when the write fails', async () => {
     removeSpaceMember.mockResolvedValueOnce(false)
+    readSpaceMembershipFresh.mockResolvedValueOnce({ role: 'editor', status: 'active' })
     const result = await removeMember('space-1', ALICE)
     expect(isError(result)).toBe(true)
   })
@@ -196,18 +247,19 @@ describe('bulkRosterOp — gated, per-member, owner-skipped, honest tally', () =
     if (isError(result)) return
     expect(result.data).toEqual({ changed: 2, skipped: 0 })
     expect(updateSpaceMemberRole).toHaveBeenCalledTimes(2)
-    expect(updateSpaceMemberRole).toHaveBeenCalledWith('space-1', ALICE, 'editor')
-    expect(updateSpaceMemberRole).toHaveBeenCalledWith('space-1', BOB, 'editor')
+    expect(updateSpaceMemberRole).toHaveBeenCalledWith('space-1', ALICE, 'editor', expect.objectContaining({ status: 'active' }))
+    expect(updateSpaceMemberRole).toHaveBeenCalledWith('space-1', BOB, 'editor', expect.objectContaining({ status: 'active' }))
   })
 
   it('silently SKIPS the owner in a bulk selection (never acts on them)', async () => {
+    readSpaceMembershipFresh.mockResolvedValueOnce({ role: 'editor', status: 'active' })
     const result = await bulkRosterOp('space-1', [ALICE, OWNER], { kind: 'remove' })
     expect(isError(result)).toBe(false)
     if (isError(result)) return
     expect(result.data).toEqual({ changed: 1, skipped: 1 })
     expect(removeSpaceMember).toHaveBeenCalledTimes(1)
-    expect(removeSpaceMember).toHaveBeenCalledWith('space-1', ALICE)
-    expect(removeSpaceMember).not.toHaveBeenCalledWith('space-1', OWNER)
+    expect(removeSpaceMember).toHaveBeenCalledWith('space-1', ALICE, expect.objectContaining({ role: 'editor' }))
+    expect(removeSpaceMember).not.toHaveBeenCalledWith('space-1', OWNER, expect.anything())
   })
 
   it('counts a failed write as skipped (partial success reported honestly)', async () => {
@@ -244,8 +296,21 @@ describe('bulkRosterOp — gated, per-member, owner-skipped, honest tally', () =
 // the limit could reactivate a suspended admin and end up one seat over, the exact thing
 // setMemberRole already refuses.
 describe('reactivateMember respects the operator seat limit', () => {
+  it('never promotes, reactivates or suspends a missing, unreadable or invited seat', async () => {
+    for (const row of [null, { role: 'admin', status: 'invited' }]) {
+      readSpaceMembershipFresh.mockResolvedValue(row)
+      expect(await reactivateMember('space-1', ALICE)).toHaveProperty('error')
+      expect(await suspendMember('space-1', ALICE)).toHaveProperty('error')
+      expect(await setMemberRole('space-1', ALICE, 'admin')).toHaveProperty('error')
+      expect(await bulkRosterOp('space-1', [ALICE, BOB], { kind: 'reactivate' }))
+        .toMatchObject({ data: { changed: 0, skipped: 2 } })
+    }
+    expect(setSpaceMemberStatus).not.toHaveBeenCalled()
+    expect(updateSpaceMemberRole).not.toHaveBeenCalled()
+  })
+
   it('refuses to bring back a suspended OPERATOR when the space is out of seats', async () => {
-    getSpaceMembership.mockResolvedValue({ role: 'admin', status: 'suspended' })
+    readSpaceMembershipFresh.mockResolvedValue({ role: 'admin', status: 'suspended' })
     seatsAvailable = false
     const res = await reactivateMember('space-1', ALICE)
     expect(isError(res)).toBe(true)
@@ -253,14 +318,14 @@ describe('reactivateMember respects the operator seat limit', () => {
   })
 
   it('allows it when a seat is free', async () => {
-    getSpaceMembership.mockResolvedValue({ role: 'admin', status: 'suspended' })
+    readSpaceMembershipFresh.mockResolvedValue({ role: 'admin', status: 'suspended' })
     seatsAvailable = true
     expect(isError(await reactivateMember('space-1', ALICE))).toBe(false)
-    expect(setSpaceMemberStatus).toHaveBeenCalledWith('space-1', ALICE, 'active')
+    expect(setSpaceMemberStatus).toHaveBeenCalledWith('space-1', ALICE, 'active', expect.objectContaining({ status: 'suspended' }))
   })
 
   it('never blocks a VIEWER, who consumes no seat at all', async () => {
-    getSpaceMembership.mockResolvedValue({ role: 'viewer', status: 'suspended' })
+    readSpaceMembershipFresh.mockResolvedValue({ role: 'viewer', status: 'suspended' })
     seatsAvailable = false
     expect(isError(await reactivateMember('space-1', ALICE))).toBe(false)
     expect(setSpaceMemberStatus).toHaveBeenCalled()
@@ -269,7 +334,7 @@ describe('reactivateMember respects the operator seat limit', () => {
   it('never blocks an ALREADY-ACTIVE member, whose seat is already counted', async () => {
     // Re-activating an active member is a no-op; charging them a second seat would be a wall that
     // fires on a change that consumes nothing.
-    getSpaceMembership.mockResolvedValue({ role: 'admin', status: 'active' })
+    readSpaceMembershipFresh.mockResolvedValue({ role: 'admin', status: 'active' })
     seatsAvailable = false
     expect(isError(await reactivateMember('space-1', ALICE))).toBe(false)
     expect(setSpaceMemberStatus).toHaveBeenCalled()
@@ -278,7 +343,7 @@ describe('reactivateMember respects the operator seat limit', () => {
   it('bulk reactivation SKIPS over the wall instead of failing the batch', async () => {
     // Matches the batch's partial-success contract, and mirrors what the bulk PROMOTION path
     // already did. The two paths now share one helper so they cannot drift again.
-    getSpaceMembership.mockResolvedValue({ role: 'admin', status: 'suspended' })
+    readSpaceMembershipFresh.mockResolvedValue({ role: 'admin', status: 'suspended' })
     seatsAvailable = false
     const res = await bulkRosterOp('space-1', [ALICE, BOB], { kind: 'reactivate' })
     expect(isError(res)).toBe(false)

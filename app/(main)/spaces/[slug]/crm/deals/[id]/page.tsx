@@ -5,9 +5,11 @@ import { ConsoleDashboardTemplate } from '@/components/templates/console-templat
 import { EmptyState } from '@/components/ui/empty-state'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
-import { getSpaceCapabilities, spaceHasEntitlement } from '@/lib/spaces/entitlements'
+import { getSpaceCapabilities, resolveSpaceManageAccess, spaceHasEntitlement } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
-import { spaceManageHref } from '@/lib/spaces/types'
+import { conversationPath, dealFollowUpThreads } from '@/lib/crm/space-conversation-follow-up'
+import { personThreads } from '@/lib/crm/relay-history'
+import { isConsoleSpaceType, spaceManageHref } from '@/lib/spaces/types'
 import { listSpaceTeam } from '@/lib/spaces/membership'
 import { getDeal, getStages, getActivities } from '@/lib/crm/pipeline'
 import { listInteractionsForPerson } from '@/lib/crm/interactions'
@@ -49,7 +51,7 @@ export default async function SpaceDealPage({ params }: { params: Promise<{ slug
   if (!space) notFound()
 
   const brandName = space.brandName ?? space.name
-  const caps = await getSpaceCapabilities(space, viewerProfileId)
+  const caps = await getSpaceCapabilities(space, viewerProfileId, { freshMembership: true })
   const canUseCrm = await spaceFunctionAccessLive(space, 'crm', caps.role, space.plan)
   if (!canUseCrm) {
     const hasCrm = spaceHasEntitlement(space, 'crm')
@@ -95,6 +97,22 @@ export default async function SpaceDealPage({ params }: { params: Promise<{ slug
 
   const editable = caps.canEditProfile
   const s = space.slug
+  const canReadInbox = editable && deal.contact_id && isConsoleSpaceType(space.type)
+    && (await resolveSpaceManageAccess(space, viewerProfileId, caller?.webRole)).canManage
+    && await spaceFunctionAccessLive(space, 'inbox', caps.role, space.plan)
+  // Threads this deal's own follow-ups name come first, then the person's other threads with this Space,
+  // so a deal that began as a question always leads back to it.
+  const [named, recent] = canReadInbox && deal.contact_id
+    ? await Promise.all([
+        dealFollowUpThreads({ spaceId: space.id, slug: s, dealId: id, contactId: deal.contact_id }),
+        personThreads(space.id, deal.contact_id),
+      ])
+    : [[], []]
+  const followUpThreads = [
+    ...named,
+    ...recent.map(({ id: threadId, ref }) => ({ href: conversationPath(s, threadId), ref }))
+      .filter(row => !named.some(known => known.href === row.href)),
+  ]
 
   return (
     <DealDetail
@@ -103,6 +121,7 @@ export default async function SpaceDealPage({ params }: { params: Promise<{ slug
       activities={activities}
       team={team}
       timeline={timeline}
+      followUpThreads={followUpThreads}
       board={{ href: `/spaces/${s}/crm?view=pipeline`, label: 'Pipeline' }}
       lanes={false}
       readOnly={!editable}

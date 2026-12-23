@@ -65,7 +65,7 @@ export const PERSONA_META: Record<
   business: {
     label: 'Business', emoji: '🏪',
     tagline: 'Local businesses',
-    unlocks: 'A business listing + loyalty rewards + CRM + web builder.',
+    unlocks: 'A business listing, loyalty rewards, contacts and a website builder.',
     tools: [
       { label: 'Your listing', href: '/partners/listing' },
       { label: 'Business CRM', href: '/admin/growth?tab=crm' },
@@ -75,7 +75,7 @@ export const PERSONA_META: Record<
   organization: {
     label: 'Organization', emoji: '🏢',
     tagline: 'Nonprofits & organizations',
-    unlocks: 'Your own sub-community on Hook + CRM + gamification + promotion.',
+    unlocks: 'Your own community inside Frequency, with contacts, rewards and promotion.',
     tools: [
       { label: 'Your listing', href: '/partners/listing' },
       { label: 'Business CRM', href: '/admin/growth?tab=crm' },

@@ -7,6 +7,9 @@ const mocks = vi.hoisted(() => ({
   loadVersionGraph: vi.fn(),
   partner: { status: 'accepted' } as Record<string, unknown>,
   updates: [] as unknown[],
+  audits: [] as unknown[],
+  /** Rows the partner store reads through commerce-store for one table; null is a failed read. */
+  rows: {} as Record<string, Record<string, unknown>[] | null>,
   tables: {} as Record<string, Record<string, unknown>[]>,
 }))
 vi.mock('@/lib/supabase/admin', () => ({
@@ -30,13 +33,18 @@ vi.mock('@/lib/spaces/store', () => ({ getSpaceById: vi.fn(), getSpaceBySlug: vi
 vi.mock('@/lib/spaces/membership', () => ({ getSpaceMembership: vi.fn() }))
 vi.mock('./commerce-store', () => ({
   db: () => ({
-    from: () => {
+    from: (table: string) => {
+      if (table === 'hunt_missions' || table === 'hunt_rewards') {
+        const rows = mocks.rows[table]
+        const r = { select: () => r, eq: () => r, then: (res: (v: unknown) => unknown) => Promise.resolve(rows ? { data: rows, count: rows.length, error: null } : { data: null, count: null, error: { message: 'down' } }).then(res) }
+        return r
+      }
       const q = {
         select: () => q,
         eq: () => q,
         maybeSingle: async () => ({ data: { hunt_id: 'h1', space_id: CAFE, effective_at: null, revoked_at: null, permitted_roles: [], invitee_profile_id: null, terms_version: null, ...mocks.partner }, error: null }),
         update: (patch: unknown) => (mocks.updates.push(patch), q),
-        insert: async () => ({ error: null }),
+        insert: async (row: unknown) => (mocks.audits.push(row), { error: null }),
         then: (res: (v: unknown) => unknown) => Promise.resolve({ data: [{ space_id: CAFE }], error: null }).then(res),
       }
       return q
@@ -47,7 +55,8 @@ vi.mock('./commerce-store', () => ({
 import { closedPlacements, closedVenues, closureBlockers, CLOSED_STOP_MESSAGE } from './closures'
 import { canonicalContent, draftToGraph, parseTrailDraft, publishChecklist, publishedPolicy, publishRows, remapRegions, routeGraph } from './draft'
 import { evaluate, validateGraph } from './graph'
-import { revokePartner } from './partner-store'
+import { closeVenue as closeVenueOf } from './graph/count-rules'
+import { previewRevokePartner, revokePartner } from './partner-store'
 import { projectForPlayer } from './player'
 import { assembleTrail, loadPublishedTrail } from './run-store'
 
@@ -178,28 +187,100 @@ describe('the player page reads live closures', () => {
 })
 
 describe('ending a partner the live route needs', () => {
+  // Owner decision, 21 December 2026: the organiser is no longer refused (`breaks_route`). The Trail
+  // stays finishable on the stops that are left, so the organiser is told what changes and confirms it.
   const tight = () => routeGraph(passport({ finishCount: 2, stops: [1, 2, 3, 4].map(stop), regions: [{ name: 'North', enabled: true, stops: [0, 1] }, { name: 'South', enabled: true, stops: [2, 3] }], venues: [{ stop: 0, venueSpaceId: CAFE }, { stop: 1, venueSpaceId: BOOKS }] }), [], { ownerVenue: null })
   beforeEach(() => {
     mocks.updates.length = 0
+    mocks.audits.length = 0
     mocks.partner = { status: 'accepted' }
+    mocks.rows = {
+      hunt_missions: [1, 2, 3, 4, 5].map((n) => ({ mission_key: `stop-${n}`, title: `Place ${n}` })),
+      hunt_rewards: [{ title: 'Cafe cup', eligibility: { missions: ['stop-1'] }, retired_at: null }, { title: 'Old pin', eligibility: { missions: ['stop-1'] }, retired_at: '2026-11-01T00:00:00Z' }],
+    }
     mocks.authorizeHuntAction.mockResolvedValue({ id: 'h1', ownerSpaceId: null, currentVersionId: 'v1' })
   })
 
-  it('is refused before it goes live, and nothing is written', async () => {
+  it('is not refused: the organiser is asked to confirm, told what changes, and nothing is written yet', async () => {
     mocks.loadVersionGraph.mockResolvedValue(tight())
-    expect(await revokePartner('h1', 'organiser', CAFE, NOW)).toEqual({ ok: false, reason: 'breaks_route' })
+    expect(closureBlockers(tight(), CAFE).length).toBeGreaterThan(0)
+    expect(await revokePartner('h1', 'organiser', CAFE, NOW)).toEqual({ ok: false, reason: 'confirm_needed' })
+    expect(mocks.updates).toEqual([])
+    const preview = await previewRevokePartner('h1', 'organiser', CAFE)
+    expect(preview).toMatchObject({
+      ok: true,
+      needsConfirm: true,
+      effects: { closingStops: ['Place 1'], stopsLeft: 3, trailEnds: false, ruleShortened: true, rewards: [{ title: 'Cafe cup', why: 'stop_closed', stops: ['Place 1'] }] },
+    })
+  })
+
+  it('goes ahead once the organiser confirms exactly what was shown, and the audit row keeps it', async () => {
+    mocks.loadVersionGraph.mockResolvedValue(tight())
+    const preview = await previewRevokePartner('h1', 'organiser', CAFE)
+    if (!preview.ok || !preview.needsConfirm) throw new Error('expected a confirmation')
+    expect(await revokePartner('h1', 'organiser', CAFE, NOW, preview.token)).toEqual({ ok: true })
+    expect(mocks.updates).toEqual([{ status: 'suspended', revoked_at: NOW }])
+    expect(mocks.audits).toEqual([expect.objectContaining({ action: 'partner_suspended', after_state: { status: 'suspended', closing_stops: 1, stops_left: 3, trail_ends: false, rewards_out_of_reach: 1 } })])
+  })
+
+  it('asks again when the Trail changed after the organiser was shown the consequences', async () => {
+    mocks.loadVersionGraph.mockResolvedValue(tight())
+    const preview = await previewRevokePartner('h1', 'organiser', CAFE)
+    if (!preview.ok || !preview.needsConfirm) throw new Error('expected a confirmation')
+    // The bookshop withdrew in the meantime: ending the cafe now leaves two stops, not three.
+    mocks.loadVersionGraph.mockResolvedValue(closeVenueOf(tight(), BOOKS))
+    expect(await revokePartner('h1', 'organiser', CAFE, NOW, preview.token)).toEqual({ ok: false, reason: 'effects_changed' })
+    expect(await revokePartner('h1', 'organiser', CAFE, NOW, 'made-up')).toEqual({ ok: false, reason: 'effects_changed' })
     expect(mocks.updates).toEqual([])
   })
 
-  it('is refused when the live route cannot be read', async () => {
+  it('ends the Trail cleanly when the last open stop is at that venue: told so, confirmed, then written', async () => {
+    const one = routeGraph(passport({ finishCount: 1, stops: [stop(1)], venues: [{ stop: 0, venueSpaceId: CAFE }] }), [], { ownerVenue: null })
+    mocks.loadVersionGraph.mockResolvedValue(one)
+    const preview = await previewRevokePartner('h1', 'organiser', CAFE)
+    expect(preview).toMatchObject({ ok: true, needsConfirm: true, effects: { closingStops: ['Place 1'], stopsLeft: 0, trailEnds: true } })
+    if (!preview.ok || !preview.needsConfirm) throw new Error('expected a confirmation')
+    expect(await revokePartner('h1', 'organiser', CAFE, NOW)).toEqual({ ok: false, reason: 'confirm_needed' })
+    expect(await revokePartner('h1', 'organiser', CAFE, NOW, preview.token)).toEqual({ ok: true })
+    expect(mocks.audits[0]).toMatchObject({ after_state: { trail_ends: true, stops_left: 0 } })
+  })
+
+  it('is refused when the live route cannot be read, with or without a confirmation', async () => {
     mocks.loadVersionGraph.mockResolvedValue(null)
+    expect(await revokePartner('h1', 'organiser', CAFE, NOW)).toEqual({ ok: false, reason: 'route_unchecked' })
+    expect(await revokePartner('h1', 'organiser', CAFE, NOW, 'anything')).toEqual({ ok: false, reason: 'route_unchecked' })
+    expect(await previewRevokePartner('h1', 'organiser', CAFE)).toEqual({ ok: false, reason: 'route_unchecked' })
+    mocks.loadVersionGraph.mockResolvedValue(tight())
+    mocks.rows.hunt_rewards = null
     expect(await revokePartner('h1', 'organiser', CAFE, NOW)).toEqual({ ok: false, reason: 'route_unchecked' })
     expect(mocks.updates).toEqual([])
   })
 
-  it('goes ahead when players can still finish without that venue', async () => {
+  it('needs a confirmation even when players can finish by the published rule without that venue', async () => {
     mocks.loadVersionGraph.mockResolvedValue(routeGraph(passport({ finishCount: 2, venues: [{ stop: 0, venueSpaceId: CAFE }] }), [], { ownerVenue: null }))
-    expect(await revokePartner('h1', 'organiser', CAFE, NOW)).toEqual({ ok: true })
+    expect(await revokePartner('h1', 'organiser', CAFE, NOW)).toEqual({ ok: false, reason: 'confirm_needed' })
+    const preview = await previewRevokePartner('h1', 'organiser', CAFE)
+    expect(preview).toMatchObject({ ok: true, effects: { ruleShortened: false, stopsLeft: 4 } })
+    if (!preview.ok || !preview.needsConfirm) throw new Error('expected a confirmation')
+    expect(await revokePartner('h1', 'organiser', CAFE, NOW, preview.token)).toEqual({ ok: true })
     expect(mocks.updates).toEqual([{ status: 'suspended', revoked_at: NOW }])
+  })
+
+  it('cancelling an invite nobody answered changes nothing for players and needs no confirmation', async () => {
+    mocks.partner = { status: 'invited' }
+    mocks.loadVersionGraph.mockResolvedValue(tight())
+    expect(await previewRevokePartner('h1', 'organiser', CAFE)).toMatchObject({ ok: true, needsConfirm: false })
+    expect(await revokePartner('h1', 'organiser', CAFE, NOW)).toEqual({ ok: true })
+    expect(mocks.updates).toEqual([{ status: 'expired', revoked_at: NOW }])
+  })
+
+  it('shows and writes nothing for a person who cannot run the Hunt, confirmation or not', async () => {
+    mocks.loadVersionGraph.mockResolvedValue(tight())
+    const preview = await previewRevokePartner('h1', 'organiser', CAFE)
+    if (!preview.ok || !preview.needsConfirm) throw new Error('expected a confirmation')
+    mocks.authorizeHuntAction.mockResolvedValue(null)
+    expect(await previewRevokePartner('h1', 'stranger', CAFE)).toEqual({ ok: false, reason: 'forbidden' })
+    expect(await revokePartner('h1', 'stranger', CAFE, NOW, preview.token)).toEqual({ ok: false, reason: 'forbidden' })
+    expect(mocks.updates).toEqual([])
   })
 })

@@ -9,7 +9,7 @@ import { encodeS3Key, signSigV4, UNSIGNED_PAYLOAD } from '@/lib/backup/sigv4'
 // nightly copy logs that and returns without touching anything. A half-set configuration is the
 // same answer, never a guess.
 
-export const R2_ENV_KEYS = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BACKUP_BUCKET'] as const
+const R2_ENV_KEYS = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BACKUP_BUCKET'] as const
 
 export interface R2Config {
   accountId: string
@@ -18,7 +18,7 @@ export interface R2Config {
   bucket: string
 }
 
-export type R2ConfigRead = { config: R2Config; missing: [] } | { config: null; missing: string[] }
+type R2ConfigRead = { config: R2Config; missing: [] } | { config: null; missing: string[] }
 
 /** Read the four R2 variables. Blank counts as unset (lib/env/string.ts). */
 export function r2ConfigFromEnv(): R2ConfigRead {
@@ -30,11 +30,11 @@ export function r2ConfigFromEnv(): R2ConfigRead {
 }
 
 /** The object URL on R2's S3 endpoint (path style, the bucket in the path). */
-export function r2ObjectUrl(config: R2Config, key: string): string {
+function r2ObjectUrl(config: R2Config, key: string): string {
   return `https://${config.accountId}.r2.cloudflarestorage.com/${encodeURIComponent(config.bucket)}/${encodeS3Key(key)}`
 }
 
-export interface PutObjectInput {
+interface PutObjectInput {
   key: string
   body: ReadableStream<Uint8Array>
   /** Byte length of the body. S3 PutObject needs it for a streamed body. */

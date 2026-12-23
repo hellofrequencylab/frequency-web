@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4785",
+    "title": "Practice pages open on an empty picture frame with no way back",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/templates/detail-template.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "A practice without a photo showed a large blank band with a picture icon above its title, and neither it nor a shared contact linked back to its list. The band is gone and both carry a back link.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "No photo leaves no cover",
+        "paths": [
+            "components/templates/detail-template.tsx"
+        ],
+        "evidence": "Seen in Chrome on port 3000, 2026-12-22.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

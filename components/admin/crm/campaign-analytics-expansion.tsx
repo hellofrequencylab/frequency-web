@@ -1,5 +1,6 @@
 'use client'
 
+import { formatStamp } from '@/lib/utils'
 import { useEffect, useRef, useState } from 'react'
 import { Sparkles, LoaderCircle } from 'lucide-react'
 import { Select } from '@/components/ui/select'
@@ -177,7 +178,7 @@ export function CampaignAnalyticsExpansion({ campaignId }: { campaignId: string 
           <div className="mt-3 space-y-2" role="status">
             <p className="text-2xs font-medium text-muted">{!coach.ok ? 'Coaching unavailable' : coach.source === 'checklist' ? 'Guided checklist. AI analysis was not used.' : 'Coaching questions'}</p>
             <p className="whitespace-pre-line text-meta leading-relaxed text-text">{coach.ok ? coach.analysis : coach.reason}</p>
-            {coach.observedThrough && <p className="text-2xs text-muted">Email evidence: {coach.observedFrom ? new Date(coach.observedFrom).toLocaleString() : 'send date unavailable'} through {new Date(coach.observedThrough).toLocaleString()}. This is not a conversion window.</p>}
+            {coach.observedThrough && <p className="text-2xs text-muted">Email evidence: {coach.observedFrom ? formatStamp(coach.observedFrom) : 'send date unavailable'} through {formatStamp(coach.observedThrough)}. This is not a conversion window.</p>}
             {coach.limitations && <details className="text-2xs text-muted"><summary className="cursor-pointer font-medium">What these stats cannot tell us</summary><ul className="mt-2 list-disc space-y-1 pl-4">{coach.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}</ul></details>}
           </div>
         )}

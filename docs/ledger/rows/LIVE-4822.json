@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4822",
+  "title": "Match roommates on birth charts, by choice, and show hosts who fits their room",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "supabase/migrations/20270404050000_housing_chart_matching.sql",
+    "ref": "Daniel, project thread, 2026-12-22: Classifieds and Housing should be fully built out, with astro matching for roommates."
+  },
+  "detail": "Charts were a hidden 5 percent of the roommate score. They now have their own switch, count only when both people turn it on, and show as Your charts click. Rooms match on the searched area and distance, matched rooms show their title and photo, listers see who fits, and seekers hear once about a new room.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "housing_chart_opt_in",
+    "paths": [
+      "supabase/migrations/20270404050000_housing_chart_matching.sql"
+    ],
+    "evidence": "The column was absent before. test/local-db/housing_chart_matching.py runs 38 checks on a disposable PostgreSQL, including consent both ways and what each caller can read.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

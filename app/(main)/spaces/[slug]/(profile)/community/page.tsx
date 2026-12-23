@@ -24,7 +24,7 @@ import { listSpaceFollowerIds } from '@/lib/spaces/follows'
 import { dayInZone } from '@/lib/time/zone'
 import { UpcomingEventRows } from '@/components/events/upcoming-event-rows'
 import { SectionHeader } from '@/components/ui/section-header'
-import { CommunityWallFeed } from '@/components/spaces/community-wall-feed'
+import { CommunityWallFeed, wallPostsShown } from '@/components/spaces/community-wall-feed'
 import { WallComposer } from '@/components/spaces/wall-composer'
 import { FollowSpaceButton } from '@/components/spaces/follow-space-button'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -59,8 +59,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   })
 }
 
-export default async function SpaceCommunityPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params
+export default async function SpaceCommunityPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>
+  searchParams: Promise<{ posts?: string | string[] }>
+}) {
+  const [{ slug }, { posts }] = await Promise.all([params, searchParams])
 
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
@@ -132,6 +138,8 @@ export default async function SpaceCommunityPage({ params }: { params: Promise<{
             <Suspense fallback={null}>
               <CommunityWallFeed
                 spaceId={space.id}
+                slug={space.slug}
+                shown={wallPostsShown(posts)}
                 myProfileId={viewerProfileId}
                 viewerRole={canManage ? 'host' : 'member'}
                 emptyTitle={canManage ? 'Start the conversation' : 'Nothing on the wall yet'}

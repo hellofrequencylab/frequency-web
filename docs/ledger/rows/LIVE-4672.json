@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4672",
+  "title": "A Space membership ends when Stripe gives up on the card, not before and not never",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/space-subscriptions.ts",
+    "ref": "Owner ruling 2026-12-22 (Daniel), ADR-2038."
+  },
+  "detail": "A member whose renewal failed kept every benefit forever if Stripe left the subscription unpaid after its last retry. Benefits now stay while Stripe retries, end when it stops, and come back on the same membership if the bill is paid later. Guests who joined on a Space website follow the same rule. A membership already sitting at unpaid ends at its next Stripe event.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "keeps every benefit while Stripe retries, ends them all on unpaid",
+    "paths": [
+      "lib/billing/membership-lifecycle.test.ts"
+    ],
+    "evidence": "Absent before. lib/billing/membership-lifecycle.test.ts and space-subscription-claim.test.ts walk past_due, unpaid and a late payment.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

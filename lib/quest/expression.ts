@@ -18,6 +18,7 @@ import { getCurrentSeason } from '@/lib/seasons'
 import { awardZaps } from '@/lib/zaps'
 import { QUEST } from '@/lib/gamification'
 import { tryCompleteJourney, type CompleteJourneyResult } from '@/lib/quest/complete'
+import { settleExpressionPurse } from '@/lib/quest/settle'
 
 interface CompleteExpressionOpts {
   /** In person at a Circle ('circle') pays Zaps; posted solo online ('online') pays Gems. */
@@ -114,6 +115,31 @@ export async function completeExpressionChallenge(
       .maybeSingle()
     if (!enrollment) return { ok: false, found: true, zaps: 0, gems: 0 }
 
+    // THE MARK AND THE PURSE, TOGETHER (round 4). Written as separate requests, an award that
+    // failed after the mark left a finished challenge that could never be paid: every later
+    // submit read "already done". settle_expression_purse marks and pays in one transaction
+    // under a per-member lock, and pays whenever neither purse was ever claimed or paid, so a
+    // retry repays an interrupted award once and two modes at once still pay one purse. It is a
+    // proposed migration: when it is not installed the steps below run exactly as before.
+    const settled = await settleExpressionPurse(admin, {
+      profileId,
+      challengeId,
+      journeyId,
+      season,
+      mode: opts.mode,
+      circleId: opts.circleId ?? null,
+      zaps: QUEST.EXPRESSION_CIRCLE_ZAPS,
+      gems: QUEST.EXPRESSION_ONLINE_GEMS,
+    })
+    if (settled.status === 'failed') {
+      // Nothing was marked and nothing was paid. Say so, so the member can try again.
+      return { ok: false, found: true, zaps: 0, gems: 0 }
+    }
+    if (settled.status === 'ok') {
+      const journey = await tryCompleteJourney(profileId, journeyId)
+      return { ok: true, found: true, zaps: settled.data.zaps, gems: settled.data.gems, journey }
+    }
+
     // Mark the challenge done. Upsert on the (profile_id, challenge_id) unique key so a
     // re-run is a no-op on an already-completed row.
     const { data: existing } = await admin
@@ -124,32 +150,40 @@ export async function completeExpressionChallenge(
       .maybeSingle()
     const wasDone = !!(existing as { completed_at: string | null } | null)?.completed_at
 
+    // `fresh` is decided by the WRITE, never by the read above. Two submits at the same moment
+    // both read "not done"; each mode claims its own reward key, so a Circle submit and an online
+    // submit were both first and both paid. Only the write that actually changes the row is the
+    // first: a conditional update on a row still open, or the insert that wins the unique
+    // (profile_id, challenge_id) key. A failed write marks nothing and pays nothing.
+    let fresh = false
     if (existing) {
       if (!wasDone) {
-        await admin
+        const { data: marked } = await admin
           .from('challenge_progress')
           .update({ completed_at: new Date().toISOString() })
           .eq('id', (existing as { id: string }).id)
+          .is('completed_at', null)
+          .select('id')
+        fresh = Array.isArray(marked) && marked.length > 0
       }
     } else {
-      await admin.from('challenge_progress').insert({
+      const { error: markErr } = await admin.from('challenge_progress').insert({
         profile_id: profileId,
         challenge_id: challengeId,
         completed_at: new Date().toISOString(),
       })
+      fresh = !markErr
     }
 
-    // Pay the act by mode — only on a FRESH completion, so re-runs never double-pay.
-    // The Zap path is idempotent via this fresh-completion guard; the Gem path is also
-    // guarded by its own reward_grants claim.
+    // Pay the act by mode — only on a FRESH completion, so re-runs never double-pay and one act
+    // is never paid in both modes. Each purse also carries its own reward_grants claim.
     let zaps = 0
     let gems = 0
-    if (!wasDone) {
+    if (fresh) {
       if (opts.mode === 'circle') {
-        // Claim-then-pay (P0 — final-scan patch list): the wasDone flag is NOT atomic (the
-        // challenge_progress read+write races), so two concurrent submits could both reach here
-        // and double-pay. The unique (rule_key, profile_id) reward_grants insert is the real lock;
-        // only the fresh claim pays, mirroring the Gem path's grantGemsOnce.
+        // Claim-then-pay (P0 — final-scan patch list): the unique (rule_key, profile_id)
+        // reward_grants insert backs the fresh-write guard above; only the fresh claim pays,
+        // mirroring the Gem path's grantGemsOnce.
         const circleKey = `expression.circle:${profileId}:${journeyId}:${season}`
         const { error: claimErr } = await admin
           .from('reward_grants')

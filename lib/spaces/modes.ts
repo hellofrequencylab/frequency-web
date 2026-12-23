@@ -468,8 +468,8 @@ const WIZARD_CHOICES: readonly { type: SpaceType; variant: ModeVariant; label: s
   { type: 'business', variant: 'ticketed', label: 'Event space', hint: 'Tickets and check in' },
   // Added 2026-09-03 (ADR-1197). The community-builders niche funnel routes to `business:cohort`, and
   // the wizard did not offer it, so that door silently landed every arrival on `Coach / packages` —
-  // the first choice. Label and hint are this profile's own `modeLabel` and `focusLabel`, not new copy.
-  { type: 'business', variant: 'cohort', label: 'Coach', hint: 'Programs and enrollment' },
+  // the first choice. It read "Coach" too, so two choices had one name (LIVE-4744); this says what differs.
+  { type: 'business', variant: 'cohort', label: 'Group programs', hint: 'Runs and enrollment' },
   // Added 2026-10-06 (ADR-1715). The /for/teachers door routes to `business:programs`; without a
   // row here that door would land on the first choice, the same bug the cohort row above fixed.
   { type: 'business', variant: 'programs', label: 'Teacher', hint: 'I teach at several studios' },

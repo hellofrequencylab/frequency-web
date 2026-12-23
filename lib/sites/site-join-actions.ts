@@ -26,6 +26,8 @@ const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 /** Why a join could not start, in the visitor's words. Every reason the checkout can return has a line. */
 const REASON_LINE: Record<string, string> = {
+  already_subscribed: 'You already have a subscription here. Check your current membership before starting another.',
+  error: 'We could not start checkout. Sign in to check your membership before trying again.',
   billing_off: 'Joining online is not open yet. Please get in touch and we will set you up.',
   payments_plan: 'Joining online is not open yet. Please get in touch and we will set you up.',
   no_owner_payouts: 'Joining online is not open yet. Please get in touch and we will set you up.',
@@ -33,6 +35,7 @@ const REASON_LINE: Record<string, string> = {
   tier_not_found: 'That membership is no longer offered.',
   free_tier: 'That membership is free. Please get in touch and we will add you.',
   no_annual_price: 'That membership is monthly only.',
+  tier_full: 'That membership is full right now. Please get in touch to hear when a place opens.',
 }
 
 export async function startSiteMembershipJoin(input: {

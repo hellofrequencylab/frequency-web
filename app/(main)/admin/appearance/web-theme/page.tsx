@@ -21,6 +21,8 @@ import {
 } from '@/lib/sites/new-world-web-theme'
 import { SpecimenFrame } from './specimen-frame'
 
+export const metadata = { title: 'New World web theme · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // NEW WORLD WEB THEME (BLD-214E; the owner's handoff "Web Theme", acceptance screen 1 of 6). Staff only. The whole New World website a

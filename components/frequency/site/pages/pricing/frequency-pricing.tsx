@@ -856,6 +856,101 @@ function Cell({ kind, text, feat }: { kind: 'yes' | 'no' | 'value'; text: string
  *  sells up front. */
 const GRID_COLUMNS: { id: string; label?: string }[] = [{ id: 'free', label: 'Member' }, { id: 'business' }, { id: 'collective' }]
 
+/** Every feature by plan: the front plans side by side, one click down. Shared with the local preview page. */
+export function PlanFeatureTable({ grid, plans, quiet = false }: { grid: FeatureGrid; plans: readonly Offering[]; quiet?: boolean }) {
+  // Each header carries its price, read off the card it matches.
+  const cols = GRID_COLUMNS.map((c) => ({ ...c, at: grid.columns.findIndex((g) => g.id === c.id) })).filter((c) => c.at >= 0)
+  const byId = new Map(plans.map((o) => [o.id, o]))
+  const colPrice = (id: string) => byId.get(id)?.monthly
+  const featId = LADDER_PLANS.find((id) => byId.get(id)?.featured)
+  return (
+    <section className={quiet ? 'sec pb-sec is-quiet' : 'sec pb-sec'} id="features" data-screen-label="03 Features by plan">
+      <span className="st-sig" aria-hidden="true" />
+      <div className="fq-aura" style={vars({ '--fq-aura-opacity': 0.22 })} />
+      <div className="wrap">
+        <div className="sh pb-sh-c">
+          <div className="label">
+            <b>Features</b>Side by side
+          </div>
+          <h2 className="h-l">Every feature, every plan.</h2>
+          <p className="pb-note">{PLAN_STORY.meters}</p>
+        </div>
+        <details className="pb-compare">
+          <summary className="btn btn-ghost fq-iri-rim">Compare every feature</summary>
+          <div className="mxw pb-mxw" role="region" aria-label="Features by plan" tabIndex={0}>
+            <table className="mx pb-mx">
+              <caption className="sr-only">Every feature, by plan</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Feature</th>
+                  {cols.map((c) => (
+                    <th key={c.id} scope="col" className={c.id === featId ? 'c is-feat' : 'c'}>
+                      {c.label ?? grid.columns[c.at]!.label}
+                      {colPrice(c.id) && <small>{colPrice(c.id)}</small>}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {grid.groups.flatMap((g) => [
+                  <tr key={`g-${g.key}`} className="grp">
+                    <td colSpan={cols.length + 1}>{g.label}</td>
+                  </tr>,
+                  ...g.rows.map((r) => (
+                    <tr key={`${g.key}-${r.key}`}>
+                      <td>{r.label}</td>
+                      {cols.map((c) => {
+                        const cell = r.cells[c.at]
+                        return cell ? <Cell key={c.id} kind={cell.kind} text={cell.text} feat={c.id === featId} /> : null
+                      })}
+                    </tr>
+                  )),
+                ])}
+              </tbody>
+            </table>
+          </div>
+        </details>
+        <p className="pb-fine-c">{PLAN_STORY.rate.replace(/\s*See \/pricing[^.]*\.$/, '')}</p>
+      </div>
+    </section>
+  )
+}
+
+/** The questions, plainly answered. Shared with the local preview page. */
+export function PricingQuestions({ faq }: { faq: Faq }) {
+  return (
+    <section className="sec pb-sec" id="questions" data-screen-label="05 Questions">
+      <div className="fq-aura" style={vars({ '--fq-aura-opacity': 0.22 })} />
+      <div className="wrap pb-faq">
+        <div className="pb-faq-side">
+          <div className="sh">
+            <div className="label">
+              <b>Questions</b>Plainly answered
+            </div>
+            <h2 className="h-l">Before you ask.</h2>
+            <p className="pb-note">
+              Still unsure? <a href={CREATOR_CALL_URL}>{CREATOR_CALL_LABEL}</a> and we will show you around.
+            </p>
+          </div>
+          <figure className="pb-faq-ph fq-iri-rim">
+            {/* eslint-disable-next-line @next/next/no-img-element -- optimizer srcset via photoImg; the slot sizes the element */}
+            <img loading="lazy" decoding="async" {...photoImg(PHOTOS.faq, '(max-width: 960px) 100vw, 32vw')} alt={PHOTOS.faqAlt} />
+            <span className="fq-grain" aria-hidden="true" />
+          </figure>
+        </div>
+        <div className="qa">
+          {faq.map((f) => (
+            <details key={f.q}>
+              <summary>{f.q}</summary>
+              <p>{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export function FrequencyPricing({
   members,
   spaces,
@@ -890,7 +985,6 @@ export function FrequencyPricing({
   const nonprofit = byId.get('nonprofit') ?? null
   const network = byId.get('network') ?? null
   const business = byId.get('business') ?? null
-  const featId = front.find((o) => o.featured)?.id
   const crewMinCents = crewAmounts && crewAmounts.cents.length ? Math.min(...crewAmounts.cents) : null
   // The ladder's steps: each step's price is the card's own price (the beta price behind it while it sells).
   const ladder: LadderStep[] = ladderPlans.map((o) => {
@@ -991,9 +1085,6 @@ export function FrequencyPricing({
     return { id, name: o.label, tag, ...LADDER_COPY[id], price, hue: LADDER_HUE[id], featured: o.featured, go: goNode }
   })
   const opensOn: LadderStepId = (front.find((o) => o.featured)?.id as LadderStepId | undefined) ?? 'business'
-  // The matrix compares the three front plans. Each header carries its price, read off the card it matches.
-  const cols = GRID_COLUMNS.map((c) => ({ ...c, at: grid.columns.findIndex((g) => g.id === c.id) })).filter((c) => c.at >= 0)
-  const colPrice = (id: string) => byId.get(id)?.monthly
   // The yearly deal in a few words for the switch ("two months free"), read off the same note.
   const yearlyBadge = /^Yearly is (.+)\.$/.exec(yearlyNote)?.[1] ?? null
   const businessMonthly = business?.monthly ?? null
@@ -1189,55 +1280,7 @@ export function FrequencyPricing({
           )}
         </NonprofitScope>
 
-        <section className={founding ? 'sec pb-sec is-quiet' : 'sec pb-sec'} id="features" data-screen-label="03 Features by plan">
-          <span className="st-sig" aria-hidden="true" />
-          <div className="fq-aura" style={vars({ '--fq-aura-opacity': 0.22 })} />
-          <div className="wrap">
-            <div className="sh pb-sh-c">
-              <div className="label">
-                <b>Features</b>Side by side
-              </div>
-              <h2 className="h-l">Every feature, every plan.</h2>
-              <p className="pb-note">{PLAN_STORY.meters}</p>
-            </div>
-            <details className="pb-compare">
-              <summary className="btn btn-ghost fq-iri-rim">Compare every feature</summary>
-              <div className="mxw pb-mxw" role="region" aria-label="Features by plan" tabIndex={0}>
-                <table className="mx pb-mx">
-                  <caption className="sr-only">Every feature, by plan</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Feature</th>
-                      {cols.map((c) => (
-                        <th key={c.id} scope="col" className={c.id === featId ? 'c is-feat' : 'c'}>
-                          {c.label ?? grid.columns[c.at]!.label}
-                          {colPrice(c.id) && <small>{colPrice(c.id)}</small>}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {grid.groups.flatMap((g) => [
-                      <tr key={`g-${g.key}`} className="grp">
-                        <td colSpan={cols.length + 1}>{g.label}</td>
-                      </tr>,
-                      ...g.rows.map((r) => (
-                        <tr key={`${g.key}-${r.key}`}>
-                          <td>{r.label}</td>
-                          {cols.map((c) => {
-                            const cell = r.cells[c.at]
-                            return cell ? <Cell key={c.id} kind={cell.kind} text={cell.text} feat={c.id === featId} /> : null
-                          })}
-                        </tr>
-                      )),
-                    ])}
-                  </tbody>
-                </table>
-              </div>
-            </details>
-            <p className="pb-fine-c">{PLAN_STORY.rate.replace(/\s*See \/pricing[^.]*\.$/, '')}</p>
-          </div>
-        </section>
+        <PlanFeatureTable grid={grid} plans={[...members, ...spaces]} quiet={Boolean(founding)} />
 
         {network && !founding && (
           <section className="sec pb-sec" id="network" data-screen-label="04 Network">
@@ -1272,35 +1315,7 @@ export function FrequencyPricing({
 
       <PricingAddOns addOns={addOns} spaces={spaces} quiet={Boolean(founding)} />
 
-      <section className="sec pb-sec" id="questions" data-screen-label="05 Questions">
-        <div className="fq-aura" style={vars({ '--fq-aura-opacity': 0.22 })} />
-        <div className="wrap pb-faq">
-          <div className="pb-faq-side">
-            <div className="sh">
-              <div className="label">
-                <b>Questions</b>Plainly answered
-              </div>
-              <h2 className="h-l">Before you ask.</h2>
-              <p className="pb-note">
-                Still unsure? <a href={CREATOR_CALL_URL}>{CREATOR_CALL_LABEL}</a> and we will show you around.
-              </p>
-            </div>
-            <figure className="pb-faq-ph fq-iri-rim">
-              {/* eslint-disable-next-line @next/next/no-img-element -- optimizer srcset via photoImg; the slot sizes the element */}
-              <img loading="lazy" decoding="async" {...photoImg(PHOTOS.faq, '(max-width: 960px) 100vw, 32vw')} alt={PHOTOS.faqAlt} />
-              <span className="fq-grain" aria-hidden="true" />
-            </figure>
-          </div>
-          <div className="qa">
-            {faq.map((f) => (
-              <details key={f.q}>
-                <summary>{f.q}</summary>
-                <p>{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
+      <PricingQuestions faq={faq} />
 
       {founding && businessMonthly ? (
         <KeepGoing

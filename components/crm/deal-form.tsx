@@ -42,7 +42,10 @@ export function DealForm({ stages, deal }: { stages: CrmStage[]; deal?: CrmDeal 
           source: source.trim() || null,
         })
         if ('error' in r) return setError(r.error)
-        if (stageId && stageId !== deal.stage_id) await moveDeal(deal.id, stageId)
+        if (stageId && stageId !== deal.stage_id) {
+          const moved = await moveDeal(deal.id, stageId, deal.stage_id)
+          if ('error' in moved) return setError(moved.error)
+        }
       } else {
         const r = await createDeal({
           title: t,

@@ -11,6 +11,7 @@ import { withCronHeartbeat } from '@/lib/observability/cron-heartbeat'
 import { cronBudget } from '@/lib/cron/budget'
 import { log, briefError } from '@/lib/log'
 import { refreshSite } from '@/lib/sites/site-cache'
+import { refreshChangedWebsites } from '@/lib/sites/source-refresh'
 import { notifyDispatchAudience } from '@/lib/dispatches/fan-out'
 
 export const runtime = 'nodejs'
@@ -31,6 +32,7 @@ async function handler(request: Request) {
     log.error('cron.publish_scheduled.websites_failed', { error: briefError(websites.error) })
   }
   for (const site of websites.data ?? []) refreshSite(site.slug)
+  await refreshChangedWebsites(admin)
   const { data: due, error } = await admin
     .from('dispatches')
     .select('id')

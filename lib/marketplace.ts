@@ -25,7 +25,7 @@ function db(): SupabaseClient {
 // so every existing server caller is unchanged.
 export { LISTING_KINDS } from './marketplace-core'
 export type { ListingKind, ListingStatus, ListingDetailField, ListingPatch } from './marketplace-core'
-import type { ListingKind, ListingStatus, ListingDetailField, ListingPatch } from './marketplace-core'
+import { isTakenDownRefusal, TAKEN_DOWN, type ListingKind, type ListingStatus, type ListingDetailField, type ListingPatch } from './marketplace-core'
 
 interface MarketListing {
   id: string
@@ -121,6 +121,52 @@ export async function listListings(opts: ListOpts = {}): Promise<MarketListingWi
   return rows.map((r) => ({ ...(r as unknown as MarketListingWithAuthor), seededUnclaimed: computeSeededUnclaimed(r, seedOwnerId) }))
 }
 
+/** Live listings on the whole board, by kind. The board loads one page at a time, so it cannot count them itself. */
+export async function countListings(): Promise<{ total: number; free: number; lend: number; request: number }> {
+  const count = async (kind?: ListingKind) => {
+    let query = db().from('market_listings').select('id', { count: 'exact', head: true }).eq('status', 'active')
+    if (kind) query = query.eq('kind', kind)
+    return (await query).count ?? 0
+  }
+  const [total, free, lend, request] = await Promise.all([count(), count('free'), count('lend'), count('request')])
+  return { total, free, lend, request }
+}
+
+// --- Saves (market_listing_saves), private to the member --------------------
+
+/** THROWS on a failed write, so the button can flip back (the same contract as lib/listings saveListing). */
+export async function setClassifiedSaved(profileId: string, listingId: string, saved: boolean): Promise<void> {
+  const row = { profile_id: profileId, listing_id: listingId }
+  const table = db().from('market_listing_saves')
+  const { error } = saved ? await table.upsert(row) : await table.delete().match(row)
+  if (error) throw new Error(`Could not update your saved listings: ${error.message}`)
+}
+
+/** Which of these the member saved: one read for the whole board. Fail-safe to none. */
+export async function listSavedClassifiedIds(profileId: string, listingIds: string[]): Promise<Set<string>> {
+  if (listingIds.length === 0) return new Set()
+  const { data } = await db().from('market_listing_saves').select('listing_id').eq('profile_id', profileId).in('listing_id', listingIds)
+  return new Set(((data ?? []) as { listing_id: string }[]).map((r) => r.listing_id))
+}
+
+/** The member's saved listings that are still live, newest saved first. */
+export async function listSavedClassifieds(profileId: string, limit = 100): Promise<MarketListingWithAuthor[]> {
+  const [{ data }, seedOwnerId] = await Promise.all([
+    db()
+      .from('market_listing_saves')
+      .select(`created_at, listing:market_listings!inner(${COLS}, ${AUTHOR})`)
+      .eq('profile_id', profileId)
+      .eq('listing.status', 'active')
+      .order('created_at', { ascending: false })
+      .limit(limit),
+    resolveSeedOwnerProfileId(),
+  ])
+  return ((data ?? []) as unknown as { listing: Record<string, unknown> }[]).map(({ listing }) => ({
+    ...(listing as unknown as MarketListingWithAuthor),
+    seededUnclaimed: computeSeededUnclaimed(listing, seedOwnerId),
+  }))
+}
+
 /** A single listing with its author. Null if not found. */
 export async function getListing(id: string): Promise<MarketListingWithAuthor | null> {
   const [{ data }, seedOwnerId] = await Promise.all([
@@ -194,12 +240,12 @@ export async function createListing(authorId: string, input: ListingInput): Prom
       title: input.title.trim().slice(0, 120),
       description: input.description?.trim() || null,
       kind: input.kind ?? 'offer',
-      category: input.category?.trim() || null,
+      category: input.category?.trim().slice(0, 40) || null,
       price_note: input.priceNote?.trim().slice(0, 80) || null,
       details: cleanDetails(input.details),
       pickup_precision: input.pickupPrecision ?? 'area',
-      neighborhood: input.neighborhood?.trim() || null,
-      city: input.city?.trim() || null,
+      neighborhood: input.neighborhood?.trim().slice(0, 80) || null,
+      city: input.city?.trim().slice(0, 80) || null,
       circle_id: input.circleId || null,
       images: cleanImages(input.images),
       latitude: input.latitude ?? null,
@@ -218,10 +264,10 @@ export async function updateListing(id: string, patch: ListingPatch): Promise<vo
   if (patch.title !== undefined) update.title = patch.title.trim().slice(0, 120) || 'Untitled'
   if (patch.description !== undefined) update.description = patch.description?.trim() || null
   if (patch.kind !== undefined) update.kind = patch.kind
-  if (patch.category !== undefined) update.category = patch.category?.trim() || null
+  if (patch.category !== undefined) update.category = patch.category?.trim().slice(0, 40) || null
   if (patch.priceNote !== undefined) update.price_note = patch.priceNote?.trim().slice(0, 80) || null
-  if (patch.neighborhood !== undefined) update.neighborhood = patch.neighborhood?.trim() || null
-  if (patch.city !== undefined) update.city = patch.city?.trim() || null
+  if (patch.neighborhood !== undefined) update.neighborhood = patch.neighborhood?.trim().slice(0, 80) || null
+  if (patch.city !== undefined) update.city = patch.city?.trim().slice(0, 80) || null
   if (patch.images !== undefined) update.images = cleanImages(patch.images)
   if (patch.latitude !== undefined) update.latitude = patch.latitude
   if (patch.longitude !== undefined) update.longitude = patch.longitude
@@ -235,7 +281,7 @@ export async function updateListing(id: string, patch: ListingPatch): Promise<vo
 
 export async function setListingStatus(id: string, status: ListingStatus): Promise<void> {
   const { error } = await db().from('market_listings').update({ status, ...touch() }).eq('id', id)
-  if (error) throw new Error(`Could not update the listing status: ${error.message}`)
+  if (error) throw new Error(isTakenDownRefusal(error) ? TAKEN_DOWN : `Could not update the listing status: ${error.message}`)
 }
 
 export async function deleteListing(id: string): Promise<void> {

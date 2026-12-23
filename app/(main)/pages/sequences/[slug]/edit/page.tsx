@@ -8,6 +8,8 @@ import { resolveFunnel } from '@/lib/funnels/resolve'
 import { getFunnelOverride } from '@/lib/funnels/overrides'
 import { SplashCopyEditor } from '@/app/(main)/pages/sequences/_default/editor'
 
+export const metadata = { title: 'Edit sequence' }
+
 export const dynamic = 'force-dynamic'
 
 // Edit a CUSTOM Funnel's copy (ADR-162 → splash-editor refactor). Mounts the

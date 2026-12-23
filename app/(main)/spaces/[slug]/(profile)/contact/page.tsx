@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { getCallerProfile } from '@/lib/auth'
-import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
+import { publishedQuestions } from '@/lib/concierge/published-questions'
+import { getPublicSpaceBySlugOrThrow, getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { setActiveSpace } from '@/lib/spaces/active-space'
 import { spaceProfileMetadata } from '@/lib/spaces/profile-metadata'
 import { getSpaceContentData } from '@/lib/spaces/content-data'
@@ -85,6 +86,9 @@ export default async function SpaceContactPage({ params }: { params: Promise<{ s
 
   // The operator's authored copy for the form, read off the contactForm block's own bag.
   const form = readContactFormContent(space.preferences)
+  const publicSpace = process.env.CONCIERGE_SPACE_IDS
+    ? await getPublicSpaceBySlugOrThrow(space.slug).catch(() => null)
+    : null
   // Decoded on read for the same reason both other render sites decode: `contactForm` is a CONTENT
   // block, so the sanitizer runs its textareas through sanitizeInlineHtml (escaping `'` and `"`),
   // while every render site draws them as PLAIN text — and a plain render of an escaped string
@@ -137,6 +141,8 @@ export default async function SpaceContactPage({ params }: { params: Promise<{ s
 
       <ContactFormBlock
         slug={space.slug}
+        answers={publicSpace?.id === space.id ? publishedQuestions(publicSpace, data.faqs) : undefined}
+        answerSource={{ name: brandName, href: `/spaces/${space.slug}#faq` }}
         eyebrow={str(form.eyebrow)}
         title={formTitle}
         body={str(form.body)}

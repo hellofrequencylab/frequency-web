@@ -25,11 +25,13 @@
 // owns the Space People module against the existing space_members ladder, no schema change.
 
 import { getMyProfileId } from '@/lib/auth'
+import { withdrawRosterInvites } from '@/lib/spaces/invites'
 import { getSpaceById } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import {
   isSpaceRole,
-  getSpaceMembership,
+  readSpaceMembershipFresh,
+  spaceRoleRank,
   updateSpaceMemberRole,
   setSpaceMemberStatus,
   removeSpaceMember,
@@ -84,9 +86,9 @@ async function requireManager(
   if (!callerId) return { error: 'Sign in to manage members.' }
 
   const space = await getSpaceById(spaceId)
-  if (!space) return { error: 'Space not found.' }
+  if (!space || space.id !== spaceId || space.status !== 'active') return { error: 'Space not found.' }
 
-  const caps = await getSpaceCapabilities(space, callerId)
+  const caps = await getSpaceCapabilities(space, callerId, { freshMembership: true })
   if (!caps.canManageMembers)
     return { error: 'You do not have permission to manage members for this space.' }
 
@@ -112,23 +114,19 @@ export async function setMemberRole(
   if (!isManageableTarget(profileId, gate.ownerProfileId))
     return fail('You cannot change the role of the space owner.')
 
-  // SEAT-LIMIT ENFORCEMENT (Phase D, ADR-465). PROMOTING a member into an operator role (editor /
-  // moderator / admin) consumes a seat, exactly like inviting one, so it is gated the same way. Only a
-  // change that NEWLY consumes a seat is checked: a member already counted as an active operator is
-  // already in usedSeats, so a lateral operator-to-operator change (e.g. editor -> admin) is free and
-  // must not falsely trip the wall. GATED on billingLive() (grant-all while OFF); demotions and
-  // viewer changes consume no seat, so they always pass.
-  if (operatorRoleConsumesSeat(role)) {
-    const current = await getSpaceMembership(spaceId, profileId)
-    const alreadyCountedOperator = current?.status === 'active' && operatorRoleConsumesSeat(current.role)
-    if (!alreadyCountedOperator) {
-      const seatCheck = await checkSeatForOperatorInvite(spaceId, role)
-      if (!seatCheck.allowed)
-        return fail(seatCheck.reason ?? 'This space has no operator seats left. Add a seat to promote this member.')
-    }
+  const current = await readSpaceMembershipFresh(spaceId, profileId)
+  if (!current || current.status === 'invited') return fail('Refresh the team and try again.')
+  if (current.status === 'active' && operatorRoleConsumesSeat(role) && !operatorRoleConsumesSeat(current.role)) {
+    const seatCheck = await checkSeatForOperatorInvite(spaceId, role)
+    if (!seatCheck.allowed) return fail(seatCheck.reason ?? 'This space has no operator seats left.')
   }
-
-  const okWrite = await updateSpaceMemberRole(spaceId, profileId, role)
+  // A pending higher role must not silently undo a demotion.
+  if (spaceRoleRank(role) < spaceRoleRank(current.role) && !await withdrawRosterInvites(spaceId, profileId)) {
+    return fail('Could not withdraw existing invites. Suspend access now, then try again.')
+  }
+  const latest = await requireManager(spaceId)
+  if ('error' in latest || !isManageableTarget(profileId, latest.ownerProfileId)) return fail('Refresh the team and try again.')
+  const okWrite = await updateSpaceMemberRole(spaceId, profileId, role, current)
   return okWrite ? ok() : fail('Could not change the role. Try again.')
 }
 
@@ -144,8 +142,14 @@ export async function removeMember(spaceId: string, profileId: string): Promise<
   if (!isManageableTarget(profileId, gate.ownerProfileId))
     return fail('You cannot remove the space owner.')
 
-  const okWrite = await removeSpaceMember(spaceId, profileId)
-  return okWrite ? ok() : fail('Could not remove the member. Try again.')
+  const current = await readSpaceMembershipFresh(spaceId, profileId)
+  if (!current || !await withdrawRosterInvites(spaceId, profileId)) {
+    return fail('Could not remove this member. Suspend access now, then try removing them again.')
+  }
+  const latest = await requireManager(spaceId)
+  if ('error' in latest || !isManageableTarget(profileId, latest.ownerProfileId)) return fail('Refresh the team and try again.')
+  const okWrite = await removeSpaceMember(spaceId, profileId, current)
+  return okWrite ? ok() : fail('Could not remove this member. Suspend access now, then try removing them again.')
 }
 
 /**
@@ -160,7 +164,9 @@ export async function suspendMember(spaceId: string, profileId: string): Promise
   if (!isManageableTarget(profileId, gate.ownerProfileId))
     return fail('You cannot suspend the space owner.')
 
-  const okWrite = await setSpaceMemberStatus(spaceId, profileId, 'suspended')
+  const current = await readSpaceMembershipFresh(spaceId, profileId)
+  if (!current || current.status === 'invited') return fail('Refresh the team and try again.')
+  const okWrite = await setSpaceMemberStatus(spaceId, profileId, 'suspended', current)
   return okWrite ? ok() : fail('Could not suspend the member. Try again.')
 }
 
@@ -176,34 +182,18 @@ export async function reactivateMember(spaceId: string, profileId: string): Prom
   if (!isManageableTarget(profileId, gate.ownerProfileId))
     return fail('You cannot change the space owner.')
 
-  // SEAT-LIMIT ENFORCEMENT (ADR-465), and this is the SAME event as a promotion even though it does
-  // not touch the role column. `usedSeats` counts `status = 'active'` AND a seat-consuming role, so a
-  // SUSPENDED operator consumes no seat: flipping them back to active newly consumes one. Without this
-  // check, an owner at the wall could suspend nobody, reactivate a suspended admin, and sit one seat
-  // over the limit -- the one thing setMemberRole already prevents. GATED on featureGatesLive() inside
-  // the check, so this is latent while the gates are off and correct the moment they flip.
-  const seatDenial = await seatDenialForReactivation(spaceId, profileId)
-  if (seatDenial) return fail(seatDenial)
-
-  const okWrite = await setSpaceMemberStatus(spaceId, profileId, 'active')
+  // Re-enabling an operator consumes a seat. An unreadable or pending seat is never
+  // permission to activate it. A changed row must be checked again against the new role.
+  const current = await readSpaceMembershipFresh(spaceId, profileId)
+  if (!current || current.status === 'invited') return fail('Refresh the team and try again.')
+  if (current.status === 'suspended' && operatorRoleConsumesSeat(current.role)) {
+    const check = await checkSeatForOperatorInvite(spaceId, current.role)
+    if (!check.allowed) return fail(check.reason ?? 'This space has no operator seats left.')
+  }
+  const latest = await requireManager(spaceId)
+  if ('error' in latest || !isManageableTarget(profileId, latest.ownerProfileId)) return fail('Refresh the team and try again.')
+  const okWrite = await setSpaceMemberStatus(spaceId, profileId, 'active', current)
   return okWrite ? ok() : fail('Could not reactivate the member. Try again.')
-}
-
-/** The seat-wall verdict for flipping ONE member back to active: a reason string when the wall
- *  refuses, or null when the reactivation is free (a non-operator role, an already-active member, or
- *  a seat available). Shared by the single and bulk paths so the two can never diverge -- they
- *  already had, which is how the bulk promotion guard shipped with no reactivation counterpart. */
-async function seatDenialForReactivation(spaceId: string, profileId: string): Promise<string | null> {
-  const current = await getSpaceMembership(spaceId, profileId)
-  // Only an operator role consumes a seat, and only a member who is not already active is a NEW
-  // consumer. Re-activating an already-active member is a no-op the wall must not block.
-  if (!current || current.status === 'active' || !operatorRoleConsumesSeat(current.role)) return null
-  const seatCheck = await checkSeatForOperatorInvite(spaceId, current.role)
-  if (seatCheck.allowed) return null
-  return (
-    seatCheck.reason ??
-    'This space has no operator seats left. Add a seat to bring this member back.'
-  )
 }
 
 /** The bulk operations a multi-select supports: change role, remove, suspend, or reactivate. */
@@ -222,8 +212,8 @@ export interface BulkRosterResult {
 
 /**
  * Apply one operation to a MULTI-SELECT of members in a single Space (the bulk ops the roster's
- * multi-select offers). Gated ONCE on canManageMembers (the caller's authority is the same for the
- * whole Space), re-checked here; then each selected member is processed with the SAME owner-protection
+ * multi-select offers). Recheck the manager before each selection, including when an earlier
+ * write revoked the caller's own seat; then each selected member is processed with the SAME owner-protection
  * + write the single-member actions use, so a bulk op can never do what a single op cannot. The Space
  * owner is silently skipped (counted in `skipped`), never acted on. An unknown role on a bulk role
  * change is rejected up front (nothing is written). Returns a per-batch tally; partial success is
@@ -245,55 +235,17 @@ export async function bulkRosterOp(
   let changed = 0
   let skipped = 0
   for (const profileId of ids) {
-    // Apply the SAME owner-protection guard the single-member actions use: the owner is never a valid
-    // target, so a bulk op silently skips them rather than failing the whole batch.
-    if (!isManageableTarget(profileId, gate.ownerProfileId)) {
-      skipped += 1
-      continue
-    }
-    let okWrite = false
+    // Use the single-row actions, including their fresh manager, seat and owner checks.
+    // Each completed write is visible to the next check, even after self-suspension.
+    let result: ActionResult
     switch (op.kind) {
-      case 'role': {
-        // SEAT-LIMIT ENFORCEMENT (ADR-465): a bulk promotion consumes a seat exactly like a single one,
-        // so it is gated identically — otherwise an owner could multi-select past their licensed seats,
-        // the one thing setMemberRole already prevents. Only a NEWLY seat-consuming change is checked (a
-        // member already an active operator is already counted). Writes are sequential, so each check
-        // sees the prior grants in this batch. A member who would exceed the limit is skipped, not
-        // failed, matching the batch's partial-success contract. GATED on billingLive() inside the check.
-        if (operatorRoleConsumesSeat(op.role)) {
-          const current = await getSpaceMembership(spaceId, profileId)
-          const alreadyCountedOperator =
-            current?.status === 'active' && operatorRoleConsumesSeat(current.role)
-          if (!alreadyCountedOperator) {
-            const seatCheck = await checkSeatForOperatorInvite(spaceId, op.role)
-            if (!seatCheck.allowed) {
-              skipped += 1
-              continue
-            }
-          }
-        }
-        okWrite = await updateSpaceMemberRole(spaceId, profileId, op.role)
-        break
-      }
-      case 'remove':
-        okWrite = await removeSpaceMember(spaceId, profileId)
-        break
-      case 'suspend':
-        okWrite = await setSpaceMemberStatus(spaceId, profileId, 'suspended')
-        break
-      case 'reactivate': {
-        // Same seat event as a bulk promotion (see the 'role' case): a suspended operator counts
-        // toward no seat, so bringing them back consumes one. Skipped rather than failed, matching
-        // this batch's partial-success contract.
-        if (await seatDenialForReactivation(spaceId, profileId)) {
-          skipped += 1
-          continue
-        }
-        okWrite = await setSpaceMemberStatus(spaceId, profileId, 'active')
-        break
-      }
+      case 'role': result = await setMemberRole(spaceId, profileId, op.role); break
+      case 'remove': result = await removeMember(spaceId, profileId); break
+      case 'suspend': result = await suspendMember(spaceId, profileId); break
+      case 'reactivate': result = await reactivateMember(spaceId, profileId); break
+      default: return fail('Choose a team action.')
     }
-    if (okWrite) changed += 1
+    if ('data' in result) changed += 1
     else skipped += 1
   }
 

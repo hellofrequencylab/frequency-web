@@ -7,6 +7,7 @@ import { getInitials } from '@/lib/utils'
 import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
 import { TypingIndicator } from '@/components/messages/typing-indicator'
 import { ChatComposer } from '@/components/ui/chat-composer'
+import { LoadOlder } from '@/components/messages/load-older'
 import { useDmThread } from '@/components/messages/use-dm-thread'
 
 export type Message = {
@@ -63,7 +64,7 @@ export function MessageThread({
   // Everything a DM does (realtime, read mark, typing, the pinned scroller, the optimistic send) is
   // the one shared thread the Messages page runs too (HYG-252). This view owns its box and its look.
   // The scroller sets scrollTop on THIS list only, so the page behind the fixed dock never moves.
-  const { messages, pending: isPending, typingNames, notifyTyping, listRef, send } = useDmThread({
+  const { messages, pending: isPending, typingNames, notifyTyping, listRef, send, older } = useDmThread({
     conversationId,
     initialMessages,
     myProfileId,
@@ -96,6 +97,7 @@ export function MessageThread({
     <div className="flex flex-col h-full">
       {/* ── Message list ─────────────────────────── */}
       <div ref={listRef} className="fqd-scroll flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-4">
+        <LoadOlder {...older} />
         {groups.length === 0 && (
           <div className="text-center py-12">
             <p className="text-body-sm text-subtle">

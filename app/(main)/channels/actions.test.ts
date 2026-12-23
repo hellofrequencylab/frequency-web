@@ -81,6 +81,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 import * as actions from './actions'
 import { createTopicalChannel } from './actions'
 import { startChapterAction } from './actions'
+import { ProgramRefusal } from '@/lib/programs/refusal'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -115,6 +116,31 @@ describe('startChapterAction — the Remix gate, mirrored', () => {
   it('rejects a member without circle.create — a Chapter is a Circle (ADR-891)', async () => {
     assertCanCreate.mockRejectedValue(new Error('Crew is free during the beta.'))
     await expect(startChapterAction('channel-1')).rejects.toThrow('Crew is free during the beta.')
+    expect(startChapter).not.toHaveBeenCalled()
+  })
+})
+
+// ROUND 5: when the Program itself says no, the answer is DATA, not a thrown message. A production
+// build replaces the message of an error thrown by a server action with a generic one, so the
+// member would never read the Program's line. Only a ProgramRefusal becomes data.
+describe('startChapterAction: a Program\'s refusal is returned, not thrown', () => {
+  it('returns the closed Program\'s own line as data and marks the Channel page stale', async () => {
+    const { revalidatePath } = await import('next/cache')
+    startChapter.mockRejectedValue(new ProgramRefusal('We open to new Chapters again in the spring.'))
+    await expect(startChapterAction('channel-1')).resolves.toEqual({ refused: 'We open to new Chapters again in the spring.' })
+    expect(revalidatePath).toHaveBeenCalledWith('/channels/channel-1')
+    expect(revalidatePath).not.toHaveBeenCalledWith('/circles')
+  })
+
+  it('still throws a failure that is not a refusal, so no database text is handed to a member', async () => {
+    startChapter.mockRejectedValue(new Error('duplicate key value violates unique constraint "circles_slug_key"'))
+    await expect(startChapterAction('channel-1')).rejects.toThrow('duplicate key value')
+  })
+
+  it('the gates still come first: a refusal is never reached by a signed-out visitor', async () => {
+    getUser.mockResolvedValue({ data: { user: null } })
+    startChapter.mockRejectedValue(new ProgramRefusal('Closed.'))
+    await expect(startChapterAction('channel-1')).rejects.toThrow('Please sign in to start a Chapter.')
     expect(startChapter).not.toHaveBeenCalled()
   })
 })

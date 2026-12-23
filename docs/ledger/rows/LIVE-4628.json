@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4628",
+  "title": "Say why an RSVP was refused",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/events/rsvp-controls.tsx",
+    "ref": "Critical audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "The RSVP control ignored the server's answer, and a cancelled, finished or closed event refused without a reason, so a press could look like it did nothing. The control now shows the reason and its button stays in its true state.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "return fail\\(RSVP_EVENT_CLOSED\\)",
+    "paths": [
+      "app/(main)/events/actions.ts"
+    ],
+    "evidence": "Absent before. rsvp-answers.test.ts, rsvp-controls.refusal.test.tsx and closed.test.ts cover each refusal, a lost connection, someone already in, and the public API.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

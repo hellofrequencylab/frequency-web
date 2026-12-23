@@ -7,6 +7,8 @@ import { REVIEW_CREW_CODE, REVIEW_ERRORS, type ReviewErrorCode } from '@/lib/lau
 import { loadReviewDraft } from '@/lib/launch/review-io'
 import { getActiveLaunch } from '@/lib/launch/store'
 
+export const metadata = { title: 'Review and publish' }
+
 // /launch/step/review: the one Review + Publish screen. Everything built from what the person told us, with their own
 // words beside it, editable in place, and one Publish. Read under the person's own session, so it only ever shows their
 // own launch. Dark while LAUNCH_SYSTEM_ENABLED is off.

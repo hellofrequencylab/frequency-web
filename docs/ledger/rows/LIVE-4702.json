@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4702",
+    "title": "The review step shows only what gets saved",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/studio/commerce/commerce-spark.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Listing a product, service or classified ended on lines the form never sent: Status, Also list in the Market and Currency. Changing Status to Draft there still put the listing live. Opening the price and pressing Save without a change erased it. The step now shows only the fields the form asks for, writes a price as $28, and says that a personal listing is marked Used.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "full.sections",
+        "paths": [
+            "components/studio/commerce/commerce-spark.tsx"
+        ],
+        "evidence": "Absent before. commerce-review.test.tsx walks the real product form through a price edit and checks what is sent.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

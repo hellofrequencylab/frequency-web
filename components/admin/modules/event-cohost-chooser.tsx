@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from 'react'
 import { createHandleSearch } from '@/lib/mentions/search-handles-client'
 import Image from 'next/image'
@@ -49,12 +50,12 @@ export function EventCohostChooser({ eventId, slug }: { eventId: string; slug: s
   }, [eventId])
   useEffect(reload, [reload])
 
-  function remove(row: EditorCohostRow) {
+  async function remove(row: EditorCohostRow) {
     // A pending invite cancels quietly; removing a live cohost drops their management access,
     // so that one confirms first.
     if (
       row.status === 'accepted' &&
-      !window.confirm(`Remove ${row.displayName} as a cohost? They lose access to manage this event.`)
+      !(await askConfirm(`Remove ${row.displayName} as a cohost? They lose access to manage this event.`))
     ) {
       return
     }

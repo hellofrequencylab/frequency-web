@@ -8,6 +8,7 @@ import { rateLimitOk } from '@/lib/rate-limit'
 import {
   createProduct,
   setProductStatus,
+  updateProduct,
   deleteProduct,
   productOwnerProfileId,
   journeySlugForProduct,
@@ -15,6 +16,7 @@ import {
 import { createCommerceCheckout, deliveriesForSession, recordCommerceOrderFromSessionId } from '@/lib/commerce/checkout'
 import type { OrderDelivery } from '@/lib/commerce/digital-delivery'
 import { onPageCheckoutAvailable } from '@/lib/billing/stripe-browser'
+import { sellingPriceError } from '@/lib/billing/paid-price-floor'
 import { canListNew } from '@/lib/commerce/selling'
 import { setOrderFulfillment } from '@/lib/commerce/fulfilment'
 import { normalizeCategory, normalizeTags } from '@/lib/commerce/categories'
@@ -341,6 +343,39 @@ export async function setMyProductStatusAction(id: string, status: ProductStatus
   revalidatePath(`/market/${id}`)
 }
 
+/** Edit one of MY products (LIVE-4824). Kind, condition and status keep their own rules, so a member can
+ *  never turn a used listing into a new one here. Returns the reason when nothing was saved. */
+export async function updateMyProductAction(
+  id: string,
+  _prev: { error?: string; saved?: boolean } | null,
+  formData: FormData,
+): Promise<{ error?: string; saved?: boolean }> {
+  if (!(await ownsProduct(id))) return { error: 'This listing is not yours to edit.' }
+  const title = String(formData.get('title') ?? '').trim()
+  if (!title) return { error: 'Give it a name.' }
+  const price = Number(String(formData.get('price') ?? '').trim() || 0)
+  if (!Number.isFinite(price) || price < 0) return { error: 'Enter a price of 0 or more.' }
+  try {
+    await updateProduct(id, {
+      title,
+      priceCents: Math.round(price * 100),
+      category: normalizeCategory(formData.get('category') as string | null),
+      description: String(formData.get('description') ?? '').trim() || null,
+      images: parseStringArray(formData.get('images')),
+    })
+  } catch (err) {
+    const message = err instanceof Error ? err.message : ''
+    // The price floor speaks to the seller; anything else is ours to read, not theirs.
+    if (message && message === sellingPriceError(Math.round(price * 100), 'item', null)) return { error: message }
+    console.error('[market] listing edit failed', { id, message })
+    return { error: 'That did not save. Try again in a moment.' }
+  }
+  revalidatePath('/market/manage')
+  revalidatePath('/market')
+  revalidatePath(`/market/${id}`)
+  return { saved: true }
+}
+
 /** Delete one of MY products. */
 export async function deleteMyProductAction(id: string): Promise<void> {
   if (!(await ownsProduct(id))) return
@@ -370,7 +405,10 @@ export async function setMyOrderFulfillmentAction(
     },
     { kind: 'profile', profileId },
   )
-  if (!result.ok) console.warn('[market] fulfilment refused', { orderId, status, reason: result.error })
+  if (!result.ok) {
+    console.warn('[market] fulfilment refused', { orderId, status, reason: result.error })
+    redirect('/market/manage?ship=refused')
+  }
   revalidatePath('/market/manage')
   revalidatePath('/orders')
 }

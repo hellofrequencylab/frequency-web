@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { RefundReview } from './refund-review'
 import { CircleDollarSign, HandCoins, TrendingUp, UserMinus, Users } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
 import { isJanitor } from '@/lib/core/roles'
@@ -105,15 +106,17 @@ function StoppedList({ events }: { events: ChurnEvent[] }) {
   )
 }
 
-export default async function AdminMoneyPage({ searchParams }: { searchParams: Promise<{ theme_refund?: string }> }) {
+export default async function AdminMoneyPage({ searchParams }: { searchParams: Promise<{ theme_refund?: string; review_sale?: string; refund_page?: string }> }) {
   const { webRole } = await requireAdmin('admin', { staff: 'finance', staffLevel: 'read' })
-  const { theme_refund: themeRefund } = await searchParams
+  const { theme_refund: themeRefund, review_sale, refund_page } = await searchParams
+  const review = <RefundReview reference={review_sale} page={refund_page} />
   const view = await loadMoney()
   const { summary, mrr, months, totals, churn } = view
 
   if (!summary.available) {
     return (
       <AdminTemplate eyebrow="Platform" title="Money" description="What Frequency earns, who pays, and who stopped." width="wide">
+        {review}
         <EmptyState
           variant="error"
           icon={CircleDollarSign}
@@ -172,6 +175,8 @@ export default async function AdminMoneyPage({ searchParams }: { searchParams: P
             href="#stopped"
           />
         </div>
+
+        {review}
 
         <section aria-labelledby="money-target">
           <SectionHeader id="money-target" title="Year one target" />

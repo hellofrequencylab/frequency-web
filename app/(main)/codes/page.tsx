@@ -80,7 +80,7 @@ export default async function CodesPage() {
     <FocusTemplate
       width="wide"
       accent
-      eyebrow="You"
+      back={{ href: '/apps', label: 'My apps' }}
       title="Your codes"
       description="Your personal QR codes. Share them in person or in your outreach. Design each one, and watch the scans add up."
     >

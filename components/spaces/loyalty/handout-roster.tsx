@@ -33,7 +33,11 @@ export function HandoutRoster({
         setMessage({ tone: 'bad', text: result.error })
         return
       }
-      setMessage({ tone: 'ok', text: result.data === 'already' ? 'That one was already handed out.' : 'Handed out.' })
+      const already = result.data === 'already'
+      setMessage({
+        tone: already ? 'bad' : 'ok',
+        text: already ? 'That one was already handed out. Do not give it again.' : 'Handed out.',
+      })
       setCode('')
       router.refresh()
     })

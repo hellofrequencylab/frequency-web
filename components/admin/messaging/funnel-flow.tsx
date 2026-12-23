@@ -160,7 +160,7 @@ export function FunnelFlow({ funnel }: { funnel: FlowFunnel }) {
             {pending && <Loader2 className="h-3.5 w-3.5 animate-spin text-subtle" aria-hidden />}
           </div>
           <StatusChip tone={statusMeta.tone} size="sm">
-            {statusMeta.glyph} {statusMeta.label}
+            {statusMeta.label}
           </StatusChip>
         </div>
         <p className="mb-4 mt-0.5 text-meta text-muted">

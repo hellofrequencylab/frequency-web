@@ -14,6 +14,8 @@ import { upgradeLayout } from '@/lib/entity-blocks/node-tree'
 import { renderPathEnabled } from '@/lib/platform-flags'
 import { NurtureManager, type PersonaRow } from './nurture-client'
 
+export const metadata = { title: 'Nurture · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function NurturePage() {

@@ -1,14 +1,12 @@
 'use client'
 
 import { MapCanvas } from '@/components/maps/map-canvas'
+import { AREA_RADIUS_M } from '@/lib/listings-shared/coarse-coords'
 
-// Radius (metres) of the privacy circle drawn when the seller has NOT revealed
-// the exact spot. Wide enough that the real address can be anywhere inside it.
-const AREA_RADIUS_M = 500
 
 // The map canvas for a listing's pickup location. `precise` switches between a soft area
 // circle (default, privacy-safe) and an exact pin — the area is a REAL geographic circle,
-// so it covers the same ~500m on the ground at any zoom.
+// so it covers the same ground at any zoom. The center arrives already rounded.
 //
 // Composes the map seam (ADR-901) instead of a map library directly: Google when a browsable
 // key is configured, MapLibre + keyless OpenFreeMap tiles otherwise. Loaded only on the

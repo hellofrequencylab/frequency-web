@@ -66,6 +66,7 @@ type SuppressionRow = {
 const db = {
   sends: [] as SendRow[],
   suppressions: [] as SuppressionRow[],
+  contacts: [] as { space_id: string; email: string }[],
   // A switch to simulate the backbone's table not existing yet (the builder throws).
   throwOnSends: false,
   throwOnSuppressions: false,
@@ -143,11 +144,29 @@ function suppressionsBuilder() {
   return api
 }
 
+// A global row is only shown for an address this Space already holds, so the lib reads contacts too.
+function contactsBuilder() {
+  let space: string | null = null
+  const api = {
+    select: () => api,
+    or: () => api,
+    eq(col: string, val: string) {
+      if (col === 'space_id') space = val
+      return api
+    },
+    then(resolve: (r: { data: { email: string }[]; error: null }) => unknown) {
+      return Promise.resolve(resolve({ data: db.contacts.filter((c) => c.space_id === space), error: null }))
+    },
+  }
+  return api
+}
+
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from(table: string) {
       if (table === 'outreach_sends') return sendsBuilder()
       if (table === 'email_suppressions') return suppressionsBuilder()
+      if (table === 'contacts') return contactsBuilder()
       throw new Error(`unexpected table ${table}`)
     },
   }),
@@ -162,6 +181,7 @@ beforeEach(() => {
   canEdit = true
   db.sends = []
   db.suppressions = []
+  db.contacts = []
   db.throwOnSends = false
   db.throwOnSuppressions = false
 })
@@ -280,6 +300,7 @@ describe('listSpaceSuppressions - global union + isolation', () => {
       suppression({ id: 'own', space_id: 'space-1', email: 'mine@example.com' }),
       suppression({ id: 'global', space_id: null, email: 'everywhere@example.com' }),
     )
+    db.contacts.push({ space_id: 'space-1', email: 'everywhere@example.com' })
     const list = await listSpaceSuppressions('space-1')
     const byEmail = Object.fromEntries(list.map((s) => [s.email, s]))
     expect(Object.keys(byEmail).sort()).toEqual(['everywhere@example.com', 'mine@example.com'])

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { computeUserHasEvents, countFacetOptions, dateRangeWindow, type FacetKey } from './index-data'
+import { computeUserHasEvents, countFacetOptions, dateRangeWindow, eventDistanceM, type FacetKey } from './index-data'
 
 describe('This weekend uses community wall-clock days', () => {
   it.each([
@@ -75,5 +75,25 @@ describe('countFacetOptions', () => {
   it('counts with the caller counter (the series fold), not the raw rows', () => {
     const out = countFacetOptions(rows, [{ key: 'category', values: ['social'] }], passes, () => 7)
     expect(out.category.social).toBe(7)
+  })
+})
+
+// LIVE-4709: the distance comes from the row, not a call the member is not allowed to make.
+describe('eventDistanceM', () => {
+  const home = { lat: 33.04, lng: -117.29 }
+  const at = (lat: number, lng: number) => ({ type: 'Point', coordinates: [lng, lat] })
+  const e = { id: 'e1', geog: at(33.05, -117.29) }
+  it('measures to the event itself', () => {
+    expect(Math.round(eventDistanceM(e, home)! / 10)).toBe(111)
+  })
+  it('measures to the blurred cell when the host hides the address', () => {
+    const near = eventDistanceM({ ...e, address_hidden: true }, home)
+    expect(near).not.toBeNull()
+    expect(near).not.toBe(eventDistanceM(e, home))
+  })
+  it('says nothing with no home, no point, or an online event', () => {
+    expect(eventDistanceM(e, null)).toBeNull()
+    expect(eventDistanceM({ id: 'e2' }, home)).toBeNull()
+    expect(eventDistanceM({ ...e, attendance_mode: 'online' }, home)).toBeNull()
   })
 })

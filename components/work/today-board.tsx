@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Field, Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
-import { isError } from '@/lib/action-result'
+import { fail, isError } from '@/lib/action-result'
 import { cn } from '@/lib/utils'
 import type { NeedsYouDecision, NeedsYouModel, NeedsYouSpace, NeedsYouTag, NeedsYouTodo } from '@/lib/work/needs-you-core'
 import { canPlanTodo, moveChoices, planLine, type WeekPlace } from '@/lib/work/today-week-core'
@@ -19,6 +19,9 @@ import { assignPlanTodo, moveSpaceTodo, setSpaceTaskDone } from '@/app/(main)/sp
 import { addQuickItem } from '@/app/(main)/spaces/[slug]/settings/calendar/pencil-actions'
 import { archiveNotice } from '@/app/(main)/inbox/actions'
 import { TodayWeek, type WeekHands } from './today-week'
+
+/** The connection dropped before an answer came back: a refusal like any other, so the row goes back. */
+const notSaved = () => fail('That did not save. Check your connection and try again.')
 
 // TODAY, the client half (SCAN-1399; the one inbox, Phase 4 of the unified Projects plan). Draws the one
 // needs-you model (lib/work/needs-you-core.ts) as compact rows in three sections (owner 2026-12-01, the
@@ -75,7 +78,7 @@ export function AddTodoButton({ spaces }: { spaces: readonly NeedsYouSpace[] }) 
     e.preventDefault()
     setError(null)
     start(async () => {
-      const res = await addQuickItem(slug, { kind: 'todo', title, day: day || null })
+      const res = await addQuickItem(slug, { kind: 'todo', title, day: day || null }).catch(notSaved)
       if (isError(res)) {
         setError(res.error)
         return
@@ -350,7 +353,7 @@ export function TodayBoard({
     setError(null)
     setDone((cur) => flip(cur, row.id, isDone))
     start(async () => {
-      const res = await setSpaceTaskDone(row.space.slug, row.id, isDone)
+      const res = await setSpaceTaskDone(row.space.slug, row.id, isDone).catch(notSaved)
       if (isError(res)) {
         // Put the row back: the box must never claim a write that did not land.
         setDone((cur) => flip(cur, row.id, !isDone))
@@ -366,7 +369,7 @@ export function TodayBoard({
     setError(null)
     setClaimed((cur) => flip(cur, row.id, true))
     start(async () => {
-      const res = await assignPlanTodo(row.space.slug, row.id, viewerId)
+      const res = await assignPlanTodo(row.space.slug, row.id, viewerId).catch(notSaved)
       if (isError(res)) {
         setClaimed((cur) => flip(cur, row.id, false))
         setError(res.error)
@@ -390,7 +393,7 @@ export function TodayBoard({
     setPlanned(null)
     setMoves((cur) => ({ ...cur, [row.id]: { due: day, startMin } }))
     start(async () => {
-      const res = await moveSpaceTodo(row.space.slug, row.id, day, startMin)
+      const res = await moveSpaceTodo(row.space.slug, row.id, day, startMin).catch(notSaved)
       if (isError(res)) {
         // Put it back where it was: the grid must never show a move that did not land.
         setMoves((cur) => ({ ...cur, [row.id]: before }))

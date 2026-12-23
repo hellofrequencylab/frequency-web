@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { Plus, Pencil, Trash2, GripVertical } from 'lucide-react'
 import { Dialog } from '@/components/ui/dialog'
@@ -53,8 +54,8 @@ export function QuestionEditor({
   const [editing, setEditing] = useState<EventQuestion | 'new' | null>(null)
   const [pending, start] = useTransition()
 
-  const onDelete = (q: EventQuestion) => {
-    if (!confirm(`Remove "${q.prompt}"? Any answers to it are removed too.`)) return
+  const onDelete = async (q: EventQuestion) => {
+    if (!(await askConfirm(`Remove "${q.prompt}"? Any answers to it are removed too.`))) return
     start(() => deleteEventQuestion(eventId, slug, q.id))
   }
 

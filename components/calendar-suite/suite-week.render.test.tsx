@@ -88,6 +88,7 @@ function Host({ base, actions, canEdit }: { base: AdaptedCalendar; actions: Suit
     <div className="cal-suite">
       <SuiteWeek data={data} ctx={ctx} sel={null} cursor="2026-10-21" days={7} nowMin={864} sky={[]} dnd={moves.dnd} zoneShort="PDT" onSelect={() => {}} />
       {moves.layer}
+      {moves.history}
     </div>
   )
 }
@@ -111,12 +112,12 @@ function actionsOf(over: Partial<SuiteActions> = {}) {
   } satisfies SuiteActions
 }
 
-async function mount(actions: SuiteActions, canEdit = true) {
+async function mount(actions: SuiteActions, canEdit = true, base = BASE) {
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
   await act(async () => {
-    root!.render(<Host base={BASE} actions={actions} canEdit={canEdit} />)
+    root!.render(<Host base={base} actions={actions} canEdit={canEdit} />)
   })
 }
 
@@ -173,6 +174,16 @@ describe('dragging a card onto a time', () => {
     expect(col('2026-10-22').textContent).not.toContain('Staff sync')
   })
 
+  it('binds Undo to the revision returned by the original move', async () => {
+    const revision = '2026-10-21T20:00:04.135792+00:00'
+    const actions = actionsOf({ saveEntry: vi.fn(async () => ({ data: { revision } })) })
+    await mount(actions)
+    await dragTo(card('Staff sync')!, '2026-10-22', px(14, 8))
+    const undo = [...document.querySelectorAll('.cal-toast button')].find(b => b.textContent === 'Undo') as HTMLElement
+    await act(async () => undo.click())
+    expect(vi.mocked(actions.saveEntry).mock.calls[1]).toEqual(['entry-1', { ...INPUT, revision }])
+  })
+
   it('puts the card back and says why when the server refuses', async () => {
     const actions = actionsOf({ saveEntry: vi.fn(async () => ({ error: 'That date no longer exists.' })) })
     await mount(actions)
@@ -207,4 +218,76 @@ describe('dragging a card onto a time', () => {
     await dragTo(card('Staff sync')!, '2026-10-22', px(14))
     expect(actions.saveEntry).not.toHaveBeenCalled()
   })
+})
+
+async function shiftRight(title: string) {
+  await act(async () => {
+    card(title)!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true, cancelable: true }))
+  })
+}
+
+async function clickChoice(name: string) {
+  const choice = [...document.querySelectorAll('button')].find(button => button.textContent?.trim() === name)
+  await act(async () => choice!.click())
+}
+
+describe('scheduled keyboard moves', () => {
+  it('reviews a new closure, allows cancellation, then restores the local time with a revision-bound Undo', async () => {
+    const reviewDates = vi.fn().mockResolvedValue({ data: [{
+      id: 'busy', date: '2026-10-22', title: 'Unavailable', kind: 'unavailable', startMin: 610, durMin: 30,
+    }] })
+    const actions = actionsOf({ reviewDates, saveEntry: vi.fn(async () => ({ data: { revision: 'after' } })) })
+    await mount(actions)
+    await shiftRight('Staff sync')
+    expect(reviewDates).toHaveBeenCalledWith('entry-1', '2026-10-22', '2026-10-22')
+    expect(actions.saveEntry).not.toHaveBeenCalled()
+    await clickChoice('Keep original time')
+    expect(actions.saveEntry).not.toHaveBeenCalled()
+    await shiftRight('Staff sync')
+    await clickChoice('Move anyway')
+    expect(actions.saveEntry).toHaveBeenCalledExactlyOnceWith('entry-1', expect.objectContaining({
+      startDate: '2026-10-22', startTime: '10:00', timeZone: 'America/Los_Angeles',
+    }))
+    await clickChoice('Undo')
+    expect(actions.saveEntry).toHaveBeenLastCalledWith('entry-1', { ...INPUT, revision: 'after' })
+  })
+
+  it('asks before moving a series whose offscreen date is unavailable', async () => {
+    const next = { ...CRAFT, id: 'entry-2:2026-11-04', date: '2026-11-04', occurrenceDate: '2026-11-04' }
+    const reviewDates = vi.fn().mockResolvedValue({ data: [{
+      id: 'block', date: '2026-11-05', title: 'Unavailable', kind: 'unavailable', startMin: null, durMin: 60,
+    }] })
+    const actions = actionsOf({ reviewDates })
+    await mount(actions, true, { ...BASE, items: [CRAFT, next] })
+    await shiftRight('Craft night')
+    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-series-choice="save"] button')
+    await act(async () => buttons[buttons.length - 1].click())
+    expect(reviewDates).toHaveBeenCalledWith('entry-2', '2026-10-22', '2026-11-05')
+    expect(actions.saveEntry).not.toHaveBeenCalled()
+    await clickChoice('Keep original time')
+    expect(actions.saveEntry).not.toHaveBeenCalled()
+  })
+
+  it('refuses the move if the fresh availability check fails', async () => {
+    const actions = actionsOf({ reviewDates: vi.fn().mockRejectedValue(Error('Offline')) })
+    await mount(actions)
+    await shiftRight('Staff sync')
+    expect(actions.saveEntry).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('Could not check availability')
+  })
+})
+
+it('rechecks an alternative before saving and consumes the revision-bound history action once', async () => {
+  const reviewDates = vi.fn().mockResolvedValue({ data: [{
+    id: 'busy', date: '2026-10-22', title: 'Unavailable', kind: 'unavailable', startMin: 600, durMin: 60,
+  }] })
+  const actions = actionsOf({ reviewDates, saveEntry: vi.fn(async () => ({ data: { revision:'saved' } })) })
+  await mount(actions)
+  await shiftRight('Staff sync')
+  await clickChoice('11 AM')
+  expect(reviewDates).toHaveBeenCalledTimes(2)
+  expect(actions.saveEntry).toHaveBeenCalledExactlyOnceWith('entry-1', expect.objectContaining({ startTime: '11:00', endTime: '12:00' }))
+  await clickChoice('Undo move')
+  expect(actions.saveEntry).toHaveBeenLastCalledWith('entry-1', { ...INPUT, revision: 'saved' })
+  expect(document.body.textContent).not.toContain('Undo move')
 })

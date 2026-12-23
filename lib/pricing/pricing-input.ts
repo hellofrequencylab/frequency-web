@@ -1,3 +1,5 @@
+import { planPreview } from '@/lib/apps/local-pricing'
+import { listPricing } from '@/lib/apps/preview-pricing'
 import { getPricingValues } from '@/lib/pricing/settings'
 import { catalogConfigByKey, loadCatalogConfig } from '@/lib/pricing/catalog-config'
 import { isBetaPricingActive } from '@/lib/pricing/beta'
@@ -24,5 +26,7 @@ export async function loadPricingInput(): Promise<PricingGridInput> {
     loadCatalogConfig(),
     loadFeatureGateOverrides(),
   ])
-  return { values, catalog: catalogConfigByKey(catalog), betaActive: isBetaPricingActive(), gateOverrides }
+  const input = { values, catalog: catalogConfigByKey(catalog), betaActive: isBetaPricingActive(), gateOverrides }
+  // The local preview quotes one price set, the list prices its calculator shows (ADR-2037).
+  return planPreview ? listPricing(input) : input
 }

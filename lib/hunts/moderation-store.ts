@@ -9,8 +9,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getSpaceById } from '@/lib/spaces/store'
-import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
+import { ownerSpaceRoleNow } from './venue-standing'
 import type { RoleGrant } from './authz'
 import { mayModerate, type ModerationFacts } from './moderation-actions'
 import type { HuntModerationReader, HuntModerationScope } from './moderation-reader'
@@ -44,14 +43,8 @@ export async function loadModerationFacts(profileId: string, huntId: string): Pr
     revokedAt: r.revoked_at,
   }))
 
-  let ownerSpaceRole: 'owner' | 'admin' | null = null
-  if (h.owner_space_id) {
-    const space = await getSpaceById(h.owner_space_id)
-    if (space) {
-      const caps = await getSpaceCapabilities(space, profileId)
-      ownerSpaceRole = caps.isOwner ? 'owner' : caps.isAdmin ? 'admin' : null
-    }
-  }
+  // Read now: the owner Space must be active and the seat direct and active (venue-standing.ts).
+  const ownerSpaceRole = await ownerSpaceRoleNow(h.owner_space_id, profileId)
 
   return {
     hunt: { id: h.id, visibility: h.visibility, ownerProfileId: h.owner_profile_id, ownerSpaceId: h.owner_space_id },
@@ -106,4 +99,20 @@ export const moderationReader: HuntModerationReader = async (scope) => {
       reports: rows.filter((r) => r.hunt_id === h.id).map((r) => ({ reporterId: r.reporter_profile_id, reason: r.reason as Parameters<typeof triage>[0][number]['reason'] })),
     }]
   })
+}
+
+/**
+ * LIVE-4806: a person's answer on listing one edition of a public Trail, kept as an audit row the public
+ * list reads (lib/hunts/run-store.ts `readPublicTrails`). The caller has passed the staff gate. False when
+ * the Trail is no longer public and live on that same edition, so an answer never lands on another one.
+ */
+export async function answerListing(actorId: string, input: { huntId: string; versionId: string; list: boolean }): Promise<boolean> {
+  const client = db()
+  const { data, error } = await client.from('hunts').select('id').eq('id', input.huntId).eq('current_version_id', input.versionId).eq('visibility', 'public').eq('status', 'live').maybeSingle()
+  if (error || !data) return false
+  const { error: failed } = await client.from('hunt_audit').insert({
+    hunt_id: input.huntId, actor_profile_id: actorId, action: input.list ? 'listing_approved' : 'listing_refused',
+    target_kind: 'version', target_id: input.versionId, after_state: { listed: input.list },
+  })
+  return !failed
 }

@@ -14,7 +14,7 @@
 // (`SpaceLike`) and reach it without a typed cast on the row (ADR-246). Keeping the entitlement
 // readers pure (a plain object in, a boolean out) makes them trivially unit-testable.
 
-import { atLeastSpaceRole, getSpaceMembership, type SpaceRole } from './membership'
+import { atLeastSpaceRole, getSpaceMembership, readSpaceMembershipFresh, type SpaceRole } from './membership'
 import { isJanitor, type WebRole } from '@/lib/core/roles'
 import { CREW_SPACE_NAMESPACE, crewSpaceToolsOn } from '@/lib/pricing/billed-crew'
 
@@ -388,12 +388,15 @@ export function spaceCapabilitiesFor(isOwner: boolean, memberRole: SpaceRole | n
 export async function getSpaceCapabilities(
   space: SpaceLike | null | undefined,
   profileId: string | null | undefined,
+  options?: { freshMembership?: boolean },
 ): Promise<SpaceCapabilities> {
   if (!space || !profileId) return NO_CAPABILITIES
   const isOwner = !!space.ownerProfileId && space.ownerProfileId === profileId
   let memberRole: SpaceRole | null = null
   if (space.id) {
-    const membership = await getSpaceMembership(space.id, profileId)
+    // Rendering can share request reads. A mutation may follow a role change in this request.
+    const lookup = options?.freshMembership ? readSpaceMembershipFresh : getSpaceMembership
+    const membership = await lookup(space.id, profileId)
     // Only an ACTIVE membership confers a role (invited/suspended carry none).
     if (membership && membership.status === 'active') memberRole = membership.role
     // A Network's central admin (SCAN-983) reaches every chapter as admin, never as owner. Asked only when

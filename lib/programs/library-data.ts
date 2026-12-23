@@ -66,11 +66,19 @@ function runByOf(row: ChannelRow, spaces: Map<string, { name: string; slug: stri
   return s ? { kind: 'space', name: s.name, slug: s.slug } : { kind: 'frequency' }
 }
 
-/** Every Program, Frequency-run first, then by name. */
-export async function listLibraryPrograms(): Promise<LibraryProgramSummary[]> {
+/** Answers whether the reader may see a Program run by this Space (null = Frequency runs it).
+ *  Built by lib/programs/library-access.ts from the caller's own seats. */
+type CanRead = (ownerSpaceId: string | null) => Promise<boolean>
+
+/** Every Program the reader may see, Frequency-run first, then by name. A Program the reader may
+ *  not see is dropped BEFORE its Chapters, kit and to-dos are read, so nothing about it (a row,
+ *  a count, a link) can reach the page. */
+export async function listLibraryPrograms(canRead: CanRead): Promise<LibraryProgramSummary[]> {
   const { data, error } = await db().from('topical_channels').select(CHANNEL_COLS).not('template_id', 'is', null)
   if (error) throw new Error(`program library: ${error.message}`)
-  const rows = (data ?? []) as ChannelRow[]
+  const all = (data ?? []) as ChannelRow[]
+  const allowed = await Promise.all(all.map((r) => canRead(r.owner_space_id ?? null)))
+  const rows = all.filter((_, i) => allowed[i])
   if (rows.length === 0) return []
   const ids = rows.map((r) => r.id)
   const planIds = rows.map((r) => r.space_plan_id).filter((v): v is string => !!v)
@@ -116,12 +124,14 @@ export async function listLibraryPrograms(): Promise<LibraryProgramSummary[]> {
     .sort((a, b) => (a.runBy.kind === b.runBy.kind ? a.name.localeCompare(b.name) : a.runBy.kind === 'frequency' ? -1 : 1))
 }
 
-/** One Program's back end, or null when the slug is not a Program. */
-export async function getLibraryProgram(slug: string): Promise<LibraryProgramDetail | null> {
+/** One Program's back end. Null when the slug is not a Program AND when the reader may not see
+ *  it: the two are the same answer on purpose, so a page cannot tell an outsider that it exists. */
+export async function getLibraryProgram(slug: string, canRead: CanRead): Promise<LibraryProgramDetail | null> {
   const { data, error } = await db().from('topical_channels').select(CHANNEL_COLS).eq('slug', slug).maybeSingle()
   if (error) throw new Error(`program library: ${error.message}`)
   const row = data as ChannelRow | null
   if (!row || !row.template_id) return null
+  if (!(await canRead(row.owner_space_id ?? null))) return null
 
   const [spaces, templateRes, kitRes, chaptersRes, planRes] = await Promise.all([
     spacesById(row.owner_space_id ? [row.owner_space_id] : []),
@@ -174,6 +184,16 @@ interface KitSlotWrite {
   imageUrl: string | null
   linkUrl: string | null
   status: 'draft' | 'ready'
+}
+
+/** Who runs a Program: the Space's id, null for one Frequency runs. Undefined when the channel is
+ *  not a Program at all. The Library actions read this before any write, because a Program a Space
+ *  runs keeps its kit and its to-do list on THAT Space. */
+export async function programOwnerSpaceId(channelId: string): Promise<string | null | undefined> {
+  const { data } = await db().from('topical_channels').select('id, owner_space_id, template_id').eq('id', channelId).maybeSingle()
+  const row = data as Pick<ChannelRow, 'id' | 'owner_space_id' | 'template_id'> | null
+  if (!row || !row.template_id) return undefined
+  return row.owner_space_id ?? null
 }
 
 /** Write one slot of one Program's kit. An empty slot is deleted, so it shows filler again. */

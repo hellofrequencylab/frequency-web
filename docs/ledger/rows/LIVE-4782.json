@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4782",
+    "title": "About 155 pages share one generic browser tab name",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/people/[handle]/page.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Member, staff and detail pages showed only the site name in the browser tab, so tabs, history and bookmarks could not be told apart. Each now carries its own name; a Channel uses its name and a profile its handle.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "generateMetadata",
+        "paths": [
+            "app/(main)/people/[handle]/page.tsx"
+        ],
+        "evidence": "Found in the 2026-12-22 walk of the local preview.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

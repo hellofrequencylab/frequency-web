@@ -11,6 +11,8 @@
 // Everything here is re-exported from lib/crm/tasks.ts, so no server caller changes.
 // CLIENT code must import from HERE.
 
+import { HOME_TZ } from '@/lib/time/home-zone'
+
 // ── Vocabulary (kept in lock-step with the code default in the migration) ─────────────────────────
 
 export type TaskStatus = 'open' | 'doing' | 'done' | 'snoozed'
@@ -76,6 +78,8 @@ export interface CreateTaskInput {
   startMinute?: number | null
   /** Low, medium, high or urgent. Omit for none. */
   priority?: string | null
+  /** Treat the same to-do from the same person within a couple of minutes as a retry, not a second one. */
+  once?: boolean
 }
 
 /** One task row as the app consumes it (camelCase). */
@@ -266,6 +270,12 @@ export function isOverdue(task: Pick<CrmTask, 'status' | 'dueAt'>, now: number =
   if (!task.dueAt) return false
   const due = Date.parse(task.dueAt)
   if (Number.isNaN(due)) return false
+  // A to-do due on a day is stored at noon UTC, which is 4am in California. It is late once that day is over,
+  // not from breakfast on the day itself (LIVE-4726).
+  const iso = new Date(due).toISOString()
+  if (iso.endsWith('T12:00:00.000Z')) {
+    return iso.slice(0, 10) < new Date(now).toLocaleDateString('en-CA', { timeZone: HOME_TZ })
+  }
   return due < now
 }
 

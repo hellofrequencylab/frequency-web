@@ -15,6 +15,8 @@ import { JourneyDangerZone } from '@/components/journey/v2/journey-danger-zone'
 import { JourneyExport } from '@/components/journey/v2/journey-export'
 import { teamTrackOpensAll } from '@/lib/journeys/step-order'
 
+export const metadata = { title: 'Edit Journey' }
+
 // Journeys v2 — the structure editor route (ADR-252, J4b). Loads the plan's block tree and hands
 // it to the client editor. Only a caller `canEditJourney` admits may open it; everyone else is sent
 // to the player. The editor's save actions (./actions.ts) run that same gate, so whoever can open
@@ -94,7 +96,6 @@ export default async function EditJourneyPage({ params }: { params: Promise<{ sl
     <JourneyBuilder
       slug={slug}
       planId={plan.id}
-      status={plan.status}
       visibility={plan.visibility}
       details={details}
       hasAnchor={hasAnchor}

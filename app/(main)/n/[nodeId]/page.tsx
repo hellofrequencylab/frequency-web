@@ -83,7 +83,8 @@ export default async function NodePage({
         <p className="mt-4 text-body-sm text-muted">
           {node.zaps_value > 0
             ? `Claim this spot to earn ${node.zaps_value} Zaps.`
-            : 'Claim this spot.'}
+            : 'Claim this spot.'}{' '}
+          Claiming saves that you were here{node.kind === 'checkin' ? ', and the Space can see it' : ''}. Nothing is saved until you press the button.
         </p>
 
         <div className="mt-6 flex justify-center">

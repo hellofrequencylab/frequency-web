@@ -63,6 +63,7 @@ interface ServiceDraft {
    *  field is then the optional fallback). */
   locationKind: '' | 'in_person' | 'phone' | 'video' | 'zoom'
   locationValue: string
+  roomKey: string
   /** BOOK-016: this service's own notice (minutes) and window (days). null = the Space's scheduling rule. */
   minNoticeMinutes: number | null
   bookingWindowDays: number | null
@@ -112,6 +113,7 @@ function toDrafts(services: ServiceType[]): ServiceDraft[] {
     questions: s.questions,
     locationKind: s.meetingProvider === 'zoom' ? 'zoom' : (s.location?.kind ?? ''),
     locationValue: s.location?.value ?? '',
+    roomKey: s.roomKey ?? '',
     minNoticeMinutes: s.minNoticeMinutes,
     bookingWindowDays: s.bookingWindowDays,
     category: s.category ?? '',
@@ -124,12 +126,7 @@ function newQuestionId(): string {
   return `q_${Date.now().toString(36)}_${questionSeq}`
 }
 
-export function BookingServiceTypesForm({
-  spaceId,
-  slug,
-  initialServices,
-  paymentsOn = false,
-}: {
+interface ServiceEditorProps {
   /** LIVE-3887: whether this Space's bookings take payment (bookingDepositsLive). Only then is "Take
    *  payment at booking" offered; a service that already takes payment keeps doing so either way. */
   paymentsOn?: boolean
@@ -137,7 +134,16 @@ export function BookingServiceTypesForm({
   /** The Space slug, for each saved service's shareable Book link (BOOK-013). */
   slug: string
   initialServices: ServiceType[]
-}) {
+}
+
+export function BookingServiceTypesForm(props: ServiceEditorProps) {
+  // A save assigns real ids to new drafts. A refresh preserves client state, so without this key
+  // a second save posts a null id again and replaces the service behind its booking links.
+  const identity = [props.spaceId, ...props.initialServices.map((service) => service.id)].join('/')
+  return <ServiceEditor key={identity} {...props} />
+}
+
+function ServiceEditor({ spaceId, slug, initialServices, paymentsOn = false }: ServiceEditorProps) {
   const router = useRouter()
   const [rows, setRows] = useState<ServiceDraft[]>(() => toDrafts(initialServices))
   const [error, setError] = useState<string | null>(null)
@@ -171,6 +177,7 @@ export function BookingServiceTypesForm({
         questions: [],
         locationKind: '',
         locationValue: '',
+        roomKey: '',
         minNoticeMinutes: null,
         bookingWindowDays: null,
         category: '',
@@ -264,6 +271,7 @@ export function BookingServiceTypesForm({
         minNoticeMinutes: r.minNoticeMinutes,
         bookingWindowDays: r.bookingWindowDays,
         category: r.category.trim() || null,
+        roomKey: r.roomKey.trim() || null,
       })
     }
 
@@ -286,7 +294,7 @@ export function BookingServiceTypesForm({
         if (!pending) save()
       }}
     >
-      <div className="space-y-3">
+      <fieldset disabled={pending} className="min-w-0 space-y-3">
         {/* Heads the list of service rows. Not a <Label>: there is no single control under it,
             and each row's own fields are already labelled. */}
         <p className={`${labelClasses} font-semibold`}>Services</p>
@@ -466,6 +474,20 @@ export function BookingServiceTypesForm({
               </p>
             ) : null}
 
+            <label className="flex flex-col gap-1">
+              <span className="text-meta font-medium text-muted">Shared room (optional)</span>
+              <Input
+                value={r.roomKey}
+                onChange={(e) => update(i, { roomKey: e.target.value })}
+                placeholder="Studio 1"
+                maxLength={60}
+              />
+              <span className="text-meta text-muted">
+                Use the same name for services that share a room. Only one can use it at a time.
+                Changes apply to new bookings.
+              </span>
+            </label>
+
             {/* BOOK-016: this service's own notice and window. Left alone, the Space's scheduling rules apply. */}
             <div className="grid gap-2 sm:grid-cols-2">
               <label className="flex flex-col gap-1">
@@ -566,7 +588,7 @@ export function BookingServiceTypesForm({
         >
           <Plus className="h-4 w-4" aria-hidden /> Add a service
         </button>
-      </div>
+      </fieldset>
 
       {error && (
         <p className="rounded-card bg-danger-bg px-3 py-2 text-body-sm font-medium text-danger" role="alert">

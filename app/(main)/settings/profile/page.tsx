@@ -22,6 +22,8 @@ import { LocationTimezoneCard } from '@/components/settings/location-timezone-ca
 import { EmailSignatureCard } from '@/components/settings/email-signature-card'
 import { defaultSignature } from '@/lib/comms/signature'
 
+export const metadata = { title: 'Edit profile' }
+
 export default async function ProfileSettingsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -82,7 +84,9 @@ export default async function ProfileSettingsPage() {
         status={onboarding}
         name={profile.display_name ?? undefined}
       />
-      <LocationTimezoneCard currentTimezone={(profile as { home_timezone: string | null }).home_timezone} />
+      <div className="mb-8">
+        <LocationTimezoneCard currentTimezone={(profile as { home_timezone: string | null }).home_timezone} />
+      </div>
       {/* hideSpotlight (ADR-522): the full Spotlight enable/publish block is NOT shown here. The canonical
           in-app control is the rail's `account.spotlight` module; identity settings and Spotlight stay
           decoupled. Members design their page with the in-rail grid builder on their own profile

@@ -1,6 +1,7 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getPublishedSpotlight, listPublishedSpotlightHandles } from '@/lib/spotlight/data'
+import { currentHandleForOldHandle, movedHandlePath } from '@/lib/profiles/public-profile'
 import { SpotlightShell } from '@/components/spotlight/spotlight-shell'
 import { TEMPLE_FONT_CLASS } from '@/components/sites/temple-fonts'
 import { isCyberWitchKitLayout, isHouseKitLayout, isMindlessKitLayout, isFreeHumanLayout, isNewWorldKitLayout, isServicesKitLayout, isTempleKitLayout } from '@/lib/spotlight/layouts'
@@ -90,7 +91,14 @@ export default async function SpotlightRoute({
 }) {
   const { handle } = await params
   const data = await getPublishedSpotlight(handle)
-  if (!data) notFound()
+  if (!data) {
+    // A printed code or an old link may still carry a handle the member has since changed. For as long
+    // as the old handle is held for them it forwards here under the new one. A temporary redirect, not a
+    // permanent one: the hold ends, and a browser must not remember the forward past it.
+    const moved = await currentHandleForOldHandle(handle)
+    if (moved) redirect(movedHandlePath('/spotlight', moved))
+    notFound()
+  }
   const name = data.profile.display_name || `@${data.profile.handle}`
   const path = `/spotlight/${data.profile.handle}`
 

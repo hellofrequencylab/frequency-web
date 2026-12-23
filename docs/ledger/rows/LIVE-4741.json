@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4741",
+    "title": "A trail owner can offer a reward, and a player can collect it once",
+    "lane": "live",
+    "priority": "P1",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/hunts/reward-draft.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The app could grant and redeem trail rewards, but no screen let an owner add one, no screen gave a player the code to show, and nothing linked to the hand-over screen. The publish step now takes up to three rewards with a count, the player shows a ten minute code, and staff scan or type it to hand the reward over once.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "rewardRows",
+        "paths": [
+            "lib/hunts/reward-draft.ts"
+        ],
+        "evidence": "Chrome, Sample Studio trail on the sample preview, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

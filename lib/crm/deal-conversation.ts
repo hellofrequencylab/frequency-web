@@ -25,8 +25,13 @@ export async function readDealConversation(
   who: { contactId: string | null; email: string | null },
 ): Promise<{ messages: DealConversationMessage[]; latestConversationId: string | null }> {
   try {
-    const ids = await workspaceConversationIdsFor(spaceId, who, 5)
-    const threads = (await Promise.all(ids.map((id) => getWorkspaceThread(id)))).filter((t) => t && t.spaceId === spaceId)
+    if (!who.contactId) return { messages: [], latestConversationId: null }
+    const ids = await workspaceConversationIdsFor(spaceId, { contactId: who.contactId, email: null }, 5)
+    // The address fallback can match another contact who shares the same inbox. Never surface
+    // that person's transcript or use a rejected candidate as the default reply target.
+    const candidates = await Promise.all(ids.map(id => getWorkspaceThread(id, { spaceId })))
+    const threads = candidates.filter(t => t && t.spaceId === spaceId
+      && t.contactId === who.contactId)
     const messages: DealConversationMessage[] = []
     for (const t of threads) {
       if (!t) continue
@@ -36,7 +41,7 @@ export async function readDealConversation(
       }
     }
     messages.sort((a, b) => a.occurredAt.localeCompare(b.occurredAt))
-    return { messages, latestConversationId: ids[0] ?? null }
+    return { messages, latestConversationId: threads[0]?.id ?? null }
   } catch {
     return { messages: [], latestConversationId: null }
   }

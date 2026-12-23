@@ -8,11 +8,11 @@
 // space" and "what may this caller do here" (P5): every write re-checks authorization SERVER-SIDE;
 // reads fail-safe (null) and writes fail-closed on a permission miss.
 //
-// v1 IS NOT MONEY. The fund label, the description, and the suggested amounts are DISPLAY ONLY:
-// nothing here takes a payment, and there is no Stripe path. The owner editor and the member surface
-// frame this honestly (CONTENT-VOICE skeptic test) so no copy implies a charge. Real charges + tax
-// receipts are Phase 4 and deliberately NOT built here (additive later: a payments table + a charge
-// id column, never a refactor, P4).
+// THIS MODULE TAKES NO MONEY. The label, description and suggested amounts are what the Donate card
+// shows; the charge, the receipt and the refund live in lib/billing/space-donation-checkout.ts, whose
+// gifts point back at this row (space_donations.ask_id, ON DELETE SET NULL). So an EDIT keeps the row:
+// deleting and re-making it cut every past gift loose from its fund, and lost the fund outright when
+// the second write failed.
 //
 // SHAPE: the PURE helpers (ask normalization + validation) have no Supabase/Next imports, so they are
 // fully unit-testable (lib/spaces/donations.test.ts). The IO (the admin-client read/write) is a thin
@@ -33,14 +33,13 @@ import { type ActionResult, ok, fail } from '@/lib/action-result'
 // ── Types ─────────────────────────────────────────────────────────────────────────────────────
 
 /** One donation ask as the app consumes it (camelCased). fundLabel names the fund; description is a
- *  short plain blurb; suggestedAmountsCents are the quick-pick chip amounts. All DISPLAY ONLY in v1
- *  (nothing takes a payment). isActive hides the ask from members without deleting it. */
+ *  short plain blurb; suggestedAmountsCents are the quick-pick chip amounts. isActive hides the ask from members without deleting it. */
 export interface DonationAsk {
   /** The ask id (absent for a not-yet-saved draft from the editor). */
   id?: string
   fundLabel: string
   description: string | null
-  /** Suggested gift amounts in integer cents. DISPLAY ONLY (no charge is taken). */
+  /** Suggested gift amounts in integer cents. */
   suggestedAmountsCents: number[]
   isActive: boolean
 }
@@ -154,15 +153,12 @@ async function readAsk(spaceId: string): Promise<DonationAsk | null> {
 // ── PUBLIC SERVER ACTIONS (all gated / validated server-side) ──────────────────────────────────
 
 /**
- * Set a Space's donation ask (replace-by-space, like setMembershipTiers but a SINGLE row). Gated on
- * canEditProfile (owner / admin / editor) re-checked SERVER-SIDE on every call, so the staff
- * (janitor) preview never writes. Validates + normalizes the ask (a label-less / malformed one is
- * rejected; amounts are cleaned, de-duplicated, sorted, capped). Replaces (delete then insert) the
- * Space's single ask through the admin client; passing `null` (or an ask that normalizes away) CLEARS
- * the ask (a valid "no donations configured" state). Returns ActionResult. Fail-closed on permission.
- *
- * v1 TAKES NO PAYMENT. This records the owner's configuration only; there is no Stripe path. Real
- * charges + tax receipts are Phase 4 (additive later, never a refactor, P4).
+ * Set a Space's donation ask (one row per Space). Gated on canEditProfile (owner / admin / editor)
+ * re-checked SERVER-SIDE on every call, so the staff (janitor) preview never writes. Validates +
+ * normalizes the ask (a label-less / malformed one is rejected; amounts are cleaned, de-duplicated,
+ * sorted, capped). An existing ask is UPDATED IN PLACE, so a failed save leaves the published fund as
+ * it was and past gifts keep their fund; `null` (or an ask that normalizes away) CLEARS it (a valid
+ * "no donations configured" state). Returns ActionResult. Fail-closed on permission.
  */
 export async function setDonationAsk(
   spaceId: string,
@@ -175,7 +171,7 @@ export async function setDonationAsk(
   if (!space) return fail('Space not found.')
 
   // SERVER-SIDE owner gate (re-checked on every write; the staff preview is read-only).
-  const caps = await getSpaceCapabilities(space, profileId)
+  const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canEditProfile)
     return fail('You do not have permission to set the donation ask for this space.')
   // PER-SPACE FUNCTION GATE (per-space-roles Phase 2, defense in depth) — see lib/spaces/booking.ts.
@@ -186,24 +182,32 @@ export async function setDonationAsk(
   const clean = ask ? normalizeAsk(ask) : null
 
   try {
-    // Clear the existing ask, then insert the new one. At most one row per Space, so a clean replace
-    // keeps the ask the single source of truth (the member surface re-reads it).
-    const del = await asksTable().delete().eq('space_id', spaceId)
-    if (del.error) {
-      return fail('Could not save your donation ask. Try again.')
-    }
     if (clean) {
-      const { error } = await asksTable().insert([
-        {
-          space_id: spaceId,
-          fund_label: clean.fundLabel,
-          description: clean.description,
-          suggested_amounts_cents: clean.suggestedAmountsCents,
-          is_active: clean.isActive,
-        },
-      ])
+      const values = {
+        fund_label: clean.fundLabel,
+        description: clean.description,
+        suggested_amounts_cents: clean.suggestedAmountsCents,
+        is_active: clean.isActive,
+      }
+      // An unreadable row is not "no fund yet": stop before anything is written.
+      const current = await asksTable().select('id').eq('space_id', spaceId).maybeSingle()
+      if (current.error) return fail('Could not save your donation ask. Try again.')
+      if (current.data) {
+        const { data, error } = await asksTable()
+          .update(values).eq('id', current.data.id).eq('space_id', spaceId).select('id')
+        // Zero rows means someone cleared the fund while this was open; saying "saved" would be untrue.
+        if (error || !data?.length) return fail('Could not save your donation ask. Try again.')
+        return ok()
+      }
+      // First save: nothing published to lose, so clear then insert keeps one row per Space.
+      const cleared = await asksTable().delete().eq('space_id', spaceId)
+      if (cleared.error) return fail('Could not save your donation ask. Try again.')
+      const { error } = await asksTable().insert([{ space_id: spaceId, ...values }])
       if (error) return fail('Could not save your donation ask. Try again.')
+      return ok()
     }
+    const del = await asksTable().delete().eq('space_id', spaceId)
+    if (del.error) return fail('Could not save your donation ask. Try again.')
   } catch {
     return fail('Could not save your donation ask. Try again.')
   }
@@ -229,7 +233,7 @@ export async function getOwnerDonationAsk(spaceId: string): Promise<DonationAsk 
   const caller = await getCallerProfile()
   const space = await getSpaceById(spaceId)
   if (!space) return null
-  const caps = await getSpaceCapabilities(space, caller?.id ?? null)
+  const caps = await getSpaceCapabilities(space, caller?.id ?? null, { freshMembership: true })
   if (!caps.canEditProfile && !isJanitor(caller?.webRole)) return null
   return readAsk(spaceId)
 }

@@ -13,7 +13,8 @@ import { STAFF_ROLES } from '@/lib/core/staff-roles'
 import { DASHBOARD_CARDS, cardDef } from '@/lib/dashboards/cards'
 import type { DashboardSet } from '@/lib/dashboards/config'
 import { readDashboardSet, writeDashboardSet } from '@/lib/dashboards/store'
-import { parseInput, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 
 const PATH = '/admin/dashboards'
 const key = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/)

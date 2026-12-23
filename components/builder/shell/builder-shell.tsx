@@ -136,9 +136,12 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
   }
 
   // Autosave: one save in flight at a time, always the newest draft, on the revision the server gave back.
+  // One asked for meanwhile waits its turn rather than being dropped, and a waiting publish stays a publish (LIVE-4814).
   const saving = useRef(false)
+  const waiting = useRef<{ publish: boolean } | null>(null)
+  const [turn, setTurn] = useState(0)
   const save = useCallback(async (publish: boolean) => {
-    if (saving.current) return
+    if (saving.current) { waiting.current = { publish: publish || !!waiting.current?.publish }; return }
     saving.current = true
     const now = latest.current
     dispatch({ type: 'saving' })
@@ -150,8 +153,16 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
       dispatch({ type: 'save-failed' })
     } finally {
       saving.current = false
+      if (waiting.current) setTurn((n) => n + 1)
     }
   }, [onSave])
+  // Its own turn, once the finished save has handed back its revision. After a failure it is dropped: there is an error to read.
+  useEffect(() => {
+    const next = waiting.current
+    waiting.current = null
+    if (next && (state.save === 'unsaved' || (next.publish && state.save === 'saved'))) void save(next.publish)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when a turn is handed over, not on every edit
+  }, [turn])
   useEffect(() => {
     if (state.save !== 'unsaved') return
     const timer = window.setTimeout(() => void save(false), SAVE_DELAY)

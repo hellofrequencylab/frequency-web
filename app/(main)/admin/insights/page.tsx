@@ -14,6 +14,8 @@ import { TrafficTab } from '@/components/admin/insights/traffic-tab'
 import { SearchTab } from '@/components/admin/insights/search-tab'
 import { ExperienceTab } from './experience-tab'
 
+export const metadata = { title: 'Insights · Admin' }
+
 // The consolidated INSIGHTS suite (ADR-263): one tabbed surface that absorbed the six
 // scattered analytics pages — the Read, Engagement, Outcomes, Marketing intel, Expansion,
 // and Finances — so all the platform's analytics live in one place instead of six routes.

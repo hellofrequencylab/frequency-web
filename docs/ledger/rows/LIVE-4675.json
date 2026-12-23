@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4675",
+  "title": "Sellers hear how a chargeback ended, and sellers who shared a payment hear about their part",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/dispute-closed-notify.ts",
+    "ref": "Follow-up to LIVE-4671, 2026-12-22, ADR-2038."
+  },
+  "detail": "The email that says a buyer's bank opened a dispute promises to say how it ends, and nothing did. The seller now gets one bell and one email when the dispute is won or lost, saying what happened to the money. When one payment paid several sellers, each hears when it opens and when it closes, about their own item and their own share only.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "await notifyChargeDisputeClosed",
+    "paths": [
+      "app/api/webhooks/stripe/route.ts"
+    ],
+    "evidence": "Absent before. lib/billing/dispute-closed-notify.test.ts covers won, lost, repeats, an inquiry, and two sellers who never read about each other.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

@@ -13,6 +13,8 @@ import { loadSpaceAccessContext } from '@/lib/events/ticket-space-access'
 import { loadSeriesCancelPlan } from '@/lib/events/cancellation'
 import { listEventTicketTiers } from '@/lib/events/ticket-tiers'
 
+export const metadata = { title: 'Event · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 async function loadEvent(id: string) {

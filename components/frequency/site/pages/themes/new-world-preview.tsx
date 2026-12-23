@@ -18,7 +18,7 @@ const SURFACE_NOTE: Record<NewWorldSurface, { ready: string; soon: string }> = {
   space: { ready: 'Frequency keeps its frame. The page wears your fonts, your accent and your offers.', soon: 'Frequency keeps its frame. The page wears your fonts, your accent and your offers.' },
   email: { ready: 'Your list hears from you, and it looks like you.', soon: 'Your list hears from you, and it looks like you.' },
 }
-const URL_BAR: Record<'site' | 'space', string> = { site: 'yourplace.com', space: 'frequency.com/spaces/yourplace' }
+const URL_BAR: Record<'site' | 'space', string> = { site: 'yourplace.com', space: 'frequencylocal.com/spaces/yourplace' }
 
 function vars(v: Record<string, string | number>): React.CSSProperties {
   return v as React.CSSProperties

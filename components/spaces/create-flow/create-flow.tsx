@@ -61,7 +61,6 @@ export function CreateFlow({
   busy = false,
   error = null,
   draftKey = null,
-  footerNote,
 }: {
   steps: FlowStep[]
   /** The open step. Controlled: the caller keeps it, so a flow can resume where it stopped. */
@@ -75,11 +74,10 @@ export function CreateFlow({
   recap?: string
   eyebrow?: string
   busy?: boolean
-  error?: string | null
+  /** Why it could not continue, with the way forward beside it when there is one. */
+  error?: ReactNode
   /** Where autosaved answers are filed (the Spark draft store); null turns autosave off. */
   draftKey?: string | null
-  /** A quiet line under the steps (a link to a different way in). */
-  footerNote?: ReactNode
 }) {
   const step = steps[index]
   const last = index === steps.length - 1
@@ -200,7 +198,6 @@ export function CreateFlow({
           </aside>
         )}
       </div>
-      {footerNote && <p className="text-center text-meta text-muted">{footerNote}</p>}
     </div>
   )
 }

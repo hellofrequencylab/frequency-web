@@ -3,7 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/admin/guard'
 import { setPlatformFlag } from '@/lib/platform-flags'
-import { parseInput, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 
 // Flip the host-payouts master switch (platform_flags.host_payouts_enabled, ADR-178).
 // Janitor-only; audited via setPlatformFlag → platform_flag_events.

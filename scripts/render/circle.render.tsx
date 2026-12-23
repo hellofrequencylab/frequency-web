@@ -26,10 +26,10 @@ const page = (body: string) =>
   `<!doctype html><html data-design="frequency" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="app.css"></head><body><div data-kit="members" data-energy="still"><div class="fq-members" style="max-width:1040px;margin:0 auto;padding:16px">${body}</div></div></body></html>`
 
 const picks = [
-  { id: 'e1', slug: 'sunrise-sit', title: 'Sunrise sit', startsAt: '2026-10-28T06:15:00Z', weekday: 'Wed', day: 28, time: '6:15am', when: 'Tomorrow · Wed, Oct 28', location: 'Bird Rock steps', note: 'Ten minutes facing the water, then coffee for whoever can stay', going: 9, faces: [{ name: 'Marcus Reed', avatarUrl: `${P}gathering-02.jpg` }, { name: 'Priya Shah', avatarUrl: `${P}gathering-03.jpg` }, { name: 'Lena Cruz', avatarUrl: `${P}gathering-04.jpg` }], mine: null },
-  { id: 'e2', slug: 'beach-walk', title: 'Beach walk at dusk', startsAt: '2026-10-30T18:30:00Z', weekday: 'Fri', day: 30, time: '6:30pm', when: 'Fri, Oct 30', location: 'Windansea', note: null, going: 6, faces: [], mine: 'going' },
-  { id: 'e3', slug: 'sunrise-sit-2', title: 'Sunrise sit', startsAt: '2026-11-03T06:15:00Z', weekday: 'Tue', day: 3, time: '6:15am', when: 'Tue, Nov 3', location: 'Bird Rock steps', note: null, going: 3, faces: [], mine: 'not_going' },
-  { id: 'e4', slug: 'sunrise-sit-3', title: 'Sunrise sit', startsAt: '2026-11-06T06:15:00Z', weekday: 'Fri', day: 6, time: '6:15am', when: 'Fri, Nov 6', location: 'Bird Rock steps', note: null, going: 0, faces: [], mine: null },
+  { id: 'e1', slug: 'sunrise-sit', title: 'Sunrise sit', startsAt: '2026-10-28T06:15:00Z', weekday: 'Wed', day: 28, time: '6:15am', when: 'Tomorrow · Wed, Oct 28', location: 'Bird Rock steps', note: 'Ten minutes facing the water, then coffee for whoever can stay', going: 9, faces: [{ name: 'Marcus Reed', avatarUrl: `${P}gathering-02.jpg` }, { name: 'Priya Shah', avatarUrl: `${P}gathering-03.jpg` }, { name: 'Lena Cruz', avatarUrl: `${P}gathering-04.jpg` }], mine: null, full: false, asks: false },
+  { id: 'e2', slug: 'beach-walk', title: 'Beach walk at dusk', startsAt: '2026-10-30T18:30:00Z', weekday: 'Fri', day: 30, time: '6:30pm', when: 'Fri, Oct 30', location: 'Windansea', note: null, going: 6, faces: [], mine: 'going', full: false, asks: false },
+  { id: 'e3', slug: 'sunrise-sit-2', title: 'Sunrise sit', startsAt: '2026-11-03T06:15:00Z', weekday: 'Tue', day: 3, time: '6:15am', when: 'Tue, Nov 3', location: 'Bird Rock steps', note: null, going: 3, faces: [], mine: 'not_going', full: false, asks: false },
+  { id: 'e4', slug: 'sunrise-sit-3', title: 'Sunrise sit', startsAt: '2026-11-06T06:15:00Z', weekday: 'Fri', day: 6, time: '6:15am', when: 'Fri, Nov 6', location: 'Bird Rock steps', note: null, going: 0, faces: [], mine: null, full: false, asks: false },
 ]
 
 it('renders the circle page shell', async () => {

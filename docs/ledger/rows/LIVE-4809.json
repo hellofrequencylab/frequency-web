@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4809",
+  "title": "Refuse to delete an event that has paid tickets",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/events/admin-actions.ts",
+    "ref": "Critical audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "Deleting an event, or the first date of a series, removed its paid tickets without refunding anyone, and with them the only record a refund could be made from. The delete is now refused while any ticket is paid for or being paid for, and points to Cancel, which refunds.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "ticketDeleteRefusal\\(tickets\\)",
+    "paths": [
+      "app/(main)/events/admin-actions.ts"
+    ],
+    "evidence": "Absent before. delete-event-tickets.test.ts covers one date, a whole series and an unreadable count.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

@@ -17,7 +17,7 @@ import type { CommerceProduct } from './types'
  *  seller's shipping profile prices shipping the door cannot charge yet (DEF-ETSY P3). */
 export type CartBlock = 'mixed_currency' | 'store_with_others' | 'contact_only' | 'shipping_not_charged'
 
-export interface CartSeller {
+interface CartSeller {
   /** The door's own seller identity (funds-flow sellerKey). */
   key: string
   kind: CommerceProduct['ownerKind']

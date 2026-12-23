@@ -37,9 +37,10 @@ const ACTIVITY_META: Record<CrmActivity['kind'], { Icon: typeof StickyNote; labe
 export type DealActions = {
   updateDeal: (
     dealId: string,
-    patch: { title?: string; contactName?: string | null; value?: number; expectedCloseDate?: string | null; source?: string | null; ownerId?: string | null },
+    patch: { expectedUpdatedAt?: string; title?: string; contactName?: string | null; value?: number; expectedCloseDate?: string | null; source?: string | null; ownerId?: string | null },
   ) => Promise<ActionResult>
-  moveDeal: (dealId: string, stageId: string) => Promise<ActionResult>
+  /** `fromStageId` is the stage on screen, so an old page cannot undo a teammate's move. */
+  moveDeal: (dealId: string, stageId: string, fromStageId: string | null) => Promise<ActionResult>
   deleteDeal: (dealId: string) => Promise<ActionResult>
   addActivity: (input: {
     dealId: string
@@ -53,7 +54,7 @@ export type DealActions = {
   /** Vera's draft of the next touch (SCAN-1391). The Console only. */
   draftNextTouch?: (dealId: string) => Promise<ActionResult<{ draft: string }>>
   /** Held or No-show on a booked creator call (LIVE-2720). The Console only. */
-  markCreatorCall?: (dealId: string, outcome: 'held' | 'no_show') => Promise<ActionResult>
+  markCreatorCall?: (dealId: string, outcome: 'held' | 'no_show', fromStageId: string | null) => Promise<ActionResult>
 }
 
 const CONSOLE_DEAL_ACTIONS: DealActions = { updateDeal, moveDeal, deleteDeal, addActivity, toggleTask, deleteActivity, draftNextTouch, markCreatorCall }
@@ -65,6 +66,7 @@ export function DealDetail({
   hero,
   team = [],
   timeline = [],
+  followUpThreads = [],
   vera = null,
   actions = CONSOLE_DEAL_ACTIONS,
   clientPlanActions,
@@ -79,6 +81,7 @@ export function DealDetail({
   team?: { profileId: string; name: string }[]
   /** The person's conversation timeline (SCAN-1386): emails, campaigns, calls, events. Newest first. */
   timeline?: TimelineEntry[]
+  followUpThreads?: { href: string; ref: number }[]
   /** Vera, the system account, as someone a lead can be handed to (SCAN-1391). She drafts; a person approves. */
   vera?: { profileId: string; name: string } | null
   /** The standard entity cover (PROG-P5, ADR-1136), resolved by the SERVER page — this client
@@ -182,7 +185,7 @@ export function DealDetail({
                 id="deal-stage"
                 value={deal.stage_id ?? ''}
                 disabled={pending}
-                onChange={(e) => run(() => actions.moveDeal(deal.id, e.target.value))}
+                onChange={(e) => run(() => actions.moveDeal(deal.id, e.target.value, deal.stage_id))}
                 wrapperClassName="inline-block w-max max-w-full"
               >
                 {stages.map((s) => (
@@ -194,10 +197,10 @@ export function DealDetail({
             </div>
             {callBooked && actions.markCreatorCall && (
               <>
-                <Button type="button" disabled={pending} onClick={() => run(() => actions.markCreatorCall!(deal.id, 'held'))} variant="successOutline" size="sm">
+                <Button type="button" disabled={pending} onClick={() => run(() => actions.markCreatorCall!(deal.id, 'held', deal.stage_id))} variant="successOutline" size="sm">
                   Call held
                 </Button>
-                <Button type="button" disabled={pending} onClick={() => run(() => actions.markCreatorCall!(deal.id, 'no_show'))} variant="secondary" size="sm">
+                <Button type="button" disabled={pending} onClick={() => run(() => actions.markCreatorCall!(deal.id, 'no_show', deal.stage_id))} variant="secondary" size="sm">
                   No-show
                 </Button>
               </>
@@ -206,7 +209,7 @@ export function DealDetail({
               <Button
                 type="button"
                 disabled={pending}
-                onClick={() => run(() => actions.moveDeal(deal.id, wonStage.id))}
+                onClick={() => run(() => actions.moveDeal(deal.id, wonStage.id, deal.stage_id))}
                 variant="successOutline"
                 size="sm"
               >
@@ -217,7 +220,7 @@ export function DealDetail({
               <Button
                 type="button"
                 disabled={pending}
-                onClick={() => run(() => actions.moveDeal(deal.id, lostStage.id))}
+                onClick={() => run(() => actions.moveDeal(deal.id, lostStage.id, deal.stage_id))}
                 variant="secondary"
                 size="sm"
               >
@@ -235,7 +238,7 @@ export function DealDetail({
                     contactName: contact,
                     value: Number(value) || 0,
                     expectedCloseDate: close || null,
-                    ...(lanes ? { source: source || null } : {}),
+                    ...(lanes ? { source: source || null } : { expectedUpdatedAt: deal.updated_at }),
                     ...(owner !== (deal.owner_id ?? '') ? { ownerId: owner || null } : {}),
                   }),
                 )
@@ -360,13 +363,22 @@ export function DealDetail({
       {/* Conversations and campaigns (SCAN-1386): what has been sent to, and heard from, this person. */}
       <div className="rounded-card border border-border bg-surface p-5 lift-1">
         <p className="text-body-sm font-bold text-text">Conversations and campaigns</p>
-        {timeline.length === 0 ? (
+        {followUpThreads.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {followUpThreads.map(({ href, ref }) => (
+              <Button key={href} asChild variant="secondary" size="sm">
+                <Link href={href}><Mail className="size-4" />Open thread #{ref}</Link>
+              </Button>
+            ))}
+          </div>
+        )}
+        {timeline.length === 0 && followUpThreads.length === 0 ? (
           <p className="mt-2 text-body-sm text-muted">
             {deal.contact_id || deal.profile_id
               ? 'Nothing sent to this person yet. Emails, campaigns and replies show here as they happen.'
               : 'This deal is not linked to a person yet, so there is no history to show.'}
           </p>
-        ) : (
+        ) : timeline.length > 0 && (
           <ul className="mt-3 space-y-3">
             {timeline.map((e) => {
               const { Icon } = e.channel === 'email' ? ACTIVITY_META.email : e.channel === 'call' ? ACTIVITY_META.call : e.channel === 'event' || e.channel === 'in_person' ? ACTIVITY_META.meeting : ACTIVITY_META.note

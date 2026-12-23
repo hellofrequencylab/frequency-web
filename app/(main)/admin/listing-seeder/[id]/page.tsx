@@ -16,6 +16,8 @@ import { getListingIntakeReview } from '../actions'
 import { LISTING_STATUS_META } from '../intake-list'
 import { ReviewBoard } from './review-board'
 
+export const metadata = { title: 'Listing Seeder review · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function ListingSeedReviewPage({ params }: { params: Promise<{ id: string }> }) {
@@ -47,7 +49,7 @@ export default async function ListingSeedReviewPage({ params }: { params: Promis
         title={review.title}
         eyebrow="Listing Seeder"
         icon={ClipboardPaste}
-        description={`${meta.glyph} ${meta.label}`}
+        description={meta.label}
         back={back}
         width="default"
       >

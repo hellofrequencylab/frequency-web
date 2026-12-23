@@ -80,9 +80,9 @@ export async function canManageClientSites(networkId: string): Promise<{ billed:
 /** Make the Network's subscription carry exactly the client-site lines its live sites call for, prorated.
  *  Owner-gated on the Network (the same gate as extra chapters). A line whose Stripe price has not been created
  *  yet refuses the change, so a site is never added for free by accident. */
-export async function syncClientSiteBilling(networkId: string): Promise<ActionResult> {
+export async function syncClientSiteBilling(networkId: string, gate: { ownerGated?: boolean } = {}): Promise<ActionResult> {
   try {
-    const owned = await ownedSubscription(networkId)
+    const owned = await ownedSubscription(networkId, gate)
     if (!owned && (await isCompedNetwork(networkId))) return ok()
     if (!owned || !stripe || !isNetworkPlan(owned.plan)) return fail('You must own an active, subscribed Network to bill client sites.')
     const live = await liveClientSites(networkId)
@@ -139,4 +139,29 @@ export async function setClientSiteBadgeRemoval(networkId: string, siteId: strin
     if (isError(synced)) { await write(before); return synced }
     return ok()
   } catch { return fail('Could not change that client site. Refresh before trying again.') }
+}
+
+/** Take a client site off its Network's bill because the site's Space is about to be deleted. The caller has already
+ *  been authorized to delete it, and may be the client rather than the Network's owner, so the bill change is not
+ *  owner-gated. The link is cleared first, so the count the bill is set from no longer includes this site; if the bill
+ *  cannot change, the link is put back and the delete must not go ahead. A Network with no subscription bills nothing. */
+export async function releaseClientSiteForDelete(networkId: string, siteId: string): Promise<ActionResult> {
+  const refused = 'We could not take this website off its Network\'s bill, so nothing was deleted. Try again.'
+  try {
+    const db = createAdminClient()
+    const network = await db.from('spaces').select('plan, stripe_subscription_id').eq('id', networkId).maybeSingle()
+    if (network.error) return fail(refused)
+    if (!network.data?.stripe_subscription_id || !isNetworkPlan(network.data.plan)) return ok()
+    const detached = await db.from('spaces').update({ reseller_network_id: null } as never).eq('id', siteId)
+    if (detached.error) return fail(refused)
+    if (!isError(await syncClientSiteBilling(networkId, { ownerGated: false }))) return ok()
+    await restoreClientSite(networkId, siteId)
+    return fail(refused)
+  } catch { return fail(refused) }
+}
+
+/** Put a released site back when its delete did not go through. The next bill sync counts it again. */
+export async function restoreClientSite(networkId: string, siteId: string): Promise<void> {
+  const { error } = await createAdminClient().from('spaces').update({ reseller_network_id: networkId } as never).eq('id', siteId)
+  if (error) console.error('[client-sites] site not put back on its Network', { networkId, siteId, error: error.message })
 }

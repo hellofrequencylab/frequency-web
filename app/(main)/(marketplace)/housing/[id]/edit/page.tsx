@@ -1,3 +1,4 @@
+import { ListingOwnerControls } from '@/components/market/listing-owner-controls'
 import { notFound } from 'next/navigation'
 import { FocusTemplate } from '@/components/templates'
 import { getMyProfileId } from '@/lib/auth'
@@ -15,8 +16,11 @@ export const dynamic = 'force-dynamic'
 
 export const metadata = { title: 'Edit housing listing' }
 
-export default async function EditHousingPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+export default async function EditHousingPage({ params, searchParams }: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ save?: string }>
+}) {
+  const [{ id }, { save }] = await Promise.all([params, searchParams])
   const [profileId, listing] = await Promise.all([getMyProfileId(), getListing(id)])
   if (!profileId) notFound()
   if (!listing || listing.vertical !== 'housing') notFound()
@@ -67,6 +71,12 @@ export default async function EditHousingPage({ params }: { params: Promise<{ id
       back={{ href: `/housing/${id}`, label: listing.title }}
       width="wide"
     >
+      {save === 'partial' && (
+        <p role="alert" className="mb-4 rounded-card bg-warning-bg p-4 text-body-sm text-warning">
+          Your listing was saved, but we couldn’t confirm the housing details. Your previous address visibility may still apply. Check the details and privacy setting below, then save again.
+        </p>
+      )}
+      <div className="mb-6"><ListingOwnerControls id={id} status={listing.status} board="housing" /></div>
       <HousingForm initial={initial} action={updateHousingListingAction.bind(null, id)} />
     </FocusTemplate>
   )

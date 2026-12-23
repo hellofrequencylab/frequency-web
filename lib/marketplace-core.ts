@@ -39,3 +39,12 @@ export interface ListingPatch {
   pickupAddress?: string | null
   pickupPrecision?: 'area' | 'exact'
 }
+
+/** Said when a lister tries to reopen a listing staff closed after a report. */
+export const TAKEN_DOWN =
+  'Our team took this listing down after a report, so it cannot be reopened. Contact support if you think that is a mistake.'
+
+/** The database's own refusal to reopen it (guard_listing_takedown, 20270404040100). */
+export function isTakenDownRefusal(error: { code?: string; message?: string }): boolean {
+  return error.code === 'P0001' && (error.message ?? '').includes('taken down')
+}

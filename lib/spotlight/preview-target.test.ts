@@ -17,6 +17,12 @@ describe('preview targets', () => {
   it('reads the owner links in order with their block', () => {
     expect(previewLinks(layout).map((l) => [l.nid, l.index])).toEqual([['l1', 0], ['l1', 1]])
   })
+  it('keeps distinct invites and case-sensitive paths separate when selecting a link', () => {
+    expect(sameLinkUrl('https://www.Example.com/Join/?code=TyZ', 'http://example.com/Join?code=TyZ')).toBe(true)
+    expect(sameLinkUrl('https://example.com/Join', 'https://example.com/join')).toBe(false)
+    expect(sameLinkUrl('https://example.com/?code=TU', 'https://example.com/?code=Tu')).toBe(false)
+    expect(sameLinkUrl(' ', '  ')).toBe(false)
+  })
   it('matches an address however the theme spells it', () => {
     expect(sameLinkUrl('https://www.Instagram.com/x/', 'http://instagram.com/x')).toBe(true)
     expect(linkForHref(layout, 'https://instagram.com/x')).toEqual({ nid: 'l1', index: 1, url: 'https://instagram.com/x' })

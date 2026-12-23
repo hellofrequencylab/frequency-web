@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Building2, HandHeart, Megaphone, Store, type LucideIcon } from 'lucide-react'
 import { getMyProfileId } from '@/lib/auth'
 import {
   getPersonaStates,
@@ -17,6 +17,15 @@ import { PayoutPromptCard } from '@/components/billing/payout-prompt-card'
 import { IndexTemplate } from '@/components/templates'
 import { resolveIndexHero } from '@/lib/layout/index-hero'
 import { PersonaToggle } from './persona-toggle'
+
+const PERSONA_ICON: Record<(typeof PARTNER_PERSONAS)[number], LucideIcon> = {
+  collaborator: Megaphone,
+  practitioner: HandHeart,
+  business: Store,
+  organization: Building2,
+}
+
+export const metadata = { title: 'Partner programs' }
 
 export const dynamic = 'force-dynamic'
 
@@ -50,6 +59,7 @@ export default async function PartnerProgramsPage() {
       <div className="grid max-w-2xl grid-cols-1 gap-3">
         {PARTNER_PERSONAS.map((p) => {
           const meta = PERSONA_META[p]
+          const Icon = PERSONA_ICON[p]
           const state = states[p]
           // Tools light up only once the persona is LIVE (verified/active) — a bare
           // claim is pending review (P2.7).
@@ -59,7 +69,7 @@ export default async function PartnerProgramsPage() {
             <div key={p} className="rounded-card border border-border bg-surface p-5 lift-1">
               <div className="flex items-start gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-card bg-primary-bg text-lead">
-                  {meta.emoji}
+                  <Icon className="h-5 w-5 text-primary-strong" aria-hidden />
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-body-sm font-bold text-text">{meta.label}</h3>

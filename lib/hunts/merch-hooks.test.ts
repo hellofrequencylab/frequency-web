@@ -83,7 +83,13 @@ describe('the order checkout return', () => {
     const { recordCommerceOrderFromSessionId } = await import('@/lib/commerce/checkout')
     expect(await recordCommerceOrderFromSessionId('cs_unpaid')).toBe(false)
     expect(seen).toEqual([])
+    const paid = fake.tables.commerce_orders[0]
+    Object.assign(paid, { amount_cents: 4900, currency: 'usd', settlement_complete: true })
+    expect(await recordCommerceOrderFromSessionId('cs_order')).toBe(false)
+    expect(seen).toEqual([])
+    paid.amount_cents = 5000
     expect(await recordCommerceOrderFromSessionId('cs_order')).toBe(true)
+    expect(fake.rpcCalls).toContainEqual(expect.objectContaining({fn:'claim_commerce_settlement',args:expect.objectContaining({_order:ORDER,_amount:5000})}))
     expect(seen).toEqual(['cs_order'])
     vi.doUnmock('@/lib/billing/stripe')
     vi.doUnmock('./merch-hooks')

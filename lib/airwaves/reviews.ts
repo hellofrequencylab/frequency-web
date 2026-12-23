@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { computeReviewAggregate, type ReviewAggregate } from '@/lib/spaces/reviews-aggregate'
+import { recordingReachable } from './playback'
 import { getRecordingById } from './recordings'
 import { canViewRecording } from './types'
 
@@ -10,7 +11,8 @@ import { canViewRecording } from './types'
 // optional note) on a Recording; the summary reuses computeReviewAggregate (lib/spaces/reviews-aggregate)
 // verbatim, exactly as the commerce/space review walls do. recording_reviews is service-role only (RLS
 // deny-all, allowlisted), so every read/write rides the admin client behind an app-layer gate:
-//   - RATE: only a viewer who canViewRecording may rate (a private Recording needs Space membership),
+//   - RATE: only a viewer the playback rule lets reach the Recording, and who canViewRecording, may rate
+//     (a private Recording needs Space membership; a withdrawn Episode is unreachable to a non-member),
 //   - MODERATE (hide/delete another member's review): the Recording's owning-Space owner or the author.
 // Pure aggregate math lives in reviews-aggregate.ts (unit-tested there); this module is the IO + gate seam.
 
@@ -113,6 +115,9 @@ async function resolveRateGate(
   if (!pid) return { ok: false, error: 'Sign in to rate this recording.' }
   const recording = await getRecordingById(recordingId)
   if (!recording) return { ok: false, error: 'That recording no longer exists.' }
+  // The playback rule decides whether this viewer may know the Recording at all. A withdrawn Episode,
+  // or an Episode of a draft or archived Show, reads exactly like one that was deleted.
+  if (!(await recordingReachable(recording.id, pid))) return { ok: false, error: 'That recording no longer exists.' }
 
   // Membership of the owning Space (the is_space_member analog) — mirrors the playback resolver.
   let isMember = false

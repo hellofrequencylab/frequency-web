@@ -94,7 +94,7 @@ export default async function MarketplaceAdminPage() {
     >
       <AdminFamilyTabs page="/admin/marketplace" />
       <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-6">
-        <StatCard label="Frequency Store products" value={catalog.length} icon={Store} />
+        <StatCard label="Store products" value={catalog.length} icon={Store} />
         <StatCard label="Live" value={liveCount} icon={ShoppingCart} />
         <StatCard label="Orders" value={ordersDone} icon={Receipt} href="/admin/marketplace/orders" />
         <StatCard label="Open reports" value={openReports} icon={Flag} href="/admin/marketplace/reports" />

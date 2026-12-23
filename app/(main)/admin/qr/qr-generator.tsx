@@ -104,7 +104,7 @@ export function QrGenerator({
 
           <div className="space-y-2">
             <p className="text-2xs font-semibold uppercase tracking-wider text-muted">Type</p>
-            <div className="inline-flex w-full rounded-control border border-border bg-canvas p-0.5">
+            <div className="flex flex-wrap gap-1.5">
               <Seg active={kind === 'link'} onClick={() => setKind('link')} Icon={Link2} label="Dynamic link" />
               <Seg active={kind === 'node'} onClick={() => setKind('node')} Icon={MapPin} label="Check-in code" />
             </div>
@@ -169,7 +169,7 @@ function Seg({
     <button
       type="button"
       onClick={onClick}
-      className={chipClasses(Boolean(active), 'flex-1')}
+      className={chipClasses(Boolean(active))}
     >
       <Icon className="h-3.5 w-3.5" /> {label}
     </button>

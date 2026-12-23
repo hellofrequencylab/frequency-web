@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4641",
+  "title": "A date a host moves stays where they put it",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/event-recurrence.ts",
+    "ref": "Found in the six-area audit, 2026-12-22."
+  },
+  "detail": "Moving one date of a repeating event to another day, before anyone had answered, made it look like a date the rule does not produce. The nightly run deleted it and put the old day back on the calendar. A date is now judged by the day it was made for as well as the day it falls on, and still goes when the rule stops producing that day.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "function mintedDayKey",
+    "paths": [
+      "lib/event-recurrence.ts"
+    ],
+    "evidence": "Absent before. lib/event-recurrence.moved-date.test.ts fails on the old code.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

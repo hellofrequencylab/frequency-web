@@ -29,7 +29,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { SidebarCard } from '@/components/ui/sidebar-card'
 import { buttonClasses } from '@/components/ui/button'
 import type { Pillar } from '@/lib/pillars'
-import { buildJourneyTree, type BlockRow, type Phase } from '@/lib/journeys/tree'
+import { buildJourneyTree, stepTitle, type BlockRow, type Phase } from '@/lib/journeys/tree'
 import { readJourneyFaq, type JourneyFaqItem } from '@/lib/journeys/faq'
 import { ProgressTrack } from '@/components/ui/progress-track'
 import { MONTHLY_DRIP_DAYS } from '@/lib/journeys/schedule'
@@ -51,7 +51,7 @@ export function itemsToBlocks(items: JourneyPlanItem[]): BlockRow[] {
     parent_id: i.parent_id ?? null,
     block_type: i.block_type ?? 'practice',
     sort_order: i.sort_order ?? 0,
-    title: i.title ?? i.practice?.title ?? null,
+    title: stepTitle(i.title, i.practice),
     required: i.required ?? true,
     est_minutes: i.est_minutes ?? null,
     practice_id: i.practice_id || null,

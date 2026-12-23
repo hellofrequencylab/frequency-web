@@ -187,6 +187,17 @@ describe('checkSeatForOperatorInvite (the billing_live-GATED enforcement)', () =
     expect(res.usage.remaining).toBe(1)
   })
 
+  it('fails closed for an unreadable count while preserving viewers and the gate-off path', async () => {
+    mockGatesLive.mockResolvedValue(true)
+    membersCount.mockResolvedValue({ count: null, error: { message: 'read failed' } })
+    expect(await checkSeatForOperatorInvite('s1', 'admin')).toMatchObject({
+      allowed: false, usage: { unavailable: true, remaining: 0 },
+    })
+    expect((await checkSeatForOperatorInvite('s1', 'viewer')).allowed).toBe(true)
+    mockGatesLive.mockResolvedValue(false)
+    expect((await checkSeatForOperatorInvite('s1', 'admin')).allowed).toBe(true)
+  })
+
   it('a VIEWER invite never consumes a seat, so it passes even when full + live', async () => {
     mockGatesLive.mockResolvedValue(true)
     const res = await checkSeatForOperatorInvite('s1', 'viewer')

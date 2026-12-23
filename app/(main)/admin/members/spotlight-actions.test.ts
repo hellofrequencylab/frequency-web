@@ -25,7 +25,7 @@ vi.mock('@/lib/supabase/admin', () => ({
       select: (cols: string) => ({
         eq: () => ({
           maybeSingle: async () => ({
-            data: cols.includes('web_role') ? { id: 'janitor-1', web_role: 'janitor' } : { meta: mocks.meta },
+            data: cols.includes('web_role') ? { id: 'janitor-1', web_role: 'janitor' } : { handle: 'sam', meta: mocks.meta },
             error: null,
           }),
         }),
@@ -107,5 +107,20 @@ describe('forceUnpublishSpotlight', () => {
     expect(mocks.updates).toEqual([])
     expect(call()[0]).toBe('merge_profile_meta_path')
     expect(patch()).toEqual({ p_profile_id: PID, p_path: ['spotlight'], p_patch: { published: false } })
+  })
+})
+
+// The public page is cached for an hour (app/spotlight/[handle] `revalidate`), so a takedown that does not
+// expire it leaves the member's content readable after the audit log says it is down.
+describe('a takedown expires the cached public page', () => {
+  it('forceUnpublishSpotlight', async () => {
+    await forceUnpublishSpotlight(PID)
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/spotlight/sam')
+  })
+
+  it('resetSpotlightToDefault, even when the later theme update is refused', async () => {
+    mocks.updateError = { message: 'theme refused' }
+    await expect(resetSpotlightToDefault(PID)).rejects.toThrow('theme refused')
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/spotlight/sam')
   })
 })

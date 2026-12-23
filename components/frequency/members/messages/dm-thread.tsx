@@ -3,6 +3,7 @@
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from 'react'
 import { TypingIndicator } from '@/components/messages/typing-indicator'
+import { LoadOlder } from '@/components/messages/load-older'
 import { useDmThread } from '@/components/messages/use-dm-thread'
 import type { Message } from '@/components/messages/thread'
 import { Textarea } from '@/components/ui/field'
@@ -92,7 +93,7 @@ export function FqDmThread({
   const boxRef = useRef<HTMLTextAreaElement | null>(null)
   const formRef = useRef<HTMLFormElement | null>(null)
   const byId = Object.fromEntries(participants.map((p) => [p.id, p]))
-  const { messages, pending, typingNames, notifyTyping, listRef: ref, send: sendDm } = useDmThread({
+  const { messages, pending, typingNames, notifyTyping, listRef: ref, send: sendDm, older } = useDmThread({
     conversationId,
     initialMessages,
     myProfileId,
@@ -150,6 +151,7 @@ export function FqDmThread({
   return (
     <>
       <div ref={ref} className="fa-pane-b">
+        <LoadOlder {...older} />
         {messages.length === 0 && <p className="why fqm-text-center">No messages yet. Say hello.</p>}
         <div className="fqm-log" role="log" aria-label="Messages">
           {messages.map((m, i) => {

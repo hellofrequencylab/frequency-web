@@ -1,11 +1,10 @@
 'use server'
 
-import { randomBytes } from 'crypto'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getMyProfileId } from '@/lib/auth'
-import { joinCircleAsMember, leaveCircleAsMember } from '@/lib/circles/join'
+import { circleInviteToken, joinCircleAsMember, leaveCircleAsMember } from '@/lib/circles/join'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { sendInviteEmail } from '@/lib/email'
 import { SITE_URL } from '@/lib/site'
@@ -67,6 +66,7 @@ export async function joinCircle(circleId: string, circleSlug: string): Promise<
 
 export async function createHostInviteLink(
   circleId: string,
+  replace = false,
 ): Promise<ActionResult<{ token: string }>> {
   const myProfileId = await getMyProfileId()
   if (!myProfileId) return fail('Sign in to create an invite link.')
@@ -85,24 +85,8 @@ export async function createHostInviteLink(
     .maybeSingle()
   if (!circle) return fail('Circle not found.')
 
-  const token = randomBytes(12).toString('base64url')
-
-  // Deactivate any previous active link for this circle
-  await admin
-    .from('invite_links')
-    .update({ is_active: false })
-    .eq('circle_id', circleId)
-    .eq('is_active', true)
-
-  const { error } = await admin.from('invite_links').insert({
-    token,
-    circle_id:  circleId,
-    created_by: myProfileId,
-  })
-  if (error) {
-    console.error('[createHostInviteLink]', error.message)
-    return fail('Could not create an invite link. Try again in a moment.')
-  }
+  const token = await circleInviteToken(circleId, myProfileId, { replace: replace === true })
+  if (!token) return fail('Could not create an invite link. Try again in a moment.')
 
   revalidatePath(`/circles`)
   return ok({ token })
@@ -155,34 +139,11 @@ export async function inviteByEmail(
 
   // SCAN-693: reuse the circle's live invite link; every email used to mint a fresh row that was
   // never deactivated, so invite_links grew with every send.
-  const { data: existing } = await admin
-    .from('invite_links')
-    .select('token')
-    .eq('circle_id', circleId)
-    .eq('is_active', true)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-  let token = existing?.token ?? null
-  if (!token) {
-    token = randomBytes(12).toString('base64url')
-    const { error } = await admin
-      .from('invite_links')
-      .insert({ token, circle_id: circleId, created_by: myProfileId })
-    if (error) {
-      // The detail belongs in the log, where it can be acted on. The host gets a sentence they can
-      // read (matching createHostInviteLink above), not a PostgREST string about a table they have
-      // never heard of.
-      console.error('[inviteByEmail] invite link insert failed', {
-        code: error.code, message: error.message, circleId, profileId: myProfileId,
-      })
-      return { ok: false, error: 'Could not send that invite. Try again in a moment.' }
-    }
-  }
+  const token = await circleInviteToken(circleId, myProfileId)
+  if (!token) return { ok: false, error: 'Could not send that invite. Try again in a moment.' }
 
-  // Enqueue the invite email best-effort: the link is already created, so a mail hiccup
-  // (a queue blip) must never fail the invite. A re-invite mints a fresh link + resends,
-  // which is intended. Suppression is enforced at the outbox drain (sendRawEmail).
+  // The link survives a queue failure, so the Host is told the email did not go and what still works. It
+  // used to say "Sent". Suppression is enforced at the outbox drain (sendRawEmail).
   try {
     await sendInviteEmail({
       to: clean,
@@ -193,6 +154,7 @@ export async function inviteByEmail(
     })
   } catch (e) {
     console.error('[inviteByEmail] invite email enqueue failed', e)
+    return { ok: false, error: 'That invite did not send. Try again, or copy the invite link and send it yourself.' }
   }
 
   return { ok: true }
@@ -235,13 +197,15 @@ export async function redrawCircleAction(circleId: string, input: { mood?: strin
  return ok({ questions: safeWritingQuestions(advice), changes: [], kept: [], before: {} })
 }
 
-export async function leaveCircle(circleId: string) {
+/** Leave a Circle. Returns the failure so the menu can say so; it used to send the member away as if it worked. */
+export async function leaveCircle(circleId: string): Promise<ActionResult> {
   const myProfileId = await getMyProfileId()
-  if (!myProfileId) return
+  if (!myProfileId) return fail('Sign in again to leave this Circle.')
 
-  await leaveCircleAsMember(myProfileId, circleId)
+  const left = await leaveCircleAsMember(myProfileId, circleId)
+  if ('error' in left) return left
 
   revalidatePath('/circles')
   revalidatePath('/feed')
-  redirect('/circles')
+  return ok()
 }

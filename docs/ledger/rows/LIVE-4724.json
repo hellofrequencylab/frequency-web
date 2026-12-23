@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4724",
+    "title": "Relay squeezed the Follow up form to one line and cut off Send",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/admin/crm/conversation-workspace.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The reader had a fixed height, so open panels were crushed. It now grows to hold them and only the messages scroll. The hand-off button said Trade.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "lg:min-h-fit",
+        "paths": [
+            "components/admin/crm/conversation-workspace.tsx"
+        ],
+        "evidence": "Preview, Dec 22: conversation 103, Follow up and Manage open.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

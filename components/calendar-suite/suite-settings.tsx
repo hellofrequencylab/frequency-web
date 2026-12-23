@@ -105,6 +105,7 @@ export function SuiteSettings({
               title={`${brandName} in your calendar`}
               description={`Subscribe once and ${brandName}'s events show up in Google or Apple Calendar, and stay current on their own.`}
               buttonClassName="btn sm"
+              align="start"
             />
             <Button type="button" size="sm" variant="secondary" onClick={() => copy(publicFeedUrl, 'Public feed link copied')}>
               Copy public feed

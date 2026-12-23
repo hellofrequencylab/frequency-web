@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4794",
+    "title": "A to-do ticked on a dropped connection claims it saved",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/work/today-board.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Ticking, taking, moving or adding a to-do on Today, or changing one under To-dos, did not handle a lost connection: the row stayed ticked and grey while the saved to-do was still open. It now goes back and says it did not save. The newsletter form also kept a first name of any length; it keeps 80 characters.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "const notSaved = ",
+        "paths": [
+            "components/work/today-board.tsx"
+        ],
+        "evidence": "Seen in Chrome on 2026-12-22 when the preview restarted mid-save; pinned in today-week.render.test.tsx.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

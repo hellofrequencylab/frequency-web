@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4710",
+    "title": "A Circle with no cover photo showed its name in white on a pale panel",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/themes/frequency/members-circle.css",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "members-b.css loads again after members-circle.css when a page change brings in a chunk that carries it, and its equal-weight rules put back the white title and the 340px cover.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "fqm-cl-hero.fqc-cover",
+        "paths": [
+            "app/themes/frequency/members-circle.css"
+        ],
+        "evidence": "Preview, Dec 22: Dawn beach walks opened from an event page, title computed rgb(255,255,255) on the glass panel.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

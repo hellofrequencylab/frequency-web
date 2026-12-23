@@ -27,6 +27,9 @@
 --
 -- SAFE TO RE-RUN: the SET list is a straight copy from the anchor, so a second run is a no-op.
 -- Never touches a child's own identity (starts_at, ends_at, slug, parent_event_id).
+--
+-- NOT FOR A SERIES WITH A BOOKING WINDOW OR A REPLAY LINK: it copies `details` whole, and those two
+-- belong to one date (LIVE-4642, lib/events/series-details.ts). Editing the series in the app is right.
 
 -- ── VERIFY BEFORE ───────────────────────────────────────────────────────────────────────────────
 select a.title as series, count(*) as upcoming_children,
@@ -56,6 +59,7 @@ update public.events c set
   capacity = a.capacity,
   venmo_handle = a.venmo_handle,
   join_mode = a.join_mode,
+  rsvp_requires_approval = a.rsvp_requires_approval,
   category = a.category,
   energy_tag = a.energy_tag,
   time_zone = a.time_zone,

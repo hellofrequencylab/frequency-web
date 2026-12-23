@@ -3,6 +3,8 @@ import { getCrewContext } from '@/lib/quest/crew-context'
 import { getPageHeaderImage } from '@/lib/page-settings/store'
 import { CrewBody } from '@/components/frequency/members/crew/crew-body'
 
+export const metadata = { title: 'My Quest' }
+
 // My Quest (/crew) — the member's season home. Module-driven (ADR-270/294): the page composes the
 // shared header grammar, then renders <PageModules>, which lays out the /crew blocks (the Season
 // Map hero, Your Journeys, Tasks, Explore, the circle Leaderboard, the finish celebration) in the

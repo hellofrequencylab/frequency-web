@@ -54,17 +54,26 @@ function from(table: string) {
       tbl(table).push({ id: `${table}-${tbl(table).length}`, ...payload })
       return thenable({ data: null, error: null })
     },
-    update: (payload: Row) => ({
-      eq: (c: string, v: unknown) => {
-        filters.push([c, v])
-        return {
-          then: (resolve: (v: unknown) => unknown) => {
-            for (const r of tbl(table)) if (match(r)) Object.assign(r, payload)
-            return Promise.resolve({ data: null, error: null }).then(resolve)
-          },
-        }
-      },
-    }),
+    update: (payload: Row) => {
+      // The conditional mark: .eq('id').is('completed_at', null).select('id') returns the rows it changed.
+      const chain: Record<string, unknown> = {
+        eq: (c: string, v: unknown) => {
+          filters.push([c, v])
+          return chain
+        },
+        is: (c: string, v: unknown) => {
+          filters.push([c, v])
+          return chain
+        },
+        select: () => chain,
+        then: (resolve: (v: unknown) => unknown) => {
+          const hit = tbl(table).filter((r) => filters.every(([c, v]) => (v === null ? r[c] == null : r[c] === v)))
+          for (const r of hit) Object.assign(r, payload)
+          return Promise.resolve({ data: hit.map((r) => ({ id: r.id })), error: null }).then(resolve)
+        },
+      }
+      return chain
+    },
     delete: () => ({
       eq: (c: string, v: unknown) => {
         filters.push([c, v])

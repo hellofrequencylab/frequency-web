@@ -4,6 +4,8 @@ import { getMyProfileId } from '@/lib/auth'
 import { ticketPassPath } from '@/lib/events/ticket-pass'
 import { myTicketPassToken } from '@/lib/events/ticket-pass-store'
 
+export const metadata = { title: 'Your ticket' }
+
 // "SHOW MY TICKET" (LIVE-4170). The signed-in member's way to their own pass for an event: find the
 // seat they hold (a live ticket first, else their RSVP) and go to its ticket page. A guest's way in is
 // the "Show my ticket" button on their spot page, which already holds the seat.

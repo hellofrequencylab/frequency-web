@@ -1,3 +1,4 @@
+import { PageLayoutTabs } from '../page-layout-tabs'
 import Link from 'next/link'
 import { Info, LayoutGrid } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
@@ -6,6 +7,8 @@ import { APPS } from '@/lib/apps/catalog'
 import type { App } from '@/lib/apps/types'
 import { loadAppOverrides } from '@/lib/apps/overrides'
 import { AppOverrideRow } from './app-override-row'
+
+export const metadata = { title: 'Page layout apps · Admin' }
 
 export const dynamic = 'force-dynamic'
 
@@ -64,6 +67,7 @@ export default async function AppOverridesAdminPage({
       description="Tune the standardized settings rail per scope: enable or hide each App, set its order, and set a role floor for who sees it. Anything you leave alone follows the App catalog default, so the rail never breaks."
       width="default"
     >
+      <PageLayoutTabs />
       <AdminSection title="Scope" description="Pick which surfaces these App overrides apply to.">
         <div className="flex flex-wrap gap-2">
           {SCOPES.map((s) => {

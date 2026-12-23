@@ -18,7 +18,7 @@ if (!/export const PROGRAM_KIT\b/.test(kit) || !/\{program\}/.test(kit) || !/exp
 if (!/export const PROGRAM_TODO_TEMPLATE/.test(kit)) bad.push('no standard Program to-do list')
 if (!/create table if not exists public\.program_kit_items/.test(sql)) bad.push('no program_kit_items table')
 if (!/export async function listLibraryPrograms/.test(data) || !/export async function startProgramPlan/.test(data)) bad.push('no Program Library data layer')
-if (!/listLibraryPrograms\(\)/.test(index)) bad.push('no Program Library list page')
+if (!/listLibraryPrograms\(await libraryReaderFor\(caller\)\)/.test(index)) bad.push('no Program Library list page')
 if (!/<KitSlotForm/.test(detail) || !/<StartPlanButton/.test(detail)) bad.push('no per-Program kit and to-do page')
 if (!/href: '\/admin\/program-library'/.test(nav)) bad.push('Program Library is not in the admin menu')
 if (bad.length) { console.error(`LIVE-3320 FAIL:\n - ${bad.join('\n - ')}`); process.exit(1) }

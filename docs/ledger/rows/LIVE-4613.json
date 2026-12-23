@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4613",
+  "title": "A page for each post",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/notifications/href.ts",
+    "ref": "Critical audit, 2026-12-22, asked for by Daniel in the project thread."
+  },
+  "detail": "A post had no page of its own: a search result opened the author's profile, and a mention or reply notice opened the feed at an anchor that is only there while the post is in the stream. /posts/<id> now shows one post under the feed's own rules, and search, notices and the time on each card open it.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "return `/posts/",
+    "paths": [
+      "lib/notifications/href.ts"
+    ],
+    "evidence": "Absent before. lib/feed/load-post.test.ts proves a hidden, blocked, closed Circle, demo or refused wall post is the same not found; app/(main)/posts/[id]/page.test.tsx covers sign-in and replies.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

@@ -6,6 +6,8 @@ import { canSeedEvents } from '@/lib/events/seed/gate'
 import { FocusTemplate } from '@/components/templates'
 import { Creator } from './creator'
 
+export const metadata = { title: 'Scan tickets' }
+
 export const dynamic = 'force-dynamic'
 
 // Poster capture — the entry to the Poster Events flow: photograph a town

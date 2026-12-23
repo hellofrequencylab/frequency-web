@@ -186,8 +186,8 @@ export const CRON_FRESHNESS: readonly CronFreshnessWindow[] = [
   {
     group: 'every 30 min',
     freshByMinutes: 60,
-    jobs: ['referral-release', 'embed-events', 'journey-drips', 'reconcile-transfers'],
-    why: 'referral payouts + event search freshness + Journey drips + split-order seller transfers',
+    jobs: ['referral-release', 'embed-events', 'journey-drips', 'reconcile-transfers', 'quest-reward-recovery'],
+    why: 'referral payouts + event search freshness + Journey drips + split-order seller transfers + Quest rewards an interrupted finish never paid',
   },
   {
     group: 'hourly',
@@ -434,6 +434,7 @@ export const CRON_UNMONITORED: readonly UnmonitoredCron[] = [
   { job: 'event-followups', reason: 'the guest follow-up after a gathering (LIVE-802); a missed hour is re-read by the next one inside its 24-hour window, and the dedupe key keeps it to one send' },
   { job: 'onboarding-throughput', reason: 'a read-only daily reading (LIVE-311); a miss delays a log line and the next run reads the same state' },
   { job: 'calendar-holds', reason: 'hourly release of lapsed Pencil holds and two push nudges (LIVE-1709), off until CALENDAR_HOLDS_ENABLED; every step is idempotent and retried next hour, so a miss delays a release or a nudge by an hour, never loses one' },
+  { job: 'quest-reward-recovery', reason: 'the half-hourly repair of a Quest finish whose request stopped before its rewards; every reward carries a one-time claim and an unpaid member stays a candidate, so a missed run delays a repair and loses nothing' },
   { job: 'calendar-sync', reason: 'the hourly Google Calendar sync of every connected Space (SCAN-1473); dark until CALENDAR_SYNC_CRON_ENABLED, Sync now still works by hand, a missed hour leaves busy time an hour older and the next run takes the Spaces touched longest ago first, each failure is written on that Space\'s settings row, and no Healthchecks check is free on the 20-check plan' },
   { job: 'launch-reminders', reason: 'the come-back notes to a person who stopped mid-launch (VLS-26); dark until LAUNCH_SYSTEM_ENABLED, a missed run is caught by the next quarter hour from the launch_email_log claim, and no Healthchecks check is free on the 20-check plan' },
   { job: 'create-space-draft-reminders', reason: 'the three notes to a person who saved a Create a Space draft and stopped (LIVE-1968); dark until CREATE_SPACE_DRAFT_REMINDERS_ENABLED, a missed run is caught by the next quarter hour from the create_space_draft_email_log claim, and no Healthchecks check is free on the 20-check plan' },

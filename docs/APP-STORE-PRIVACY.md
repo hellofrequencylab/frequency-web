@@ -124,7 +124,7 @@ Advertising or Marketing, Third-Party Advertising, Other Purposes.
 |---|---|---|---|---|---|
 | Environment Scanning | No | n/a | No | n/a | The QR scanner decodes camera frames on the device and uploads nothing ([`components/scan/scanner.tsx`](../components/scan/scanner.tsx)). |
 | Hands, Head | No | n/a | No | n/a | |
-| Other Data Types | Yes, optional | Yes | No | App Functionality; Product Personalization | Match preferences (connect intent, romance opt-in, astrology opt-in, birth date); SMS consent evidence (`sms_consent.ip_address`, `user_agent`); consent history `consent_records`. |
+| Other Data Types | Yes, optional | Yes | No | App Functionality; Product Personalization | Match preferences (connect intent, romance opt-in, astrology opt-in, roommate chart matching opt-in, birth date); SMS consent evidence (`sms_consent.ip_address`, `user_agent`); consent history `consent_records`. |
 
 ---
 

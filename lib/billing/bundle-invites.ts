@@ -35,6 +35,7 @@
 // both default OFF and FAIL-SAFE FALSE, so no invite is ever written on an unflipped platform.
 // Server-only.
 
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getHouseholdBundle } from '@/lib/pricing/settings'
 import { bundleSeatsRemaining, type HouseholdBundleConfig } from '@/lib/pricing/bundle'
@@ -454,7 +455,7 @@ export async function sendBundleSeatInvite(
     })
     if (!decision.allowed) return { ok: false, reason: decision.reason }
 
-    const rpc = admin.rpc.bind(admin) as unknown as InviteRpc
+    const rpc = boundRpc<InviteRpc>(admin)
     const { data, error } = await rpc('create_bundle_invite_atomic', {
       _owner: viewerProfileId,
       _invitee: target.id,
@@ -532,7 +533,7 @@ export async function respondToBundleSeatInvite(
     // before the terms were recorded; the SQL prefers what is stamped on the owner's row.
     const config = await getHouseholdBundle()
     const admin = createAdminClient()
-    const rpc = admin.rpc.bind(admin) as unknown as InviteRpc
+    const rpc = boundRpc<InviteRpc>(admin)
     const { data, error } = await rpc('accept_bundle_invite_atomic', {
       _invite: inviteId,
       _member: viewerProfileId,

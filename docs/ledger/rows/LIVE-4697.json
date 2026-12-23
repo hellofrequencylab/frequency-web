@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4697",
+    "title": "The feed shows the next gathering in your Circles",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/feed/community-board.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "The card for the next event in your Circles never appeared. It asked for the exact address, which a member's own access may not read, so the whole read was refused and the error was hidden. It now shows the city.",
+    "verify": {
+        "kind": "grep-absent",
+        "pattern": "slug, location, starts_at",
+        "paths": [
+            "lib/feed/community-board.ts"
+        ],
+        "evidence": "Present before. community-board.test.ts reads the grants in the migrations and refuses any column a member cannot read.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

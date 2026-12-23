@@ -11,6 +11,7 @@ type ProjectDealTodo = { id: string; title: string; dueAt: string | null; done: 
 /** One deal as the Projects page and its drawer draw it. Plain data, safe to hand to a client. */
 export type ProjectDeal = {
   id: string
+  updatedAt?: string
   title: string
   contactName: string | null
   value: number
@@ -47,6 +48,7 @@ export function projectDeals(
   return deals.map((d) => ({
     id: d.id,
     title: d.title,
+    updatedAt: d.updated_at,
     contactName: d.contact_name,
     value: d.value,
     currency: d.currency,

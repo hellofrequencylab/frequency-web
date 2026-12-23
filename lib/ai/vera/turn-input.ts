@@ -3,7 +3,7 @@
 // signed-out script could post a forged 150k-token history and spend the daily caps for everyone.
 // One schema, two doors, so the bound cannot drift again.
 
-import { z } from '@/lib/validation'
+import { z } from 'zod'
 
 export const VERA_TURN_BODY = z.object({
   stage: z.string().max(40).default('chat'),

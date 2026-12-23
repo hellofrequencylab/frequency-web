@@ -10,7 +10,7 @@ import { BookingFollowUpForm, BookingPolicyForm, BookingServiceHostsForm, Bookin
 import { readZoomStatus } from '@/lib/integrations/zoom/actions'
 import { readFollowUpSettings } from '@/lib/spaces/booking-follow-up'
 import { readBookingPolicy } from '@/lib/spaces/booking-terms'
-import { BookingOwnerList } from '@/modules/booking'
+import { BookingRefundHistory, BookingOwnerList } from '@/modules/booking'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { SectionHeader } from '@/components/ui/section-header'
 import type { Space } from '@/lib/spaces/types'
@@ -77,13 +77,33 @@ export async function AvailabilitySection({
 
   return (
     <div className="space-y-8">
+      <section>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <SectionHeader title="Bookings" />
+          {!staffViewing && (
+            <a href="#booking-services" className="text-body-sm font-semibold text-primary-strong hover:underline">
+              {services.length ? 'Manage services' : 'Add a service'}
+            </a>
+          )}
+        </div>
+        <Suspense fallback={<BookingsSkeleton />}>
+          {!staffViewing && <BookingRefundHistory spaceId={space.id} manager />}
+          <BookingOwnerList
+            spaceId={space.id}
+            readOnly={staffViewing}
+            calendarTimeZone={space.timeZone}
+            calendarSlug={!staffViewing && spaceFunctionAccess(space, 'events', caps.role) ? space.slug : undefined}
+          />
+        </Suspense>
+      </section>
+
       {/* A read-only read of what the saved windows offer members (weekly slots, days, lengths),
           derived purely from the windows already loaded above. Renders null when none are saved. */}
       <BookingAvailabilitySummary windows={windows} />
 
       {/* SERVICES (P1, ADR-605): the reusable "event types" a member picks before a time. A staff
           preview stays read-only via the same disabled fieldset the availability form uses. */}
-      <section>
+      <section id="booking-services" tabIndex={-1} className="scroll-mt-24">
         <SectionHeader title="Services" />
         <p className="-mt-2 mb-4 text-body-sm text-muted">
           Name what members can book, how long each one runs and what it costs. Members pick a service, then a time.
@@ -178,13 +198,6 @@ export async function AvailabilitySection({
         <fieldset disabled={staffViewing} className="contents">
           <BookingFollowUpForm spaceId={space.id} initial={readFollowUpSettings(space.preferences)} />
         </fieldset>
-      </section>
-
-      <section>
-        <SectionHeader title="Bookings" />
-        <Suspense fallback={<BookingsSkeleton />}>
-          <BookingOwnerList spaceId={space.id} />
-        </Suspense>
       </section>
     </div>
   )

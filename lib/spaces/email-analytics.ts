@@ -13,13 +13,15 @@
 //     list recent rows for a history view.
 //   • email_suppressions - gains a nullable space_id. A row with space_id = THIS space is a
 //     per-Space suppression; a row with space_id = null is a GLOBAL suppression that affects every
-//     Space. A Space's EFFECTIVE suppressions are its own rows UNION the global (null) rows.
+//     Space. A Space's EFFECTIVE suppressions are its own rows UNION the global (null) rows, but its
+//     team is only SHOWN a global row whose address is already one of the Space's own contacts.
 //
 // TENANCY (ADR-246/328/329): the server is the authority for "which space" and "what may this
 // caller do here." Stats + suppressions are gated on canEditProfile (owner / admin / editor) via
 // getSpaceCapabilities; a platform janitor previewing as staff may also read (view only, mirroring
 // listSpaceMemberships). A space's stats/suppressions NEVER include another space's rows: every
-// query filters on space_id, and the suppression union only ever adds the GLOBAL (null) rows.
+// query filters on space_id, and the suppression union only ever adds GLOBAL (null) rows for people the
+// Space already holds as contacts.
 //
 // All owner-facing strings here are data, not copy; the components carry the voice (CONTENT-VOICE).
 
@@ -123,6 +125,14 @@ const MAX_ENGAGEMENT_EMAILS = 500
 const DEFAULT_LIST_LIMIT = 50
 const MAX_LIST_LIMIT = 200
 
+// The suppression list walks the union in pages, so global rows hidden by the contact check do not use
+// up the caller's limit. Bounded: 5,000 rows, then only the Space's own rows are read.
+const SUPPRESSION_PAGE = 500
+const SUPPRESSION_SCAN_PAGES = 10
+const CONTACT_CHECK_BATCH = 50
+
+const normEmail = (email: string) => email.trim().toLowerCase()
+
 /** The known send statuses, so a stray/unknown status from the ledger is ignored (fail-closed) and
  *  never inflates a count or rate. */
 const SEND_STATUSES: readonly SendStatus[] = [
@@ -184,9 +194,19 @@ type SuppressionQuery = {
   is: (col: string, val: null) => SuppressionQuery
   or: (filter: string) => SuppressionQuery
   order: (col: string, opts: { ascending: boolean }) => SuppressionQuery
+  range: (from: number, to: number) => SuppressionQuery
   limit: (n: number) => SuppressionQuery
   then: (
     resolve: (r: { data: SuppressionRow[] | null; error: unknown }) => unknown,
+  ) => Promise<unknown>
+}
+
+type ContactEmailQuery = {
+  select: (cols: string) => ContactEmailQuery
+  eq: (col: string, val: string) => ContactEmailQuery
+  or: (filter: string) => ContactEmailQuery
+  then: (
+    resolve: (r: { data: { email: string | null }[] | null; error: unknown }) => unknown,
   ) => Promise<unknown>
 }
 
@@ -197,6 +217,10 @@ function sendsTable(): SendQuery {
 function suppressionsTable(): SuppressionQuery {
   const dbc = createAdminClient() as unknown as { from: (t: string) => SuppressionQuery }
   return dbc.from('email_suppressions')
+}
+function contactsTable(): ContactEmailQuery {
+  const dbc = createAdminClient() as unknown as { from: (t: string) => ContactEmailQuery }
+  return dbc.from('contacts')
 }
 function eventsTable(): EventQuery {
   const dbc = createAdminClient() as unknown as { from: (t: string) => EventQuery }
@@ -398,13 +422,18 @@ function isAttempted(status: unknown): boolean {
 }
 
 /**
- * The suppressions that AFFECT this Space, newest first: its own (space_id = this space) rows UNION
- * the GLOBAL (space_id = null) rows that apply everywhere. Gated on canEditProfile (or a staff
- * janitor preview). The union only ever ADDS the global rows, so another Space's own suppressions
- * can never appear here. FAIL-SAFE to [] for an unauthorized caller, a missing table, or any error.
+ * The suppressions that AFFECT this Space and that its team may SEE, newest first: its own rows, plus a
+ * GLOBAL (space_id = null) row only when that address is already one of THIS Space's own contacts.
+ * Gated on canEditProfile (or a staff janitor preview).
  *
- * `limit` caps the returned rows (default 50, hard max 200). Rows with no email are dropped (a
- * suppression with no address is meaningless to show).
+ * PRIVACY: a global row is somebody's address and the fact that they opted out, bounced or complained
+ * anywhere on the platform. A Space that does not already hold the address must never learn it here.
+ * The send path does not need this list: isSuppressed() checks every global row on its own.
+ * FAIL-CLOSED: if the contact check cannot be read, no unproven global row is shown, only the Space's own.
+ *
+ * `limit` caps the rows RETURNED (default 50, hard max 200), counted after the contact check, so hidden
+ * global rows never use up the list. FAIL-SAFE to [] for an unauthorized caller or a missing table.
+ * Rows with no email are dropped (a suppression with no address is meaningless to show).
  */
 export async function listSpaceSuppressions(
   spaceId: string,
@@ -415,30 +444,90 @@ export async function listSpaceSuppressions(
 
   const max = clampLimit(limit)
   try {
-    // The effective set is "this space's own rows OR the global (null-space) rows". A single PostgREST
-    // `or` does both: space_id equals this space, or space_id is null.
-    const { data, error } = await suppressionsTable()
-      .select(SUPPRESSION_COLS)
-      .or(`space_id.eq.${spaceId},space_id.is.null`)
-      .order('created_at', { ascending: false })
-      .limit(max)
-    if (error || !data) return []
+    const visible = new Map<string, SuppressionRow>()
+    let complete = false
 
-    return data.flatMap((r) => {
-      const email = typeof r.email === 'string' ? r.email.trim() : ''
-      if (!email) return []
-      return [
-        {
-          id: r.id,
-          email,
-          reason: typeof r.reason === 'string' && r.reason.trim() ? r.reason.trim() : null,
-          isGlobal: r.space_id == null,
-          createdAt: r.created_at,
-        },
-      ]
-    })
+    for (let page = 0; page < SUPPRESSION_SCAN_PAGES; page += 1) {
+      const from = page * SUPPRESSION_PAGE
+      const union = suppressionsTable()
+        .select(SUPPRESSION_COLS)
+        .or(`space_id.eq.${spaceId},space_id.is.null`)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+      const { data, error } = await (page === 0
+        ? union.limit(SUPPRESSION_PAGE)
+        : union.range(from, from + SUPPRESSION_PAGE - 1))
+      if (error || !data) break
+
+      const globals = data.flatMap((r) => (r.space_id == null && r.email ? [normEmail(r.email)] : []))
+      const known = await ownContactEmails(spaceId, globals)
+      for (const r of data) {
+        const own = r.space_id === spaceId
+        if (own || (r.space_id == null && r.email && known?.has(normEmail(r.email)))) visible.set(r.id, r)
+      }
+      if (!known) break
+      if (visible.size >= max || data.length < SUPPRESSION_PAGE) {
+        complete = true
+        break
+      }
+    }
+
+    // The walk stopped early (an unreadable check, or a very long global list): the Space's own rows
+    // must still all be considered, so read them directly.
+    if (!complete) {
+      const { data, error } = await suppressionsTable()
+        .select(SUPPRESSION_COLS)
+        .eq('space_id', spaceId)
+        .order('created_at', { ascending: false })
+        .limit(max)
+      if (!error) for (const r of data ?? []) if (r.space_id === spaceId) visible.set(r.id, r)
+    }
+
+    return [...visible.values()]
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+      .flatMap((r) => {
+        const email = typeof r.email === 'string' ? r.email.trim() : ''
+        if (!email) return []
+        return [
+          {
+            id: r.id,
+            email,
+            reason: typeof r.reason === 'string' && r.reason.trim() ? r.reason.trim() : null,
+            isGlobal: r.space_id == null,
+            createdAt: r.created_at,
+          },
+        ]
+      })
+      .slice(0, max)
   } catch {
     return []
+  }
+}
+
+/** Which of these normalized addresses are contacts of THIS Space. Null when it could not be read, so
+ *  the caller can fail closed. Contact emails may be stored in mixed case, so the read is
+ *  case-insensitive and the match itself is made here on the normalized address: a pattern character in
+ *  an address can only widen the read, never the result. */
+async function ownContactEmails(spaceId: string, emails: string[]): Promise<Set<string> | null> {
+  const wanted = new Set(emails.filter((e) => /^[^\s@"\\]+@[^\s@"\\]+$/.test(e)))
+  const list = [...wanted]
+  const known = new Set<string>()
+  try {
+    for (let i = 0; i < list.length; i += CONTACT_CHECK_BATCH) {
+      const batch = list.slice(i, i + CONTACT_CHECK_BATCH)
+      const { data, error } = await contactsTable()
+        .select('email')
+        .eq('space_id', spaceId)
+        .or(batch.map((e) => `email.ilike."${e}"`).join(','))
+      if (error || !data) return null
+      for (const c of data) {
+        const email = c.email ? normEmail(c.email) : ''
+        if (wanted.has(email)) known.add(email)
+      }
+    }
+    return known
+  } catch {
+    return null
   }
 }
 

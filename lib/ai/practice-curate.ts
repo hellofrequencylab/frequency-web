@@ -34,7 +34,8 @@ import { aiRateLimited } from './rate-limit'
 import { completeText, AiUnavailableError } from './complete'
 import { voiceLine, withVoice } from './voice'
 import { withPracticeShape } from './practice-shape'
-import { noteList, parseModelJson, z } from './schema'
+import { z } from 'zod'
+import { noteList, parseModelJson } from './schema'
 
 /** The ledger key and the budget cap key (lib/ai/budget.ts). */
 const FEATURE = 'practice-curate'

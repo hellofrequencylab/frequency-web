@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4739",
+    "title": "A podcast page shows its whole title and says where saved episodes go",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/airwaves/show-episodes.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "A long show title was cut off at the edge of its card. The page said a save stayed in this browser, though a member's saves follow their account to Listen. The breadcrumb also redrew on load for signed-in members.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "Save an episode to find it in Listen.",
+        "paths": [
+            "components/airwaves/show-episodes.tsx"
+        ],
+        "evidence": "Chrome, Sample Studio podcast page on the sample preview, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

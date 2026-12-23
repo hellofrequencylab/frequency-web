@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { askConfirm, hasAskHost } from '@/lib/ui/ask'
 import { buttonClasses } from '@/components/ui/button'
 
 // A submit button that asks for confirmation before submitting its form. Used to guard destructive
@@ -23,6 +24,7 @@ export function ConfirmSubmitButton({
   // click handler cancels the browser's own submit in some engines, so the guard has to sit
   // beside the default action rather than in front of it.
   const submitting = useRef(false)
+  const agreed = useRef(false)
   // The VISIBLE half of the same guard (INTERACTION-STATES §1 "loading" + §4 rule 2). The ref
   // above blocks the second fire and paints nothing, so a member who confirmed a delete and then
   // watched the page sit still for a second had no evidence the first click landed — the exact
@@ -49,7 +51,19 @@ export function ConfirmSubmitButton({
           e.preventDefault()
           return
         }
-        if (!window.confirm(confirm)) {
+        // The house dialog answers later, so the submit is stopped and sent again by this same button on a yes.
+        if (hasAskHost() && !agreed.current) {
+          e.preventDefault()
+          const button = e.currentTarget
+          void askConfirm(confirm).then((yes) => {
+            if (!yes || !button.form) return
+            agreed.current = true
+            button.click()
+            agreed.current = false
+          })
+          return
+        }
+        if (!agreed.current && !window.confirm(confirm)) {
           e.preventDefault()
           return
         }

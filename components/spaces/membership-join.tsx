@@ -5,8 +5,10 @@ import {
   getMyMembership,
   countActiveMembersByTier,
 } from '@/lib/spaces/memberships'
+import { offeredMembershipIds, takenPlaces } from '@/lib/spaces/membership-places'
 import { listMembershipIncludedEvents, includedEventCoversTier } from '@/lib/events/membership-included'
 import { billingLive } from '@/lib/pricing/settings'
+import { getMyProfileId } from '@/lib/auth'
 import { viewerManagesSpace } from '@/lib/spaces/operator'
 import { getSpaceById } from '@/lib/spaces/store'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -54,6 +56,9 @@ export async function MembershipJoin({
     countActiveMembersByTier(spaceId),
   ])
 
+  const eventsFor = (tierId: string | undefined) =>
+    includedEvents.filter((e) => includedEventCoversTier(e, tierId)).map((e) => ({ slug: e.slug, title: e.title }))
+
   // Already in: show the current state + a Cancel, never the join cards. A WAITLIST spot
   // (ADR-824) reads honestly as waiting, not as membership.
   if (mine) {
@@ -63,12 +68,38 @@ export async function MembershipJoin({
       year: 'numeric',
     }).format(new Date(mine.startedAt))
     if (mine.status === 'waitlist') {
+      // A PLACE OFFERED on a paid tier: held for them, and theirs once they pay through the ordinary card.
+      const profileId = await getMyProfileId()
+      const offeredTier =
+        profileId && (await offeredMembershipIds({ profileId })).has(mine.id)
+          ? tiers.find((t) => t.id === mine.tierId)
+          : undefined
+      if (offeredTier) {
+        return (
+          <div className="space-y-4">
+            <div className="rounded-card border border-success/30 bg-success-bg px-6 py-5 text-center">
+              <p className="text-body-sm font-semibold text-text">A place is open for you.</p>
+              <p className="mx-auto mt-1 max-w-sm text-body-sm text-muted">
+                It is held for you in {mine.tierName}. Pay below to become a member.
+              </p>
+            </div>
+            <MembershipTierPicker
+              spaceId={spaceId}
+              billingOn={billingOn}
+              cards={[{ tier: offeredTier, includedEvents: eventsFor(offeredTier.id), spotsLeft: null }]}
+            />
+            <div className="flex justify-center">
+              <MembershipCancelButton membershipId={mine.id} label="Give up this place" />
+            </div>
+          </div>
+        )
+      }
       return (
         <div className="rounded-card border border-border bg-surface-elevated px-6 py-8 text-center">
           <Users className="mx-auto mb-3 h-8 w-8 text-muted" aria-hidden />
           <p className="text-body-sm font-semibold text-text">You are on the waitlist.</p>
           <p className="mx-auto mt-1 max-w-sm text-body-sm text-muted">
-            {mine.tierName}, waiting since {since}. You become a member when a spot opens.
+            {mine.tierName}, waiting since {since}. We will tell you when a place opens.
           </p>
           <div className="mt-4 flex justify-center">
             <MembershipCancelButton membershipId={mine.id} label="Leave the waitlist" />
@@ -107,7 +138,7 @@ export async function MembershipJoin({
         }
       >
         {pastDue ? (
-          <MembershipPastDueBanner spaceName={spaceName} />
+          <MembershipPastDueBanner membershipId={mine.id} spaceName={spaceName} />
         ) : (
           <BadgeCheck className="mx-auto mb-3 h-8 w-8 text-success" aria-hidden />
         )}
@@ -152,6 +183,15 @@ export async function MembershipJoin({
     )
   }
 
+  // The same count the checkout uses, so a card never offers a place the server will refuse.
+  const taken = new Map(
+    await Promise.all(
+      tiers
+        .filter((t) => t.capacity != null && t.id)
+        .map(async (t) => [t.id, (await takenPlaces(spaceId, t.id!)) ?? activeCounts.get(t.id!) ?? 0] as const),
+    ),
+  )
+
   return (
     <div className="space-y-4">
       <p className="text-body-sm text-muted">
@@ -166,12 +206,10 @@ export async function MembershipJoin({
         billingOn={billingOn}
         cards={tiers.map((tier) => ({
           tier,
-          includedEvents: includedEvents
-            .filter((e) => includedEventCoversTier(e, tier.id))
-            .map((e) => ({ slug: e.slug, title: e.title })),
+          includedEvents: eventsFor(tier.id),
           spotsLeft:
             tier.capacity != null && tier.id
-              ? Math.max(0, tier.capacity - (activeCounts.get(tier.id) ?? 0))
+              ? Math.max(0, tier.capacity - (taken.get(tier.id) ?? 0))
               : null,
         }))}
       />

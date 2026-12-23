@@ -28,16 +28,20 @@ import {
 // TIME CONVENTION (the events one, lib/time/zone.ts): starts_at / ends_at store the Space's wall
 // clock as UTC parts. All-day entries run 00:00 of the first day to 00:00 of the day AFTER the last.
 
+export const STALE_ENTRY = 'This date changed. Review the latest calendar before trying again.'
+
 /** A row of public.space_calendar_entries as the app reads it.
  *
  *  🔴 `removed_at` / `removed_by` ARE DELIBERATELY ABSENT (LIVE-536). The tombstone the delete stamps
  *  is a filter, not a field: every reader in lib/calendar/entries-store.ts, lib/calendar/plans-store.ts,
  *  lib/spaces/booking.ts and app/calendar/private/[token]/route.ts carries `removed_at is null`, so
  *  every row that reaches this type is live and nothing downstream has to branch on it. Adding them
- *  to ENTRY_COLS would put a column in `EntryWrite` (which is this type minus four keys) that the
+ *  to ENTRY_COLS would put a column in `EntryWrite` (which omits read-only fields) that the
  *  staff form would then be expected to produce, and a form that can write a tombstone is a form that
  *  can delete a date by saving it. */
 export interface EntryRow {
+  /** Supplied by the database. Keep all timestamp digits when comparing revisions. */
+  updated_at?: string
   id: string
   space_id: string
   kind: EntryKind
@@ -73,10 +77,11 @@ export interface EntryRow {
 }
 
 export const ENTRY_COLS =
-  'id, space_id, kind, title, notes, location, all_day, starts_at, ends_at, time_zone, status, blocks_time, visibility, option_group, hold_expires_at, stage, description, plan_id, published_event_id, recurrence_rule, exception_dates'
+  'id, updated_at, space_id, kind, title, notes, location, all_day, starts_at, ends_at, time_zone, status, blocks_time, visibility, option_group, hold_expires_at, stage, description, plan_id, published_event_id, recurrence_rule, exception_dates'
 
 /** The staff form, as plain strings and booleans (what a client sends). */
 export interface EntryInput {
+  revision?: string
   kind: string
   title: string
   notes?: string | null
@@ -118,7 +123,7 @@ export interface EntryInput {
 /** The columns a create or update writes. `option_group` is set by the action, never by the form,
  *  and `published_event_id` only ever by the publish seam (retirePencilToEvent) — leaving it in
  *  this type would let an ordinary edit of the drawer silently un-retire a published date. */
-export type EntryWrite = Omit<EntryRow, 'id' | 'space_id' | 'option_group' | 'published_event_id'>
+export type EntryWrite = Omit<EntryRow, 'updated_at' | 'id' | 'space_id' | 'option_group' | 'published_event_id'>
 
 /** The most candidate dates one pencil may carry (the first date included). */
 export const MAX_CANDIDATE_DATES = 6
@@ -297,6 +302,7 @@ export function entryDaySpan(row: Pick<EntryRow, 'starts_at' | 'ends_at' | 'all_
 export function entryToInput(row: EntryRow): EntryInput {
   const { dayKey, endDayKey } = entryDaySpan(row)
   return {
+    ...(row.updated_at ? { revision: row.updated_at } : {}),
     kind: row.kind,
     title: row.title,
     notes: row.notes,

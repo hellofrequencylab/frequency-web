@@ -1,0 +1,25 @@
+{
+  "id": "LIVE-4821",
+  "title": "A profile names only the events its viewer could open",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/feed/profile-feed.tsx",
+    "ref": "Left open by the last audit, fixed 2026-12-22."
+  },
+  "detail": "The Story tab of a member's profile listed every event they host or are going to, with title, time and place, to anyone who could open the profile, signed out included. That took in private events, members-only Circle gatherings, link-only events, drafts and events staff had removed. The list now follows the event page's own rule: public for anyone, members only for the Circle, and private, draft or removed for the host and accepted Co Hosts. A link-only event is named to its guests and hosts. An address the host holds back until someone registers is no longer printed here either; the town is.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "listableEventIds\\(",
+    "paths": [
+      "components/feed/profile-feed.tsx",
+      "lib/events/dispatch-audience.ts"
+    ],
+    "evidence": "Absent before. components/feed/profile-events.test.tsx.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

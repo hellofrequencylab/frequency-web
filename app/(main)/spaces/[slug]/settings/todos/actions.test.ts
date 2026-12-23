@@ -10,7 +10,7 @@ const state = vi.hoisted(() => ({
   task: null as null | { id: string; title: string; assigneeProfileId: string | null; planId: string | null },
 }))
 const tasks = vi.hoisted(() => ({
-  createTask: vi.fn(async () => ({ id: 'new' })),
+  createTask: vi.fn(async (): Promise<{ id: string; repeated?: true }> => ({ id: 'new' })),
   getTaskInScope: vi.fn(async () => state.task),
   getTaskInPlans: vi.fn(async () => null),
   setTaskLabelsInScope: vi.fn(async () => true),
@@ -39,6 +39,7 @@ vi.mock('@/lib/calendar/plan-members-store', () => members)
 vi.mock('@/lib/calendar/plan-activity-store', () => ({ recordPlanActivity: vi.fn(async () => undefined) }))
 vi.mock('@/lib/crm/tasks', () => tasks)
 
+import { recordPlanActivity } from '@/lib/calendar/plan-activity-store'
 import { quickAddTodo, setTodoLabels, setTodoStatus } from './actions'
 
 const PLAN = '11111111-1111-4111-8111-111111111111'
@@ -58,6 +59,15 @@ describe('the team on To-dos', () => {
   it('adds a loose to-do for a teammate it names', async () => {
     expect(await quickAddTodo('meld', 'Call venue @emily', null)).toEqual({ data: { id: 'new' } })
     expect(tasks.createTask).toHaveBeenCalledWith(expect.objectContaining({ title: 'Call venue', assigneeProfileId: 'u2', planId: null }), 's1')
+  })
+
+  it('answers a repeated add as saved, without telling the project twice', async () => {
+    vi.mocked(recordPlanActivity).mockClear()
+    tasks.createTask.mockResolvedValueOnce({ id: 'new' }).mockResolvedValueOnce({ id: 'new', repeated: true })
+    expect(await quickAddTodo('meld', 'Call venue @emily', PLAN)).toEqual({ data: { id: 'new' } })
+    expect(await quickAddTodo('meld', 'Call venue @emily', PLAN)).toEqual({ data: { id: 'new' } })
+    expect(recordPlanActivity).toHaveBeenCalledTimes(1)
+    expect(members.addCollaboratorAssignee).toHaveBeenCalledTimes(1)
   })
 
   it('moves a teammate\'s to-do', async () => {

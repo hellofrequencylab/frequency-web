@@ -59,11 +59,11 @@ export async function AccountPaneForm() {
   if (!row) return null
   return (
     <div className="list">
-      <div>
+      <div className="flex-wrap">
         <FqAvatar url={row.avatar_url} name={row.display_name} size="l" />
-        <span className="grow">
+        <span className="grow basis-44">
           <span className="t1 mc-block">{row.display_name}</span>
-          <span className="t2 [overflow-wrap:anywhere]">{row.email ? `${row.email}, the address you sign in with` : `@${row.handle}`}</span>
+          <span className="t2 [overflow-wrap:anywhere]">{row.email ? row.email : `@${row.handle}`}</span>
         </span>
         <Link className="btn sm" href="/settings/profile">
           Edit profile

@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- website assets retain their original host and crop */
 
-import { slugify } from '@/lib/utils'
+import { slugify, formatStamp } from '@/lib/utils'
 import { Input, Textarea } from '@/components/ui/field'
 import { useDialogFocusTrap } from '@/components/ui/use-dialog-focus-trap'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
@@ -43,6 +43,7 @@ import { TokenRequestPanel, type TokenRequestSend } from './token-request-panel'
 import { themeAccents, themeEditor } from '@/lib/themes/editor-dials'
 import { hasNewDials, type LookPreset } from '@/lib/theme/dials'
 import { EDITOR_THEME_OF, siteCanvasVars, siteRenderStyle } from '@/lib/sites/site-render-style'
+import { RevisionReview } from './revision-review'
 import type { SiteLinkMap } from '@/lib/sites/house-theme'
 import { LoomPicker } from '@/components/loom/loom-picker'
 import dynamic from 'next/dynamic'
@@ -226,7 +227,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     setStyle(optimistic)
     setStyleError('')
     if (!onStyle) return
-    const result = await onStyle(patch)
+    const result = await onStyle(patch).catch(() => ({ ok: false as const, error: 'Your style was not saved. Check your connection and try again.' }))
     if (result.ok) setStyle(result.style)
     else { setStyle(before); setStyleError(result.error) }
   }
@@ -484,24 +485,41 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     if (FQ_EDITOR && pendingChangeLabels(next, persisted.published).length === 0) setChanges([])
     say(redo ? 'Redone' : 'Undone')
   }
-  const save = useCallback(async (publish = false, schedule?: string | null) => {
-    if (busy.current) return
-    busy.current = true
+  const saveOnce = useCallback(async (publish: boolean, schedule?: string | null): Promise<boolean> => {
     const captured = latest.current
     setStatus('saving'); setError('')
     try {
       const result = await onSave(revision.current, captured, publish, schedule)
-      if (!result.ok) { setStatus(result.conflict ? 'conflict' : 'error'); setError(result.error); return }
+      if (!result.ok) { setStatus(result.conflict ? 'conflict' : 'error'); setError(result.error); return false }
       revision.current = result.state.revision
       saved.current = JSON.stringify(captured)
       setPersisted(result.state)
       setStatus(JSON.stringify(latest.current) === saved.current ? 'saved' : 'unsaved')
       setSavedAt(Date.now()); setNow(Date.now())
-      if (publish || schedule) { setModal(null); setChanges([]); say(schedule ? `Scheduled for ${new Date(schedule).toLocaleString()}` : `Published to ${host}`); if (!schedule) setPublishedLive(true) }
-    } catch { setStatus('error'); setError('Could not reach your website. Your changes are still here. Try saving again.') }
-    finally { busy.current = false }
+      if (publish || schedule) { setModal(null); setChanges([]); say(schedule ? `Scheduled for ${formatStamp(schedule)}` : `Published to ${host}`); if (!schedule) setPublishedLive(true) }
+      return true
+    } catch { setStatus('error'); setError('Could not reach your website. Your changes are still here. Try saving again.'); return false }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- say() and host only phrase the toast
   }, [onSave])
+  // ONE SAVE AT A TIME, AND NONE FORGOTTEN (LIVE-4814). A save asked for while another is on its way used to be
+  // dropped: Publish did nothing, and an edit made during a slow save was not kept until the next edit. It waits
+  // its turn now, and a publish or a schedule is never replaced by an autosave. A failed save drops what waits,
+  // because the person has an error to read first.
+  const waiting = useRef<{ publish: boolean; schedule?: string | null } | null>(null)
+  const save = useCallback(async (publish = false, schedule?: string | null) => {
+    const asked = publish || schedule !== undefined
+    if (busy.current) { if (asked || !waiting.current) waiting.current = { publish, schedule }; return }
+    busy.current = true
+    try {
+      if (!(await saveOnce(publish, schedule))) return
+      while (waiting.current) {
+        const next: { publish: boolean; schedule?: string | null } = waiting.current
+        waiting.current = null
+        if (!next.publish && next.schedule === undefined && JSON.stringify(latest.current) === saved.current) continue
+        if (!(await saveOnce(next.publish, next.schedule))) return
+      }
+    } finally { waiting.current = null; busy.current = false }
+  }, [saveOnce])
   useEffect(() => {
     if (status !== 'unsaved' || snapshotKey === saved.current) return
     const timer = setTimeout(() => { void save() }, 700)
@@ -1015,7 +1033,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
       <p className={k('we-note')}>This page can wear the other theme. Same as site follows the Theme tab, and the change shows on your live website at once.</p>{styleError && <p role="alert" className={k('we-note')}>{styleError}</p>}<div className={k('we-actions')}><button type="button" className={k('we-action secondary')} disabled={draft.pages.indexOf(page) <= 1 || page.slug === 'home'} onClick={() => movePage(-1)}>Move earlier</button><button type="button" className={k('we-action secondary')} disabled={draft.pages.indexOf(page) >= draft.pages.length - 1 || page.slug === 'home'} onClick={() => movePage(1)}>Move later</button></div>{upgradableCount([page.doc]) > 0 && <button type="button" className={k('we-row')} onClick={() => setModal('layouts')}>Update to new layouts</button>}<button type="button" className={k('we-row')} onClick={() => { setPanel('seo'); setRight(true) }}>SEO and sharing</button>{page.slug !== 'home' && <button type="button" className={k('we-row')} onClick={() => setModal('delete-page')}><Trash2 size={15} />Remove page</button>}</>}
     {panel === 'seo' && (FQ_EDITOR ? <><div className="fld"><label htmlFor={`${uid}-title`}>Page title <em>{page.seo.title.length} / {SEO_TITLE_ADVISED}</em></label><Input id={`${uid}-title`} className="in" value={page.seo.title} placeholder={`${page.label} | ${brandName}`} maxLength={200} onChange={(e) => commit({ ...draft, pages: draft.pages.map((p) => p.slug === page.slug ? { ...p, seo: { ...p.seo, title: e.target.value } } : p) }, { label: 'Search and sharing', burst: `seo-title:${page.slug}` })} /></div><div className="fld"><label htmlFor={`${uid}-description`}>Description <em>{page.seo.description.length} / {SEO_DESCRIPTION_ADVISED}</em></label><Textarea id={`${uid}-description`} className="in" value={page.seo.description} maxLength={500} onChange={(e) => commit({ ...draft, pages: draft.pages.map((p) => p.slug === page.slug ? { ...p, seo: { ...p.seo, description: e.target.value } } : p) }, { label: 'Search and sharing', burst: `seo-description:${page.slug}` })} /></div>{(page.seo.title.length > SEO_TITLE_ADVISED || page.seo.description.length > SEO_DESCRIPTION_ADVISED) && <p className="note">Search results cut titles past {SEO_TITLE_ADVISED} characters and descriptions past {SEO_DESCRIPTION_ADVISED}.</p>}<div className="cap">Share preview</div><div className="share"><small>{host}</small><strong>{page.seo.title || `${page.label} | ${brandName}`}</strong><p>{page.seo.description}</p></div><div className="note">Search and sharing changes go live when you publish.</div></> : <><label className={k('we-field')}>Page title<Input variant="seamless" value={page.seo.title} placeholder={`${page.label} | ${brandName}`} maxLength={200} onChange={(e) => commit({ ...draft, pages: draft.pages.map((p) => p.slug === page.slug ? { ...p, seo: { ...p.seo, title: e.target.value } } : p) }, { label: 'Search and sharing', burst: `seo-title:${page.slug}` })} /></label><label className={k('we-field')}>Description<Textarea variant="seamless" value={page.seo.description} maxLength={500} onChange={(e) => commit({ ...draft, pages: draft.pages.map((p) => p.slug === page.slug ? { ...p, seo: { ...p.seo, description: e.target.value } } : p) }, { label: 'Search and sharing', burst: `seo-description:${page.slug}` })} /></label><div className={k('we-caption')}>Share preview</div><div className={k('we-share-card')}><small>{host}</small><strong>{page.seo.title || `${page.label} | ${brandName}`}</strong><p>{page.seo.description}</p></div><div className={k('we-note')}>Search and sharing changes go live when you publish.</div></>)}
     {panel === 'content' && <SlotsPanel groups={slotPanelModel(readSlots(metadata?.space), [page.doc], links.slug)} origin={origin} />}
-    {panel === 'comments' && <><div className={k('we-note')}>{selectedId ? pinPosition?.blockId === selectedId ? 'Comment pinned at the selected position.' : 'Shift-click the page to choose a precise pin position.' : 'Select a section to pin a comment.'}</div>{page.comments.filter((c) => !c.resolved).map((c) => <article className={k('we-comment')} key={c.id}><button type="button" className={k('we-row')} onClick={() => setSelectedId(c.blockId)}><strong>{c.author}</strong></button><small>{new Date(c.createdAt).toLocaleString()}</small><p>{c.text}</p>{c.replies?.map((reply) => <div className={k('we-comment-reply')} key={reply.id}><strong>{reply.author}</strong><small>{new Date(reply.createdAt).toLocaleString()}</small><p>{reply.body}</p></div>)}{(c.replies?.length ?? 0) < 100 && <><label className={k('we-field')}>Reply to {c.author}<Textarea variant="seamless" aria-label={`Reply to comment by ${c.author}`} value={replies[c.id] ?? ''} maxLength={2000} onChange={(event) => setReplies((previous) => ({ ...previous, [c.id]: event.target.value }))} /></label><button type="button" className={k('we-action secondary')} disabled={!replies[c.id]?.trim()} onClick={() => replyToComment(c.id)}>Post reply</button></>}<button type="button" className={k('we-row')} onClick={() => commit({ ...draft, pages: draft.pages.map((p) => p.slug === page.slug ? { ...p, comments: p.comments.map((x) => x.id === c.id ? { ...x, resolved: true } : x) } : p) })}>Resolve</button></article>)}
+    {panel === 'comments' && <><div className={k('we-note')}>{selectedId ? pinPosition?.blockId === selectedId ? 'Comment pinned at the selected position.' : 'Shift-click the page to choose a precise pin position.' : 'Select a section to pin a comment.'}</div>{page.comments.filter((c) => !c.resolved).map((c) => <article className={k('we-comment')} key={c.id}><button type="button" className={k('we-row')} onClick={() => setSelectedId(c.blockId)}><strong>{c.author}</strong></button><small>{formatStamp(c.createdAt)}</small><p>{c.text}</p>{c.replies?.map((reply) => <div className={k('we-comment-reply')} key={reply.id}><strong>{reply.author}</strong><small>{formatStamp(reply.createdAt)}</small><p>{reply.body}</p></div>)}{(c.replies?.length ?? 0) < 100 && <><label className={k('we-field')}>Reply to {c.author}<Textarea variant="seamless" aria-label={`Reply to comment by ${c.author}`} value={replies[c.id] ?? ''} maxLength={2000} onChange={(event) => setReplies((previous) => ({ ...previous, [c.id]: event.target.value }))} /></label><button type="button" className={k('we-action secondary')} disabled={!replies[c.id]?.trim()} onClick={() => replyToComment(c.id)}>Post reply</button></>}<button type="button" className={k('we-row')} onClick={() => commit({ ...draft, pages: draft.pages.map((p) => p.slug === page.slug ? { ...p, comments: p.comments.map((x) => x.id === c.id ? { ...x, resolved: true } : x) } : p) })}>Resolve</button></article>)}
       <label className={k('we-field')}>Comment<Textarea variant="seamless" value={comment} maxLength={2000} onChange={(e) => setComment(e.target.value)} /></label><button type="button" className={k('we-action')} disabled={!comment.trim() || !selectedId} onClick={addComment}>Post comment</button></>}
   </>
   const modalLabel = modal === 'publish' ? 'Publish website' : modal === 'templates' ? 'New page' : modal === 'delete-page' ? 'Remove page' : modal === 'menu' ? 'Menu and logo' : modal === 'theme' ? 'Change theme' : modal === 'layouts' ? 'Update layouts' : 'Add section'
@@ -1024,8 +1042,14 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const publishDisabled = !dirty || status === 'saving' || status === 'conflict'
   const publishLabel = status === 'saving' ? 'Saving…' : publishWhen === 'schedule' ? 'Schedule publish' : 'Publish now'
   const changeCount = changedPages.length + removedPages.length + (navigationChanged ? 1 : 0) + (chromeChanged ? 1 : 0) + (brandChanged ? 1 : 0) + (draft.theme !== persisted.published?.theme ? 1 : 0) + (lookChanged ? 1 : 0)
-  const versionsList = <>{persisted.versions.length ? persisted.versions.map((v) => <div className={k('we-version')} key={v.id}><div><strong>Published version {v.id}</strong><div className={k('we-note')}>{new Date(v.createdAt).toLocaleString()}</div></div><button type="button" className={k('we-action secondary')} onClick={() => { commit(structuredClone(v.snapshot), { label: 'Restored a published version' }); setModal(null) }}>Restore to draft</button></div>) : <p className={k('we-note')}>Your first publish creates a version you can restore.</p>}</>
-  const scheduledNotice = persisted.scheduled && <div><button type="button" className={k('we-action secondary')} disabled={status === 'saving'} onClick={() => void save(false, null)}>Cancel scheduled publish</button><p className={k('we-note')}>Scheduled for {new Date(persisted.scheduled.at).toLocaleString()}. Later draft edits stay separate from that scheduled version.</p></div>
+  const revisionReview = <RevisionReview draft={draft} persisted={persisted} links={links} host={host} onShow={(slug, id) => {
+    setModal(null)
+    pickPage(slug)
+    if (id) select(id)
+    else openChrome('header')
+  }} />
+  const versionsList = <>{persisted.versions.length ? persisted.versions.map((v) => <div className={k('we-version')} key={v.id}><div><strong>Published version {v.id}</strong><div className={k('we-note')}>{formatStamp(v.createdAt)}</div></div><button type="button" className={k('we-action secondary')} onClick={() => { commit(structuredClone(v.snapshot), { label: 'Restored a published version' }); setModal(null) }}>Restore to draft</button></div>) : <p className={k('we-note')}>Your first publish creates a version you can restore.</p>}</>
+  const scheduledNotice = persisted.scheduled && <div><button type="button" className={k('we-action secondary')} disabled={status === 'saving'} onClick={() => void save(false, null)}>Cancel scheduled publish</button><p className={k('we-note')}>Scheduled for {formatStamp(persisted.scheduled.at)}. Later draft edits stay separate from that scheduled version.</p></div>
   const previewNote = !WEBSITE_THEMES_LIVE.has(draft.theme) && <p role="note" className={k('we-note')}>The {WEBSITE_THEME_LABEL[draft.theme]} theme is still in preview in the editor. Publishing saves this version, and your live website keeps its current look until this theme is ready.</p>
   const deletePageBody = <><p className={k('we-note')}>Remove {page.label} from this draft and its navigation? This takes effect on the live website when you publish. Undo restores the page.</p><button type="button" className={k('we-action')} onClick={() => { commit({ ...draft, pages: draft.pages.filter((item) => item.slug !== page.slug) }, { label: `Removed page ${page.label}` }); setModal(null); pickPage('home') }}>Remove page</button></>
   const logoPicker = <LoomPicker open={choosingLogo} onClose={() => setChoosingLogo(false)} kinds={['image', 'icon']} title="Choose website logo" onSelect={(url) => { commit({ ...draft, brand: { ...draft.brand, logo: url } }, { label: 'Logo' }); setChoosingLogo(false) }} />
@@ -1132,6 +1156,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
         {modal === 'templates' && <><label className="fld"><span className="l">Page name</span><Input className="in" autoFocus value={pageName} maxLength={80} onChange={(e) => setPageName(e.target.value)} /></label>{error && <p role="alert" className="note err">{error}</p>}<div className="blocks">{WEBSITE_PAGE_TEMPLATES.map(({ name, description }) => <button type="button" key={name} className="blk" disabled={!pageName.trim()} onClick={() => newPage(name)}><span className="th" aria-hidden><i className="a s" /><i className="w" /><i /></span>{name}<small>{description}</small></button>)}</div></>}
         {modal === 'publish' && <>{previewNote}{draftList.length > 1 && <p className="note">Going live: {draftList.find((d) => d.id === activeDraftId)?.label}. Your other theme drafts stay here.</p>}
           <div className="chg">{!dirty ? <div>No changes since last publish</div> : changes.length ? changes.map((label) => <div key={label}><FqIcon name="edit" /><b>{label}</b></div>) : <>{changedPages.map((p) => <div key={p.slug}><FqIcon name="page" /><b>{p.label}</b><span className="sp" />Updated</div>)}{removedPages.map((item) => <div key={item.slug}><FqIcon name="trash" /><b>{item.label}</b><span className="sp" />Removed</div>)}{navigationChanged && <div><FqIcon name="layers" /><b>Navigation</b><span className="sp" />Updated</div>}{chromeChanged && <div><FqIcon name="settings" /><b>Header and footer</b><span className="sp" />Updated</div>}{brandChanged && <div><FqIcon name="palette" /><b>Brand settings</b><span className="sp" />Updated</div>}{draft.theme !== persisted.published?.theme && <div><FqIcon name="palette" /><b>Theme</b><span className="sp" />{WEBSITE_THEME_LABEL[draft.theme]}</div>}</>}</div>
+          {revisionReview}
           {publishChecks(draft.pages, config, { otherChanged }).map((check) => <div className="chk" key={check.text}><i className={check.ok ? undefined : 'w'} aria-hidden>{check.ok ? '✓' : '!'}</i>{check.text}</div>)}
           <div className="seg when" role="group" aria-label="When"><button type="button" className={on(publishWhen === 'now').trim() || undefined} aria-pressed={publishWhen === 'now'} onClick={() => setPublishWhen('now')}>Publish now</button><button type="button" className={on(publishWhen === 'schedule').trim() || undefined} aria-pressed={publishWhen === 'schedule'} onClick={() => setPublishWhen('schedule')}>Schedule</button></div>
           {publishWhen === 'schedule' && <label className="fld"><span className="l">Publish date and time <em>Your local time zone</em></span><Input className="in" type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} /></label>}
@@ -1214,6 +1239,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
       {modal === 'delete-page' && deletePageBody}
       {modal === 'templates' && <><label className="we-field">Page name<Input variant="seamless" autoFocus value={pageName} maxLength={80} onChange={(e) => setPageName(e.target.value)} /></label>{error && <p role="alert" className="we-error">{error}</p>}<div className="we-template-grid">{WEBSITE_PAGE_TEMPLATES.map(({ name, description }) => <button type="button" key={name} className="we-template" disabled={!pageName.trim()} onClick={() => newPage(name)}><span className="we-template-mark"><span /><span /><span /></span><strong>{name}</strong><small>{description}</small><small>{draft.theme} layout</small></button>)}</div></>}
       {modal === 'publish' && <>{previewNote}{draftList.length > 1 && <p className="we-note">Going live: {draftList.find((d) => d.id === activeDraftId)?.label}. Your other theme drafts stay here.</p>}<div className="we-caption">Changes</div>{changedPages.length ? changedPages.map((p) => <div className="we-row" key={p.slug}><FileText size={15} />{p.label}<small>Updated</small></div>) : <p className="we-note">No page content changes.</p>}{removedPages.map((item) => <div className="we-row" key={item.slug}><Trash2 size={15} />{item.label}<small>Removed</small></div>)}{navigationChanged && <div className="we-row"><Layers size={15} />Navigation updated</div>}{chromeChanged && <div className="we-row"><Settings2 size={15} />Header and footer updated</div>}{brandChanged && <div className="we-row"><Palette size={15} />Brand settings updated</div>}{draft.theme !== persisted.published?.theme && <div className="we-row"><Palette size={15} />Theme: {draft.theme}</div>}
+        {revisionReview}
         <div className="we-caption">When</div>
         <label className="we-row"><Input variant="seamless" type="radio" name="publish-when" checked={publishWhen === 'now'} onChange={() => setPublishWhen('now')} />Publish now</label>
         <label className="we-row"><Input variant="seamless" type="radio" name="publish-when" checked={publishWhen === 'schedule'} onChange={() => setPublishWhen('schedule')} />Schedule</label>

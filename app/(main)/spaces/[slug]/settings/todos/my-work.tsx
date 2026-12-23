@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { chipClasses } from '@/components/ui/chip'
 import { EmptyState } from '@/components/ui/empty-state'
-import { isError } from '@/lib/action-result'
+import { fail, isError } from '@/lib/action-result'
 import { TASK_PRIORITY_LABELS } from '@/lib/crm/tasks-core'
 import { groupMyWork, type MyWorkGrouping, type MyWorkItem } from '@/lib/work-views/my-work'
 import { quickAddDayLabel } from '@/lib/work-views/quick-add'
@@ -31,7 +31,7 @@ export function MyWork({ items, grouping, today, hereSpaceId, onGroup }: { items
   const done = (item: MyWorkItem) => {
     setError(null)
     start(async () => {
-      const res = await setTodoStatus(item.spaceSlug, item.id, 'done')
+      const res = await setTodoStatus(item.spaceSlug, item.id, 'done').catch(() => fail('That did not save. Check your connection and try again.'))
       if (isError(res)) setError(res.error)
       router.refresh()
     })

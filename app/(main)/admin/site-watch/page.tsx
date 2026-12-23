@@ -7,10 +7,13 @@ import { ExperienceSpeed } from '../insights/experience-tab'
 import { StatCard } from '@/components/ui/stat-card'
 import { SectionHeader } from '@/components/ui/section-header'
 import { EmptyState } from '@/components/ui/empty-state'
+import { NotRead } from '@/components/admin/insights/not-read'
 import { Badge } from '@/components/ui/badge'
 import { readSiteWatch, type SiteWatchFindingView } from '@/lib/site-watch/run'
 import { Button } from '@/components/ui/button'
 import { markGuidanceReviewedAction } from './actions'
+
+export const metadata = { title: 'Site watch · Admin' }
 
 // Site Watch (OPS-SW-1), shown as Insights > Site health (LIVE-4522): the daily read of GA4, Search Console, real-visitor speed, email delivery,
 // payments, crons and a live self-check, as one list of what drifted. Read-only. The nightly job
@@ -50,7 +53,8 @@ function FindingRow({ f }: { f: SiteWatchFindingView }) {
 
 export default async function SiteWatchPage() {
   await requireAdmin('admin')
-  const { findings, lastRun } = await readSiteWatch()
+  const watch = await readSiteWatch().catch(() => null)
+  const { findings, lastRun } = watch ?? { findings: [], lastRun: null }
   const count = (s: string) => findings.filter((f) => f.severity === s).length
   const down = lastRun ? Object.entries(lastRun.sources ?? {}).filter(([, v]) => v !== 'ok').map(([k]) => k) : []
 
@@ -64,13 +68,14 @@ export default async function SiteWatchPage() {
       <AdminFamilyTabs page="/admin/site-watch" />
 
       <div className="space-y-8">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {!watch && <NotRead what="Site Watch" />}
+        {watch && <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatCard label="Fix today" value={count('critical')} icon={AlertOctagon} />
           <StatCard label="Worth a look" value={count('warn')} icon={AlertTriangle} />
           <StatCard label="FYI" value={count('info')} icon={Info} />
           <StatCard label="Last check" value={lastRun ? when(lastRun.ran_at) : 'Not yet'} icon={Radar} detail={down.length ? `Could not read: ${down.join(', ')}` : lastRun ? 'Every source answered' : 'Runs at 4:30 AM Pacific'} />
-        </div>
-        {findings.length === 0 ? (
+        </div>}
+        {!watch ? null : findings.length === 0 ? (
           <EmptyState variant="cleared" title="Nothing open" description={lastRun ? 'Traffic, search, speed, email, payments and crons all look normal.' : 'Site Watch has not run yet. The first check runs at 4:30 AM Pacific.'} />
         ) : (
           GROUPS.map((g) => {

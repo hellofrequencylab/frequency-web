@@ -22,7 +22,9 @@ import {
 } from 'lucide-react'
 import { getSpaceContactDetail, type SpaceContactInsight } from '@/lib/crm/space-contact-detail'
 import { ContactCustomFieldsEditor } from './contact-custom-fields-editor'
+import { DeleteContactButton } from './delete-contact-button'
 import { formatMoney } from '@/lib/crm/pipeline'
+import { SALE_STATUS_LABEL } from '@/lib/commerce/orders-view'
 import { lifetimeSpendCents, listSpacePurchasesForPerson, type SpaceSale } from '@/lib/commerce/space-sales'
 import { formatPriceCents } from '@/lib/commerce/types'
 import { StatCard } from '@/components/ui/stat-card'
@@ -233,7 +235,8 @@ export async function SpaceContactDetail({
                       {p.qty > 1 ? ` ×${p.qty}` : ''}
                     </p>
                     <p className="mt-0.5 text-meta text-muted">
-                      {PURCHASE_KIND[p.kind]} · {relativeTime(p.at)} · {p.status === 'refunded' ? 'Refunded' : 'Paid'}
+                      {PURCHASE_KIND[p.kind]} · {relativeTime(p.at)} · {SALE_STATUS_LABEL[p.status]}
+                      {p.partialRefundCents ? `, ${formatPriceCents(p.partialRefundCents, p.currency)} refunded` : ''}
                     </p>
                   </div>
                   <p className="shrink-0 text-body-sm font-bold tabular-nums text-text">
@@ -322,6 +325,12 @@ export async function SpaceContactDetail({
         />
         <p className="mt-2 text-meta text-subtle">Notes you add also show on the timeline above.</p>
       </div>
+
+      {!readOnly && slug && (
+        <div className="border-t border-border pt-6">
+          <DeleteContactButton spaceId={spaceId} slug={slug} contactId={contactId} name={name} backHref={backHref} />
+        </div>
+      )}
     </section>
   )
 }

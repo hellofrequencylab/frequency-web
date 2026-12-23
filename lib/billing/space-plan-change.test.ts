@@ -116,6 +116,15 @@ describe('refusals', () => {
     expect((await quoteSpacePlanChange('s1', 'business', 'month')).ok).toBe(false)
   })
 
+  it('refuses an unpaid subscription and says how to bring the plan back', async () => {
+    m.sub!.status = 'unpaid'
+    for (const r of [await quoteSpacePlanChange('s1', 'collective', 'month'), await applySpacePlanChange('s1', 'collective', 'month')]) {
+      expect(r).toMatchObject({ ok: false, error: expect.stringContaining('pay the open invoice') })
+    }
+    expect(m.updates).toHaveLength(0)
+    expect(m.previews).toHaveLength(0)
+  })
+
   it('refuses a canceled subscription', async () => {
     m.sub!.status = 'canceled'
     expect((await applySpacePlanChange('s1', 'collective', 'month')).ok).toBe(false)

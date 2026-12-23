@@ -22,6 +22,7 @@ import { canEditJourney } from '@/lib/journeys/authoring'
 import { taskCheckBlock } from '@/lib/team/onboarding/task-gate'
 import { syncTrackTodos } from '@/lib/team/onboarding/project-todos'
 import { TEAM_ONBOARDING_CATEGORY } from '@/lib/team/onboarding/contract'
+import { privateTrackOpenTo } from '@/lib/team/onboarding/lesson-task'
 import { issueCertifiedOnFinish } from '@/lib/courses/credentials'
 import { offersCertified } from '@/lib/courses/tracks'
 
@@ -52,6 +53,12 @@ export async function completeJourneyLessonAction(
   // they cannot open. Same helper as the page (lib/journeys/entry-door), so the two cannot drift.
   const entry = await loadJourneyEntryFacts(caller.id, loaded.plan)
   if (!canEnterJourney(entry)) return fail('Journey not found.')
+  // The page's other refusal, which this action lacked: a PRIVATE Journey is its author's draft, so a
+  // member enrolled before it went back to draft cannot open its lessons and must not tick them (or
+  // collect their rewards) either. Same exception as the page: a team onboarding track.
+  if (loaded.plan.visibility === 'private' && loaded.plan.author_id !== caller.id && !privateTrackOpenTo(loaded.plan, entry)) {
+    return fail('Journey not found.')
+  }
   const { canManage } = entry
   // The item must belong to THIS plan: completeLesson is a bare upsert keyed by item id.
   const item = loaded.items.find((it) => it.id === itemId)
@@ -145,6 +152,8 @@ export async function completeJourneyLessonAction(
   if (loaded.plan.category === TEAM_ONBOARDING_CATEGORY) await syncTrackTodos(caller.id)
 
   revalidatePath(`/journeys/${slug}/learn`)
+  revalidatePath('/journeys/library')
+  revalidatePath('/academy')
   return ok({ events, granted, bonusZaps, credentialId })
 }
 
@@ -174,11 +183,23 @@ export async function uncompleteJourneyLessonAction(
   const loaded = await getPlan(slug)
   if (!loaded) return fail('Journey not found.')
 
+  // The same door as the check-off above. Once access has ended (a refund, a lapsed membership, a
+  // Journey back in draft) the completed lessons stay exactly as they were, so the undo is refused
+  // too, and it only ever reaches a lesson of THIS Journey (uncompleteLesson is keyed by item id).
+  const entry = await loadJourneyEntryFacts(caller.id, loaded.plan)
+  if (!canEnterJourney(entry)) return fail('Journey not found.')
+  if (loaded.plan.visibility === 'private' && loaded.plan.author_id !== caller.id && !privateTrackOpenTo(loaded.plan, entry)) {
+    return fail('Journey not found.')
+  }
+  if (!loaded.items.some((it) => it.id === itemId)) return fail('That lesson is not part of this Journey.')
+
   const unticked = await uncompleteLesson(caller.id, itemId)
   if (!unticked.ok) return fail(unticked.error)
   // The count on the track's to-do goes back; a ticked to-do stays ticked.
   if (loaded.plan.category === TEAM_ONBOARDING_CATEGORY) await syncTrackTodos(caller.id)
 
   revalidatePath(`/journeys/${slug}/learn`)
+  revalidatePath('/journeys/library')
+  revalidatePath('/academy')
   return ok(null)
 }

@@ -52,6 +52,8 @@ export function EventDangerZone({
   // is confined to one date, which is the promise that cost a series. The server refuses on the same
   // predicate, so a plan that never arrives costs a retry rather than a cascade.
   const [plan, setPlan] = useState<EventDeletePlan>(UNKNOWN_DELETE_PLAN)
+  // Until the read answers, say it is still looking: "we could not check" is only true after it failed.
+  const [checking, setChecking] = useState(true)
   useEffect(() => {
     let active = true
     getEventDeletePlan(eventId)
@@ -60,6 +62,9 @@ export function EventDangerZone({
       })
       .catch(() => {
         /* stays UNKNOWN_DELETE_PLAN, which keeps the honest "we could not check" sentence */
+      })
+      .finally(() => {
+        if (active) setChecking(false)
       })
     return () => {
       active = false
@@ -89,8 +94,8 @@ export function EventDangerZone({
           <div className="mb-4 rounded-xl border border-danger/30 bg-danger-bg/30 p-4">
             <p className="text-body-sm font-semibold text-text">Cancel this event</p>
             <p className="mt-0.5 text-meta text-muted">
-              Marks the event cancelled for everyone. Attendees keep their RSVP record but the event
-              shows as cancelled.
+              Marks the event cancelled for everyone and refunds every paid ticket. Attendees keep their
+              RSVP record but the event shows as cancelled.
             </p>
             <div className="mt-3">
               <CancelEventButton eventId={eventId} slug={slug} title={title} />
@@ -100,7 +105,7 @@ export function EventDangerZone({
         <div className="rounded-card border border-border bg-surface p-5 lift-1">
           <DangerDelete
             entity="event"
-            warning={deleteWarning(plan)}
+            warning={checking ? 'Checking whether other dates go with this one.' : deleteWarning(plan)}
             onDelete={() =>
               deleteEvent(eventId, slug, deleteReachesOtherDates(plan) ? 'series' : 'thisDate')
             }

@@ -34,7 +34,7 @@ describe('the seed card carries a delete affordance', () => {
 
 describe('the button expresses intent and nothing else', () => {
   it('confirms before calling the action', () => {
-    const confirmAt = button.indexOf('window.confirm(')
+    const confirmAt = button.indexOf('askConfirm(')
     const callAt = button.indexOf('await deleteListingIntake(')
     expect(confirmAt).toBeGreaterThan(-1)
     expect(callAt).toBeGreaterThan(confirmAt)

@@ -18,6 +18,7 @@ import { getSpaceById, getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { readStorefrontConfig } from '@/lib/spaces/storefront'
 import { listPublicOpenSlots, getPublicSpaceBookingTimezone } from '@/lib/spaces/booking'
 import { getProductReviews } from '@/lib/commerce/reviews'
+import { ViewerOwnerSwap } from '@/components/marketplace/viewer-owner-swap'
 import { ViewerProvider } from '@/components/layout/viewer-chrome'
 import { sellerVerifiedForProduct } from '@/lib/commerce/seller-verification'
 import { ReportButton } from '@/components/marketplace/report-button'
@@ -396,7 +397,11 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
         rating={reviews.average != null && reviews.count > 0 ? { average: reviews.average, count: reviews.count } : null}
         soldOut={soldOut}
         heroMeta={trust}
-        heroBuy={control ?? undefined}
+        heroBuy={
+          control ? (
+            <ViewerOwnerSwap sellerHandle={sellerContact?.handle} editHref={`/market/manage/${product.id}`} allHref="/market/manage">{control}</ViewerOwnerSwap>
+          ) : undefined
+        }
         money={money}
         seller={sellerRow}
         bar={barLabel ? <FqBuyBar price={priceLabel} title={product.title} label={barLabel} /> : undefined}

@@ -22,6 +22,9 @@ export const CONSENT_WORDING = {
   // LIVE-2590: the one question a free Journey or Practice asks. The caller passes the exact words
   // with the Space's name filled in (keepInTouchQuestion in lib/crm/lead-capture.ts).
   free_program_keep_in_touch: 'Let this Space keep in touch?',
+  // LIVE-4682: the box beside a Space's offer code. The caller passes the exact words with the Space's name
+  // filled in (offerConsentWording in lib/qr/offer-ask-copy.ts).
+  qr_offer: 'Yes, this Space can email me news and offers. I can unsubscribe at any time.',
 } as const
 
 /** contact_consents is not in lib/database.types.ts until the migration applies and types regenerate (ADR-246),

@@ -37,6 +37,8 @@ export async function listActions(status = 'proposed'): Promise<AgentActionRow[]
     .from('agent_actions')
     .select('id, kind, payload, rationale, status, created_at')
     .eq('status', status)
+    // What a member made with Vera is logged in the same table. It is their own work, never this agent's action.
+    .neq('kind', 'studio_create')
     .order('created_at', { ascending: false })
     .limit(100)
   return (data ?? []).map((a) => ({

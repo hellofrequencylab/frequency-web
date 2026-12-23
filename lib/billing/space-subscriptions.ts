@@ -8,7 +8,9 @@
 //                              stripe_customer_id. A canceled sub targets the empty set (revert to free).
 //                              A legacy single-price sub falls back to setSpacePlan(metadata.plan). There
 //                              is no spaces.payment_status column: the space's plan is the payment
-//                              state-of-record.
+//                              state-of-record. A plan MIX on the subscription (metadata.plan_mix) is
+//                              then recorded in the purchased-allowance ledger, versioned by the event
+//                              id (./space-plan-allocations.ts).
 //   kind:'space_membership'  → upsert space_memberships.stripe_subscription_id + payment_status + status.
 //
 // The member Crew path stays in app/api/webhooks/stripe/route.ts UNTOUCHED. All writes are
@@ -18,6 +20,7 @@
 // The PURE routing decisions (which kind, which payment_status, which plan) live in the helpers below
 // so they're unit-testable without Stripe; the IO wrappers apply them.
 
+import { captureMembershipConflict } from './membership-billing-review'
 import type Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { setSpaceAddons, setSpacePlan } from '@/lib/pricing/space-plan'
@@ -29,6 +32,7 @@ import {
   persistSpaceSubscriptionItems,
   seatQuantityFromItems,
 } from './space-subscription-items'
+import { reconcileSpacePlanAllocation } from './space-plan-allocations'
 import { grantBetaFounding } from './beta-founding'
 import { foundingPaymentSignal } from './founding-payment'
 import { isFoundingMonthMetadata } from './founding-month'
@@ -41,8 +45,13 @@ import { sendGuestSpaceMembershipReceipts, sendSpaceMembershipReceipts, sendSpac
 type SubscriptionKind = 'space_plan' | 'space_membership'
 
 /** The reconciled payment_status (space_memberships.payment_status / a space plan's status) for a
- *  Stripe subscription status. PURE. active/trialing → 'active'; past_due/unpaid → 'past_due';
- *  canceled/incomplete_expired → 'canceled'; anything else (incomplete) → 'pending'. */
+ *  Stripe subscription status. PURE. active/trialing → 'active'; past_due → 'past_due';
+ *  unpaid/canceled/incomplete_expired → 'canceled'; anything else (incomplete) → 'pending'.
+ *
+ *  `past_due` means Stripe is still retrying the card, so a member or a Space keeps everything. `unpaid` means
+ *  the last retry failed and Stripe has stopped, but left the subscription open. Read as past_due it kept the
+ *  benefits forever, so it has ended here (ADR-2038). A later payment turns the subscription active again, and
+ *  what it paid for comes back. */
 export function paymentStatusForSubscription(
   status: Stripe.Subscription.Status | string | null | undefined,
 ): 'pending' | 'active' | 'past_due' | 'canceled' {
@@ -51,8 +60,8 @@ export function paymentStatusForSubscription(
     case 'trialing':
       return 'active'
     case 'past_due':
-    case 'unpaid':
       return 'past_due'
+    case 'unpaid':
     case 'canceled':
     case 'incomplete_expired':
       return 'canceled'
@@ -68,7 +77,7 @@ export function subscriptionKind(metadata: Stripe.Metadata | null | undefined): 
 }
 
 /** The plan to set for a `space_plan` subscription given its Stripe status. PURE. An active/trialing
- *  sub sets the metadata plan; a canceled/past-due-to-canceled sub reverts the space to 'free'. */
+ *  sub sets the metadata plan; a canceled or unpaid sub reverts the space to 'free'. */
 export function planForSubscription(
   metadataPlan: string | null | undefined,
   status: Stripe.Subscription.Status | string | null | undefined,
@@ -80,7 +89,7 @@ export function planForSubscription(
 
 /** The reconciled per-item status for a space_subscription_items row, from the Stripe subscription
  *  status. PURE. active/trialing keep their own labels (a trial is recorded as 'trialing' so the
- *  surface can show the trial); past_due/unpaid -> past_due; canceled/expired -> canceled; else
+ *  surface can show the trial); past_due -> past_due; unpaid/canceled/expired -> canceled; else
  *  pending. */
 function itemStatusForSubscription(
   status: Stripe.Subscription.Status | string | null | undefined,
@@ -117,7 +126,7 @@ export async function reconcileSpacePlanSubscription(sub: Stripe.Subscription): 
   // defect this row is fixing, but a receipt on every renewal event is worse and is not recallable.
   const priorPlan = await priorSpacePlan(spaceId)
 
-  // Read the live item set. A canceled subscription targets the empty set (every item removed -> the
+  // Read the live item set. A canceled (or unpaid) subscription targets the empty set (every item removed -> the
   // space reverts to free + the billing namespace clears); otherwise map the present items to the plan.
   const items = isCanceled ? [] : reconciledItemsFromSubscription(sub)
 
@@ -157,7 +166,8 @@ export async function reconcileSpacePlanSubscription(sub: Stripe.Subscription): 
     await setSpaceSeatQuantity(spaceId, 0)
   }
 
-  // Persist the subscription identifiers (audit/reference); a canceled sub clears the id. The columns
+  // Persist the subscription identifiers (audit/reference); a canceled sub clears the id. An `unpaid` one still
+  // exists at Stripe, so its id stays: it stops a second checkout, and a late payment brings the plan back (LIVE-4673). The columns
   // aren't in the generated types yet (ADR-246) — reach untyped, scope the write to the space id.
   // The PREVIOUS id is read first: it is the evidence that decides whether a cancel may lapse a
   // founder (see below), and this update is about to overwrite it.
@@ -200,7 +210,7 @@ export async function reconcileSpacePlanSubscription(sub: Stripe.Subscription): 
   await spaceWriter
     .from('spaces')
     .update({
-      stripe_subscription_id: isCanceled ? null : sub.id,
+      stripe_subscription_id: isCanceled && status !== 'unpaid' ? null : sub.id,
       ...(customerId ? { stripe_customer_id: customerId } : {}),
     })
     .eq('id', spaceId)
@@ -249,6 +259,13 @@ export async function reconcileSpacePlanSubscription(sub: Stripe.Subscription): 
   if (priorPlan === 'free' && settledPlan !== 'free') {
     await sendSpacePlanReceipt({ spaceId, plan: settledPlan, sub }).catch(() => {})
   }
+
+  // Tell the owner their plan ended for non-payment, on the paid -> free step only: Stripe reports `unpaid`
+  // again with every later invoice, and those send nothing (LIVE-4673).
+  if (status === 'unpaid' && priorPlan && priorPlan !== 'free') {
+    const { notifyPlanPaymentFailed } = await import('./plan-payment-failed')
+    await notifyPlanPaymentFailed(sub, createAdminClient())
+  }
 }
 
 /** The plan a Space is on right now, or null when it cannot be read. Its own request rather than a
@@ -287,20 +304,31 @@ async function reconcileGuestMembership(sub: Stripe.Subscription, spaceId: strin
   const billingInterval: 'month' | 'year' = subInterval === 'year' || (!subInterval && sub.metadata?.billing_interval === 'year') ? 'year' : 'month'
   const db = createAdminClient() as unknown as {
     from: (t: string) => {
-      select: (c: string) => { eq: (c: string, v: string) => { maybeSingle: () => Promise<{ data: { id: string; claimed_profile_id: string | null } | null }> } }
-      update: (v: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: WriteError }> }
+      select: (c: string) => { eq: (c: string, v: string) => { maybeSingle: () => Promise<{ data: { id: string; claimed_profile_id: string | null } | null; error: WriteError }> } }
+      update: (v: Record<string, unknown>) => {
+        eq: (c: string, v: string) => {
+          is: (c: string, v: null) => { select: (c: string) => Promise<{ data: { id: string }[] | null; error: WriteError }> }
+        }
+      }
       insert: (rows: Record<string, unknown>[]) => Promise<{ error: WriteError }>
     }
   }
-  const { data: row } = await db.from('space_guest_memberships').select('id, claimed_profile_id').eq('stripe_subscription_id', sub.id).maybeSingle()
+  const { data: row, error: readError } = await db.from('space_guest_memberships').select('id, claimed_profile_id').eq('stripe_subscription_id', sub.id).maybeSingle()
+  if (readError) throw new Error(`space_guest_membership read failed: ${writeErrorMessage(readError)}`)
   if (row) {
     // Once claimed, the membership row is the record and the member path below keeps it current.
     if (row.claimed_profile_id) return row.claimed_profile_id
-    const { error } = await db
+    // A sign-in can transfer this subscription between the read and
+    // the update. Never acknowledge a cancellation on the old guest row
+    // if the membership is now authoritative. Retry against its new owner.
+    const { data: changed, error } = await db
       .from('space_guest_memberships')
-      .update({ status, payment_status: payment, billing_interval: billingInterval, ...(tierId ? { tier_id: tierId } : {}), updated_at: new Date().toISOString() })
+      .update({ status, payment_status: payment, billing_interval: billingInterval, ...(tierId && payment === 'active' ? { tier_id: tierId } : {}), updated_at: new Date().toISOString() })
       .eq('id', row.id)
+      .is('claimed_profile_id', null)
+      .select('id')
     if (error) throw new Error(`space_guest_membership update failed: ${writeErrorMessage(error)}`)
+    if (!changed?.length) throw new Error('space_guest_membership changed during claim; retry')
     return null
   }
   // First sight of this subscription: record it only once the first payment is confirmed, like the member insert.
@@ -351,18 +379,23 @@ export async function reconcileSpaceMembershipSubscription(sub: Stripe.Subscript
       ? 'year'
       : 'month'
 
+  type PendingUpdate = {
+    eq: (c: string, v: string) => PendingUpdate
+    is: (c: string, v: null) => PendingUpdate
+    select: (c: string) => Promise<{ data: { id: string }[] | null; error: WriteError }>
+  }
   const db = createAdminClient() as unknown as {
     from: (t: string) => {
       select: (c: string) => {
         eq: (c: string, v: string) => {
           eq: (c: string, v: string) => {
             eq: (c: string, v: string) => {
-              limit: (n: number) => Promise<{ data: { id: string; tier_id?: string | null }[] | null }>
+              limit: (n: number) => Promise<{ data: { id: string; tier_id?: string | null; stripe_subscription_id: string | null }[] | null; error: WriteError }>
             }
           }
         }
       }
-      update: (v: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: WriteError }> }
+      update: (v: Record<string, unknown>) => PendingUpdate
       insert: (rows: Record<string, unknown>[]) => Promise<{ error: WriteError }>
     }
   }
@@ -370,37 +403,53 @@ export async function reconcileSpaceMembershipSubscription(sub: Stripe.Subscript
   // Find the member's CURRENT active membership in this Space (the partial one-active index means there is
   // at most one). Scope to status='active' + limit(1) so a cancelled-history row can never make this throw.
   // tier_id rides along so a metadata tier that DIFFERS from the row is recognized as a TIER SWITCH below.
-  const { data: activeRows } = await db
+  const currentMembership = () => db
     .from('space_memberships')
-    .select('id, tier_id')
+    .select('id, tier_id, stripe_subscription_id')
     .eq('space_id', spaceId)
     .eq('member_profile_id', memberId)
     .eq('status', 'active')
     .limit(1)
+  const { data: activeRows, error: readError } = await currentMembership()
+  if (readError || !activeRows) throw new Error(`space_membership read failed: ${writeErrorMessage(readError)}`)
   const activeId = activeRows?.[0]?.id ?? null
   const previousTierId = activeRows?.[0]?.tier_id ?? null
 
   if (activeId) {
+    // Old subscriptions can still deliver a cancellation after a new join.
+    // Never bind unpaid events to a free membership or transfer a paid one.
+    const linked = activeRows[0].stripe_subscription_id
+    if (linked && linked !== sub.id) {
+      if (payment === 'active') await captureMembershipConflict(spaceId, memberId, linked, sub.id)
+      return
+    }
+    if (!linked && payment !== 'active') return
     // Update the existing active membership: payment-state change, reactivation, or a cancel (status flips
     // to 'cancelled', releasing the one-active guard so a later re-subscribe can re-create it).
-    const { error } = await db
+    const update = db
       .from('space_memberships')
       .update({
         stripe_subscription_id: sub.id,
         payment_status: payment,
         status,
         billing_interval: billingInterval,
-        ...(tierId ? { tier_id: tierId } : {}),
+        ...(tierId && payment === 'active' ? { tier_id: tierId } : {}),
       })
       .eq('id', activeId)
+      .eq('status', 'active')
+    const guarded = linked
+      ? update.eq('stripe_subscription_id', linked)
+      : update.is('stripe_subscription_id', null)
+    const { data: changed, error } = await guarded.select('id')
     // A failed write must NOT ack the webhook 200 — throw so the route releases its event claim and Stripe
     // retries (the member-tier path's contract). A silent swallow would lose a paid member's state forever.
     if (error) throw new Error(`space_membership update failed: ${writeErrorMessage(error)}`)
+    if (!changed?.length) throw new Error('space_membership changed during reconciliation; retry')
     // TIER→CIRCLE ACCESS (ADR-859), after the membership write stands. Contractually non-throwing
     // (fail-soft inside), so a circle hiccup can never make the webhook retry a settled payment.
-    // A cancelled transition revokes; anything still 'active' (incl. past_due — deliberately kept a
+    // A cancelled transition revokes; anything still 'active' (incl. past_due, while Stripe retries — deliberately kept a
     // member) grants, with the overwritten tier_id treated as a switch (revoke old + grant new).
-    const effectiveTierId = tierId ?? previousTierId
+    const effectiveTierId = payment === 'past_due' || payment === 'pending' ? previousTierId : tierId ?? previousTierId
     if (effectiveTierId) {
       await syncTierCircleAccess({
         spaceId,
@@ -432,6 +481,36 @@ export async function reconcileSpaceMembershipSubscription(sub: Stripe.Subscript
   // payment_status). A subscription that later becomes active fires an `.updated` event that re-runs this
   // and inserts then, so skipping loses nothing. Also skip if the tier is unknown.
   if (payment !== 'active' || !tierId) return
+
+  // PAID AFTER IT HAD ENDED (LIVE-4672): this subscription went unpaid, its membership ended, and the bill has
+  // now been paid. The same membership opens again, with its own start date and no second welcome. If someone
+  // else changed the row first, or another open row is in the way, the insert below settles it as it always has.
+  // A subscription goes unpaid at a renewal, never on the day it was bought, so a new join skips the read.
+  const { data: endedRows, error: endedError } = sub.created * 1000 < Date.now() - 86_400_000
+    ? await db
+        .from('space_memberships')
+        .select('id, tier_id, stripe_subscription_id')
+        .eq('stripe_subscription_id', sub.id)
+        .eq('member_profile_id', memberId)
+        .eq('status', 'cancelled')
+        .limit(1)
+    : { data: [], error: null }
+  if (endedError) throw new Error(`space_membership read failed: ${writeErrorMessage(endedError)}`)
+  if (endedRows?.[0]) {
+    const { data: reopened, error: reopenError } = await db
+      .from('space_memberships')
+      .update({ status: 'active', payment_status: payment, tier_id: tierId, billing_interval: billingInterval })
+      .eq('id', endedRows[0].id)
+      .eq('status', 'cancelled')
+      .select('id')
+    if (reopenError && reopenError.code !== '23505') {
+      throw new Error(`space_membership reopen failed: ${writeErrorMessage(reopenError)}`)
+    }
+    if (reopened?.length) {
+      await syncTierCircleAccess({ spaceId, profileId: memberId, tierId, action: 'grant' })
+      return
+    }
+  }
   const { error } = await db.from('space_memberships').insert([
     {
       space_id: spaceId,
@@ -450,9 +529,35 @@ export async function reconcileSpaceMembershipSubscription(sub: Stripe.Subscript
   if (error && error.code !== '23505') {
     throw new Error(`space_membership insert failed: ${writeErrorMessage(error)}`)
   }
-  // TIER→CIRCLE ACCESS (ADR-859): the first payment just created the membership (or the 23505 race
-  // confirmed it exists) — grant the tier's linked circle. Non-throwing by contract; a full circle
-  // or write hiccup is logged, never bounced back into the webhook as a retry.
+  // Only the actual insert may grant access. A concurrent winner may
+  // have a different tier. Its own handler reconciles its own benefits.
+  if (error) {
+    const winner = await currentMembership()
+    if (winner.error || !winner.data) throw Error('Could not verify membership after concurrent insert')
+    const linked = winner.data[0]?.stripe_subscription_id
+    if (linked && linked !== sub.id) await captureMembershipConflict(spaceId, memberId, linked, sub.id)
+    if (winner.data.length) return
+    // Nobody won: the open row in the way is their own WAITLIST spot. They have paid, so it becomes the membership.
+    // Without this the payment would be taken and nothing recorded.
+    const { data: joined, error: joinError } = await db
+      .from('space_memberships')
+      .update({
+        status: 'active',
+        tier_id: tierId,
+        payment_status: payment,
+        stripe_subscription_id: sub.id,
+        billing_interval: billingInterval,
+        started_at: new Date().toISOString(),
+      })
+      .eq('space_id', spaceId)
+      .eq('member_profile_id', memberId)
+      .eq('status', 'waitlist')
+      .select('id')
+    if (joinError?.code === '23505') return
+    if (joinError) throw new Error(`space_membership waitlist join failed: ${writeErrorMessage(joinError)}`)
+    // The other event of this checkout got there between the two reads. The retry finds its row and settles.
+    if (!joined?.length) throw new Error('space_membership changed during reconciliation; retry')
+  }
   await syncTierCircleAccess({ spaceId, profileId: memberId, tierId, action: 'grant' })
 
   // TELL THE MEMBER AND THE SPACE (LIVE-344). THIS BRANCH ONLY: it is the first payment, the one
@@ -460,9 +565,7 @@ export async function reconcileSpaceMembershipSubscription(sub: Stripe.Subscript
   // recovery or a cancellation, none of which is a new paying member. The 23505 arm is the OTHER
   // event of the same checkout losing the insert race, so it sends nothing either: exactly one of the
   // two inserts returns no error, and that is the one that receipts.
-  if (!error) {
-    await sendSpaceMembershipReceipts({ spaceId, memberProfileId: memberId, tierId, sub }).catch(() => {})
-  }
+  await sendSpaceMembershipReceipts({ spaceId, memberProfileId: memberId, tierId, sub }).catch(() => {})
 }
 
 /** The shape of a supabase-js write error (subset). */
@@ -649,6 +752,12 @@ export async function routeSpaceSubscription(sub: Stripe.Subscription, event?: S
     }
     try {
       await reconcileSpacePlanSubscription(sub)
+      // THE PURCHASED-ALLOWANCE LEDGER (Path B pricing answers 1, 4 and 7), after the plan stands and
+      // inside the same guards: a stale event never reaches it, and a throw rolls the watermark back
+      // below so Stripe's retry re-runs both writes. It records what a plan mix on this subscription
+      // grants, supersedes it on a change, and closes it when the subscription ends. A subscription
+      // with no mix selection has nothing to grant and can never fail here (./space-plan-allocations.ts).
+      await reconcileSpacePlanAllocation(sub, paymentStatusForSubscription(sub.status), event)
     } catch (err) {
       // scan2 L6-02 (2026-09-05): the claim advanced the watermark BEFORE the reconcile; without this
       // rollback the 500 → Stripe retry (same `created`) would be claimed-as-stale and acked, dropping
@@ -658,10 +767,31 @@ export async function routeSpaceSubscription(sub: Stripe.Subscription, event?: S
       }
       throw err
     }
+    // After the state stands, so a late failure that lost to a recovery (stale, above) writes to nobody.
+    if (sub.status === 'past_due') {
+      const { notifyPlanPaymentFailed } = await import('./plan-payment-failed')
+      await notifyPlanPaymentFailed(sub, createAdminClient())
+    }
     return true
   }
   if (kind === 'space_membership') {
-    await reconcileSpaceMembershipSubscription(sub)
+    // Stripe can deliver a stale active event after cancellation or a stale
+    // failed renewal after recovery. Resolve the same subscription only.
+    // A failed lookup must reach webhook retry without writing any benefits.
+    let latest = sub
+    if (event && event.type !== 'customer.subscription.deleted') {
+      const { stripe } = await import('./stripe')
+      if (!stripe) throw new Error('Billing unavailable during membership reconciliation')
+      latest = await stripe.subscriptions.retrieve(sub.id)
+      if (
+        latest.id !== sub.id ||
+        subscriptionKind(latest.metadata) !== kind ||
+        latest.metadata.space_id !== sub.metadata.space_id ||
+        latest.metadata.member_id !== sub.metadata.member_id ||
+        latest.metadata.guest_email?.trim().toLowerCase() !== sub.metadata.guest_email?.trim().toLowerCase()
+      ) throw new Error('Subscription identity changed during membership reconciliation')
+    }
+    await reconcileSpaceMembershipSubscription(latest)
     return true
   }
   return false

@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4704",
+    "title": "A part refund shows on the sale it came from",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/(marketplace)/market/manage/page.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "My storefront took part refunds off the total but listed the sale at full price with no mention, so the rows did not add up to the total. The sale now says how much was refunded.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "o.partialRefundCents, o.currency",
+        "paths": [
+            "app/(main)/(marketplace)/market/manage/page.tsx"
+        ],
+        "evidence": "Absent before. Seen on the local preview with a sample 40 dollar sale, 10 dollars refunded.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

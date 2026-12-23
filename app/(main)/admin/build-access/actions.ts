@@ -10,7 +10,8 @@ import { logAdminAction } from '@/lib/admin/audit'
 import { createClient } from '@/lib/supabase/server'
 import { grantAccess, readLibrary, revokeAccess, rotateToken, setRoleScope } from '@/lib/build-access/store'
 import { canInvite, REVIEW_ROLES } from '@/lib/build-access/access'
-import { parseInput, z } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput } from '@/lib/validation'
 
 const PATH = '/admin/build-access'
 const scope = z.enum(['role', 'category', 'item'])

@@ -32,13 +32,15 @@ function extraItemFor(plan: string): { itemKey: ExtraItemKey; included: number; 
 }
 interface OwnedCollective { owner_profile_id: string; stripe_subscription_id: string | null; plan: string; status: string; type: string; feature_roles?: unknown; entitlements?: unknown }
 
-export async function ownedSubscription(spaceId: string): Promise<{ sub: Stripe.Subscription; ownerId: string; plan: string } | null> {
+/** `ownerGated: false` skips only the "caller is the owner" test. For server code that has already authorized the
+ *  caller another way, such as a client deleting the website a Network pays for. */
+export async function ownedSubscription(spaceId: string, { ownerGated = true }: { ownerGated?: boolean } = {}): Promise<{ sub: Stripe.Subscription; ownerId: string; plan: string } | null> {
   const caller = await getCallerProfile()
   if (!caller || !stripe || !(await billingLive())) return null
   const result = await createAdminClient().from('spaces')
     .select('owner_profile_id, stripe_subscription_id, plan, status, type, feature_roles, entitlements').eq('id', spaceId).maybeSingle()
   const row = result.data as unknown as OwnedCollective | null
-  if (result.error || !row || row.owner_profile_id !== caller.id || !isChapterParentPlan(row.plan)
+  if (result.error || !row || (ownerGated && row.owner_profile_id !== caller.id) || !isChapterParentPlan(row.plan)
     || row.status !== 'active' || row.type === 'root'
     || !spaceFunctionAccess({ ownerProfileId: row.owner_profile_id, featureRoles: row.feature_roles, entitlements: row.entitlements }, 'billing', 'admin')
     || !row.stripe_subscription_id) return null

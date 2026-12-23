@@ -32,6 +32,22 @@ export const BUILD_PAGES: BuildPage[] = [
     imageAlt: 'A Circle gathering at dusk',
   },
   {
+    href: '/build/apps',
+    kicker: 'App library',
+    title: 'Apps',
+    summary: 'Explore each Frequency app, its features, proposed access, related apps and development progress.',
+    image: '/brand/frequency/photos/night-string-lights-web.jpg',
+    imageAlt: 'String lights at night',
+  },
+  {
+    href: '/build/app-catalog',
+    kicker: 'Planning preview',
+    title: 'App Catalog',
+    summary: 'Compare proposed Space budgets, adjust usage across eight app groups and explore personal extras.',
+    image: '/brand/frequency/photos/boc-circle-dusk.jpg',
+    imageAlt: 'A Circle gathering at dusk',
+  },
+  {
     href: '/build/how',
     kicker: 'Advisor brief',
     title: 'How Frequency works, and where the money comes from',

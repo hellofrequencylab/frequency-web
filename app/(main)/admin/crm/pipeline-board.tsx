@@ -58,8 +58,9 @@ export function DealsBoard({
 }: {
   stages: CrmStage[]
   deals: CrmDeal[]
-  /** Move a deal to a stage. Leave it out for a read-only board. */
-  moveDeal?: (dealId: string, stageId: string) => Promise<ActionResult>
+  /** Move a deal to a stage. `fromStageId` is the stage on screen, so an old board cannot undo a
+   *  teammate's move. Leave it out for a read-only board. */
+  moveDeal?: (dealId: string, stageId: string, fromStageId: string | null) => Promise<ActionResult>
   /** Add a deal. Leave it out and the board has no Add a deal button. */
   addDeal?: (input: AddDealInput) => Promise<ActionResult<{ id: string }>>
   /** Show the platform lanes (the Console board only). */
@@ -136,16 +137,16 @@ export function DealsBoard({
   const openValue = shown.filter((d) => d.status === 'open').reduce((s, d) => s + (d.value || 0), 0)
   const field = 'px-2.5 py-1.5'
 
+  const stageOf = (dealId: string) => deals.find((d) => d.id === dealId)?.stage_id ?? null
   const moveTo = (dealId: string, sid: string) => {
     if (!moveDeal) return
     run(async () => {
-      const res = await moveDeal(dealId, sid)
+      const res = await moveDeal(dealId, sid, stageOf(dealId))
       return isError(res) ? res.error : null
     })
   }
   // Drag a deal onto another stage (SCAN-1390). The arrows on each deal stay for touch and keyboard.
   const drag = useDragDeal(moveTo)
-  const stageOf = (dealId: string) => deals.find((d) => d.id === dealId)?.stage_id ?? null
 
   return (
     <div className="space-y-4">

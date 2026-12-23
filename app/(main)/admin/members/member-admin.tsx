@@ -158,7 +158,9 @@ export function MemberAdmin({
         )}
       </div>
 
-      <p className="text-meta text-subtle mt-3">Showing {filtered.length} of {members.length} members</p>
+      {filtered.length < members.length && (
+        <p className="text-meta text-subtle mt-3">Showing {filtered.length} of {members.length} members</p>
+      )}
     </div>
   )
 }

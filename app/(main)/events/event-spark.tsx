@@ -23,7 +23,7 @@
 
 import { wallClockToIso } from '@/lib/events/datetime'
 import type { UpgradeOffer, UpgradeTarget } from '@/lib/pricing/business-offer'
-import { useRef, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Sparkles } from 'lucide-react'
 import { Input, Textarea } from '@/components/ui/field'
@@ -38,12 +38,14 @@ import {
   draftText,
   useQualityCheck,
 } from '@/components/studio/spark'
+import { tellConnectionLost } from '@/components/studio/spark/lost-connection'
 import { EVENT_MANIFEST } from '@/lib/studio/entities/event'
 import { sparkFields } from '@/lib/studio/kernel/review-kernel'
 import type { FieldDef } from '@/lib/studio/kernel/manifest'
 import { createClient } from '@/lib/supabase/client'
 import { prepareImageForUpload } from '@/lib/library/image-shrink'
 import type { ExtractedEvent } from '@/lib/events/types'
+import { carryAnswers } from '@/lib/events/carry-answers'
 import { sparkEventAction } from './create-actions'
 import { saveDraft, scanPoster } from './scan/actions'
 import { downscaleForScan } from './scan/image-tools'
@@ -238,6 +240,13 @@ export function EventSpark({
   const [imported, setImported] = useState(false)
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const [progress, setProgress] = useState<string | null>(null)
+  /** Vera could not take the answers, so the form opened with them instead of a dead end. */
+  const [veraOff, setVeraOff] = useState(false)
+  const formTop = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (mode === 'manual' && !startInManual) formTop.current?.scrollIntoView?.({ block: 'start' })
+  }, [mode, startInManual])
 
   const [answers, setAnswers] = useState<Record<AnswerKey, string>>({ what: '', when: '', where: '', details: '' })
   /** Source material from the shared drop zone (the pasted write-up). */
@@ -280,21 +289,33 @@ export function EventSpark({
       ]),
   })
 
-  if (mode === 'manual')
+  if (mode === 'manual') {
+    // Whatever they already typed comes with them. A Duplicate's own prefill always wins.
+    const carried = carryAnswers(answers, flyer)
     return (
-      <EventForm
-        groups={groups}
-        journeys={journeys}
-        defaultGroupId={defaultGroupId}
-        initial={initial}
-        home={home}
-        payoutsReadyByScope={payoutsReadyByScope}
-        payoutSelfByScope={payoutSelfByScope}
-        paymentsRefusedByScope={paymentsRefusedByScope}
-        upgradeOffer={upgradeOffer}
-        returnTo={returnTo}
-      />
+      <div ref={formTop} className="scroll-mt-24">
+        {(veraOff || carried.when || staged) && (
+          <p role="status" className="mb-4 rounded-card border border-border bg-surface px-3 py-2 text-body-sm text-text">
+            {veraOff && 'Vera is off right now, so here is the full form with your answers filled in. '}
+            {carried.when && <>You wrote &ldquo;{carried.when}&rdquo; for the time. Set the start time below. </>}
+            {staged && 'Add your photo again under Cover image.'}
+          </p>
+        )}
+        <EventForm
+          groups={groups}
+          journeys={journeys}
+          defaultGroupId={defaultGroupId}
+          initial={{ ...carried.initial, ...initial }}
+          home={home}
+          payoutsReadyByScope={payoutsReadyByScope}
+          payoutSelfByScope={payoutSelfByScope}
+          paymentsRefusedByScope={paymentsRefusedByScope}
+          upgradeOffer={upgradeOffer}
+          returnTo={returnTo}
+        />
+      </div>
     )
+  }
 
   /** Whether there is material to draft FROM, which is what picks the import path. */
   const hasSource = flyer.trim().length > 0 || staged !== null
@@ -306,8 +327,11 @@ export function EventSpark({
     setStage('review')
   }
 
-  const aiOffMessage = (reason: string, fallback: string) =>
-    reason === 'ai_unavailable' ? 'Vera is off right now. Use "Fill it in myself" below.' : fallback
+  /** With Vera off, the form opens with everything already typed. Nobody is left to find the way out. */
+  const openFormWithoutVera = () => {
+    setVeraOff(true)
+    setMode('manual')
+  }
 
   const generate = () => {
     setError(null)
@@ -333,7 +357,8 @@ export function EventSpark({
           }
           const res = await scanPoster([path], flyer.trim() || undefined, fidelity)
           if (!res.ok) {
-            setError(aiOffMessage(res.reason, 'Could not read that. Try a clearer photo, or paste the text too.'))
+            if (res.reason === 'ai_unavailable') openFormWithoutVera()
+            else setError('Could not read that. Try a clearer photo, or paste the text too.')
             return
           }
           setPosterPath(res.posterPath)
@@ -345,9 +370,11 @@ export function EventSpark({
       }
 
       // Text-only: the import path with just pasted text, or the questions path.
-      const res = await sparkEventAction(answers, flyer.trim() || undefined, fidelity)
+      const res = await sparkEventAction(answers, flyer.trim() || undefined, fidelity).catch(tellConnectionLost(setError))
+      if (!res) return
       if (!res.ok) {
-        setError(aiOffMessage(res.reason, 'Could not organize those details. Try again, or use Fill it in myself.'))
+        if (res.reason === 'ai_unavailable') openFormWithoutVera()
+        else setError('Could not organize those details. Try again, or use Fill it in myself.')
         return
       }
       setPosterPath(null)
@@ -429,9 +456,14 @@ export function EventSpark({
         // form already carries it): a draft opened from a space's "New event" stays that space's
         // event, hosted by the space. Server re-validates the caller helps run it.
         spaceId: groups.find((g) => g.id === defaultGroupId)?.kind === 'space' ? defaultGroupId ?? null : null,
-      })
-      if ('id' in res) router.push(`/events/drafts/${res.id}`)
-      else setError(res.error)
+      }).catch(tellConnectionLost(setError))
+      if (!res) return
+      if ('error' in res) {
+        setError(res.error)
+        return
+      }
+      setProgress('Your draft is saved. Opening it now…')
+      router.push(`/events/drafts/${res.id}`)
     })
   }
 
@@ -490,7 +522,7 @@ export function EventSpark({
           {/* The manifest declares `accepts: ['paste', 'image']`: the write-up and the flyer
               photo. The photo is staged here; the EXISTING vision scan reads it on draft. */}
           {spaceAttachLine && (
-            <p className="rounded-xl border border-border bg-surface px-3 py-2 text-2xs leading-relaxed text-muted">
+            <p className="rounded-xl border border-border bg-surface px-3 py-2 mb-3 text-2xs leading-relaxed text-muted">
               {spaceAttachLine}
             </p>
           )}
@@ -586,6 +618,7 @@ export function EventSpark({
       nextLabel="Create event"
       nextDisabled={!draft?.title.trim() || needsCheck}
       busy={pending}
+      progress={progress}
       error={error}
     >
       {draft && (

@@ -272,7 +272,7 @@ The counts are `PLACEHOLDER_METER_LIMITS` on 2026-10-06; that map wins over this
 | Live funnels (`space_funnels`) | ⛔ | ◐ 5 | ✅ | as Business | as Business |
 | Active automations (`space_automations_active`) | ◐ 1 | ◐ 10 | ✅ | as Business | as Business |
 | Operator seats (`space_team`) | 1 | 2 | 5 | as Business | as Business |
-| Editable QR codes (`space_qr`) | stock code only | 3 | 5 | 5 | as Business |
+| Editable QR codes (`space_qr`) | stock code only | 3 (25 from Feb 1, 2027) | 5 (100) | 5 (25) | as Business |
 | Collaborators hosted (`space_collaborators`) | ⛔ | ◐ 3 | ✅ | as Business | as Business |
 | Membership tiers (`space_membership_tiers`) | 1 free tier | ◐ 5 | ✅ | as Business | as Business |
 | Member Spaces | ⛔ | ⛔ | 5 included, more at the extra-Space price | ⛔ (Non Profit Collective: 5) | ⛔ |

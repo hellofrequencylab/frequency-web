@@ -31,6 +31,8 @@ import { getSpaceById } from '@/lib/spaces/store'
 import { planIntentFinish } from '@/lib/create-space/plan-intent'
 import { PlanIntentNote } from '@/components/launch/plan-intent-note'
 
+export const metadata = { title: 'Your launch' }
+
 // /launch (VLS-10): the one home of the launch, and where every way in lands (lib/launch/destination.ts). With nothing
 // started yet it starts the launch. Then one of three things: where
 // you stopped and what you have made so far, a card to start again after a stop, or a note that it is done.

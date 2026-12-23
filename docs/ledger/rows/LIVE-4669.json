@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4669",
+  "title": "The breathwork way in says when the sign-in link was not sent",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/join/(induction)/feature-funnel.tsx",
+    "ref": "Left open by the last audit, fixed 2026-12-22."
+  },
+  "detail": "On the breathwork timer signup, a dropped connection left Join now on Sending your link with no message and no way to try again. It now says the link was not sent and can be pressed again. A handle check that failed, or was refused for too many tries, was shown as taken; it now says it could not be checked and lets the person go on. A name that is taken or too short stops with the reason instead of promising You are @name.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "We could not send your link",
+    "paths": [
+      "app/join/(induction)/feature-funnel.tsx"
+    ],
+    "evidence": "Absent before. app/join/(induction)/feature-funnel.test.tsx and lib/onboarding/handle-check.test.ts.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

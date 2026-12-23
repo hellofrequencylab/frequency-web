@@ -6,7 +6,6 @@ import { getMyProfileId } from '@/lib/auth'
 import { isCodeLive } from '@/lib/qr/codes'
 import { track } from '@/lib/analytics/track'
 import { requestGoogleAllowed } from '@/lib/analytics/server-google-policy'
-import { recordEngagementEvent } from '@/lib/engagement/events'
 import {
   CHANNEL_COOKIE,
   FIRST_TOUCH_COOKIE,
@@ -17,12 +16,15 @@ import {
 import { joinCircleAsMember } from '@/lib/circles/join'
 import { listSpaceStewardIds, listSpaceEventCreatorIds } from '@/lib/events/placement'
 import { isStaff, asWebRole } from '@/lib/core/roles'
-import { checkInEvent, setRsvpStatus } from '@/app/(main)/events/actions'
-import type { CheckInFailReason } from '@/app/(main)/events/actions'
-import { log, briefError } from '@/lib/log'
+import { log } from '@/lib/log'
 import { listActiveVariants, pickVariant } from '@/lib/entry-points/ab'
 import { referralsEnabled } from '@/lib/platform-flags'
 import { normalizeSplash, splashRedirectLink } from '@/lib/qr/splash'
+import { scanConsent, scanIsInvite } from '@/lib/qr/scan-attribution'
+import { ASKED_PARAM, confirmPath, huntsToAskAbout, recordMemberScan } from '@/lib/qr/scan-ask'
+import { isOfferCode, readOfferAsk } from '@/lib/qr/offer-ask'
+import { OFFER_SEEN_PARAM, offerAskPath } from '@/lib/qr/offer-ask-copy'
+import { loadRootSpaceId } from '@/lib/spaces/store'
 import { renderSplashPage } from '@/lib/qr/splash-render'
 import { captureQrContact } from '@/lib/connections/qr-capture'
 import { makeEventInviteToken } from '@/lib/qr/event-invite'
@@ -159,20 +161,47 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   if (mailScanner) log.info('qr.scan.mail_scanner', { codeId: code.id, sourceTag: code.source_tag })
   const clickMedium = outreach ? 'email' : medium
   const automated = isAutomatedRequest(request) || isDatacenterTown(city ? decodeURIComponent(city) : null) || mailScanner
+  // WHAT THIS SCAN MAY CLAIM. Attribution needs a valid source and consent: a machine is not a source, and
+  // a visitor who said no (or has not answered where the answer must come first) is redirected and counted
+  // with nothing stored about where they came from. Every attribution write below asks this first.
+  const mayAttribute = !automated && scanConsent(request.headers)
+  // ASK FIRST (lib/qr/scan-ask.ts). A code in a running Hunt counts only after the member says so on
+  // /scan/confirm, whatever they answered about cookies. The scan is logged on the way back, once. An event
+  // code asks in its own branch below, after its scan is logged, so its way back is not logged again.
+  // Signed-in people only: a machine is never asked or counted.
+  const asked = !!profileId && new URL(request.url).searchParams.get(ASKED_PARAM) === '1'
+  // AN OFFER ASKS FIRST TOO (lib/qr/offer-ask.ts): opening one is not a yes to marketing email. Asked once per
+  // scan, before the scan is logged, and the offer opens whatever the answer. Not for the code's own maker.
+  const query = new URL(request.url).searchParams
+  const offerSeen = query.get(OFFER_SEEN_PARAM) === 'seen' || query.get(ASKED_PARAM) === '1'
+  if (isOfferCode(code) && !automated && !offerSeen && (await readOfferAsk(slug, profileId).catch(() => null))) return to(offerAskPath(slug, medium))
+  const asksAtDoor = code.destination_type === 'event' && !!code.event_id && !normalizeSplash(code.splash)
+  if (profileId && !automated && !asked && !asksAtDoor && (await huntsToAskAbout(code.id, profileId)).length) return to(confirmPath(slug, medium))
+  const alreadyLogged = asked && asksAtDoor
   if (!automated) {
-    after(async () => {
+    if (!alreadyLogged) after(async () => {
       await admin
         .rpc('record_qr_scan', {
           p_code_id: code.id,
-          p_profile: profileId ?? undefined,
-          p_country: h.get('x-vercel-ip-country') ?? undefined,
-          p_city: city ? decodeURIComponent(city) : undefined,
-          p_lat: Number.isFinite(lat) ? lat : undefined,
-          p_lng: Number.isFinite(lng) ? lng : undefined,
+          p_profile: mayAttribute ? profileId ?? undefined : undefined,
+          p_country: mayAttribute ? h.get('x-vercel-ip-country') ?? undefined : undefined,
+          p_city: mayAttribute && city ? decodeURIComponent(city) : undefined,
+          p_lat: mayAttribute && Number.isFinite(lat) ? lat : undefined,
+          p_lng: mayAttribute && Number.isFinite(lng) ? lng : undefined,
           p_medium: medium,
-          p_variant: abVariantKey ?? (outreach ? 'email' : undefined),
+          // 'email' says what kind of link this is, not who opened it, so it needs no consent. The split-test arm does.
+          p_variant: (mayAttribute ? abVariantKey : null) ?? (outreach ? 'email' : undefined),
         })
         .then(() => {}, () => {})
+      if (!mayAttribute) {
+        // A signed-in member who said no gets no event at all, not even a nameless one. A visitor nobody
+        // knows is counted the way the scan row is: the code's own purpose and channel, no person, no
+        // browser identity and no copy to Google.
+        if (!profileId) {
+          await track('qr.scanned', { purpose: code.purpose ?? 'none', destination: code.destination_type, medium: clickMedium }, null, { mirrorGa: false, gaIdentity: null }).catch(() => {})
+        }
+        return
+      }
       // First-party + GA4 funnel event (covers dynamic links, member + marketing codes).
       // Google gets a copy only when this browser (and, signed in, this account) allows analytics
       // (SEC-042). The first-party scan count lands either way.
@@ -187,19 +216,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     })
   }
 
-  // Drive QR campaign challenges (scavenger hunts). Idempotent per (code, member),
-  // so progress counts distinct codes; the rules engine advances any challenge whose
-  // set includes this code. Signed-in scans only.
-  if (profileId && !automated) {
-    void recordEngagementEvent({
-      idempotencyKey: `qrscan:${code.id}:${profileId}`,
-      source: 'qr',
-      eventType: 'qr_scan',
-      actorProfileId: profileId,
-      context: { qrCodeId: code.id },
-      gamificationEvent: { type: 'qr_scan', profileId, qrCodeId: code.id },
-    }).catch(() => {})
-  }
+  // Any other code is kept in a member's own history only with the cookie consent, as it was for the scan row.
+  if (profileId && mayAttribute && !asked && !asksAtDoor) void recordMemberScan(code.id, profileId).catch(() => {})
 
   // Owner-owned codes — member connect/referral codes AND crew marketing funnels —
   // credit their owner: drop the referral cookie for an ANONYMOUS scanner so a later
@@ -209,13 +227,20 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   // /admin/onboarding-controls) gates ONLY the attribution cookie: with referrals off
   // we still log the scan and redirect, we just don't drop fq_ref, so no new referral
   // credit accrues (existing rewards untouched). Defaults on; off cleanly stops attribution.
-  const creditOwner = !profileId && !!code.owner_profile_id && (await referralsEnabled())
+  // A MATCHING SPACE: a Space code credits its maker only while the maker still holds that Space.
+  const creditOwner =
+    mayAttribute &&
+    !profileId &&
+    !!code.owner_profile_id &&
+    (await ownerMatchesSpace(code.owner_profile_id, code.space_id)) &&
+    (await referralsEnabled())
   const hasFirstTouch = (request.headers.get('cookie') ?? '').includes(`${FIRST_TOUCH_COOKIE}=`)
   // SPACE LEAD-GRAB (CRM Phase 3): an anonymous scan of a Space lead-grab code carries a pending grab
   // so the eventual signup redeems the sealed lead into the Space CRM (app/onboarding/actions.ts →
   // claimPendingLeadGrab). Computed in the space-lead branch below; withReferral drops the cookie.
   let pendingLeadGrab: string | null = null
   const withReferral = (res: NextResponse) => {
+    if (!mayAttribute) return res
     // Mark the channel for any anonymous scan (ADR-095) — attribution at signup.
     if (!profileId) {
       res.cookies.set(CHANNEL_COOKIE, 'qr_scan', { path: '/', maxAge: FIRST_TOUCH_MAX_AGE, sameSite: 'lax' })
@@ -314,8 +339,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   // is FAIL-SAFE — any error is swallowed so the scan never breaks. Two paths:
   //   • SIGNED-IN member (non-owner) → link immediately into the Space CRM (down-spill).
   //   • ANONYMOUS scanner → stash a pending grab so the eventual signup redeems the lead (claim-on-join).
-  // The `source_tag === 'offer'` marker (set by createSpaceCode when the owner enables an offer-unlock)
-  // makes the capture consent-native (mailable); otherwise the sealed lead stays consent 'unknown'.
+  // The sealed lead always stays consent 'unknown', offer or not: only the tick on /unlock/offer makes it
+  // mailable (saveOfferAnswer in lib/crm/lead-capture.ts).
   // The code's owner has to hold the Space it captures for (SCAN-774): a lead code is minted by a
   // Space steward (createSpaceCode), so a row whose owner is not one is not that Space's code and
   // captures nothing. An owner-less row is an operator code and keeps working.
@@ -324,11 +349,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     code.purpose === 'lead' &&
     (await ownerHoldsSpace(code.owner_profile_id, code.space_id))
   if (isSpaceLead && code.space_id) {
-    const offerUnlock = code.source_tag === 'offer'
     // Met-context: the event the code carries, else the coarse IP-geo city (same source as personal capture).
     let where: string | null = code.event_id ? await eventTitle(admin, code.event_id) : null
     if (!where && city) where = decodeURIComponent(city)
-    if (profileId && profileId !== code.owner_profile_id) {
+    if (!mayAttribute) {
+      // No consent or no person: the scan names nobody to the Space and promises nothing for later.
+    } else if (profileId && profileId !== code.owner_profile_id) {
       // Down-spill: a signed-in member is linked into the Space CRM straight away, door stamped once.
       await linkMemberToSpaceLead({
         spaceId: code.space_id,
@@ -337,7 +363,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
         where,
         codeId: code.id,
         capturedByProfileId: code.owner_profile_id,
-        offerUnlocked: offerUnlock,
       }).catch(() => {})
     } else if (!profileId) {
       // Anonymous: remember the grab; withReferral drops the cookie, signup redeems it.
@@ -347,7 +372,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
         c: code.id,
         ...(where ? { w: where } : {}),
         ...(code.owner_profile_id ? { by: code.owner_profile_id } : {}),
-        ...(offerUnlock ? { o: true } : {}),
         ...(code.source_tag && code.source_tag !== 'offer' ? { l: code.source_tag } : {}),
       }
       pendingLeadGrab = encodeLeadGrab(grab) || null
@@ -399,9 +423,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
 
   // One-tap circle join: join on scan (signed-in), then land on the circle.
   if (code.destination_type === 'circle' && code.circle_id) {
-    const { data: circle } = await admin
+    // `access` is newer than the generated types, so this row is read through the same untyped seam as
+    // the code row above (and as lib/circles/join.ts reads it).
+    type CircleRow = { slug: string; host_id: string | null; space_id: string | null; access?: unknown }
+    const { data: circle } = await (admin as unknown as {
+      from: (t: string) => { select: (c: string) => { eq: (col: string, val: string) => { maybeSingle: () => Promise<{ data: CircleRow | null }> } } }
+    })
       .from('circles')
-      .select('slug, host_id, space_id')
+      .select('slug, host_id, space_id, access')
       .eq('id', code.circle_id)
       .maybeSingle()
     if (!circle) return unavailable
@@ -421,8 +450,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     return withReferral(to(`/circles/${circle.slug}`))
   }
 
-  // Event code: RSVP + verified-practice check-in on scan (check-in only succeeds
-  // once the event has started — before then it just RSVPs), then land on the event.
+  // Event code: ask a signed-in member whether to check in, then land on the event. The scan itself saves
+  // nothing: the RSVP and the verified-practice check-in run from the yes on /scan/confirm.
   if (code.destination_type === 'event' && code.event_id) {
     const { data: ev } = await admin
       .from('events')
@@ -439,58 +468,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     // ledger row. withReferral still drops the channel and first-touch cookies, so a later signup
     // by this guest is attributed to the poster they scanned.
     if (!profileId) return withReferral(to(`/events/${ev.slug}?door=guest`))
-    if (profileId) {
-      // Ensure a 'going' RSVP, then run the verified-practice check-in.
-      //
-      // This used to INSERT the row straight through the admin client, which bypassed every rule
-      // the RSVP actions enforce: a cancelled or long-finished event took a seat, the host's
-      // booking window was ignored, and — worst of it — `approval_status` fell to its column
-      // default of 'none', so scanning a printed code walked past an approval-gated event's queue
-      // entirely. It also skipped the confirmation email, the activity-feed line and the gems, so
-      // a scanned RSVP was a second-class row wherever the two were compared (ADR-1176).
-      //
-      // Routing it through `setRsvpStatus` means the door and the page enforce one rule, because
-      // they run the same code. It is idempotent for someone already going, and it upgrades a
-      // maybe or a withdrawal, which is the honest reading of standing at the door with the code.
-      //
-      // 🔴 CORRECTION 2026-09-05 (scan-2 L5-21). Both results used to be dropped: a refused RSVP
-      // write (`{ error }`) and a refused check-in (`{ ok: false, reason }`) both landed the scanner
-      // on the event page with nothing to say, so someone standing at the door with the code was
-      // told nothing at all. The outcome now rides to the event page as `?door=<reason>`, where the
-      // reasons are checkInEvent's own (`signed_out` / `unavailable` / `window_closed` /
-      // `checkin_off` / `not_going` / `pending`) plus `rsvp_refused` (the RSVP write itself was
-      // refused) and `failed` (an action threw). The page RENDERS the flag as of 2026-09-06
-      // (LIVE-157): `app/(main)/events/[slug]/door-note.ts` maps each token to one member-facing
-      // line and the event page shows it at the top of the RSVP box. This comment said "the page
-      // does NOT render the flag yet" until then, so add a token there in the same change as here
-      // or the door goes back to redirecting in silence. A thrown action is logged at warn and
-      // never 500s the door.
-      // A refused RSVP wins over the check-in reason that follows from it (a refused seat reads
-      // `not_going` at the door, which is the consequence, not the cause).
-      let door: DoorOutcome | null = null
-      try {
-        const rsvp = await setRsvpStatus(code.event_id, 'going')
-        if (rsvp && 'error' in rsvp) {
-          door = 'rsvp_refused'
-          log.warn('qr.door.rsvp_refused', { eventId: code.event_id, error: rsvp.error })
-        }
-      } catch (err) {
-        door = 'failed'
-        log.warn('qr.door.rsvp_threw', { eventId: code.event_id, error: briefError(err) })
-      }
-      try {
-        const checkIn = await checkInEvent(code.event_id)
-        if (!checkIn.ok && !door) {
-          door = checkIn.reason ?? 'unavailable'
-          log.warn('qr.door.checkin_refused', { eventId: code.event_id, reason: door })
-        }
-      } catch (err) {
-        if (!door) door = 'failed'
-        log.warn('qr.door.checkin_threw', { eventId: code.event_id, error: briefError(err) })
-      }
-      return withReferral(to(door ? `/events/${ev.slug}?door=${door}` : `/events/${ev.slug}`))
-    }
-    // Unreachable: the signed-out scanner returned to the guest door above.
+    // A machine is shown the event, never the question.
+    return withReferral(to(automated || asked ? `/events/${ev.slug}` : confirmPath(slug, medium)))
   }
 
   if (code.destination_type === 'action' && code.owner_profile_id) {
@@ -512,20 +491,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   return unavailable
 }
 
-/** The reason the door could not do what the scan asked, or null when both the RSVP and the
- *  check-in went through: checkInEvent's own `CheckInFailReason` values plus three of the door's
- *  (`guest` is not a refusal: it is the signed-out scanner being sent to the guest form, PROG-GD4).
- *  Rides to the event page as `?door=`; not exported, because a route file may only export handlers. */
-type DoorOutcome = CheckInFailReason | 'rsvp_refused' | 'failed' | 'guest'
-
 /** Does the minter of a circle code hold authority over that circle: its Host, a steward of its
  *  Space, or platform staff? The minter is the row's creator, else its owner. A row with neither on
  *  record vouches for nobody, so it is a plain link, never an invite (fail-closed, SCAN-774). */
 async function minterHoldsCircle(
   admin: ReturnType<typeof createAdminClient>,
   code: { created_by: string | null; owner_profile_id: string | null },
-  circle: { host_id: string | null; space_id: string | null },
+  circle: { host_id: string | null; space_id: string | null; access?: unknown },
 ): Promise<boolean> {
+  // A scan is never proof of membership or payment: where a Space seat, a Space membership or a paid
+  // tier opens the Circle, no code is an invite. It is a link, and the Circle's own rule decides.
+  if (!scanIsInvite(circle.access)) return false
   const minter = code.created_by ?? code.owner_profile_id
   if (!minter) return false
   if (circle.host_id && minter === circle.host_id) return true
@@ -539,6 +515,16 @@ async function minterHoldsCircle(
 async function ownerHoldsSpace(ownerId: string | null, spaceId: string): Promise<boolean> {
   if (!ownerId) return true
   return (await listSpaceEventCreatorIds(spaceId)).includes(ownerId)
+}
+
+/** May a code's owner be credited for it? A code with no Space, or on the platform hub, is personal and
+ *  credits its owner. A Space code credits its maker only while the maker still holds that Space. When
+ *  the hub cannot be read and the maker does not hold the Space, the answer is unknown, so nobody. */
+async function ownerMatchesSpace(ownerId: string, spaceId: string | null): Promise<boolean> {
+  if (!spaceId) return true
+  const root = await loadRootSpaceId()
+  if (root && spaceId === root) return true
+  return ownerHoldsSpace(ownerId, spaceId)
 }
 
 async function ownerHandle(

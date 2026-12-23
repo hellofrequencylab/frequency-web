@@ -224,6 +224,9 @@ export interface VeventFields {
    *  ignored (harmless) on a one-off VEVENT. */
   exdates?: Date[] | null
   cancelled?: boolean
+  /** A whole day with no clock time, taken from `start`'s UTC date. A phone then draws it along the top of the
+   *  day, in any zone, where noon UTC drew it at 4am in California. One-off VEVENTs only. */
+  allDay?: boolean
   /** A hold that is not confirmed yet: written STATUS:TENTATIVE so a calendar app draws it dashed or
    *  faint. Cancelled wins when both are set. */
   tentative?: boolean
@@ -233,14 +236,16 @@ export interface VeventFields {
  *  `now` (defaulted, injectable for deterministic tests). */
 export function buildVevent(ev: VeventFields, now: Date = new Date()): string[] {
   const tzid = ev.tzid || null
+  const day = ev.allDay && !ev.rrule ? icsStamp(ev.start).slice(0, 8) : null
   const lines: string[] = [
     'BEGIN:VEVENT',
     `UID:${ev.uid}@frequency`,
     `DTSTAMP:${icsStamp(now)}`,
     // TZID form (recurring): the stored wall-clock parts in the event's zone, so the client expands
     // the series locally and DST never shifts the hour. UTC form (one-off): the true instant.
-    tzid ? foldLine(`DTSTART;TZID=${tzid}:${icsLocalStamp(ev.start)}`) : `DTSTART:${icsStamp(ev.start)}`,
-    tzid ? foldLine(`DTEND;TZID=${tzid}:${icsLocalStamp(ev.end)}`) : `DTEND:${icsStamp(ev.end)}`,
+    // Day form: no DTEND, which RFC 5545 reads as that one day.
+    day ? `DTSTART;VALUE=DATE:${day}` : tzid ? foldLine(`DTSTART;TZID=${tzid}:${icsLocalStamp(ev.start)}`) : `DTSTART:${icsStamp(ev.start)}`,
+    ...(day ? [] : [tzid ? foldLine(`DTEND;TZID=${tzid}:${icsLocalStamp(ev.end)}`) : `DTEND:${icsStamp(ev.end)}`]),
     foldLine(`SUMMARY:${icsEscape(ev.summary)}`),
   ]
   // RRULE carries the recurrence cadence (structured value, no text escaping); a client expands the
@@ -425,8 +430,8 @@ export function renderCalendar(opts: {
 /** The anchor shape the EXDATE math needs (stored wall-clock + cadence). */
 interface ExdateAnchor {
   starts_at: string
-  recurrence_type: string | null | undefined
-  recurrence_until: string | null | undefined
+  recurrence_type?: string | null
+  recurrence_until?: string | null
   /** The RRULE value (ADR-1299), when the read carried it. */
   recurrence_rule?: string | null
 }
@@ -494,6 +499,35 @@ export function computeFeedExdates(
   return expected.filter((d) => !presentDays.has(wallDayKey(d)))
 }
 
+/** PURE. Which of a series' dates no longer sit on its pattern (another day, or another time that day).
+ *  A date past the horizon is left alone: the RRULE runs on without us, so we cannot say it is off. */
+export function movedStarts(
+  anchor: ExdateAnchor,
+  childStartsAt: string[],
+  opts: { now?: Date; horizonDays?: number } = {},
+): string[] {
+  const type = anchor.recurrence_type
+  if (type !== 'daily' && type !== 'weekly' && type !== 'monthly' && type !== 'yearly') return []
+  const now = opts.now ?? new Date()
+  const until = new Date(now.getTime() + (opts.horizonDays ?? HORIZON_DAYS) * 24 * 60 * 60 * 1000)
+  const minute = (d: Date) => Math.floor(d.getTime() / 60_000)
+  const expected = new Set(
+    expandOccurrenceInstants(
+      {
+        starts_at: anchor.starts_at,
+        recurrence_type: type,
+        recurrence_until: anchor.recurrence_until ?? null,
+        recurrence_rule: anchor.recurrence_rule ?? null,
+      },
+      until,
+    ).map(minute),
+  )
+  return childStartsAt.filter((s) => {
+    const at = new Date(s)
+    return at <= until && !expected.has(minute(at))
+  })
+}
+
 /** The minimal recurrence shape the feed grouping reads off each row (the columns the feed RPCs added in
  *  20261203000000). Structural, so a route's fuller row type satisfies it. */
 export interface FeedGroupRow {
@@ -551,10 +585,22 @@ export function planCalendarFeed<T extends FeedGroupRow>(
     }
   }
 
+  // A date the host moved off the pattern is not produced by the RRULE, so it keeps its own VEVENT
+  // and its old slot is subtracted. Folding it lost the gathering from every subscribed calendar.
+  const moved = new Set<string>()
+  for (const r of rows) {
+    if (!isRecurringAnchor(r)) continue
+    const starts = childStartsByAnchor.get(r.id) ?? []
+    const off = new Set(movedStarts(r, starts, opts))
+    if (!off.size) continue
+    childStartsByAnchor.set(r.id, starts.filter((s) => !off.has(s)))
+    for (const c of rows) if (c.parent_event_id === r.id && off.has(c.starts_at)) moved.add(c.id)
+  }
+
   const plans: FeedRenderPlan<T>[] = []
   for (const r of rows) {
     // A child covered by an in-feed anchor is folded into that anchor's RRULE — skip it here.
-    if (r.parent_event_id && anchorIds.has(r.parent_event_id)) continue
+    if (r.parent_event_id && anchorIds.has(r.parent_event_id) && !moved.has(r.id)) continue
 
     if (isRecurringAnchor(r)) {
       // UNTIL must be the TRUE UTC instant (RFC 5545: UTC whenever DTSTART is zoned); the anchor's
@@ -567,6 +613,7 @@ export function planCalendarFeed<T extends FeedGroupRow>(
           starts_at: r.starts_at,
           recurrence_type: r.recurrence_type,
           recurrence_until: r.recurrence_until,
+          recurrence_rule: r.recurrence_rule,
         },
         present,
         opts,

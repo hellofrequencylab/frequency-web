@@ -11,7 +11,8 @@ import type { Space } from '@/lib/spaces/types'
 // (canEditProfile server-side). This component re-checks the donations function gate and loads the same
 // ask the page always loaded.
 //
-// HONESTY (CONTENT-VOICE skeptic test): v1 takes NO payment and there is no Stripe path. No em/en dashes.
+// This edits what the fund says. The gift itself is paid through lib/billing/space-donation-checkout.ts.
+// No em/en dashes.
 
 export async function DonationsSection({
   space,

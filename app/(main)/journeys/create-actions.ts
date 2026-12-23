@@ -14,7 +14,7 @@ import type { Database } from '@/lib/database.types'
 import { createPlan } from '@/lib/journey-plans'
 import { proposeAndConfirmCreate } from '@/lib/ai/vera/create-entity'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
-import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
+import { getCurrentTeamAccess } from '@/lib/spaces/team-access'
 import { getTemplate, templateToBlocks, MASTER_FRAMEWORK, masterFrameworkToBlocks } from '@/lib/journeys/templates'
 import { pillarIdsBySlug } from '@/lib/journeys/compose'
 import { WRITING_COACHING_FALLBACK } from '@/lib/ai/writing-coaching'
@@ -79,8 +79,8 @@ async function resolveCreateContext(
   if (spaceSlug) {
     const space = await getVisibleSpaceBySlug(spaceSlug, caller.id)
     if (!space) return { error: 'Space not found.' }
-    const caps = await getSpaceCapabilities(space, caller.id)
-    if (!caps.canEditProfile) return { error: 'You do not manage this space.' }
+    const access = await getCurrentTeamAccess(space.id, 'journeys')
+    if (!access?.canEditProfile || access.actor !== caller.id || access.space.slug !== spaceSlug) return { error: 'You do not manage this space.' }
     const plan = spacePlanId && UUID_RE.test(spacePlanId) ? await getSpacePlan(space.id, spacePlanId) : null
     return { authorId: caller.id, spaceId: space.id, spacePlanId: plan?.id ?? null }
   }

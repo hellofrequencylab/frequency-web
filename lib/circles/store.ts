@@ -18,6 +18,7 @@ import { canReadCircleParentSpace } from './parent-access'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { holdsSharedMembership } from '@/lib/collective/shared-membership'
+import { isRemovedFromCircle, listCircleRemovals, type RemovedPerson } from '@/lib/circles/removal'
 import { loadRootSpaceId } from '@/lib/spaces/store'
 import { getMyProfileId, isPlatformStaff } from '@/lib/auth'
 import {
@@ -211,6 +212,15 @@ async function resolveCircleViewer(
       isSpacePaidMember = !!paid.data
         || (access === 'space_paid_members' && !!(await holdsSharedMembership(spaceId, viewerProfileId)))
       isSpaceSteward = !!owned.data || role === 'editor' || role === 'moderator' || role === 'admin'
+      // A removal from THIS Circle outranks a general Space seat or paid membership, exactly as
+      // private.can_enter_circle now says (20270402040000). Asked only when one of those two arms
+      // is the person's only way in, so every other viewer costs what they did before.
+      const opensBySpaceRoster =
+        (access === 'space_members' && isSpaceMember) || (access === 'space_paid_members' && isSpacePaidMember)
+      if (opensBySpaceRoster && !membership.data && (await isRemovedFromCircle(admin, circleId, viewerProfileId))) {
+        isSpaceMember = false
+        isSpacePaidMember = false
+      }
     }
 
     const facts = {
@@ -661,4 +671,13 @@ export async function listSpaceCirclesWithRuns(
   } catch {
     return circles.map((c) => ({ ...c, run: null }))
   }
+}
+
+/**
+ * The people a Circle removed, for the Members tab's "Removed from this circle" list. The caller
+ * has already checked circle.moderate; this only reads. [] on any error.
+ */
+export async function loadCircleRemovals(circleId: string): Promise<RemovedPerson[]> {
+  if (!circleId) return []
+  return listCircleRemovals(createAdminClient(), circleId)
 }

@@ -15,6 +15,8 @@ import { spaceChoices } from '@/lib/launch/space-choice'
 import { listOwnedSpaces } from '@/lib/launch/spaces-io'
 import { getActiveLaunch } from '@/lib/launch/store'
 
+export const metadata = { title: 'Your launch: Spotlight' }
+
 // The launch page (VLS-07, VLS-09): one page for the whole launch. The Spotlight form first; once it is published the
 // same page shows the live preview, the form to change it, and the stages still to come. Open to a signed-out visitor:
 // an account is asked for at Publish (the action holds their answers and sends them to sign in). Answers held from an

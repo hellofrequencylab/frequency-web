@@ -38,6 +38,7 @@ type Loose = {
   }
 }
 type Q = {
+  select: (cols: string) => Q
   eq: (k: string, v: string) => Q
   in: (k: string, v: readonly string[]) => Q
   is: (k: string, v: null) => Q
@@ -310,9 +311,10 @@ export async function onCreatorDealClaimed(input: {
  * The host pressed Held or No-show on the deal page (LIVE-2720). Held moves the deal forward to Call
  * held and leaves "Send {name} the Founding Year link" due now. No-show puts it back at Contacted and
  * leaves "Rebook {name}" for 9 AM Pacific tomorrow. Either way the open call to-do is closed, and the
- * new to-do goes to the deal's holder. The caller gates (Console staff). Returns false on any miss.
+ * new to-do goes to the deal's holder. The caller gates (Console staff). Returns false on any miss, and
+ * 'moved' when the deal has left `fromStageId`, the stage on screen: nothing is written then.
  */
-export async function recordCreatorCallOutcome(dealId: string, outcome: CreatorCallOutcome, by: string, now = new Date()): Promise<boolean> {
+export async function recordCreatorCallOutcome(dealId: string, outcome: CreatorCallOutcome, by: string, now = new Date(), fromStageId?: string | null): Promise<boolean | 'moved'> {
   try {
     const spaceId = await getRootSpaceId()
     if (!spaceId) return false
@@ -322,13 +324,18 @@ export async function recordCreatorCallOutcome(dealId: string, outcome: CreatorC
       .eq('id', dealId)
       .eq('space_id', spaceId)
       .maybeSingle()
+    if (deal && fromStageId && deal.stage_id !== fromStageId) return 'moved'
     if (!deal || deal.status !== 'open') return false
     const { data: stages } = await db().from('crm_stages').select('id, name, kind, sort_order').eq('space_id', spaceId)
     const list = (stages ?? []) as { id: string; name: string; kind: string; sort_order: number | null }[]
     const target = pickCreatorStage(list, outcome === 'held' ? 'held' : 'contacted')
     if (!target) return false
     const stamp = now.toISOString()
-    await db().from('crm_deals').update({ stage_id: target.id, updated_at: stamp }).eq('id', dealId).eq('space_id', spaceId)
+    let write = db().from('crm_deals').update({ stage_id: target.id, updated_at: stamp }).eq('id', dealId).eq('space_id', spaceId)
+    if (fromStageId) write = write.eq('stage_id', fromStageId)
+    const { data: moved, error } = await write.select('id')
+    if (error) return false
+    if (!moved?.length) return 'moved'
     await db()
       .from('crm_tasks')
       .update({ status: 'done', completed_at: stamp, updated_at: stamp })

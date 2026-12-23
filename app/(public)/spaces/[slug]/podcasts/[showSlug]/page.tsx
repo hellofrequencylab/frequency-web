@@ -9,6 +9,8 @@ import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 // Public Show URL advertised in app/sitemap.ts (SCAN-644). Same feed as the
 // member twin. Private Spaces 404 for a null viewer; signed-in members rewrite
 // to /spaces/<slug>/full/podcasts/<showSlug>.
+// Safe to cache: each episode's audio address is our own media door (lib/airwaves/shows.ts), which asks
+// again on every play whether this listener may hear it. The page never carries a file address.
 export const revalidate = 3600
 
 export async function generateStaticParams() {

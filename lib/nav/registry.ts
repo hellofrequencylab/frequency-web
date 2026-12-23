@@ -501,6 +501,7 @@ const PROFILE_LINK_SEEDS: readonly {
   { id: 'storefront', label: 'My storefront', href: '/market/manage', icon: 'Store', section: 'Commerce', minAccess: 'host' },
   // Community (Invite friends is fixed chrome woven in by the renderer)
   { id: 'friends', label: 'Friends', href: '/network/friends', icon: 'UserPlus', section: 'Community' },
+  { id: 'my-apps', label: 'Apps', href: '/apps', icon: 'LayoutGrid', section: 'Community', minAccess: 'member' },
   { id: 'codes', label: 'My code', href: '/codes', icon: 'QrCode', section: 'Community' },
   // No minAccess: entry points are open to any signed-in member (ADR-1294, LIVE-221). This row WAS
   // the real enforcement point once the declarative gate was retired, so the rung had to come off here

@@ -21,17 +21,19 @@ export function FinaleEventField({ options, value, onChange, disabled }: {
   // An Event chosen earlier that is no longer offered stays visible, so the author can see it and clear it.
   const choices = value && !options.some((o) => o.value === value) ? [{ value, label: 'An event that is no longer available' }, ...options] : options
   return (
-    <StudioField label={FIELD.label}>
-      <FieldControl
-        def={FIELD}
-        loaded={{ finaleEvents: choices }}
-        value={value ?? ''}
-        onChange={(v) => onChange((Array.isArray(v) ? v[0] : v) || undefined)}
-        disabled={disabled}
-      />
+    <div>
+      <StudioField label={FIELD.label}>
+        <FieldControl
+          def={FIELD}
+          loaded={{ finaleEvents: choices }}
+          value={value ?? ''}
+          onChange={(v) => onChange((Array.isArray(v) ? v[0] : v) || undefined)}
+          disabled={disabled}
+        />
+      </StudioField>
       <p className="mt-1 text-body-sm text-subtle">
         The trail ends at this event. Finishing the trail does not hold a place there: players still need their own ticket or RSVP.
       </p>
-    </StudioField>
+    </div>
   )
 }

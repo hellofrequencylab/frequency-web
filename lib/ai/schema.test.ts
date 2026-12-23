@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { parseModelJson, validateModelValue, stripFence, extractJsonSpan, noteList, shortText, textOrEmpty, lenientList, jsonObject, aliasedText, looseEnum, looseNumber, rowsOrNone, unitBox, citedField, z } from './schema'
+import { z } from 'zod'
+import { parseModelJson, validateModelValue, stripFence, extractJsonSpan, noteList, shortText, textOrEmpty, lenientList, jsonObject, aliasedText, looseEnum, looseNumber, rowsOrNone, unitBox, citedField } from './schema'
 
 // The one boundary between model output and typed data (ADR-1287). These drive the helper with
 // the shapes a model actually returns: fenced, prose-wrapped, truncated, wrong-typed, and right.

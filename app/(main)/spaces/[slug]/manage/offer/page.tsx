@@ -48,7 +48,7 @@ export default async function OfferPageStarter({ params, searchParams }: { param
           <>
             <h2 className="h2">List what you sell first</h2>
             <p className="t2">This page is made from your first product or service, so it starts with the right words and price.</p>
-            <Link href={`/spaces/${slug}/settings/offerings`} className="btn pa">
+            <Link href={`/spaces/${slug}/settings/offerings`} className="btn pa" style={{ justifySelf: 'start' }}>
               List a product or service
             </Link>
           </>

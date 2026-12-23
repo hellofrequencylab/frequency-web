@@ -7,7 +7,7 @@ Status is the ledger (`pnpm ledger:view FH-004`), never this file. Source: Frequ
 ## Scope
 
 - **Play requires an account.** A visitor can browse, read a Hunt's public page and arrive from a QR or NFC placement. Progress is only written for a signed-in member. No guest progression.
-- **Visibility** is per Hunt: `private` (owner and roles only), `unlisted` (anyone with the link), `public` (listed on `/play`). Public needs moderation approval before listing.
+- **Visibility** is per Hunt: `private` (owner and roles only), `unlisted` (anyone with the link), `public` (listed on `/play`). Public needs moderation approval before listing. Frequency staff answer per edition on `/hunts/moderation`, and the newest `listing_approved` or `listing_refused` row in `hunt_audit` decides (LIVE-4806).
 - **Owner** is a person or a Space, never both (`hunts.owner_profile_id` XOR `owner_space_id`). Roles are per Hunt, not per Space, and a Space role change is checked live before any sensitive write.
 - **Ownership transfer** needs the current owner to start it, the new owner to accept, and an audit row. Until accepted, nothing changes.
 - **Adults only** for direct accounts in the first pilots, using the existing eligibility rules. Family play is an adult-managed run with no child profile.

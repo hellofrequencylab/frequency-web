@@ -9,6 +9,7 @@ import type { PartnerRow } from './authz'
 import { db } from './commerce-store'
 import { huntRows, loadReportFacts } from './merchant-report-store'
 import { finaleBroadcastAggregate, parseFinale } from './rally-finale'
+import { rewardMissions } from './reward-reach'
 import type { RouteFacts } from './route-health'
 
 const OUTBOX = ['pending', 'leased', 'done', 'dead'] as const
@@ -50,7 +51,7 @@ export async function loadRouteFacts(huntId: string): Promise<RouteFacts | null>
   if (error || !hunt) return null
   const version = hunt.current_version_id
 
-  const [finale, report, partners, runs, progress, placements, missions, ...outbox] = await Promise.all([
+  const [finale, report, partners, runs, progress, placements, missions, rewardRows, ...outbox] = await Promise.all([
     loadFinaleBroadcast(huntId, version),
     loadReportFacts(huntId),
     huntRows<PartnerDbRow>('hunt_partners', 'hunt_id, space_id, status, effective_at, revoked_at, permitted_roles', huntId, ['space_id']),
@@ -58,12 +59,14 @@ export async function loadRouteFacts(huntId: string): Promise<RouteFacts | null>
     huntRows<{ run_id: string; mission_key: string; disposition: string; accepted_at: string; version_id: string }>('hunt_progress', 'run_id, mission_key, disposition, accepted_at, version_id', huntId, ['run_id', 'mission_key']),
     huntRows<{ id: string; medium: string; revoked_at: string | null; health_status: string }>('hunt_placements', 'id, medium, revoked_at, health_status', huntId),
     huntRows<{ mission_key: string; title: string; version_id: string }>('hunt_missions', 'mission_key, title, version_id', huntId, ['version_id', 'mission_key']),
+    // Titles and the stops each reward names, so the organiser is told when a closed stop puts one out of reach.
+    huntRows<{ id: string; title: string; eligibility: unknown; retired_at: string | null; version_id: string }>('hunt_rewards', 'id, title, eligibility, retired_at, version_id', huntId),
     ...OUTBOX.map((status) => outboxCount(huntId, status)),
   ])
 
   const partnerRows: PartnerRow[] = partners.map((p) => ({ huntId: p.hunt_id, spaceId: p.space_id, status: p.status, effectiveAt: p.effective_at, revokedAt: p.revoked_at, permittedRoles: p.permitted_roles ?? [] }))
   const spaceIds = [...new Set([hunt.owner_space_id, ...partnerRows.map((p) => p.spaceId)].filter((id): id is string => !!id))]
-  const names = spaceIds.length ? await db().from('spaces').select('id, name').in('id', spaceIds) : { data: [], error: null }
+  const names = spaceIds.length ? await db().from('spaces').select('id, name, status').in('id', spaceIds) : { data: [], error: null }
   if (names.error) throw new Error(`spaces read failed: ${names.error.message}`)
 
   return {
@@ -76,6 +79,9 @@ export async function loadRouteFacts(huntId: string): Promise<RouteFacts | null>
     placements: placements.map((p) => ({ id: p.id, medium: p.medium, revokedAt: p.revoked_at, healthStatus: p.health_status })),
     outbox: { pending: outbox[0], leased: outbox[1], done: outbox[2], dead: outbox[3] },
     venueNames: Object.fromEntries(((names.data ?? []) as { id: string; name: string }[]).map((s) => [s.id, s.name])),
+    // A Space row read with a status other than active closes its stops (lib/hunts/closures.ts).
+    rewardNeeds: rewardRows.filter((r) => r.version_id === version && !r.retired_at).map((r) => ({ title: r.title, missions: rewardMissions(r.eligibility) })),
+    inactiveSpaces: ((names.data ?? []) as { id: string; status?: unknown }[]).filter((s) => typeof s.status === 'string' && s.status !== 'active').map((s) => s.id),
     finale,
   }
 }

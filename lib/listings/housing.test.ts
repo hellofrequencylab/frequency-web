@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { ACCESSIBILITY_TAGS, AMENITIES, LAUNDRY_OPTIONS, PARKING_OPTIONS, PROPERTY_TYPES } from './types'
+import { ACCESSIBILITY_TAGS, AMENITIES, HOUSING_KINDS, LAUNDRY_OPTIONS, PARKING_OPTIONS, PROPERTY_TYPES, ROOMMATE_LISTING_TYPES } from './types'
 import {
   amenityLabel,
   fitChips,
+  matchRoommates,
   matchRoommateSeekers,
+  matchRoomSeekers,
   propertyTypeLabel,
   resolveAddressDisplay,
   sanitizeSeekerPreferences,
@@ -326,6 +328,38 @@ describe('fitChips', () => {
       'Close to Asheville',
     ])
     expect(fitChips({ budget: 0, geo: 1, timing: 0, lifestyle: 0 }, { distanceKnown: false })).toEqual([])
+  })
+})
+
+describe('birth charts in roommate matching (ADR-2036)', () => {
+  const none = { budget: 0.5, geo: 0.5, timing: 0.5, lifestyle: 0.5 }
+
+  it('says how the charts get along on top of the practical reasons, and only that', () => {
+    expect(fitChips({ budget: 1, geo: 1, timing: 1, lifestyle: 1, chart: 1 })).toHaveLength(4)
+    expect(fitChips({ ...none, chart: 1 })).toEqual(['Your charts click'])
+    expect(fitChips({ ...none, chart: 0.5 })).toEqual(['Your charts balance'])
+    expect(fitChips(none)).toEqual([])
+  })
+
+  it('reads the band off the row, for a room and for the people who fit it', async () => {
+    const row = { profile_id: 'p1', score: 0.7, chart_fit: 1, listing_id: 'l1' }
+    const calls: unknown[] = []
+    const client = {
+      rpc: async (fn: string, args: Record<string, unknown>) => {
+        calls.push([fn, args])
+        return { data: [row] }
+      },
+      from: () => ({ select: () => ({ in: async () => ({ data: [{ id: 'p1', display_name: 'Rae', handle: 'rae', avatar_url: null }] }) }) }),
+    }
+    expect((await matchRoommates(client))[0]?.fits.chart).toBe(1)
+    expect((await matchRoomSeekers(client, 'l1', 5))[0]).toMatchObject({ handle: 'rae', score: 0.7, fits: { chart: 1 } })
+    expect(calls[1]).toEqual(['housing_room_seekers', { _listing_id: 'l1', _limit: 5 }])
+  })
+
+  it('every board choice covers real listing types, and rooms are the ones matching reads', () => {
+    expect(HOUSING_KINDS.flatMap((k) => k.types).sort()).toEqual(['housing_wanted', 'rental', 'roommate', 'roommate_wanted', 'sublet'])
+    const sql = readFileSync(resolve(process.cwd(), 'supabase/migrations/20270404050000_housing_chart_matching.sql'), 'utf8')
+    expect(sql.split(`h.listing_type in ('${ROOMMATE_LISTING_TYPES.join("', '")}')`)).toHaveLength(3)
   })
 })
 

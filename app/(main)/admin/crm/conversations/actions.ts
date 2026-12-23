@@ -12,7 +12,6 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { isStaff } from '@/lib/core/roles'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
-import { enqueueEmail } from '@/lib/email'
 import { resolveSendGate, type SendGateReason } from '@/lib/comms/send-gate'
 import { buildConversationReplyAddress, conversationSigningAvailable, CONVERSATION_SIGNING_UNAVAILABLE_COPY } from '@/lib/comms/reply-address'
 import { conversationFrom } from '@/lib/comms/from-address'
@@ -26,6 +25,8 @@ import {
   type AppendMessageInput,
 } from '@/lib/comms/conversations'
 import { conversationBatchWindowMinutes, queueOutboundMessage } from '@/lib/comms/outbound-batch'
+import { isRepeatedReply, readReplyThread, replyAttemptKey, replyMessageId } from '@/lib/comms/reply-thread'
+import { sendReplyOnce } from '@/lib/comms/reply-once'
 import { resolveSignature } from '@/lib/comms/signature'
 import { bodyToHtml, renderReplyEmail } from '@/lib/comms/email-template'
 import { conversationManageUrl } from '@/lib/comms/manage-emails-link'
@@ -127,6 +128,14 @@ export async function sendConversationReply(input: {
     if (!gate.allowed) return fail(GATE_REASON_COPY[gate.reason] || 'This send is blocked.')
   }
 
+  const thread = await readReplyThread(conv.id)
+  // The first request got through and its answer was lost. It is on the thread already.
+  if (isRepeatedReply(thread, operatorId, body)) {
+    revalidatePath('/admin/crm/conversations')
+    return ok()
+  }
+  const attempt = replyAttemptKey(thread, conv.id, operatorId, body)
+
   const senderName = await profileName(operatorId)
   const signature = await resolveSignature(operatorId, senderName)
   const subject = replySubject(conv.subject)
@@ -156,6 +165,7 @@ export async function sendConversationReply(input: {
       signature,
       authorKind: 'staff',
       authorId: operatorId,
+      externalMessageId: attempt ? replyMessageId(newConversationMessageId(conv.ref), conv.ref, attempt) : null,
       mirror,
     })
     if (!queued) return fail('Could not queue the reply. Try again.')
@@ -163,9 +173,12 @@ export async function sendConversationReply(input: {
     // IMMEDIATE (default): send the branded, signed email now (header/footer + signature), then record the
     // CLEAN outbound message (no chrome) on the thread + CRM timeline.
     const { html: emailHtml, text: emailText } = renderReplyEmail(body, signature, null, null, conversationManageUrl(conv.memberProfileId))
-    const messageId = newConversationMessageId(conv.ref)
-    try {
-      await enqueueEmail({
+    const messageId = replyMessageId(newConversationMessageId(conv.ref), conv.ref, attempt)
+    const problem = await sendReplyOnce({
+      thread,
+      attempt,
+      messageId,
+      email: {
         to: conv.externalEmail,
         from,
         // Platform lane: the Frequency wrapper stays; only the Reply-To is masked with the From's display
@@ -175,21 +188,10 @@ export async function sendConversationReply(input: {
         html: emailHtml,
         text: emailText,
         // No List-Unsubscribe: a 1:1 human reply is transactional, not bulk (ADR-812 deliverability).
-        headers: { 'Message-ID': messageId },
-      })
-    } catch {
-      return fail('Could not queue the reply. Try again.')
-    }
-    await appendConversationMessage({
-      conversationId,
-      direction: 'outbound',
-      authorKind: 'staff',
-      authorId: operatorId,
-      body,
-      bodyHtml: storedHtml,
-      externalMessageId: messageId,
-      mirror,
+      },
+      record: { conversationId: conv.id, authorKind: 'staff', authorId: operatorId, body, bodyHtml: storedHtml, mirror },
     })
+    if (problem) return fail(problem)
   }
 
   // A public reply moves an active thread to "waiting" (on the member), mirroring support.
@@ -292,7 +294,7 @@ export async function summarizeConversation(conversationId: string): Promise<Act
   }
 }
 
-/** Suggest + apply a priority (shared logic; persists reversibly). Staff-gated; guarded like the draft. */
+/** Suggest a priority (changes nothing; the person applies it). Staff-gated; guarded like the draft. */
 export async function suggestConversationTriage(
   conversationId: string,
 ): Promise<ActionResult<{ priority: ConversationPriority; reason: string }>> {
@@ -300,9 +302,7 @@ export async function suggestConversationTriage(
   try {
     const conv = await getConversationById((conversationId ?? '').trim())
     if (conv && (await tenantLaneSealed(webRole, conv.spaceId))) return fail(SEALED_COPY)
-    const r = await veraSuggestTriage((conversationId ?? '').trim(), profileId)
-    revalidatePath('/admin/crm/conversations')
-    return r
+    return await veraSuggestTriage((conversationId ?? '').trim(), profileId)
   } catch (err) {
     console.error('[conversations] suggestConversationTriage failed:', err)
     return fail('Could not suggest a priority right now. Try again in a moment.')

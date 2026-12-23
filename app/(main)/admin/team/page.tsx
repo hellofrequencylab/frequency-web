@@ -27,6 +27,8 @@ import { TeamProfileStrip } from '@/components/team/team-profile-face'
 import { addTeamMemberAction, removeTeamMemberAction, searchTeamPeopleAction, updateTeamMemberAction } from './actions'
 import { TeamWhoPicker } from '@/components/team/team-who-picker'
 
+export const metadata = { title: 'Team · Admin' }
+
 // TEAM (owner 2026-12-13: "Create Team under Projects and make it the dashboard for our staff, volunteers, and
 // collaborators ... position, connections, to do and projects"). A rollup of people over what already exists,
 // never a second system (owner 2026-11-24, Frequency Space + Console rollup): each person is their CRM record

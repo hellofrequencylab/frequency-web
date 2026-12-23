@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4777",
+    "title": "Pricing says billing is off above a switch that says on",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/admin/pricing/pricing-console.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "With the master switch on and no Stripe key, the banner said Billing is OFF while the switch below said ON. The banner now names both facts.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "Stripe is not connected",
+        "paths": [
+            "app/(main)/admin/pricing/pricing-console.tsx"
+        ],
+        "evidence": "Seen in the 2026-12-22 walk of every staff page on the local preview.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

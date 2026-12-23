@@ -245,7 +245,7 @@ describe('a to-do on a shared Plan reaches the guest, and is handed over only in
     expect(assign).toContain('const task = await reachableTask(editor, taskId)')
     expect(assign).toContain('const host = await reachablePlanHost(editor, task.planId)')
     expect(assign).toContain('(await assigneeChoicesForPlan(task.planId, host)).find((c) => c.value === rawProfileId)')
-    expect(assign).toContain('assignTaskInPlan(taskId, assignee, task.planId)')
+    expect(assign).toContain('assignTaskInPlan(taskId, assignee, task.planId, task.assigneeProfileId)')
     expect(assign).toContain("kind: 'todo_assigned'")
     const crm = readFileSync('lib/crm/tasks.ts', 'utf8')
     const at = crm.indexOf('export async function assignTaskInPlan(')

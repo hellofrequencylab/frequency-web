@@ -53,10 +53,12 @@ vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => fakeAdmin }))
 vi.mock('@/lib/auth', () => ({ getCallerProfile: vi.fn() }))
 // The Space seam has its own Supabase reads and a lazy lib/auth import; it is scripted at its
 // boundary so the space-event delegation can be exercised without its internals.
+vi.mock('@/lib/spaces/team-access', () => ({ getCurrentTeamAccess: vi.fn() }))
 vi.mock('@/lib/spaces/entitlements', () => ({ getSpaceCapabilities: vi.fn() }))
 
 import { getCallerProfile } from '@/lib/auth'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
+import { getCurrentTeamAccess } from '@/lib/spaces/team-access'
 import {
   getGlobalCapabilities,
   getCircleCapabilities,
@@ -98,6 +100,7 @@ beforeEach(() => {
   calls.length = 0
   vi.mocked(getCallerProfile).mockReset()
   vi.mocked(getSpaceCapabilities).mockReset()
+  vi.mocked(getCurrentTeamAccess).mockReset()
 })
 
 describe('anonymous', () => {
@@ -248,17 +251,18 @@ describe('a host', () => {
     expect(chainOf(reads('circles')[0])).toContain('eq("id","c1")')
   })
 
-  it('runs a space event only when the Space seam says they may edit that Space', async () => {
-    reply('events', { data: { host_id: 'p-other', scope_type: 'public', scope_id: null, space_id: 's1', posted_by_profile_id: null, status: 'published' } })
-    reply('spaces', { data: { id: 's1', owner_profile_id: 'p-owner' } })
-    vi.mocked(getSpaceCapabilities).mockResolvedValue({ canEditProfile: true } as never)
-    expect((await getEventCapabilities('e1')).has('event.editSettings')).toBe(true)
-    expect(vi.mocked(getSpaceCapabilities)).toHaveBeenCalledWith({ id: 's1', ownerProfileId: 'p-owner' }, 'p-host')
-
-    reply('events', { data: { host_id: 'p-other', scope_type: 'public', scope_id: null, space_id: 's1', posted_by_profile_id: null, status: 'published' } })
-    reply('spaces', { data: { id: 's1', owner_profile_id: 'p-owner' } })
-    vi.mocked(getSpaceCapabilities).mockResolvedValue({ canEditProfile: false } as never)
-    expect((await getEventCapabilities('e1')).has('event.editSettings')).toBe(false)
+  it('grants Space event editing only to the current caller with direct Events access', async () => {
+    for (const access of [
+      { actor: 'p-host', canEditProfile: true },
+      { actor: 'p-host', canEditProfile: false },
+      { actor: 'p-other', canEditProfile: true },
+      null,
+    ]) {
+      reply('events', { data: { host_id: 'p-other', scope_type: 'public', scope_id: null, space_id: 's1', posted_by_profile_id: null, status: 'published' } })
+      vi.mocked(getCurrentTeamAccess).mockResolvedValue(access as never)
+      expect((await getEventCapabilities('e1')).has('event.editSettings')).toBe(access?.actor === 'p-host' && access.canEditProfile)
+      expect(getCurrentTeamAccess).toHaveBeenLastCalledWith('s1', 'events')
+    }
   })
 })
 

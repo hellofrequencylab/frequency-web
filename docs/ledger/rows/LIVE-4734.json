@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4734",
+    "title": "Moving a meeting onto a booking warns before it saves",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/calendar/planner/clash.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Bookings and team meetings are both private items, and the clash review only looked at unavailable time, so a meeting could be moved onto a booked session with no warning.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "LIVE-4734",
+        "paths": [
+            "lib/calendar/planner/clash.ts"
+        ],
+        "evidence": "Chrome, Sample Studio calendar on the sample preview, Dec 22",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

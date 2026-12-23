@@ -135,7 +135,7 @@ function settingsAppsFor(scope: AdminScope | null, viewer: AppViewer): App[] {
 }
 
 function questModuleFor(pathname: string) {
-  if (/^\/circles\/[^/]+/.test(pathname)) return <CircleQuestModule />
+  if (adminScopeFor(pathname)?.kind === 'circle') return <CircleQuestModule />
   return null
 }
 
@@ -497,7 +497,7 @@ export function useSettingsPanel(detail?: OpenAdminBarDetail): SettingsPanelMode
     return INLINE_MODULE_IDS.has(id) ? <AdminModuleBody key={id} id={id} /> : null
   }
 
-  const isCircle = manager && /^\/circles\/[^/]+/.test(pathname)
+  const isCircle = manager && adminScopeFor(pathname)?.kind === 'circle'
   const questModule = manager ? questModuleFor(pathname) : null
   // The full page-content editor (title / description / hero / CTA). ADMIN routes are excluded.
   const contentModule =
@@ -522,7 +522,7 @@ export function useSettingsPanel(detail?: OpenAdminBarDetail): SettingsPanelMode
   // so the template chooser is a guaranteed owner-visible section on the scopes that have one. The
   // `isModuleRoute` guard stays (the page must render <PageModules> for its blocks to be real).
   const showCircleLayout = isCircle && isModuleRoute(pathname) && viewer.caps.has('circle.editSettings')
-  const isEvent = manager && /^\/events\/[^/]+/.test(pathname)
+  const isEvent = manager && adminScopeFor(pathname)?.kind === 'event'
   // The event page LAYOUT editor (block / row-template customizer) is an OPERATOR tool, not a host
   // one: a regular event host keeps the field editors but must NOT see the layout builder. So unlike
   // circle/practice above, the event Layout is ALSO gated on the staff `isOperator` (web_role
@@ -533,7 +533,7 @@ export function useSettingsPanel(detail?: OpenAdminBarDetail): SettingsPanelMode
   // shared across every /practices/<id> via the '/practices/*' scope — so a REAL LayoutEditor applies, just
   // like circle/event. De-operatorized the same way (ADR-515 Phase 5): owner-visible, gated on the ENTITY
   // EDIT capability (practice.editSettings) behind the isModuleRoute guard, NOT the staff isOperator axis.
-  const isPractice = manager && /^\/practices\/[^/]+/.test(pathname)
+  const isPractice = manager && adminScopeFor(pathname)?.kind === 'practice'
   const showPracticeLayout = isPractice && isModuleRoute(pathname) && viewer.caps.has('practice.editSettings')
 
   // ── Inline extras, folded into their natural spine slot (quest→engage, layout→layout,

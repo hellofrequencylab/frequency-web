@@ -10,7 +10,7 @@ function compile(source, names, values) {
   return new Function(...names, code)(...values)
 }
 const create = ast.statements.find(n => ts.isFunctionDeclaration(n) && n.name?.text === 'createCommerceCheckout')
-const settle = ast.statements.find(n => ts.isFunctionDeclaration(n) && n.name?.text === 'recordCommerceOrderFromSession')
+const settle = ast.statements.find(n => ts.isFunctionDeclaration(n) && n.name?.text === 'settleCommerceSession')
 assert.ok(create?.body && settle?.body)
 const statements = create.body.statements
 const start = statements.findIndex(n => ts.isVariableStatement(n) && n.declarationList.declarations.some(d => d.name.getText(ast) === 'plainQty'))

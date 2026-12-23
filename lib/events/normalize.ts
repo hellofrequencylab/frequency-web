@@ -24,7 +24,8 @@ import type {
   FieldConfidence,
 } from './types'
 import { normalizeHttpUrl } from '@/lib/safe-url'
-import { aliasedText, lenientList, looseEnum, looseNumber, noteList, rowsOrNone, shortText, textOrEmpty, unitBox, validateModelValue, z } from '@/lib/ai/schema'
+import { z } from 'zod'
+import { aliasedText, lenientList, looseEnum, looseNumber, noteList, rowsOrNone, shortText, textOrEmpty, unitBox, validateModelValue } from '@/lib/ai/schema'
 
 const DOMAIN_SLUGS = ['mind', 'body', 'spirit', 'expression'] as const satisfies readonly DomainSlug[]
 

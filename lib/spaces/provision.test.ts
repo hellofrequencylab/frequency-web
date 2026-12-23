@@ -55,11 +55,14 @@ vi.mock('next/navigation', () => ({
 const ROOT_ENTITY = 'entity-root-0000-4000-a000-00000000ent'
 const store: {
   slugs: Set<string>
+  /** Who owns the Space at a taken slug. */
+  slugOwner: string | null
   inserts: Record<string, unknown>[]
   profile: Record<string, unknown> | null
   owned: { plan: string | null }[]
 } = {
   slugs: new Set(),
+  slugOwner: null,
   inserts: [],
   profile: null,
   owned: [],
@@ -89,6 +92,9 @@ function builder() {
       // Slug uniqueness: select('id').eq('slug', <slug>)
       if (state.selectCols === 'id' && state.eqCol === 'slug') {
         return { data: store.slugs.has(state.eqVal ?? '') ? { id: 'existing' } : null, error: null }
+      }
+      if (state.selectCols === 'owner_profile_id' && state.eqCol === 'slug') {
+        return { data: store.slugs.has(state.eqVal ?? '') ? { owner_profile_id: store.slugOwner } : null, error: null }
       }
       // Insert ... .select('id').maybeSingle()
       if (state.insertRow) {
@@ -126,6 +132,7 @@ import { ENTITLEMENT_LABEL } from '@/lib/core/entitlement'
 beforeEach(() => {
   currentProfileId = 'owner-0000-4000-a000-000000000own'
   store.slugs = new Set()
+  store.slugOwner = null
   store.inserts = []
   store.profile = null
   store.owned = []
@@ -193,6 +200,18 @@ describe('createSpace — slug validation', () => {
     }
     expect(store.inserts).toHaveLength(0)
     expect(addSpaceMember).not.toHaveBeenCalled()
+  })
+
+  it('opens their own Space when a retry finds it already made (LIVE-4827)', async () => {
+    const first = await run(VALID)
+    expect(first.kind).toBe('redirect')
+    store.slugOwner = String(store.inserts[0].owner_profile_id)
+    const again = await run(VALID)
+    expect(again.kind === 'result' && again.result).toEqual({
+      error: 'You already have a Space at that handle.',
+      href: '/spaces/river-yoga',
+    })
+    expect(store.inserts).toHaveLength(1)
   })
 })
 

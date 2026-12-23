@@ -24,6 +24,8 @@ import {
   suggestLeaderTriage,
 } from './actions'
 
+export const metadata = { title: 'Inbox' }
+
 export const dynamic = 'force-dynamic'
 
 export default async function LeaderInboxPage({

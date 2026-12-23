@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, Eye, RotateCcw } from 'lucide-react'
@@ -273,9 +274,9 @@ export function SplashCopyEditor({
     })
   }
 
-  function reset() {
+  async function reset() {
     if (pending || !isDefault) return
-    if (!confirm('Reset to the built-in script? Your saved edits are removed.')) return
+    if (!(await askConfirm('Reset to the built-in script? Your saved edits are removed.'))) return
     setError(null)
     start(async () => {
       const r = await resetDefaultFunnelCopy()

@@ -11,7 +11,8 @@ import { onPageCheckoutAvailable } from '@/lib/billing/stripe-browser'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { headers } from 'next/headers'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
-import { parseInput, z, uuid } from '@/lib/validation'
+import { z } from 'zod'
+import { parseInput, uuid } from '@/lib/validation'
 
 // Open the Stripe billing portal so a member can update or cancel their subscription.
 export async function openBillingPortal(): Promise<ActionResult<{ url: string }>> {

@@ -183,12 +183,7 @@ async function recipientsForProfileIds(
   profileIds: string[],
   rootId: string | null,
 ): Promise<Recipient[]> {
-  if (!profileIds.length) return []
-  const rows: Awaited<ReturnType<typeof readContactRows>> = []
-  for (let i = 0; i < profileIds.length; i += IN_CHUNK) {
-    const chunk = profileIds.slice(i, i + IN_CHUNK)
-    rows.push(...(await readContactRows(platformContacts(db, rootId).in('profile_id', chunk).neq('consent_state', 'unsubscribed'))))
-  }
+  const rows = await inChunks(profileIds, (chunk) => platformContacts(db, rootId).in('profile_id', chunk).neq('consent_state', 'unsubscribed'))
   return rows
     .filter((c) => c.profile_id && c.email)
     .map((c) => ({ contactId: c.id, email: c.email as string, profileId: c.profile_id as string }))
@@ -211,6 +206,13 @@ async function founderProfileIds(db: ReturnType<typeof createAdminClient>): Prom
     for (const sp of spaces ?? []) if (sp.owner_profile_id) out.add(sp.owner_profile_id as string)
   }
   return out
+}
+
+/** Contacts for a long list of ids, asked for in parts short enough for a URL. Any failed part throws. */
+async function inChunks(ids: string[], query: (chunk: string[]) => ReturnType<typeof platformContacts>) {
+  const rows: Awaited<ReturnType<typeof readContactRows>> = []
+  for (let i = 0; i < ids.length; i += IN_CHUNK) rows.push(...(await readContactRows(query(ids.slice(i, i + IN_CHUNK)))))
+  return rows
 }
 
 /** Every row of a contacts query, paged (see readAllPages). */
@@ -242,9 +244,10 @@ export async function resolveSegment(segment: SegmentKey): Promise<Recipient[]> 
   // resolved through the SAME fan-out an Event Dispatch push uses (lib/events/dispatch-audience), then
   // mapped onto member contacts exactly like a place / trait segment. The downstream send-gate still
   // applies each member's consent + preferences. FAIL-SAFE: a missing event is nobody, never everybody.
+  // A guest list that cannot be read in full throws, like every contacts read here: no half audience.
   if (parsed.kind === 'event') {
     if (!parsed.id) return []
-    const profileIds = await resolveEventDispatchAudience(parsed.id)
+    const profileIds = await resolveEventDispatchAudience(parsed.id, { strict: true })
     return recipientsForProfileIds(db, profileIds, rootId)
   }
 
@@ -257,10 +260,8 @@ export async function resolveSegment(segment: SegmentKey): Promise<Recipient[]> 
   // must still carry a profile id + email to be reachable (the profile drives the unsubscribe link).
   if (parsed.kind === 'contacts') {
     if (!parsed.ids.length) return []
-    const { data } = await platformContacts(db, rootId)
-      .in('id', parsed.ids)
-      .neq('consent_state', 'unsubscribed')
-    return (data ?? [])
+    const rows = await inChunks(parsed.ids, (chunk) => platformContacts(db, rootId).in('id', chunk).neq('consent_state', 'unsubscribed'))
+    return rows
       .filter((c) => c.profile_id && c.email)
       .map((c) => ({ contactId: c.id, email: c.email as string, profileId: c.profile_id as string }))
   }
@@ -269,16 +270,10 @@ export async function resolveSegment(segment: SegmentKey): Promise<Recipient[]> 
   // (consent_state 'subscribed'), never a demo profile. A visit moves last_seen_at, so signing in leaves the window.
   if (parsed.kind === 'builtin' && isQuietSegment(parsed.slug)) {
     const w = quietWindow(parsed.slug, new Date())
-    const { data: quiet } = await db
-      .from('profiles')
-      .select('id')
-      .gte('last_seen_at', w.from)
-      .lt('last_seen_at', w.to)
-      .limit(MAX_ADHOC_IDS)
-    const ids = (quiet ?? []).map((p) => p.id as string)
-    if (!ids.length) return []
-    const { data } = await platformContacts(db, rootId).in('profile_id', ids).eq('consent_state', 'subscribed')
-    return (data ?? [])
+    const quiet = await readAllPages((from, to) =>
+      db.from('profiles').select('id').gte('last_seen_at', w.from).lt('last_seen_at', w.to).order('id').range(from, to))
+    const rows = await inChunks(quiet.map((p) => p.id), (chunk) => platformContacts(db, rootId).in('profile_id', chunk).eq('consent_state', 'subscribed'))
+    return rows
       .filter((c) => c.profile_id && c.email)
       .map((c) => ({ contactId: c.id, email: c.email as string, profileId: c.profile_id as string }))
   }

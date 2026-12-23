@@ -4,7 +4,7 @@
 // the player renders, plus the per-lesson content keyed by id. Server-only (admin client).
 
 import { getPlan, getCompletedLessonIds, type JourneyPlan } from '@/lib/journey-plans'
-import { buildJourneyTree, leafTitle, type BlockRow, type JourneyTree, type LeafType } from './tree'
+import { buildJourneyTree, leafTitle, stepTitle, type BlockRow, type JourneyTree, type LeafType } from './tree'
 
 /** An interactive knowledge-check (build item §11.1 #2): a multiple-choice question with
  *  instant feedback + retries (the testing effect; low-stakes, never gates progression).
@@ -99,7 +99,7 @@ export async function getJourneyPlayerView(slug: string, profileId: string): Pro
     parent_id: i.parent_id ?? null,
     block_type: i.block_type ?? 'practice',
     sort_order: i.sort_order ?? 0,
-    title: i.title ?? null,
+    title: stepTitle(i.title, i.practice),
     required: i.required ?? true,
     est_minutes: i.est_minutes ?? null,
     practice_id: i.practice_id || null,
@@ -115,7 +115,7 @@ export async function getJourneyPlayerView(slug: string, profileId: string): Pro
     lessonsById[i.id] = {
       id: i.id,
       type: (bt === 'section' ? 'lesson' : bt) as LeafType,
-      title: leafTitle(i.title, bt === 'section' ? 'lesson' : bt),
+      title: leafTitle(stepTitle(i.title, i.practice), bt === 'section' ? 'lesson' : bt),
       body: i.body ?? null,
       media: i.media ?? null,
       estMinutes: i.est_minutes ?? null,

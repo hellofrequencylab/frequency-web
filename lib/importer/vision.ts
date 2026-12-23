@@ -16,7 +16,8 @@ import { completeRaw } from '@/lib/ai/complete'
 import { aiAvailable, featureOverBudget } from '@/lib/ai/usage'
 import { withVoice } from '@/lib/ai/voice'
 import { stripEmDashes } from '@/lib/ai/space-copilot'
-import { lenientList, validateModelValue, z } from '@/lib/ai/schema'
+import { z } from 'zod'
+import { lenientList, validateModelValue } from '@/lib/ai/schema'
 
 const FEATURE = 'seed-image-plan'
 const MAX_IMAGES = 12

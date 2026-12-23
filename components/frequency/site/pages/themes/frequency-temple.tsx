@@ -76,7 +76,7 @@ const CARRY: { row: string; cells: (string | true)[] }[] = [
   { row: 'Offers, dates and prices', cells: [true, true, true, 'The next few'] },
   { row: 'Headline and copy', cells: [true, 'Tagline', true, 'Opening line'] },
   { row: 'Main button', cells: [true, true, true, true] },
-  { row: 'Accessible colour and controls', cells: [true, true, true, true] },
+  { row: 'Accessible color and controls', cells: [true, true, true, true] },
 ]
 
 const FAQ: [string, string][] = [
@@ -127,7 +127,7 @@ export function FrequencyTemple() {
       qual: 'Profile',
       surface: 'space',
       body: 'Your page on Frequency, where people looking for their people find you. Frequency keeps its frame; the page wears your fonts, your accent and your offers.',
-      lives: 'frequency.com/spaces/yourtemple',
+      lives: 'frequencylocal.com/spaces/yourtemple',
       wears: 'Frequency, with your fonts and accent',
       changes: 'You are found by people already looking.',
     },
@@ -220,7 +220,7 @@ export function FrequencyTemple() {
                   ) : p.surface === 'site' ? (
                     <TempleBrowser src={shotFor(p.surface)} alt={`Temple: ${p.name.toLowerCase()}`} url="yourtemple.org" width={1280} height={800} sizes="(max-width: 900px) 92vw, 640px" />
                   ) : p.surface === 'space' ? (
-                    <TempleBrowser src={shotFor(p.surface)} alt="Temple: space" url="frequency.com/spaces/yourtemple" width={1280} height={770} sizes="(max-width: 900px) 92vw, 640px" />
+                    <TempleBrowser src={shotFor(p.surface)} alt="Temple: space" url="frequencylocal.com/spaces/yourtemple" width={1280} height={770} sizes="(max-width: 900px) 92vw, 640px" />
                   ) : (
                     <TempleMail src={shotFor(p.surface)} alt="Temple: email" sizes="(max-width: 900px) 70vw, 380px" />
                   )}

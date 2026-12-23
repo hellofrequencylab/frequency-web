@@ -166,7 +166,7 @@ const RAW_METERS: Record<string, RawMeter> = {
     unit: 'codes',
     period: null,
     // Managed (dynamic, editable) codes. Free 0 with the stock Space code to download, Business 3,
-    // Collective and Non Profit 5 per Space (owner ruling 2026-10-06). lib/qr/space-codes.ts enforces
+    // Collective and Non Profit 5 per Space, rising February 1, 2027 (meter-limits.ts). lib/qr/space-codes.ts enforces
     // THIS row as its live cap, so the number a Space hits and the number the ladder shows are one value.
     allowances: PLACEHOLDER_METER_LIMITS.space_qr!,
     allowanceTextByTier: {
@@ -331,6 +331,70 @@ const RAW_METERS: Record<string, RawMeter> = {
     period: null,
     // Free 1, Business 10, Collective unlimited (ADR-1709). An automation is an enabled sequence.
     allowances: PLACEHOLDER_METER_LIMITS.space_automations_active!,
+  },
+  // ── The five planner meters and the two reserved add-ons (Path B decisions 2026-12-21). Counted in
+  // lib/spaces/counted-meters.ts; the numbers and their reasons are in ./meter-limits. None is on the
+  // pricing grid: a row appears there only when the owner publishes it.
+  space_checkin_stations: {
+    axis: 'plan',
+    title: 'Check-in stations',
+    dimension: 'Check-in stations open at once',
+    unit: 'stations',
+    period: null,
+    allowances: PLACEHOLDER_METER_LIMITS.space_checkin_stations!,
+  },
+  space_qr_scheduled_redirects: {
+    axis: 'plan',
+    title: 'Scheduled redirects',
+    dimension: 'Scheduled redirects waiting to switch',
+    unit: 'scheduled redirects',
+    period: null,
+    allowances: PLACEHOLDER_METER_LIMITS.space_qr_scheduled_redirects!,
+  },
+  space_program_cohorts: {
+    axis: 'plan',
+    title: 'Active Runs',
+    dimension: 'Active Runs',
+    unit: 'Runs',
+    period: null,
+    allowances: PLACEHOLDER_METER_LIMITS.space_program_cohorts!,
+  },
+  space_loyalty_campaigns: {
+    axis: 'plan',
+    title: 'Loyalty campaigns',
+    dimension: 'Live loyalty campaigns',
+    unit: 'campaigns',
+    period: null,
+    allowances: PLACEHOLDER_METER_LIMITS.space_loyalty_campaigns!,
+  },
+  space_reward_notices: {
+    axis: 'plan',
+    title: 'Reward notices',
+    dimension: 'Reward notices',
+    unit: 'notices',
+    period: 'month',
+    allowances: PLACEHOLDER_METER_LIMITS.space_reward_notices!,
+  },
+  onesky_client_reports: {
+    axis: 'plan',
+    title: 'Client reports',
+    dimension: 'Client reports',
+    unit: 'reports',
+    period: 'month',
+    allowances: PLACEHOLDER_METER_LIMITS.onesky_client_reports!,
+  },
+  mindmap_expanded: {
+    axis: 'plan',
+    title: 'Saved mindmaps',
+    dimension: 'Saved mindmaps',
+    unit: 'maps',
+    period: null,
+    allowances: PLACEHOLDER_METER_LIMITS.mindmap_expanded!,
+    allowanceTextByTier: {
+      free: 'Up to 12 maps, 8 versions each',
+      business: 'Up to 12 maps, 8 versions each',
+      collective: 'Up to 12 maps, 8 versions each',
+    },
   },
   // ── Space AI depth (plan axis; the Resonance Engine metered usage · ADR-387) ─────────────────────
   space_vera: {
@@ -622,7 +686,7 @@ export function currentMeterStepIndex(ladder: FeatureMeterLadder, tier: string):
   return idx
 }
 
-/** A SIBLING plan's own allowance line on a meter, when the row names the plan (space_qr: Non Profit 5;
+/** A SIBLING plan's own allowance line on a meter, when the row names the plan (space_qr: Non Profit;
  *  space_team: Network 10), else null so the caller falls back to the rung. Siblings are not rungs
  *  (orderedTiers), so the ladder's steps never carry their number; the pricing table reads this so a
  *  Non Profit or Network column shows the number the checkout and the gate actually use. PURE. */
@@ -640,7 +704,7 @@ export function siblingAllowanceText(featureKey: string, tier: string): string |
 export function allowanceAt(featureKey: string, tier: string): Allowance {
   const ladder = featureMeter(featureKey)
   if (!ladder) return null // not metered → no cap
-  // A sibling plan the row names gets its own number (space_qr: Non Profit 5 beside Business 3).
+  // A sibling plan the row names gets its own number (space_qr: Non Profit beside Business).
   const own = RAW_METERS[featureKey]?.allowances
   if (own && SIBLING_PLAN_TIERS.includes(tier) && tier in own) return own[tier] ?? null
   // Otherwise rank, not name: nonprofit_collective lands on the collective rung, nonprofit on business.

@@ -39,7 +39,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/field'
 import { Banner, StatusChip } from '@/components/admin/status'
-import { SIGNAL_GLYPH, type ReviewSignal } from '@/lib/studio/kernel/ledger'
+import { type ReviewSignal } from '@/lib/studio/kernel/ledger'
 import type { FieldModel, FieldState } from '@/lib/studio/kernel/review-kernel'
 import type { EventIntakeSource, IntakeStatus } from '@/lib/events/seed/intake'
 import {
@@ -137,9 +137,9 @@ export function ReviewBoard({
       {/* Roll-up + the one decision on this page */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-surface p-4">
         <div className="flex flex-wrap items-center gap-2 text-body-sm">
-          <StatusChip tone="success" size="sm">✅ {s.green} confirmed</StatusChip>
-          <StatusChip tone="warning" size="sm">⚠️ {s.amber} to check</StatusChip>
-          {s.red > 0 && <StatusChip tone="danger" size="sm">🔴 {s.red} contradicted</StatusChip>}
+          <StatusChip tone="success" size="sm">{s.green} confirmed</StatusChip>
+          <StatusChip tone="warning" size="sm">{s.amber} to check</StatusChip>
+          {s.red > 0 && <StatusChip tone="danger" size="sm">{s.red} contradicted</StatusChip>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <StatusChip tone="neutral" size="sm">Unlisted until you publish</StatusChip>
@@ -329,7 +329,7 @@ function FieldRow({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <StatusChip tone={SIGNAL_TONE[field.signal]} size="sm">
-              {SIGNAL_GLYPH[field.signal]} {SIGNAL_LABEL[field.signal]}
+              {SIGNAL_LABEL[field.signal]}
             </StatusChip>
             <span className="text-meta font-semibold text-text">{field.label}</span>
             {field.generated && (

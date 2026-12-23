@@ -67,6 +67,7 @@ export function PersonCard({
         </div>
       }
       title={displayName}
+      wrapTitle
       context={context ?? `@${handle}`}
       meta={meta}
       action={action}

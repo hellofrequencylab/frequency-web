@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4668",
+  "title": "The Search tab and the weekly rank check never take a failed read for an empty list",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/seo-tracker/store.ts",
+    "ref": "Left open by the last audit, fixed 2026-12-22."
+  },
+  "detail": "On Insights, Search, a failed read showed as no rank check, an empty watch list or no competitors, and adding a keyword to a full list, a bad website or a failed save said nothing or opened the error page. Each block now says it could not be read, and each form says what happened and keeps what was typed. The weekly check also took a failed count for a week nobody had checked, which could pay for a second set of checks; it now stops and tries again the next day.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "Could not count the watched keywords",
+    "paths": [
+      "lib/seo-tracker/store.ts"
+    ],
+    "evidence": "Absent before. app/(main)/admin/insights/seo-actions.test.ts, lib/seo-tracker/failed-reads.test.ts and components/admin/insights/search-tab.test.tsx.",
+    "checked": "2026-12-22"
+  },
+  "closed": "2026-12-22",
+  "wave": "W7"
+}

@@ -20,6 +20,8 @@
 // whole Database type. Exactly the seam lib/spaces/booking.ts and lib/spaces/audiences.ts use.
 
 import { createAdminClient } from '@/lib/supabase/admin'
+import { boundRpc } from '@/lib/supabase/bound-rpc'
+import type { BenefitUse } from '@/lib/spaces/benefit-uses'
 import { getMyProfileId, getCallerProfile } from '@/lib/auth'
 import { getSpaceById } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
@@ -27,9 +29,10 @@ import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { isJanitor } from '@/lib/core/roles'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 import {
+  APPLIED_BENEFIT_SCOPES,
   normalizeBenefit,
+  periodKeyFor,
   type BenefitKind,
-  type BenefitPeriod,
   type BenefitScope,
   type MemberBenefit,
 } from '@/lib/spaces/benefits'
@@ -38,29 +41,7 @@ import {
 // every priced line, and an operator with 500 rows is a mistake, not a use case.
 const MAX_BENEFITS_PER_SPACE = 48
 
-// ── PURE: the period key ────────────────────────────────────────────────────────────────────────
-
-/**
- * The bucket a redemption counts against, matching `space_benefit_redemptions.period_key`:
- * 'YYYY-MM' for a monthly cap, 'YYYY' for a yearly one, 'lifetime' when the benefit's cap is a
- * total (period null). Computed in UTC so the same instant always lands in the same bucket
- * regardless of where the server happens to run.
- *
- * FAIL-CLOSED on an unreadable clock: an unparseable timestamp collapses to 'lifetime', the
- * NARROWEST window there is (a lifetime bucket never resets). A broken clock can therefore only
- * ever tighten a cap, never hand out a free redemption. `countRedemptions` and `recordRedemption`
- * both derive their key here, so the read and the write can never disagree about which bucket
- * they mean. Pure.
- */
-export function periodKeyFor(period: BenefitPeriod, nowIso: string): string {
-  if (period !== 'month' && period !== 'year') return 'lifetime'
-  const ms = Date.parse(nowIso)
-  if (!Number.isFinite(ms)) return 'lifetime'
-  const d = new Date(ms)
-  const year = String(d.getUTCFullYear()).padStart(4, '0')
-  if (period === 'year') return year
-  return `${year}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
-}
+export { periodKeyFor }
 
 // ── PURE: the write plan (id preservation) ──────────────────────────────────────────────────────
 
@@ -143,7 +124,7 @@ type TierBenefitQuery = {
 type RedemptionQuery = {
   select: (cols: string) => RedemptionQuery
   eq: (col: string, val: unknown) => RedemptionQuery
-  insert: (rows: Record<string, unknown>[]) => Promise<{ error: unknown }>
+  is: (col: string, val: null) => RedemptionQuery
   then: (
     resolve: (r: { data: RedemptionRow[] | null; error: unknown }) => unknown,
   ) => Promise<unknown>
@@ -333,6 +314,10 @@ export async function listBenefitsForTier(
  * Number.MAX_SAFE_INTEGER — the cap reads as exhausted, the benefit does not apply, and the buyer
  * pays list price. The worst case is a member who has to ask why their guest pass did not apply,
  * which is a support message rather than a hole in the revenue.
+ *
+ * Only FINAL uses are counted. A checkout still open holds its use separately, and is judged when the next
+ * checkout asks for its own hold (lib/spaces/benefit-uses.ts), so a member who closed a tab is not quietly
+ * charged the list price.
  */
 export async function countRedemptions(
   benefitId: string,
@@ -345,7 +330,9 @@ export async function countRedemptions(
       .select('id')
       .eq('benefit_id', benefitId)
       .eq('member_profile_id', memberProfileId)
-      .eq('period_key', periodKey || 'lifetime')) as unknown as {
+      .eq('period_key', periodKey || 'lifetime')
+      .is('held_until', null)
+      .is('released_at', null)) as unknown as {
       data: RedemptionRow[] | null
       error: unknown
     }
@@ -453,9 +440,15 @@ export async function setSpaceBenefits(
 
   try {
     const { data: existing, error: readErr } = (await benefitsTable()
-      .select('id')
-      .eq('space_id', spaceId)) as unknown as { data: { id: string }[] | null; error: unknown }
+      .select('id, scope')
+      .eq('space_id', spaceId)) as unknown as { data: { id: string; scope: string }[] | null; error: unknown }
     if (readErr) return fail('Could not save your benefits. Try again.')
+
+    // A target no checkout reads is a promise nobody keeps, so a new benefit cannot use one. A benefit
+    // already saved with that target can still be edited.
+    const savedScope = new Map((existing ?? []).map((r) => [r.id, r.scope]))
+    const inert = clean.find((b) => !APPLIED_BENEFIT_SCOPES.includes(b.scope) && savedScope.get(b.id ?? '') !== b.scope)
+    if (inert) return fail(`"${inert.label}" cannot use that target yet. Choose Your events.`)
 
     const plan = planBenefitSetOps(
       (existing ?? []).map((r) => r.id),
@@ -517,36 +510,36 @@ export async function setSpaceBenefits(
   return ok()
 }
 
-/**
- * Write one redemption to the ledger. Called from the CHECKOUT path after the money is taken, never
- * from a client: the caller has already resolved which benefit applied, so this takes no capability
- * gate of its own beyond being service-role. `periodKey` comes from `periodKeyFor` so the write and
- * the `countRedemptions` read always name the same bucket.
- *
- * `amountCents` is the DISCOUNTED amount the buyer actually paid, which is also what the platform
- * take-rate was computed on (ADR-1372 §2). Recording the list price here would make the ledger
- * disagree with the charge.
- */
-export async function recordRedemption(
-  benefitId: string,
-  memberProfileId: string,
-  periodKey: string,
-  amountCents: number,
-): Promise<ActionResult> {
-  if (!benefitId || !memberProfileId) return fail('Could not record that benefit.')
-  const amount = Math.max(0, Math.round(Number(amountCents)) || 0)
+// ── IO: holding and giving back one use of a capped benefit (rules in lib/spaces/benefit-uses.ts) ──
+
+export type HoldRow = { reserved?: boolean; reason?: string; blocking?: string[] | null }
+type Rpc<A, D> = (name: string, args: A) => Promise<{ data: D | null; error: { message: string } | null }>
+
+/** FAIL-CLOSED: an unreadable answer is not a hold. */
+export async function holdBenefitUse(use: BenefitUse, sourceKey: string, minutes: number): Promise<HoldRow> {
   try {
-    const { error } = await redemptionsTable().insert([
-      {
-        benefit_id: benefitId,
-        member_profile_id: memberProfileId,
-        period_key: periodKey || 'lifetime',
-        amount_cents: amount,
-      },
-    ])
-    if (error) return fail('Could not record that benefit.')
-  } catch {
-    return fail('Could not record that benefit.')
+    const { data, error } = await boundRpc<Rpc<Record<string, unknown>, HoldRow>>(createAdminClient())('hold_benefit_use', {
+      _benefit_id: use.benefitId,
+      _member: use.memberProfileId,
+      _period_key: use.periodKey,
+      _source_key: sourceKey,
+      _amount_cents: use.amountCents,
+      _hold_minutes: minutes,
+    })
+    if (!error && data) return data
+    console.error('[benefit uses] hold failed', error?.message ?? 'no answer')
+  } catch (err) {
+    console.error('[benefit uses] hold threw', err)
   }
-  return ok()
+  return { reserved: false, reason: 'error' }
+}
+
+/** Give a hold back. Best effort: a miss only means the hold runs out by itself. */
+export async function releaseBenefitUse(sourceKey: string): Promise<void> {
+  try {
+    const { error } = await boundRpc<Rpc<{ _source_key: string }, boolean>>(createAdminClient())('release_benefit_use', { _source_key: sourceKey })
+    if (error) console.error('[benefit uses] release failed', error.message)
+  } catch (err) {
+    console.error('[benefit uses] release threw', err)
+  }
 }

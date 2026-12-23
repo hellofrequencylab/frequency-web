@@ -74,10 +74,10 @@ function nonceCspMode(): NonceCspMode {
 
 /** First segments that only app/(main) owns. */
 const MEMBER_SEGMENTS = new Set([
-  'admin', 'cart', 'channels', 'circles', 'codes', 'connections', 'crew', 'drafts', 'e', 'edit',
+  'academy', 'admin', 'apps', 'cart', 'channels', 'circles', 'codes', 'connections', 'crew', 'drafts', 'e', 'edit',
   'entry-points', 'feed', 'founder', 'friends', 'g', 'hunts', 'inbox', 'journal', 'journeys', 'launch', 'lead',
   'library', 'marketplace', 'meet', 'messages', 'n', 'nearby', 'network', 'notifications', 'offer',
-  'on-air', 'orders', 'outreach', 'pages', 'partners', 'people', 'practices', 'profile', 'rewards',
+  'on-air', 'orders', 'outreach', 'pages', 'partners', 'people', 'posts', 'practices', 'profile', 'rewards',
   'scan', 'search', 'settings', 'site-map', 'support', 'team', 'training', 'upgrade',
 ])
 
@@ -91,10 +91,12 @@ const SHARED_SEGMENT_RULES: Record<string, RegExp> = {
   // /spaces/<slug>/full). Under a Space, everything is the member tree except the public Show page,
   // the calendar feed and the Spotlight page.
   spaces: /^\/spaces\/(?:(?:directory|new|operating)|invite\/[^/]+|(?!claim\/|invite\/|directory\/|new\/|operating\/)[^/]+\/(?!calendar\.ics$|spotlight(?:\/|$)|podcasts\/[^/]+$)[^/]+(?:\/.*)?)$/,
+  // /book/openings/<service> is the member's waitlist page for a full service.
+  book: /^\/book\/openings\/[^/]+$/,
   classifieds: /^\/classifieds(?:\/new|\/[^/]+\/edit)?$/,
   housing: /^\/housing(?:\/new|\/roommates|\/[^/]+\/edit)?$/,
   // /market/events and an event listing are member pages (LIVE-3128); /market/<id> is the ISR share page.
-  market: /^\/market(?:\/manage|\/sell|\/events(?:\/[^/]+)?)?$/,
+  market: /^\/market(?:\/manage(?:\/[^/]+)?|\/sell|\/events(?:\/[^/]+)?)?$/,
   store: /^\/store$/,
 }
 

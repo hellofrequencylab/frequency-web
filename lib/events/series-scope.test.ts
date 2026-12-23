@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   DEFAULT_SERIES_SCOPE,
   parseSeriesScope,
+  scopeAfterSave,
   seriesWritePlan,
   type SeriesScope,
 } from './series-scope'
@@ -112,5 +113,13 @@ describe('seriesWritePlan — one date, or the whole series', () => {
     const twice = seriesWritePlan(date, 'future')
     expect(once).toEqual(twice)
     expect(once).not.toBe(twice)
+  })
+})
+
+describe('the choice after a save (LIVE-4708)', () => {
+  it('covers the whole series once the first repeat is saved, and is left alone after that', () => {
+    expect(scopeAfterSave({ wasSeries: false, isSeries: true }, 'this')).toBe('future')
+    expect(scopeAfterSave({ wasSeries: true, isSeries: true }, 'this')).toBe('this')
+    expect(scopeAfterSave({ wasSeries: false, isSeries: false }, 'this')).toBe('this')
   })
 })

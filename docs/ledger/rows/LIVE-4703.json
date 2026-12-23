@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4703",
+    "title": "A question on your listing names the listing",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/notifications/registry.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Someone asking about a listing showed the seller 'wrote in a thread you follow', with no word of which one. The bell now names the listing or thread. The All your listings link on a seller's own page also goes to their listings instead of the Market.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "wrote about \\$\\{ctx\\.about\\}",
+        "paths": [
+            "lib/notifications/registry.ts"
+        ],
+        "evidence": "Absent before. listing-actions.test.ts and viewer-owner-swap.test.tsx cover the two.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

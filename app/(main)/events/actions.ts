@@ -1,13 +1,18 @@
 'use server'
 
+import { GROUP_SIZE_ERROR, parseGroupSize } from '@/lib/events/group-size'
+import { sellingPriceError } from '@/lib/billing/paid-price-floor'
+import { queueDateChangeNotice } from '@/lib/events/date-change'
 import { runSiblings } from '@/lib/events/run-series'
 import { scheduleConfirmedRsvp } from '@/lib/analytics/rsvp-telemetry'
 import { revalidatePath } from 'next/cache'
 import { approvalResetOnEdit } from '@/lib/collective/network-tools'
+import { scheduleNetworkEventWaitingNotice } from '@/lib/collective/chapter-notices'
 import { clearEventDecisions } from '@/lib/collective/network-tools-store'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { keepSeriesEdit } from '@/lib/events/series-edits'
 import { getMyProfileId } from '@/lib/auth'
 import { getEventCapabilities, getCircleCapabilities } from '@/lib/core/load-capabilities'
 import { memberWithinLeadershipAllowance, EVENT_CREATE_CAP_MESSAGE } from '@/lib/pricing/member-leadership'
@@ -38,6 +43,8 @@ import { cancelAudit } from '@/lib/events/event-lifecycle'
 import { refundAndNotifyForCancelledEvent } from '@/lib/events/cancellation'
 import { getCapacityInfo, promoteFromWaitlist } from '@/lib/events/capacity'
 import { notifyPromotedSeat } from '@/lib/events/waitlist-notify'
+import { capacityRose, fillWaitlistsLater } from '@/lib/events/waitlist-fill'
+import { leaveSeat } from '@/lib/events/leave-seat'
 import { notifyEventPeople } from '@/lib/notifications/event-notice'
 import { stampEventSpaceId } from '@/lib/events/store'
 import { loadRootSpaceId } from '@/lib/spaces/store'
@@ -48,7 +55,8 @@ import { HOME_TZ, isValidTimeZone, zoneAbbrev, resolveZone } from '@/lib/time/zo
 import { readEventCheckInEnabled } from '@/lib/events/checkin-enabled'
 import { checkInWindowOpen } from '@/lib/events/checkin-window'
 import { isPendingApproval } from '@/lib/events/admission'
-import { loadRsvpEvent, CLOSED_FOR_RSVP, MAX_PLUS_ONES, type RsvpGate } from '@/lib/events/rsvp-gate'
+import { loadRsvpEvent, CLOSED_FOR_RSVP, MAX_PLUS_ONES, type RsvpGate, hostRsvpLine, RSVP_EVENT_CLOSED, RSVP_WINDOW_CLOSED, type HostRsvpNotice } from '@/lib/events/rsvp-gate'
+import { canAnswerCircleEvent } from '@/lib/circles/removal'
 import { rsvpWindowStateFromDetails } from '@/lib/events/rsvp-window'
 import { embedEvent } from '@/lib/events/embeddings'
 import { saveEventLocation, type AttendanceMode } from '@/lib/events/geocode'
@@ -77,6 +85,13 @@ import { proposeAndConfirmCreate } from '@/lib/ai/vera/create-entity'
 import { resolveHostingSpaceId, resolveHostingSpaceIdFromRow } from '@/lib/events/host-space'
 import { spacePaymentsVerdict, personalPaymentsRefusal } from '@/lib/pricing/payments-gate'
 import { checkEventGuestMeter, checkSpaceEventMeter } from '@/lib/spaces/counted-meters'
+import {
+  createEventWithinAllowance,
+  eventCreateLimit,
+  eventCreateRequestKey,
+  eventGuestLimit,
+  sayYesWithinGuestAllowance,
+} from '@/lib/events/locked-allowance'
 
 // Gallery images ride as a JSON array of storage paths (the form has no native array
 // shape). Parse defensively: a missing/garbage value, a non-array, or any non-string
@@ -273,10 +288,16 @@ async function geocodeEventOnCreate(eventId: string, fd: FormData): Promise<void
 // event form opens the panel with the host's draft intact, where they can start the Business trial
 // or keep the event free. Payout readiness is still NOT checked here: someone can
 // price their event and connect their bank in either order.
-async function priceRefusal(priceCents: number | null, hostingSpaceId: string | null): Promise<string | null> {
+async function priceRefusal(
+  priceCents: number | null,
+  hostingSpaceId: string | null,
+  /** The stored price on an edit: a ticket already under the $3 minimum keeps selling at that price. */
+  previousCents: number | null = null,
+): Promise<string | null> {
   if (!priceCents || priceCents <= 0) return null
   const payments = hostingSpaceId ? await spacePaymentsVerdict(hostingSpaceId) : personalPaymentsRefusal()
-  return payments.ok ? null : payments.refusal.message
+  // The $3 minimum was on ticket types and staff edits but not on this form (LIVE-4834).
+  return payments.ok ? sellingPriceError(priceCents, 'ticket', previousCents) : payments.refusal.message
 }
 
 /**
@@ -375,9 +396,8 @@ export async function createEvent(formData: FormData): Promise<ActionResult<{ sl
 
   // P0 fields (additive). Capacity is the only real scarcity signal; visibility
   // defaults to circle_only to preserve the pre-P0 model.
-  const capacityRaw = (formData.get('capacity') as string | null)?.trim() || ''
-  const capacityParsed = capacityRaw ? parseInt(capacityRaw, 10) : NaN
-  const capacity = Number.isFinite(capacityParsed) && capacityParsed > 0 ? capacityParsed : null
+  const capacity = parseGroupSize(formData.get('capacity'))
+  if (capacity === 'too-big') return fail(GROUP_SIZE_ERROR)
 
   const visibilityRaw = (formData.get('visibility') as string | null) || 'circle_only'
   let visibility = VALID_VISIBILITY.includes(visibilityRaw) ? visibilityRaw : 'circle_only'
@@ -538,6 +558,15 @@ export async function createEvent(formData: FormData): Promise<ActionResult<{ sl
     const meter = await checkSpaceEventMeter(hostSpaceIdForEvent)
     if (!meter.ok) return fail(meter.error)
   }
+  // THE LOCKED LOOK (lib/events/locked-allowance.ts). The two checks above count in one request and
+  // the insert below writes in another, so two creates for the last place both pass them. When a
+  // limit applies, the insert goes through one database function that counts and writes under a
+  // lock. Null (gates not live, no cap, a failed read) keeps the plain insert, exactly as before.
+  const lockedLimit = await eventCreateLimit({ hostProfileId: myProfileId, hostSpaceId: hostSpaceIdForEvent })
+  const requestKey = eventCreateRequestKey(formData.get('requestKey'), myProfileId, [
+    title, startsIso, endsIso, scopeChoice, formScopeId ?? null, recurrenceType,
+  ])
+  const replay: { eventId: string | null } = { eventId: null }
   const planSpaceId = await resolveHostingSpaceId({ spaceId, hostSpaceId: hostSpaceIdForEvent })
 
   const planLink = await resolvePlanLink(formData.get('planId'), planSpaceId)
@@ -604,8 +633,7 @@ export async function createEvent(formData: FormData): Promise<ActionResult<{ sl
     spaceId: spaceIdForPlacement,
     rationale: 'Event builder: the host filled the form and tapped Create.',
     commit: async () => {
-      const { data: row, error } = await admin
-        .from('events').insert({
+      const payload = {
           title,
           description,
           location,
@@ -638,7 +666,39 @@ export async function createEvent(formData: FormData): Promise<ActionResult<{ sl
           ...journeyLink.patch,
           // The Plan link, authorized above rather than trusted from the form.
           ...planLink.patch,
-        } as never).select('id').single()
+      }
+      if (lockedLimit != null) {
+        const locked = await createEventWithinAllowance({
+          hostProfileId: myProfileId,
+          hostSpaceId: hostSpaceIdForEvent,
+          limit: lockedLimit,
+          requestKey,
+          row: payload,
+        })
+        if (locked.status === 'over_allowance') {
+          // Someone took the last place between the check above and this write. Same words as that check.
+          const again = hostSpaceIdForEvent ? await checkSpaceEventMeter(hostSpaceIdForEvent) : null
+          throw new Error(
+            hostSpaceIdForEvent
+              ? again && !again.ok
+                ? again.error
+                : 'This Space has every upcoming event its plan includes. As one finishes you can add the next.'
+              : EVENT_CREATE_CAP_MESSAGE,
+          )
+        }
+        if (locked.status === 'created') return { id: locked.id }
+        if (locked.status === 'replayed') {
+          replay.eventId = locked.id
+          return { id: locked.id }
+        }
+        if (locked.status === 'failed') {
+          console.error('createEvent error', locked.error)
+          throw new Error('Could not create the event. Please try again.')
+        }
+        // 'unavailable': the function is not installed, so today's insert runs.
+      }
+      const { data: row, error } = await admin
+        .from('events').insert(payload as never).select('id').single()
       if (error || !row) {
         console.error('createEvent error', error)
         throw new Error('Could not create the event. Please try again.')
@@ -649,12 +709,21 @@ export async function createEvent(formData: FormData): Promise<ActionResult<{ sl
   if ('error' in governed) return fail(governed.error)
   const inserted = governed.data
 
+  // The same request arrived twice (a retry after a lost answer). The first one made the event and
+  // ran everything below, so this one only answers with that event's own address.
+  if (replay.eventId) {
+    const { data: first } = await admin.from('events').select('slug').eq('id', replay.eventId).maybeSingle()
+    return ok({ slug: (first as { slug: string } | null)?.slug ?? slug })
+  }
+
   // Persist the structured address + geocode the venue to a map point (best-effort;
   // never blocks or fails the create). Awaited so the event lands on its page with
   // its address columns + geog already set.
   if (inserted) {
     await geocodeEventOnCreate(inserted.id, formData)
     if (planSpaceId) await closeProductionSeam(planSpaceId, inserted.id, pencilId, planLink.planId)
+    // On a Network's chapter the event waits for a yes; the people who give it are told.
+    if (planSpaceId) scheduleNetworkEventWaitingNotice(inserted.id, myProfileId)
   }
 
   // For recurring events, materialise the first batch of occurrences right
@@ -742,9 +811,8 @@ export async function updateEvent(eventId: string, formData: FormData): Promise<
     return fail('The repeat end date must be after the start.')
   }
 
-  const capacityRaw = (formData.get('capacity') as string | null)?.trim() || ''
-  const capacityParsed = capacityRaw ? parseInt(capacityRaw, 10) : NaN
-  const capacity = Number.isFinite(capacityParsed) && capacityParsed > 0 ? capacityParsed : null
+  const capacity = parseGroupSize(formData.get('capacity'))
+  if (capacity === 'too-big') return fail(GROUP_SIZE_ERROR)
 
   const visibilityRaw = (formData.get('visibility') as string | null) || 'circle_only'
   // Validated here, COERCED below once the row's scope_type is in hand: circle_only on a
@@ -779,7 +847,8 @@ export async function updateEvent(eventId: string, formData: FormData): Promise<
   // Attach / detach the Journey (events.journey_id). Absent field = leave the link alone; blank =
   // detach; an id = attach, gated on the one Journey authority. Resolved BEFORE the write so a
   // rejected link fails the whole save rather than persisting the other edits without it.
-  const journeyLink = await resolveJourneyLink(formData, await getMyProfileId())
+  const editorId = await getMyProfileId()
+  const journeyLink = await resolveJourneyLink(formData, editorId)
   if (!journeyLink.ok) return fail(journeyLink.message)
 
   const admin = createAdminClient()
@@ -787,13 +856,13 @@ export async function updateEvent(eventId: string, formData: FormData): Promise<
     .from('events')
     // host_id + the two Space axes come along for the payments gate below (LIVE-753): the tier that matters
     // is the PAYEE's, not the editor's (a cohost may edit an event they are not paid for).
-    .select('slug, parent_event_id, details, scope_type, host_id, space_id, host_space_id, title, starts_at, ends_at, location')
+    .select('slug, parent_event_id, details, scope_type, host_id, space_id, host_space_id, title, starts_at, time_zone, ends_at, location, capacity, price_cents')
     .eq('id', eventId)
     .maybeSingle()
   const evRow = ev as {
     slug: string; parent_event_id: string | null; details: unknown; scope_type: string | null
     host_id: string | null; space_id: string | null; host_space_id: string | null
-    title: string | null; starts_at: string | null; ends_at: string | null; location: string | null
+    title: string | null; starts_at: string | null; time_zone: string | null; ends_at: string | null; location: string | null; capacity: number | null; price_cents: number | null
   } | null
   const slug = evRow?.slug
   if (!slug) return fail('This event could not be found.')
@@ -833,7 +902,7 @@ export async function updateEvent(eventId: string, formData: FormData): Promise<
     // this check does too, or staff get the personal-seller upgrade message on a root event.
     const root = await loadRootSpaceId()
     const payeeSpaceId = root && evRow.host_space_id === root ? root : await resolveHostingSpaceIdFromRow(evRow)
-    const editPriceRefusal = await priceRefusal(priceCents, payeeSpaceId)
+    const editPriceRefusal = await priceRefusal(priceCents, payeeSpaceId, evRow.price_cents)
     if (editPriceRefusal) return fail(editPriceRefusal)
   }
 
@@ -875,11 +944,15 @@ export async function updateEvent(eventId: string, formData: FormData): Promise<
     console.error('updateEvent error', error)
     return fail('Could not save your changes. Please try again.')
   }
+  await queueDateChangeNotice(eventId, { starts_at: evRow.starts_at, time_zone: evRow.time_zone })
   // A Network's yes or no was given on the title, time and place the event had (SCAN-983). When an edit
   // changes any of them the decision is forgotten and the event queues again (LIVE-939). Best effort:
   // the save is done, so a miss here is logged, never a failed save. A chapter-less event has no rows.
   if (approvalResetOnEdit(evRow, { title, starts_at: startsIso, ends_at: endsIso, location })) {
-    if (!(await clearEventDecisions(eventId))) console.error('[updateEvent] network decision reset failed', { eventId })
+    const reset = await clearEventDecisions(eventId)
+    if (!reset) console.error('[updateEvent] network decision reset failed', { eventId })
+    // Only an event that had an answer is waiting again; one still in the queue rang when it arrived.
+    if (reset === 'cleared' && editorId) scheduleNetworkEventWaitingNotice(eventId, editorId)
   }
 
   // RETIRE the dates the rule no longer produces, THEN materialise the ones it now does
@@ -909,14 +982,22 @@ export async function updateEvent(eventId: string, formData: FormData): Promise<
   // occurrences it already made. Upcoming rows only (a past occurrence is a record of what
   // happened), and best-effort, because the anchor is already saved and a propagation failure must
   // not report the save as failed.
-  if (isAnchor) {
-    propagateAnchorEditsToOccurrences(eventId).catch((e) =>
-      console.error('[updateEvent] occurrence propagation:', e),
-    )
+  const propagated = isAnchor
+    ? propagateAnchorEditsToOccurrences(eventId).catch((e) =>
+        console.error('[updateEvent] occurrence propagation:', e),
+      )
+    : null
+  // A bigger room is a seat opening up: the people waiting move up, on every date this edit reached.
+  if (capacityRose(evRow.capacity, capacity)) {
+    fillWaitlistsLater(admin, eventId, propagated ? { anchorId: eventId, written: propagated } : undefined)
   }
 
   // Re-persist the structured address + re-geocode the venue (best-effort; never fails the save).
   await geocodeEventOnCreate(eventId, formData)
+  // Edits kept for the dates not made yet follow the first date too (LIVE-4816).
+  if (isAnchor) {
+    keepSeriesEdit(admin, eventId, null).catch((e) => console.error('[updateEvent] dates not made yet:', e))
+  }
   // Re-embed for the matching engine (fire-and-forget; no-ops if AI off).
   embedEvent(eventId).catch((e) => console.error('[events embed]', e))
 
@@ -1145,6 +1226,28 @@ const RSVP_WRITE_FAILED = 'Could not save your RSVP. Please try again.'
 const RSVP_TICKETED = 'This one sells tickets. Grab a ticket to save your seat.'
 const RSVP_SUSPENDED = 'Your account is suspended, so you cannot RSVP right now.'
 
+/**
+ * The locked yes (lib/events/locked-allowance.ts). When the app is about to write `going` and a guest
+ * limit applies, the member's own session calls one database function that counts the people going
+ * and writes the seat under the event's lock: going, or waitlist once the limit is reached. Not
+ * handled (no limit, gates not live, function not installed) means the caller's own write runs,
+ * exactly as before.
+ */
+async function lockedYes(
+  session: unknown,
+  eventId: string,
+  next: 'going' | 'waitlist',
+  pending: boolean,
+): Promise<{ handled: true; error: { message?: string } | null } | { handled: false }> {
+  if (next !== 'going') return { handled: false }
+  const limit = await eventGuestLimit(eventId)
+  if (limit == null) return { handled: false }
+  const result = await sayYesWithinGuestAllowance(session, { eventId, limit, pending })
+  if (result.status === 'unavailable') return { handled: false }
+  if (result.status === 'failed') return { handled: true, error: result.error ?? { message: 'The seat was not written.' } }
+  return { handled: true, error: null }
+}
+
 function rsvpWriteFailure(error: { message?: string } | null | undefined): ActionResult<never> {
   console.error('[events rsvp write]', error)
   const msg = error?.message ?? ''
@@ -1339,14 +1442,12 @@ async function captureRsvpLead(
 /** Tell the host a member asked to join, or is going (LIVE-2360). A request the host must approve
  *  used to land with no notice at all, so the guest waited on a host who never knew. Rides the
  *  `event.notice` row, so the host's own inapp_events switch decides. Best-effort, never throws. */
-async function notifyHostOfRsvp(eventId: string, actorId: string, kind: 'rsvp_request' | 'rsvp_going'): Promise<void> {
+async function notifyHostOfRsvp(eventId: string, actorId: string, kind: HostRsvpNotice): Promise<void> {
   try {
     const { data } = await createAdminClient().from('events').select('host_id, title').eq('id', eventId).maybeSingle()
     const ev = data as { host_id: string | null; title: string | null } | null
     if (!ev?.host_id || ev.host_id === actorId) return
-    const title = ev.title?.trim() || 'your event'
-    const body = kind === 'rsvp_request' ? `asked to join "${title}"` : `is going to "${title}"`
-    await notifyEventPeople([ev.host_id], actorId, kind, eventId, body)
+    await notifyEventPeople([ev.host_id], actorId, kind, eventId, hostRsvpLine(kind, ev.title))
   } catch (e) {
     console.error('[events rsvp host notice]', e)
   }
@@ -1367,6 +1468,11 @@ export async function toggleRSVP(eventId: string) {
     .eq('event_id', eventId)
     .eq('profile_id', myProfileId)
     .maybeSingle()
+
+  // A members-only Circle gathering takes a seat only from someone still inside the Circle. This
+  // toggle is also the WITHDRAW, so a seat they already hold can always be given up.
+  const holdingSeat = existing?.status === 'going' || existing?.status === 'waitlist'
+  if (!holdingSeat && !(await canAnswerCircleEvent(admin, eventId, myProfileId))) return
 
   // Side-effects for an intent-to-attend RSVP (only when truly 'going', never on
   // waitlist). Gems are the first-RSVP web reward; attendance zaps come at
@@ -1397,13 +1503,13 @@ export async function toggleRSVP(eventId: string) {
     if (existing.status === 'going' || existing.status === 'waitlist') {
       // Withdraw. If we freed a confirmed seat, pull the next person off the
       // waitlist (warm proof of momentum, never fake scarcity).
-      const { error } = await supabase.from('event_rsvps').update({ status: 'not_going' }).eq('id', existing.id)
+      const { freed, error } = await leaveSeat(supabase, existing.id, existing, { status: 'not_going' })
       // A refused withdrawal leaves the seat held: nothing below may pretend it was freed. This
       // is a <form action> with no channel back to the page, so the outcome is logged, not shown.
       if (error) { rsvpWriteFailure(error); return }
       // Withdrawing pulls their "RSVP'd" entry out of the activity feed.
       await syncRsvpActivityPost(eventId, myProfileId, false)
-      if (existing.status === 'going') {
+      if (freed) {
         // The promoted seat is returned so its holder can be TOLD (scan-2 L5-02): every waitlist
         // email promises "we'll let you know", and a silent promotion breaks that promise.
         const promoted = await promoteFromWaitlist(eventId).catch((e) => { console.error('[events waitlist]', e); return null })
@@ -1415,7 +1521,8 @@ export async function toggleRSVP(eventId: string) {
       if (!gate.windowOpen) return
       // Re-join: honour real capacity — waitlist only when genuinely full.
       const { isFull } = await getCapacityInfo(eventId)
-      const next = isFull ? 'waitlist' : 'going'
+      // A re-join is a new yes, so it asks the guest allowance too (it used to ask only the room).
+      const next = isFull || !(await checkEventGuestMeter(eventId)).ok ? 'waitlist' : 'going'
       // The approval gate applies to a RE-join too. The row reaching this branch is
       // maybe/not_going — NOT currently in — so "an existing row already cleared the gate"
       // does not hold: a withdrawn 'pending' request must stay a request (re-joining is not
@@ -1427,7 +1534,10 @@ export async function toggleRSVP(eventId: string) {
           : existing.approval_status === 'pending'
             ? true
             : await eventRequiresApprovalOrClosed(eventId)
-      const { error } = await supabase
+      const locked = await lockedYes(supabase, eventId, next, needsApproval)
+      const { error } = locked.handled
+        ? locked
+        : await supabase
         .from('event_rsvps')
         .update({
           status: next,
@@ -1477,12 +1587,15 @@ export async function toggleRSVP(eventId: string) {
     // so it is written the same way a guest's is (capture_guest_rsvp keys on the same column) and
     // the side-effects below are held back until the host says yes.
     const needsApproval = await eventRequiresApprovalOrClosed(eventId)
-    const { error } = await supabase.from('event_rsvps').insert({
-      event_id: eventId,
-      profile_id: myProfileId,
-      status: next,
-      approval_status: needsApproval ? 'pending' : 'none',
-    })
+    const locked = await lockedYes(supabase, eventId, next, needsApproval)
+    const { error } = locked.handled
+      ? locked
+      : await supabase.from('event_rsvps').insert({
+          event_id: eventId,
+          profile_id: myProfileId,
+          status: next,
+          approval_status: needsApproval ? 'pending' : 'none',
+        })
     // The insert the DB refuses (a suspended member, a constraint) used to fall through to the
     // side-effects below with no row behind them (scan-2 L5-01). It stops here now.
     if (error) { rsvpWriteFailure(error); return }
@@ -1541,10 +1654,10 @@ export async function toggleRSVP(eventId: string) {
 //
 // Returns (added 2026-09-05, scan-2 L5-01): `{ error }` when a write was attempted and the DB
 // refused it (the member's row did NOT change and NO side-effect fired), `{ data: undefined }`
-// when the request was honoured (a write landed, or the row already said so), and void when the
-// action never got as far as a row (signed out, or the event is closed to this move). Callers
-// that ignore the value keep working; the QR door and
-// the RSVP control can now show the refusal instead of a lit "Going" over an absent row.
+// when the request was honoured (a write landed, or the row already said so), and void when
+// nobody is signed in. A closed event is an `{ error }` too since LIVE-4628, with the reason to
+// show; isRsvpClosed tells it from a failed write. The QR door and the RSVP control show the
+// refusal instead of a lit "Going" over an absent row.
 export async function setRsvpStatus(
   eventId: string,
   intent: 'going' | 'maybe' | 'not_going',
@@ -1553,14 +1666,23 @@ export async function setRsvpStatus(
   const myProfileId = await getMyProfileId()
   if (!myProfileId) return
   const gate = await rsvpGate(eventId)
-  if (!gate.open) return
+  const keepsSeat = async () =>
+    opts?.message === undefined && ['going', 'waitlist'].includes((await readRsvpStatus(eventId, myProfileId)) ?? '')
+  if (!gate.open) return fail(RSVP_EVENT_CLOSED)
   // The booking window stops people taking a SEAT. Every move that gives one up ('maybe' frees it,
   // 'not_going' withdraws) stays available, so a host closing RSVPs does not lock anyone into a
   // seat they no longer want.
-  if (!gate.windowOpen && intent === 'going') return
+  // Somebody already in keeps their seat, so pressing Going again (or scanning in at the door) is still a yes.
+  if (!gate.windowOpen && intent === 'going') return (await keepsSeat()) ? ok() : fail(RSVP_WINDOW_CLOSED)
 
   const admin = createAdminClient()
   const supabase = await createClient()
+  // Members-only Circle gatherings answer to the Circle, even from a tab opened before a removal.
+  // Going and maybe are answers and need a place in the Circle (private.can_answer_event says the
+  // same). Not going is never refused: leaving must always work.
+  if ((intent === 'going' || intent === 'maybe') && !(await canAnswerCircleEvent(admin, eventId, myProfileId))) {
+    return fail('This one is for members of its Circle.')
+  }
 
   const { data: existing } = await admin
     .from('event_rsvps')
@@ -1570,8 +1692,8 @@ export async function setRsvpStatus(
     .maybeSingle()
 
   const prevStatus = existing?.status ?? 'not_going'
-  // A confirmed seat is freed when we move OUT of 'going' (to maybe/not_going).
-  const heldSeat = prevStatus === 'going'
+  // Set by the write itself (leaveSeat): did THIS call take a confirmed seat out of the room?
+  let freedSeat = false
 
   // Side-effects for a true intent-to-attend (mirrors toggleRSVP's onGoing).
   const onGoing = (firstTime: boolean) => {
@@ -1619,7 +1741,10 @@ export async function setRsvpStatus(
       // fallback below then treated the INTENT as the seat: gems, streak, "You're going" email
       // + SMS and a CRM lead, with no RSVP row and the page still showing the member as not
       // going. Repeatable per tap, capped only by the daily gem cap.
-      const { error: writeError } = existing
+      const locked = await lockedYes(supabase, eventId, next, needsApproval)
+      const { error: writeError } = locked.handled
+        ? locked
+        : existing
         ? await supabase
             .from('event_rsvps')
             .update({
@@ -1649,6 +1774,10 @@ export async function setRsvpStatus(
         return fail(RSVP_WRITE_FAILED)
       }
       const effective: 'going' | 'waitlist' = stored === 'going' ? 'going' : 'waitlist'
+      // The host hears about it once (LIVE-4810): this branch only runs for somebody who was not
+      // already in. A whole Run is one yes, but each session that needs approval is its own request.
+      if (needsApproval) void notifyHostOfRsvp(eventId, myProfileId, 'rsvp_request')
+      else if (effective === 'going' && !opts?.fromRun) void notifyHostOfRsvp(eventId, myProfileId, 'rsvp_going')
       if (!needsApproval) {
         if (effective === 'going') onGoing(!existing)
         // Post the "RSVP'd" entry (with the note) only for a confirmed seat.
@@ -1688,13 +1817,11 @@ export async function setRsvpStatus(
     if (existing) {
       if (existing.status !== intent) {
         // plus_ones only mean anything for a confirmed seat — clear on stepping back.
-        const { error } = await db
-          .from('event_rsvps')
-          .update({ status: intent, plus_ones: 0 })
-          .eq('id', existing.id)
+        const { freed, error } = await leaveSeat(db, existing.id, existing, { status: intent, plus_ones: 0 })
         // A refused step-back means the seat is STILL HELD: promoting the next waitlisted person
         // on top of it would overbook the room (scan-2 L5-01).
         if (error) return rsvpWriteFailure(error)
+        freedSeat = freed
       }
     } else {
       const { error } = await db.from('event_rsvps').insert({
@@ -1708,7 +1835,7 @@ export async function setRsvpStatus(
     // Moving to maybe / not_going is no longer "going" → pull their feed entry.
     await syncRsvpActivityPost(eventId, myProfileId, false)
     // Freed a confirmed seat → pull the next person off the waitlist.
-    if (heldSeat) {
+    if (freedSeat) {
       // And TELL them (scan-2 L5-02): promoteFromWaitlist returns the seat it moved precisely so
       // the holder, member or signed-out guest, can be notified. Both call sites dropped it.
       const promoted = await promoteFromWaitlist(eventId).catch((e) => { console.error('[events waitlist]', e); return null })
@@ -1761,6 +1888,7 @@ export async function setRsvpPlusOnes(eventId: string, plusOnes: number) {
   const gate = await rsvpGate(eventId)
   const current = (existing as { plus_ones?: number | null }).plus_ones ?? 0
   if (n > current && (!gate.open || !gate.windowOpen)) return
+  if (n > current && !(await canAnswerCircleEvent(admin, eventId, myProfileId))) return
 
   const { error } = await supabase
     .from('event_rsvps')

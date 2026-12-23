@@ -25,10 +25,11 @@ export function TrendArea({ points, height = 54 }: { points: number[]; height?: 
   const line = points.map((v, i) => `${i === 0 ? 'M' : 'L'}${(i * step).toFixed(2)},${y(v).toFixed(2)}`).join(' ')
   const area = `${line} L${W},${height} L0,${height} Z`
   return (
-    <svg viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" className="h-full w-full" aria-hidden>
+    <svg viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" className="block w-full overflow-visible" style={{ height }} aria-hidden>
       <path d={area} style={{ fill: FILL }} />
       <path d={line} className="fill-none" style={{ stroke: LINE }} strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={W} cy={y(points[points.length - 1])} r="2" style={{ fill: LINE }} />
+      {/* A dot, not a circle: the plot stretches sideways, and a round line cap stays round. */}
+      <path d={`M${W},${y(points[points.length - 1])}h0`} className="fill-none" style={{ stroke: LINE }} strokeWidth="6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   )
 }
@@ -40,7 +41,7 @@ export function WeekBars({ values, height = 54 }: { values: number[]; height?: n
   const gap = 2
   const bw = (W - gap * (values.length - 1)) / values.length
   return (
-    <svg viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" className="h-full w-full" aria-hidden>
+    <svg viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" className="block w-full overflow-visible" style={{ height }} aria-hidden>
       {values.map((v, i) => {
         const h = Math.max((v / max) * (height - 6), v > 0 ? 2 : 0.75)
         return (

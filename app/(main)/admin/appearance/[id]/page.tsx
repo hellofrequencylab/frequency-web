@@ -3,6 +3,8 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { getTheme } from '@/lib/theme/server/admin-themes'
 import { ThemeEditor } from '@/components/admin/theme-studio/theme-editor'
 
+export const metadata = { title: 'Theme · Admin' }
+
 export const dynamic = 'force-dynamic'
 
 // The edit route (janitor-gated). Loads the theme by id and opens the editor on it; a missing

@@ -1,10 +1,12 @@
 import { notFound } from 'next/navigation'
 import { getMyProfileId } from '@/lib/auth'
-import { loadCircleShell } from '@/lib/circles/store'
+import { loadCircleShell, loadCircleRemovals } from '@/lib/circles/store'
+import { asCircleAccess } from '@/lib/circles/visibility'
 import { circleCapabilities } from '@/lib/circles/detail-access'
 import { HostInviteButton } from '@/components/circles/host-invite-button'
 import { CircleRoleLegend } from '@/components/circles/circle-role-legend'
 import { CircleRolePicker } from '@/components/circles/circle-role-picker'
+import { CircleMemberRemove, CircleRemovedList } from '@/components/circles/circle-member-remove'
 import { circleRoleFromStoredValue, CIRCLE_ROLE_LABEL } from '@/lib/core/circle-roles'
 import { Suspense } from 'react'
 import { FqMembersPane } from '@/components/frequency/members/circle/members-pane'
@@ -41,10 +43,15 @@ export default async function CircleMembersPage({
 
   const [myProfileId, caps] = await Promise.all([getMyProfileId(), circleCapabilities(circle.id)])
   const canManage = caps.has('circle.editSettings')
+  const openDoor = asCircleAccess(circle.access) === 'open'
   // Setting a role is the OWNER's act, not an Admin's (ADR-1014), so the picker rides its own
   // capability rather than `canManage`. This is render gating only: setCircleMemberRole
   // re-resolves the same capability server-side on every call.
   const canSetRoles = caps.has('circle.manageRoles')
+  // Removing someone is a moderator's act; an Admin or a Moderator is removed only by someone who can
+  // also re-rank them. Render gating only: removeCircleMember re-checks both on every call.
+  const canRemove = caps.has('circle.moderate')
+  const removed = canRemove ? await loadCircleRemovals(circle.id) : []
 
   // "Just the host, so far" is the common case, not an error. Say so plainly and give the one
   // person who can change it the thing that changes it.
@@ -58,6 +65,7 @@ export default async function CircleMembersPage({
     return Number.isFinite(t) && t >= since
   }
   return (
+    <>
     <FqMembersPane
       people={members.map((m) => {
         const isOwner = circle.host?.id === m.profile.id
@@ -71,13 +79,20 @@ export default async function CircleMembersPage({
           holding: isOwner || rung !== 'member',
           isNew: !isOwner && rung === 'member' && isNew(m.joined_at),
           control:
-            canSetRoles && !isOwner ? (
-              <CircleRolePicker
-                circleId={circle.id}
-                profileId={m.profile.id}
-                personName={m.profile.display_name}
-                role={rung}
-              />
+            !isOwner && (canSetRoles || (canRemove && rung === 'member' && m.profile.id !== myProfileId)) ? (
+              <>
+                {canSetRoles && (
+                  <CircleRolePicker
+                    circleId={circle.id}
+                    profileId={m.profile.id}
+                    personName={m.profile.display_name}
+                    role={rung}
+                  />
+                )}
+                {canRemove && m.profile.id !== myProfileId && (canSetRoles || rung === 'member') && (
+                  <CircleMemberRemove circleId={circle.id} profileId={m.profile.id} personName={m.profile.display_name} />
+                )}
+              </>
             ) : undefined,
         }
       })}
@@ -94,10 +109,12 @@ export default async function CircleMembersPage({
           <HostInviteButton circleId={circle.id} />
         ) : myProfileId && members.some((m) => m.profile.id === myProfileId) ? (
           <FqCopyLink
-            label="Copy invite link"
+            label={openDoor ? 'Copy invite link' : 'Copy Circle link'}
             className="btn ink"
             path={`/circles/${circle.slug}`}
             done={(() => {
+              // The plain page lets nobody into a Circle that is not open, so it is not called an invite.
+              if (!openDoor) return 'Circle link copied. This Circle is not open to everyone. For an invite, ask the Host.'
               const left = Math.max(0, circle.member_cap - members.length)
               return left === 0 ? 'Invite link copied. This circle is full.' : `Invite link copied. ${left} ${left === 1 ? 'seat' : 'seats'} left.`
             })()}
@@ -121,5 +138,7 @@ export default async function CircleMembersPage({
       legend={!aloneHere && canSetRoles ? <CircleRoleLegend /> : null}
       youAreHere={!aloneHere && !!myProfileId && members.some((m) => m.profile.id === myProfileId)}
     />
+    <CircleRemovedList circleId={circle.id} people={removed} />
+    </>
   )
 }

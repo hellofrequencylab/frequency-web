@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { ChevronDown, ChevronRight, GripVertical, Lock, Trash2 } from 'lucide-react'
 import type { ResolvedItem, MenuSurfaceKey } from '@/lib/menus/types'
@@ -119,8 +120,8 @@ export function ItemEditor({
     })
   }
 
-  function remove() {
-    if (!confirm(`Delete the link "${item.label}"? This cannot be undone.`)) return
+  async function remove() {
+    if (!(await askConfirm(`Delete the link "${item.label}"? This cannot be undone.`))) return
     setError(null)
     onStatus('Deleting link')
     startTransition(async () => {

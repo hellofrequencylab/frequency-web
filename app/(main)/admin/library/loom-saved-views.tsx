@@ -8,6 +8,7 @@
 // server-backed shared view earns a table only when operators ask for one. The paging cursor is
 // dropped on save: a view is filters + sort, not a page position.
 
+import { askText } from '@/lib/ui/ask'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Bookmark, ChevronDown, Trash2 } from 'lucide-react'
@@ -78,8 +79,8 @@ export function LoomSavedViews() {
     return params.toString()
   }, [sp])
 
-  function save() {
-    const name = window.prompt('Name this view')?.trim()
+  async function save() {
+    const name = (await askText('Name this view'))?.trim()
     if (!name) return
     const next = [...views.filter((v) => v.name !== name), { name, query: currentQuery }]
     setViews(next)

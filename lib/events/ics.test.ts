@@ -344,6 +344,30 @@ describe('planCalendarFeed (collapse a materialized series to one RRULE VEVENT)'
     expect(o.exdates).toEqual([])
   })
 
+  it('a date moved off the pattern keeps its own entry and its old slot is subtracted', () => {
+    const at = (starts: string) => planCalendarFeed(
+      rows.map((r) => (r.id === 'C2' ? { ...r, starts_at: starts } : r)), { now: NOW, horizonDays: 25 })
+    for (const starts of ['2026-07-23T19:00:00Z', '2026-07-22T17:30:00Z']) {
+      const plans = at(starts)
+      expect(plans.map((p) => p.row.id)).toEqual(['A', 'C2', 'N', 'O'])
+      expect(plans[0].exdates.map(icsStamp)).toEqual(['20260715T190000Z', '20260722T190000Z'])
+      expect(plans[1]).toMatchObject({ rrule: null, exdates: [], row: { starts_at: starts } })
+    }
+    // Past the horizon the RRULE already produces the date, so a second entry would be a duplicate.
+    expect(at('2026-07-29T19:00:00Z').map((p) => p.row.id)).toEqual(['A', 'N', 'O'])
+  })
+
+  it('a cancelled date of a twice-weekly series is subtracted, not brought back by the rule', () => {
+    const series: FeedGroupRow[] = [
+      { ...rows[0], recurrence_rule: 'FREQ=WEEKLY;BYDAY=WE,FR' },
+      { id: 'F1', starts_at: '2026-07-03T19:00:00Z', time_zone: 'UTC', recurrence_type: 'none', parent_event_id: 'A' },
+      { id: 'W2', starts_at: '2026-07-08T19:00:00Z', time_zone: 'UTC', recurrence_type: 'none', parent_event_id: 'A' },
+    ]
+    const plans = planCalendarFeed(series, { now: NOW, horizonDays: 10 })
+    expect(plans.map((p) => p.row.id)).toEqual(['A'])
+    expect(plans[0].exdates.map(icsStamp)).toEqual(['20260710T190000Z'])
+  })
+
   it('leaves a feed with no recurring anchors entirely one-VEVENT-per-row', () => {
     const flat: FeedGroupRow[] = [
       { id: 'x', starts_at: '2026-07-02T10:00:00Z', recurrence_type: 'none', parent_event_id: null },

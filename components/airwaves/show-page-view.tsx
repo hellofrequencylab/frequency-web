@@ -1,3 +1,4 @@
+import { ChevronLeft } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { DetailTemplate } from '@/components/templates'
@@ -9,6 +10,7 @@ import { formatTime } from '@/components/airwaves/player/playback'
 import { podcastSchema, podcastEpisodeSchema } from '@/lib/jsonld'
 import { resolveDetailHero } from '@/lib/layout/detail-hero'
 import { SITE_URL } from '@/lib/site'
+import { setEpisodeSaved } from '@/lib/airwaves/bookmark-actions'
 import type { ShowFeed } from '@/lib/airwaves/shows'
 import type { Space } from '@/lib/spaces/types'
 import { SITE_DESIGN } from '@/lib/theme/design'
@@ -116,7 +118,7 @@ export async function ShowPageView({
       path: `/spaces/${slug}/podcasts/${showSlug}#${ep.anchor}`,
       datePublished: episodes.find((e) => e.recording.id === ep.id)?.recording.publishedAt ?? null,
       durationSeconds: ep.durationSec ?? null,
-      mediaUrl: ep.src,
+      mediaUrl: ep.src.startsWith('/') ? `${SITE_URL}${ep.src}` : ep.src,
       mediaKind: ep.kind,
       imageUrl: ep.artworkUrl ?? null,
       series: { title: show.title, path: `/spaces/${slug}/podcasts/${showSlug}` },
@@ -138,8 +140,9 @@ export async function ShowPageView({
     return (
       <MembersBody>
         {structuredData}
-        <Link className="meta fqm-back" href={`/spaces/${slug}`}>
-          ← Back to {spaceName}
+        <Link className="mu-back fqm-back" href={`/spaces/${slug}`}>
+          <ChevronLeft aria-hidden />
+          {spaceName}
         </Link>
         <section className="card fqm-ev">
           <div className="ph fqm-ev-ph" style={coverUrl ? { backgroundImage: `url('${coverUrl}')` } : undefined}>
@@ -160,7 +163,7 @@ export async function ShowPageView({
             Episodes <span className="t2">{items.length}</span>
           </h2>
           {items.length > 0 ? (
-            <ShowEpisodes episodes={items} />
+            <ShowEpisodes episodes={items} saveAction={setEpisodeSaved} />
           ) : (
             <div className="empty stack">
               <span className="h3">No episodes yet</span>
@@ -180,6 +183,7 @@ export async function ShowPageView({
       <DetailTemplate
         {...hero}
         title={show.title}
+        back={{ href: `/spaces/${slug}`, label: spaceName }}
         band={
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
             <div className="shrink-0">
@@ -222,7 +226,7 @@ export async function ShowPageView({
             <span className="text-meta font-medium tabular-nums text-subtle">{items.length}</span>
           </h2>
           {items.length > 0 ? (
-            <ShowEpisodes episodes={items} />
+            <ShowEpisodes episodes={items} saveAction={setEpisodeSaved} />
           ) : (
             <EmptyState
               title="No episodes yet"

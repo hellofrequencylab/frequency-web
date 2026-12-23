@@ -287,7 +287,7 @@ export function SearchOverlay({ onClose, viewer }: { onClose: () => void; viewer
 
               <ResultGroup hidden={!visible('posts')} label="Posts" icon={FileText} count={results.posts.length}>
                 {results.posts.map((post) => (
-                  <ResultRow key={post.id} href={post.author ? `/people/${post.author.handle}` : '/feed'} onNavigate={onClose}
+                  <ResultRow key={post.id} href={`/posts/${post.id}`} onNavigate={onClose}
                     avatar={post.author?.avatar_url ?? null} fallback={post.author?.display_name ?? '?'}
                     title={post.author?.display_name ?? 'Unknown'} subtitle={post.body} clampSubtitle />
                 ))}

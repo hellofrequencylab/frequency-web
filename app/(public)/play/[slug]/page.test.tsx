@@ -145,6 +145,8 @@ describe('Public Trail landing', () => {
     expect(await render(undefined, 'credited')).toContain('Stop confirmed.')
     expect(await render(undefined, 'already_credited')).toContain('You already confirmed this stop.')
     expect(await render(undefined, 'unavailable')).toContain('This stop could not be confirmed.')
+    expect(await render(undefined, 'place_closed')).toContain('This place is closed for now, so this stop cannot be visited. Your other stops still count.')
+    expect(await render(undefined, 'trail_closed')).toContain('This Trail is not open right now, so this stop cannot be confirmed. The stops you already confirmed still count.')
     // FH-020V: a kept visit thanks the player and says what happens next, with no blame and no credit claim.
     const held = await render(undefined, 'held')
     expect(held).toContain('We saved your visit, and someone on the Trail team will check it.')

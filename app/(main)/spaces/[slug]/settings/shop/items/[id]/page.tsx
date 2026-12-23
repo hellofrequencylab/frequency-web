@@ -59,6 +59,7 @@ export default async function EditShopItemPage({
             priceCents: p.priceCents,
             productKind: p.productKind,
             condition: p.condition,
+            stock: p.stock,
             service: svc && typeof svc === 'object' ? svc : null,
             images: p.images,
             category: p.category,

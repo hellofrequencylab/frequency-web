@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ReactNode } from 'react'
 const mocks=vi.hoisted(()=>({caller:vi.fn(),parent:vi.fn(),members:vi.fn(),events:vi.fn(),hero:vi.fn(),tools:vi.fn()}))
@@ -56,4 +56,22 @@ it('never asks the Network tools about a Collective',async()=>{
   mocks.caller.mockResolvedValue({id:'owner'})
   await Page({params:Promise.resolve({slug:'network'})})
   expect(mocks.tools).not.toHaveBeenCalled()
+})
+afterEach(()=>{vi.useRealTimers()})
+it('shows the next event in the last days of a month, and keeps it off this month\'s grid (LIVE-4746)',async()=>{
+  vi.useFakeTimers({now:new Date('2026-12-22T20:00:00Z'),toFake:['Date']})
+  const event={slug:'tasting',title:'Coffee tasting morning',dayKey:'2027-01-05',layer:'events',sourceLabel:'Public child',eventId:'e'}
+  // Holds the page to the real loader's rule: at most 62 days a read (lib/events/store.ts).
+  mocks.events.mockImplementation(async(_parent:unknown,_name:string,from:string,to:string)=>{
+    const span=(Date.parse(to)-Date.parse(from))/86400000
+    if(!(span>0&&span<=62)) throw new Error('Invalid calendar window')
+    return event.dayKey>=from&&event.dayKey<to?[event]:[]
+  })
+  const markup=renderToStaticMarkup(await Page({params:Promise.resolve({slug:'network'})}))
+  const reads=mocks.events.mock.calls.map(call=>call.slice(2))
+  expect(reads).toHaveLength(2)
+  expect(reads[1]).toEqual([reads[0][1],'2027-02-20'])
+  expect(markup).toContain('Next: Jan 5, Coffee tasting morning')
+  expect(markup).not.toContain('this month')
+  expect(markup).not.toContain('Nothing in the next')
 })

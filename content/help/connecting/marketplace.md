@@ -70,12 +70,14 @@ If you have never talked with that seller and you are not friends, you will be a
 
 1. Tap **List a product** at the top of the Market, or from **Create** in the left menu.
 2. Add photos, a title, a price, and the details.
-3. Manage what you have listed from **My storefront**.
+3. Manage what you have listed from **My storefront**. Tap **Edit** to change the photos, name, price, category or description. You hear about it when someone asks a question on your listing.
 
 Any member can list. A personal listing works as an inquiry: the buyer messages you, and you arrange the rest. Selling takes a Space on Business: that is what turns on checkout and payouts for a full shop.
 
 ## Swap and share in Classifieds
 
+- Tap the plus on a listing to keep it, then open **Saved** to come back to it.
+- When listings carry a category, chips under the search let you pick one.
 - Filter by kind: **Offering**, **Free**, **To lend**, or **Looking for**.
 - Tap **Near me** to sort by distance using your device location.
 - **Post a listing** with a title, a kind, and a few details. Put the price in plain words, like "a trade" or "free". There is no checkout.
@@ -85,10 +87,11 @@ Any member can list. A personal listing works as an inquiry: the buyer messages 
 
 You need to be signed in to browse Housing.
 
-- Browse by property type along the top. Open **More filters** to narrow by rent and amenities.
-- Tap the heart on a home to keep it, then open **Saved** to come back to your list.
+- Browse by property type along the top. Use the filters to pick rentals, sublets or rooms, and to narrow by bedrooms, move-in date, rent, pets, furnished and amenities.
+- Tap the plus on a home to keep it, then open **Saved** to come back to your list.
 - **List housing** posts your own place. Contact stays in messages, like Classifieds.
-- **Find a roommate** opens your matches in two tabs. **Rooms** shows places looking for a roommate. **People** shows other members who are searching too.
+- **Find a roommate** opens your matches. **Rooms** shows places looking for a roommate. **People** shows other members who are searching too. If you listed a room, **Your room** shows who fits it.
+- **Match on birth charts** is a switch on the same page, off until you turn it on. It is a small part of a match, and only with people who turned it on too. They may see "Your charts click", never your birth date or your chart. Leaving it off never lowers your score.
 - Roommate matching is opt-in. You save your preferences and turn on **Resonance matching** to be compared. Each match says why it fits in plain words, like "Budget fits" or "Similar lifestyle". Your budget and answers stay private.
 
 When you list housing, you choose how much of the address shows: **City only**, **Neighborhood and city**, or **Exact address for signed-in members**. Search engines and link previews only ever get the city.

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { FqIcon } from '@/components/frequency/icon'
-import { accentTitle } from '@/components/templates/accent-title'
+import { accentTitle } from '@/components/templates/page-heading'
 
 // THE ADMIN PAGE FRAME (Frequency, ADR-1740). The outer frame every console page that has no Member Admin
 // design of its own wears inside the Frequency admin shell: the design's page head (kicker, Unbounded title,

@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { holdsPlaceInCircleScope } from '@/lib/circles/removal'
+import { runsCircle } from '@/lib/circles/post-audience'
 import { getMyProfileId, getCallerProfile } from '@/lib/auth'
 import { processGamificationEvent, recordStreakActivity } from '@/lib/achievements'
 import { recordEngagementEvent } from '@/lib/engagement/events'
@@ -62,7 +64,8 @@ async function readVisibleParent(parentId: string) {
 // May this profile WRITE a post with this visibility into this scope? The posts INSERT policy,
 // mirrored, because the admin client skips it (SCAN-210 for createPost; SCAN-682 widened it to
 // replies, which used to gate `group` only and so let any member write into a cluster or region
-// thread): `public` always; `region` only the caller's own region; `group` active membership;
+// thread): `public` always; `region` only the caller's own region; `group` active membership or
+// running the Circle;
 // `cluster` active membership OR hosting the circle.
 async function canWriteInScope(
   admin: ReturnType<typeof createAdminClient>,
@@ -80,7 +83,9 @@ async function canWriteInScope(
       .maybeSingle()
     return !!me?.nexus_region_id && me.nexus_region_id === scopeId
   }
-  if (visibility === 'group') return isActiveMember(admin, profileId, scopeId)
+  // `group`: an active member, or whoever runs the Circle (its Host, a steward of the Space that
+  // owns it), who needs no membership row. The policy twin is 20270402040400.
+  if (visibility === 'group') return (await isActiveMember(admin, profileId, scopeId)) || runsCircle(admin, scopeId, profileId)
   if (visibility === 'cluster') {
     const [member, { data: hosted }] = await Promise.all([
       isActiveMember(admin, profileId, scopeId),
@@ -116,6 +121,7 @@ async function fanOutMentions(
   body: string,
   authorId: string,
   context: string,
+  audience: { visibility: string | null; scopeId: string | null },
 ) {
   const handles = [
     ...new Set(Array.from(body.matchAll(/@([a-zA-Z0-9_]+)/g), (m) => m[1].toLowerCase())),
@@ -132,7 +138,15 @@ async function fanOutMentions(
     .select('blocker_id, blocked_id')
     .or(`and(blocker_id.eq.${authorId},blocked_id.in.(${ids.join(',')})),and(blocked_id.eq.${authorId},blocker_id.in.(${ids.join(',')}))`)
   const blocked = new Set((blocks ?? []).flatMap((b) => [b.blocker_id, b.blocked_id]))
-  const targets = candidates.filter((p) => !blocked.has(p.id))
+  let targets = candidates.filter((p) => !blocked.has(p.id))
+  // A members-only post in a closed Circle is for the people inside it. Naming someone outside it
+  // writes no mention and sends no notice, so the post is not announced to a person who may not
+  // read it and does not appear on their profile.
+  if (audience.visibility === 'group' && audience.scopeId) {
+    const scopeId = audience.scopeId
+    const inside = await Promise.all(targets.map((p) => holdsPlaceInCircleScope(admin, scopeId, p.id)))
+    targets = targets.filter((_, i) => inside[i])
+  }
   if (targets.length === 0) return
   try {
     await admin
@@ -246,11 +260,12 @@ export async function createPost(formData: FormData): Promise<ActionResult> {
         .eq('circle_id', scopeId)
         .eq('status', 'active')
         .maybeSingle(),
-      // Only `cluster` admits the host arm, matching the policy. A `group` post from a
-      // non-member host is not something the database would accept, so neither does this.
+      // `cluster` admits the Host, matching the policy. `group` admits whoever RUNS the Circle
+      // (its Host, a steward of the Space that owns it) with no membership row, matching the
+      // policy of 20270402040400. Nobody else gets in by either arm.
       visibility === 'cluster'
         ? admin.from('circles').select('id').eq('id', scopeId).eq('host_id', profileId).maybeSingle()
-        : Promise.resolve({ data: null }),
+        : runsCircle(admin, scopeId, profileId).then((runs) => ({ data: runs ? { id: scopeId } : null })),
     ])
     if (!membership && !hosted) {
       return fail(
@@ -264,6 +279,12 @@ export async function createPost(formData: FormData): Promise<ActionResult> {
   // SCAN-683: a public post whose scope is ANOTHER member's profile is a note on their wall.
   // A block in either direction closes the wall, matching what the help center promises.
   const wallId: string = postScopeId
+  // A post marked public still lands inside the Circle it is aimed at, so a CLOSED Circle needs a
+  // place in it: its Host or an active member. Someone removed from it, or never in it, is refused
+  // here because the insert below bypasses the policy that now says the same (20270402040000).
+  if (visibility === 'public' && wallId !== profileId && !(await holdsPlaceInCircleScope(admin, wallId, profileId))) {
+    return fail('Join this circle to post here.')
+  }
   if (visibility === 'public' && wallId !== profileId) {
     const { data: wallOwner } = await admin.from('profiles').select('id').eq('id', wallId).maybeSingle()
     if (wallOwner && (await isBlockedBetween(profileId, wallId))) {
@@ -319,7 +340,7 @@ export async function createPost(formData: FormData): Promise<ActionResult> {
   }
 
   // Notify mentioned members (best-effort, non-blocking).
-  if (post) await fanOutMentions(admin, post.id, body || '', profileId, 'a post')
+  if (post) await fanOutMentions(admin, post.id, body || '', profileId, 'a post', { visibility, scopeId: postScopeId })
 
   revalidatePath('/feed')
   revalidatePath('/circles', 'layout')
@@ -449,12 +470,16 @@ export async function createReply(parentId: string, body: string): Promise<Actio
   }
 
   // Notify members @mentioned in the reply (same fan-out as top-level posts).
-  if (reply) await fanOutMentions(admin, reply.id, trimmed, profileId, 'a reply')
+  if (reply) await fanOutMentions(admin, reply.id, trimmed, profileId, 'a reply', { visibility: parent.visibility, scopeId: parent.scope_id })
 
   // SCAN-685: the Replies switch promised reply alerts and nothing sent one. Tell the parent's
   // author, in-app, through the comments gate (the same gate the guestbook notice reads); skip a
   // self-reply and an author the reply already @mentions (they get the mention). Best-effort.
-  if (reply && !isSelfReply && parent.author_id) {
+  // An author the Circle has since removed may no longer read a members-only thread, so they are
+  // not told about it either.
+  const authorMayRead = parent.visibility !== 'group' || !parent.scope_id || !parent.author_id
+    || (await holdsPlaceInCircleScope(admin, parent.scope_id, parent.author_id))
+  if (reply && !isSelfReply && parent.author_id && authorMayRead) {
     await notifyParentAuthor(admin, parent.author_id, profileId, parentId, trimmed)
   }
 
@@ -610,11 +635,16 @@ export async function toggleReaction(
     // A reaction on a Space wall post follows the wall's rule, not the open crew+ policy (ADR-1938).
     const { data: target } = await createAdminClient()
       .from('posts')
-      .select('scope_space_id')
+      .select('scope_space_id, scope_id, visibility')
       .eq('id', postId)
       .maybeSingle()
     if (!(await canInteractOnWall({ wallSpaceId: target?.scope_space_id, profileId }))) {
       return fail('Reacting here is for the people this Space has let in.')
+    }
+    // A members-only post in a closed Circle takes reactions from the people inside it, including
+    // after a removal from a tab that was already open (private.can_react_on_post says the same).
+    if (target?.visibility === 'group' && target.scope_id && !(await holdsPlaceInCircleScope(createAdminClient(), target.scope_id, profileId))) {
+      return fail('Reacting here is for the members of this circle.')
     }
     // Idempotent insert against the unique (post_id, profile_id, reaction_type)
     // constraint: a double-tap that races just no-ops instead of erroring.

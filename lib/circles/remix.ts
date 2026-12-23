@@ -3,6 +3,9 @@
 // client; the action layer enforces authz). Mirrors the create + claim flows
 // (app/(main)/admin/actions.ts createCircle).
 
+import { aboutBesideName } from '@/lib/circles/about-line'
+import { createHash } from 'node:crypto'
+import { houseProgramByStarter } from '@/lib/programs/house-programs'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { slugify } from '@/lib/utils'
 import { atLeastRole, type CommunityRole } from '@/lib/core/roles'
@@ -10,9 +13,10 @@ import { recordEngagementEvent } from '@/lib/engagement/events'
 import { awardZapsForAction } from '@/lib/zaps'
 import { assignTraining } from '@/lib/onboarding/training'
 import { stampCircleSpaceId } from './store'
-import { getTemplateById } from './templates-data'
+import { getActiveTemplates, getTemplateById, templatesEnabled } from './templates-data'
 import { memberWithinLeadershipAllowance, CIRCLE_HOST_CAP_MESSAGE } from '@/lib/pricing/member-leadership'
 import type { EntitlementTier } from '@/lib/core/entitlement'
+import { CircleCapacityError, circleHostCap, createCircleDraftWithinCap, publishCircleWithinCap, spaceCircleCap } from './capacity'
 
 type Admin = ReturnType<typeof createAdminClient>
 
@@ -37,47 +41,123 @@ interface RemixResult {
   slug: string
 }
 
+interface ProgramDraft {
+  spaceId: string
+  starterSlug: string
+  /** Drafts count toward capacity. A full Space can finish a previous write but cannot insert. */
+  resumeOnly?: boolean
+}
+
+function programDraftSlug(profileId: string, templateId: string, program: ProgramDraft) {
+  const key = JSON.stringify([program.spaceId, templateId, profileId])
+  return `${program.starterSlug}-${createHash('sha256').update(key).digest('hex').slice(0, 20)}`
+}
+
+export async function existingProgramDraft(profileId: string, templateId: string, program: ProgramDraft) {
+  const { data } = await createAdminClient().from('circles')
+    .select('id')
+    .eq('slug', programDraftSlug(profileId, templateId, program))
+    .eq('host_id', profileId)
+    .eq('space_id', program.spaceId)
+    .eq('origin_template_id', templateId)
+    .eq('status', 'draft')
+    .maybeSingle()
+  return data
+}
+
 /** "Make it yours": clone a Starter Circle blueprint into a private DRAFT the
  *  adopter owns and edits before going live. */
-export async function remixTemplate(input: { templateId: string; profileId: string }): Promise<RemixResult> {
-  const template = await getTemplateById(input.templateId)
+export async function remixTemplate(input: {
+  templateId: string
+  profileId: string
+  /** Academy only. Its governed commit has already authorized the team member and Space. */
+  program?: ProgramDraft
+}): Promise<RemixResult> {
+  const { program } = input
+  if (program && (!program.spaceId || !houseProgramByStarter(program.starterSlug) || !(await templatesEnabled()))) {
+    throw new Error('That Starter Circle is not available.')
+  }
+  // Re-read at commit. Only global, active gallery Starters qualify. Never use a Space's private
+  // Program blueprint, an existing Circle, its people or its content as the source.
+  const template = program
+    ? (await getActiveTemplates()).find((t) =>
+        t.id === input.templateId && t.slug === program.starterSlug && t.isActive && t.ownerSpaceId === null)
+    : await getTemplateById(input.templateId)
   if (!template) throw new Error('That Starter Circle is not available.')
 
   const admin = createAdminClient()
-  const slug = await uniqueCircleSlug(admin, template.name)
-  const spaceId = await stampCircleSpaceId()
+  const spaceId = await stampCircleSpaceId(program?.spaceId)
+  if (program && spaceId !== program.spaceId) throw new Error('Space unavailable.')
+  // circles.slug is unique. A retry, even a concurrent one, converges on one Space draft. A
+  // conflict with a published Circle or a different owner must never reopen it as a draft.
+  const slug = program
+    ? programDraftSlug(input.profileId, template.id, program)
+    : await uniqueCircleSlug(admin, template.name)
 
   // The draft Circle: owned by the adopter, status 'draft' so it is hidden from
   // discovery and visible only to them until they publish. Default to in-person
   // (the recommended format); the Host can switch it in the builder. space_id +
   // status 'draft' are newer than the generated DB types, so cast the payload
   // to reach them (ADR-246), exactly like createCircle.
-  const { data: circle, error } = await admin
-    .from('circles')
-    .insert({
-      name: template.name,
-      about: template.oneLiner || template.identity || null,
-      type: 'in-person',
-      member_cap: capFromSize(template.sizeLabel),
-      status: 'draft',
-      slug,
-      host_id: input.profileId,
-      member_count: 0,
-      primary_pillar: template.primaryPillar,
-      origin_template_id: template.id,
-      ...(spaceId ? { space_id: spaceId } : {}),
-    } as never)
-    .select('id')
-    .single()
-  if (error) throw new Error(error.message)
-  const circleId = String((circle as { id: string }).id)
+  const row = {
+    name: template.name,
+    about: template.oneLiner || template.identity || null,
+    type: 'in-person',
+    member_cap: capFromSize(template.sizeLabel),
+    slug,
+    primary_pillar: template.primaryPillar,
+    origin_template_id: template.id,
+  }
+  // A Space's Starter counts against the Space's Circles. When a cap applies, the count and the
+  // insert are one locked call (lib/circles/capacity.ts), so two people cannot both take the last
+  // place. Its derived slug is the replay key: a retry gets the first draft back.
+  let circleId: string | undefined
+  let plainInsert = !program?.resumeOnly
+  if (program && !program.resumeOnly) {
+    const cap = await spaceCircleCap(program.spaceId)
+    if (cap !== null) {
+      const locked = await createCircleDraftWithinCap(admin, { spaceId: program.spaceId, hostId: input.profileId, cap, circle: row })
+      if (locked.status === 'over_cap') throw new CircleCapacityError()
+      if (locked.status === 'failed') throw new Error('Could not create this draft.')
+      if (locked.status === 'created' || locked.status === 'replayed') circleId = locked.id
+      if (locked.status === 'slug_taken') {
+        const own = await existingProgramDraft(input.profileId, template.id, program)
+        if (!own) throw new Error('Check your Space’s Circles before starting this Program again.')
+        circleId = own.id
+      }
+      // not_installed: the earlier insert below, unchanged.
+      plainInsert = locked.status === 'not_installed'
+    }
+  }
+  if (!circleId) {
+    const { data: circle, error } = !plainInsert ? { data: null, error: null } : await admin
+      .from('circles')
+      .insert({
+        ...row,
+        status: 'draft',
+        host_id: input.profileId,
+        member_count: 0,
+        ...(spaceId ? { space_id: spaceId } : {}),
+      } as never)
+      .select('id')
+      .single()
+    circleId = circle?.id
+    if (program && (program.resumeOnly || error?.code === '23505')) {
+      const own = await existingProgramDraft(input.profileId, template.id, program)
+      if (!own) throw new Error('Check your Space’s Circles before starting this Program again.')
+      circleId = own.id
+    } else if (error) {
+      throw new Error(error.message)
+    }
+  }
+  if (!circleId) throw new Error('Could not create this draft.')
 
   // The rich content travels into the 1:1 profile. The template's own callouts
   // become edit-mode notes; the standard guidance library is layered in by the
   // editor at render time. circle_profiles is not in the generated types yet.
   // circle_profiles is now in the generated types; the typed client + payload
   // cast (as never, for the jsonb columns) is the sanctioned ADR-246 pattern.
-  await admin.from('circle_profiles').insert({
+  const profile = {
     circle_id: circleId,
     pillars_inside: template.pillarsInside,
     meetup: template.meetup,
@@ -89,15 +169,22 @@ export async function remixTemplate(input: { templateId: string; profileId: stri
     recommended_journey_pillar: template.recommendedJourneyPillar,
     remix_options: template.remixOptions,
     editor_notes: template.callouts,
-  } as never)
+  }
+  // Repair a partial draft on retry, without overwriting edits or adding anyone but its Host.
+  const profiles = admin.from('circle_profiles')
+  const saved = program
+    ? await profiles.upsert(profile as never, { onConflict: 'circle_id', ignoreDuplicates: true })
+    : await profiles.insert(profile as never)
+  if (program && saved.error) throw new Error('Could not save the Starter. Try again to finish this draft.')
 
   // The adopter is a member of their own draft, as host.
-  await admin
+  const membership = await admin
     .from('memberships')
     .upsert(
       { profile_id: input.profileId, circle_id: circleId, status: 'active', volunteer_role: 'host' },
-      { onConflict: 'profile_id,circle_id' },
+      { onConflict: 'profile_id,circle_id', ignoreDuplicates: !!program },
     )
+  if (program && membership.error) throw new Error('Could not save your Host role. Try again to finish this draft.')
 
   // Creating a Circle makes you a Host: this opens the Leadership tab (/lead) so
   // they can find and finish the draft.
@@ -155,8 +242,21 @@ export async function publishCircle(input: { circleId: string; profileId: string
     throw new Error(CIRCLE_HOST_CAP_MESSAGE)
   }
 
-  const { error } = await admin.from('circles').update({ status: 'active' } as never).eq('id', input.circleId)
-  if (error) throw new Error(error.message)
+  // The count above is this request's own. When a cap applies, the count that decides and the write
+  // are one locked call per Host (lib/circles/capacity.ts), so two drafts published at once cannot
+  // both take the last place. A Circle already live from an earlier tap is answered as done.
+  const cap = await circleHostCap(tier)
+  const locked = cap === null ? { status: 'not_installed' as const } : await publishCircleWithinCap(admin, { circleId: input.circleId, hostId: input.profileId, cap })
+  if (locked.status === 'over_cap') throw new Error(CIRCLE_HOST_CAP_MESSAGE)
+  if (locked.status === 'not_host') throw new Error('Only the Host can publish this Circle.')
+  if (locked.status === 'not_found') throw new Error('Circle not found.')
+  if (locked.status === 'failed') throw new Error('Could not publish this Circle. Try again.')
+  if (locked.status === 'replayed') return { slug: c.slug }
+  if (locked.status === 'not_installed') {
+    // No cap to enforce, or the locked function is not applied yet: the earlier write.
+    const { error } = await admin.from('circles').update({ status: 'active' } as never).eq('id', input.circleId)
+    if (error) throw new Error(error.message)
+  }
 
   await ensureHostOnOwnership(input.profileId)
 
@@ -188,9 +288,10 @@ export async function publishCircle(input: { circleId: string; profileId: string
 
   // Announce the new Circle, best-effort (mirrors createCircle).
   try {
+    const about = aboutBesideName(c.name, c.about)
     await admin.from('posts').insert({
       author_id: input.profileId,
-      body: c.about ? `Started a new circle: ${c.name}.\n\n${c.about}` : `Started a new circle: ${c.name}.`,
+      body: about ? `Started a new circle: ${c.name}.\n\n${about}` : `Started a new circle: ${c.name}.`,
       scope_id: c.id,
       visibility: 'cluster',
       post_type: 'announcement',

@@ -59,6 +59,10 @@ export function JourneySellModule() {
       setError('Enter a price above zero.')
       return
     }
+    if (cents > 100_000_000) {
+      setError('The most a Journey can cost is $1,000,000.')
+      return
+    }
     startTransition(async () => {
       const res = await setJourneyPriceAction({ planId: data.planId, slug: data.slug, priceCents: cents, listInMarket })
       if ('error' in res) setError(res.error)

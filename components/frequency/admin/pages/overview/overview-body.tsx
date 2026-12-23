@@ -5,7 +5,8 @@ import Link from 'next/link'
 import { FqIcon, type FqIconName } from '@/components/frequency/icon'
 import { SpaceDispatchBand } from '@/components/spaces/dashboard/space-dispatch-band'
 import { spaceEarningsWindows } from '@/lib/commerce/orders'
-import { getSpaceHealth, getWorklist } from '@/lib/dashboard/scores'
+import { getSpaceHealth } from '@/lib/dashboard/scores'
+import { getWorklist } from '@/lib/dashboard/worklist'
 import { listActiveSpaceMemberIds } from '@/lib/spaces/resonance-roster'
 import { listWorkspaceConversations } from '@/lib/comms/workspace'
 import { listEventsForSpace, type SpaceEvent } from '@/lib/events/store'
@@ -13,7 +14,7 @@ import { goingCountsByEvent } from '@/lib/events/going-counts'
 import { getProfileSummaries } from '@/lib/connections/matching'
 import { listSpaceMemberships } from '@/lib/spaces/memberships'
 import { isPastDueSpaceMembership } from '@/lib/spaces/membership-dunning'
-import { dayInZone, HOME_TZ } from '@/lib/time/zone'
+import { dayInZone, eventInstant, HOME_TZ } from '@/lib/time/zone'
 import { AdminHead, AdminPageBody, Av, EMPTY, Kpi, WeekBars, n, trendOf, usd } from '../shared'
 import { checkinsByEvent, countBetween, firstTimers, percentChange, repeatShare, returnRate, rsvpShowRate, weeklyCounts } from '../checkin-stats'
 import { loadGoingRsvps, loadHostSpaces, loadSpaceCheckins, loadSpaceCircleTotals, loadSpaceFollowerCounts, loadSpaceMembershipBilling } from '../space-reads'
@@ -67,9 +68,9 @@ function greeting(at: Date): string {
 function whenLabel(e: SpaceEvent): string {
   const ms = Date.parse(e.starts_at)
   if (!Number.isFinite(ms)) return EMPTY
-  const tz = e.time_zone || HOME_TZ
-  const day = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: tz }).format(ms)
-  const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: tz })
+  // starts_at keeps the event's own clock as UTC parts, so it is read back in UTC.
+  const day = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' }).format(ms)
+  const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
     .format(ms)
     .replace(' ', '')
     .toLowerCase()
@@ -121,7 +122,7 @@ export async function FqOverviewBody({
   const revenueTrend = earnings && earnings60 ? trendOf(percentChange(earnings.netCents, earnings60.netCents - earnings.netCents)) : undefined
 
   const events = weekEvents.filter((e) => !e.is_cancelled)
-  const past = pastEvents.filter((e) => !e.is_cancelled && Date.parse(e.starts_at) <= nowMs)
+  const past = pastEvents.filter((e) => !e.is_cancelled && (eventInstant(e.starts_at, e.time_zone)?.getTime() ?? Infinity) <= nowMs)
   const pastIds = past.map((e) => e.id)
   const [going, hosts, pastGoing, hostSpaces] = await Promise.all([
     goingCountsByEvent(events.map((e) => e.id)),
@@ -366,7 +367,7 @@ export async function FqOverviewBody({
                           <td>
                             {host ? (
                               <span className="row">
-                                <Av url={host.avatarUrl} />
+                                <Av url={host.avatarUrl} name={host.displayName ?? host.handle} />
                                 <span>
                                   <span className="t1 adp-block">{host.displayName ?? host.handle ?? 'Host'}</span>
                                 </span>

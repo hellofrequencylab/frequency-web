@@ -3,19 +3,20 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Check, Flag, Loader2 } from 'lucide-react'
+import { Check, Flag, Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Textarea } from '@/components/ui/field'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ImportTrailButton } from '@/components/hunts/import-trail-button'
-import { isError } from '@/lib/action-result'
-import { answerHuntInvite, createHunt, inviteHuntStop, setHuntStatus } from '@/lib/loyalty/hunt-actions'
+import { isError, type ActionResult } from '@/lib/action-result'
+import { answerHuntInvite, createHunt, deleteHunt, editHunt, inviteHuntStop, removeHuntStop, setHuntStatus } from '@/lib/loyalty/hunt-actions'
 import { HUNT_COMPLETE_ZAPS, HUNT_LIMITS, huntLiveBlocker, huntWindow, type LoyaltyHunt } from '@/lib/loyalty/hunts'
 import { formatRewardValue } from '@/lib/loyalty/program'
 
 // HUNTS, the owner side (LIVE-942, docs/LOYALTY.md). Inside the Check-in panel under Regulars. The host
 // names the hunt, sets its window and reward, invites Spaces by their link, and takes it live once three
-// stops said yes. An invited Space answers here too. Copy obeys CONTENT-VOICE, no em dashes.
+// stops said yes. Until then the host can edit or delete the draft and take stops off. An invited Space answers here
+// too, and can leave until the hunt is live (LIVE-4802). Copy obeys CONTENT-VOICE, no em dashes.
 
 type Note = { tone: 'ok' | 'bad'; text: string } | null
 
@@ -51,7 +52,7 @@ export function HuntsPanel({ spaceId, hunts, canHost, trailImportOpen = false }:
           Host another hunt
         </Button>
       )}
-      {creating && <HuntCreateForm spaceId={spaceId} onDone={() => setCreating(false)} />}
+      {creating && <HuntForm spaceId={spaceId} onDone={() => setCreating(false)} />}
     </div>
   )
 }
@@ -60,6 +61,8 @@ function HuntRow({ spaceId, hunt, trailImportOpen }: { spaceId: string; hunt: Lo
   const router = useRouter()
   const [note, setNote] = useState<Note>(null)
   const [stopSlug, setStopSlug] = useState('')
+  const [editing, setEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [pending, start] = useTransition()
   const host = hunt.hostSpaceId === spaceId
   const mine = hunt.stops.find((s) => s.spaceId === spaceId)
@@ -106,6 +109,11 @@ function HuntRow({ spaceId, hunt, trailImportOpen }: { spaceId: string; hunt: Lo
             </Button>
           </div>
         )}
+        {mine && mine.status === 'accepted' && !host && hunt.status === 'draft' && (
+          <Button size="sm" variant="secondary" disabled={pending} onClick={() => run(() => answerHuntInvite(spaceId, hunt.id, false), 'You have left the hunt.')}>
+            Leave the hunt
+          </Button>
+        )}
       </div>
 
       <ul className="mt-3 flex flex-wrap gap-1.5">
@@ -118,6 +126,17 @@ function HuntRow({ spaceId, hunt, trailImportOpen }: { spaceId: string; hunt: Lo
           >
             {s.spaceName}
             {s.host ? ' (host)' : s.status === 'invited' ? ' (asked)' : ''}
+            {host && !s.host && (hunt.status === 'draft' || (hunt.status === 'live' && s.status !== 'accepted')) && (
+              <button
+                type="button"
+                disabled={pending}
+                aria-label={s.status === 'invited' ? `Withdraw the invite to ${s.spaceName}` : `Take ${s.spaceName} off the hunt`}
+                className="ml-1 inline-flex align-middle hover:text-danger disabled:opacity-50"
+                onClick={() => run(() => removeHuntStop(spaceId, hunt.id, s.spaceId), s.status === 'invited' ? 'Invite withdrawn.' : `${s.spaceName} is off the hunt.`)}
+              >
+                <X className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            )}
           </li>
         ))}
       </ul>
@@ -164,6 +183,35 @@ function HuntRow({ spaceId, hunt, trailImportOpen }: { spaceId: string; hunt: Lo
           </div>
         </div>
       )}
+      {host && hunt.status === 'draft' && !editing && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+          {deleting ? (
+            <>
+              <span className="text-body-sm text-text">Delete this draft and its invites?</span>
+              <Button size="sm" variant="danger" disabled={pending} onClick={() => run(() => deleteHunt(spaceId, hunt.id), 'Draft deleted.')}>
+                Delete the draft
+              </Button>
+              <Button size="sm" variant="secondary" disabled={pending} onClick={() => setDeleting(false)}>
+                Keep it
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button size="sm" variant="secondary" disabled={pending} onClick={() => setEditing(true)}>
+                Edit
+              </Button>
+              <Button size="sm" variant="secondary" disabled={pending} onClick={() => setDeleting(true)}>
+                Delete
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+      {editing && (
+        <div className="mt-3">
+          <HuntForm spaceId={spaceId} hunt={hunt} onDone={() => setEditing(false)} />
+        </div>
+      )}
       {host && trailImportOpen && (
         <div className="mt-3 border-t border-border pt-3">
           <ImportTrailButton source={{ kind: 'regulars', spaceId, legacyHuntId: hunt.id }} />
@@ -179,15 +227,17 @@ function HuntRow({ spaceId, hunt, trailImportOpen }: { spaceId: string; hunt: Lo
   )
 }
 
-function HuntCreateForm({ spaceId, onDone }: { spaceId: string; onDone: () => void }) {
+/** The host's form: a new draft, or `hunt` to edit one. */
+function HuntForm({ spaceId, hunt, onDone }: { spaceId: string; hunt?: LoyaltyHunt; onDone: () => void }) {
   const router = useRouter()
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [startsOn, setStartsOn] = useState(todayIso(7))
-  const [endsOn, setEndsOn] = useState(todayIso(7 + 42))
-  const [rewardTitle, setRewardTitle] = useState('')
-  const [valueDollars, setValueDollars] = useState('')
-  const [rewardNote, setRewardNote] = useState('')
+  const key = hunt?.id ?? 'new'
+  const [title, setTitle] = useState(hunt?.title ?? '')
+  const [description, setDescription] = useState(hunt?.description ?? '')
+  const [startsOn, setStartsOn] = useState(hunt?.startsOn ?? todayIso(7))
+  const [endsOn, setEndsOn] = useState(hunt?.endsOn ?? todayIso(7 + 42))
+  const [rewardTitle, setRewardTitle] = useState(hunt?.rewardTitle ?? '')
+  const [valueDollars, setValueDollars] = useState(hunt?.rewardValueCents ? String(hunt.rewardValueCents / 100) : '')
+  const [rewardNote, setRewardNote] = useState(hunt?.rewardNote ?? '')
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
 
@@ -195,7 +245,7 @@ function HuntCreateForm({ spaceId, onDone }: { spaceId: string; onDone: () => vo
     setError(null)
     const cents = Math.round(Number(valueDollars || 0) * 100)
     start(async () => {
-      const result = await createHunt(spaceId, {
+      const input = {
         title,
         description,
         startsOn,
@@ -203,7 +253,8 @@ function HuntCreateForm({ spaceId, onDone }: { spaceId: string; onDone: () => vo
         rewardTitle,
         rewardValueCents: Number.isFinite(cents) ? cents : 0,
         rewardNote,
-      })
+      }
+      const result: ActionResult<unknown> = hunt ? await editHunt(spaceId, hunt.id, input) : await createHunt(spaceId, input)
       if (isError(result)) {
         setError(result.error)
         return
@@ -222,38 +273,38 @@ function HuntCreateForm({ spaceId, onDone }: { spaceId: string; onDone: () => vo
       }}
     >
       <div>
-        <Label htmlFor="hunt-title">Name the hunt</Label>
-        <Input id="hunt-title" value={title} maxLength={HUNT_LIMITS.titleMax} placeholder="Main Street Passport" onChange={(e) => setTitle(e.target.value)} />
+        <Label htmlFor={`hunt-title-${key}`}>Name the hunt</Label>
+        <Input id={`hunt-title-${key}`} value={title} maxLength={HUNT_LIMITS.titleMax} placeholder="Main Street Passport" onChange={(e) => setTitle(e.target.value)} />
       </div>
       <div>
-        <Label htmlFor="hunt-description">What it is, in a line or two</Label>
-        <Textarea id="hunt-description" value={description} maxLength={HUNT_LIMITS.descriptionMax} rows={2} onChange={(e) => setDescription(e.target.value)} />
+        <Label htmlFor={`hunt-description-${key}`}>What it is, in a line or two</Label>
+        <Textarea id={`hunt-description-${key}`} value={description} maxLength={HUNT_LIMITS.descriptionMax} rows={2} onChange={(e) => setDescription(e.target.value)} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <Label htmlFor="hunt-start">Starts</Label>
-          <Input id="hunt-start" type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />
+          <Label htmlFor={`hunt-start-${key}`}>Starts</Label>
+          <Input id={`hunt-start-${key}`} type="date" value={startsOn} onChange={(e) => setStartsOn(e.target.value)} />
         </div>
         <div>
-          <Label htmlFor="hunt-end">Ends</Label>
-          <Input id="hunt-end" type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
+          <Label htmlFor={`hunt-end-${key}`}>Ends</Label>
+          <Input id={`hunt-end-${key}`} type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
           <p className="mt-1 text-meta text-subtle">Two to ten weeks. A deadline is what gets the last stop visited.</p>
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <Label htmlFor="hunt-reward">The reward for finishing</Label>
-          <Input id="hunt-reward" value={rewardTitle} maxLength={HUNT_LIMITS.rewardTitleMax} placeholder="A $25 gift card" onChange={(e) => setRewardTitle(e.target.value)} />
+          <Label htmlFor={`hunt-reward-${key}`}>The reward for finishing</Label>
+          <Input id={`hunt-reward-${key}`} value={rewardTitle} maxLength={HUNT_LIMITS.rewardTitleMax} placeholder="A $25 gift card" onChange={(e) => setRewardTitle(e.target.value)} />
           <p className="mt-1 text-meta text-subtle">You hand it out at your counter, like a card reward. Members also get {HUNT_COMPLETE_ZAPS} Zaps.</p>
         </div>
         <div>
-          <Label htmlFor="hunt-value">Its value in dollars</Label>
-          <Input id="hunt-value" inputMode="decimal" value={valueDollars} placeholder="25" onChange={(e) => setValueDollars(e.target.value.replace(/[^0-9.]/g, ''))} />
+          <Label htmlFor={`hunt-value-${key}`}>Its value in dollars</Label>
+          <Input id={`hunt-value-${key}`} inputMode="decimal" value={valueDollars} placeholder="25" onChange={(e) => setValueDollars(e.target.value.replace(/[^0-9.]/g, ''))} />
         </div>
       </div>
       <div>
-        <Label htmlFor="hunt-note">How to collect it (optional)</Label>
-        <Input id="hunt-note" value={rewardNote} maxLength={HUNT_LIMITS.noteMax} placeholder="Show your code at the register" onChange={(e) => setRewardNote(e.target.value)} />
+        <Label htmlFor={`hunt-note-${key}`}>How to collect it (optional)</Label>
+        <Input id={`hunt-note-${key}`} value={rewardNote} maxLength={HUNT_LIMITS.noteMax} placeholder="Show your code at the register" onChange={(e) => setRewardNote(e.target.value)} />
       </div>
       {error && (
         <p role="alert" className="text-body-sm text-danger">
@@ -263,12 +314,12 @@ function HuntCreateForm({ spaceId, onDone }: { spaceId: string; onDone: () => vo
       <div className="flex items-center gap-3">
         <Button type="submit" disabled={pending}>
           {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-          Create the draft
+          {hunt ? 'Save changes' : 'Create the draft'}
         </Button>
         <Button type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
-        <span className="text-meta text-muted">Then invite at least two more Spaces and go live.</span>
+        {!hunt && <span className="text-meta text-muted">Then invite at least two more Spaces and go live.</span>}
       </div>
     </form>
   )

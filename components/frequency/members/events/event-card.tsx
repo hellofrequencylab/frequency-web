@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { eventCoverFallback } from '@/lib/feature-builder/covers'
+import { EventHostMark } from './event-host-mark'
 import { eventHostLabel } from '@/lib/events/platform-credit'
 import type { EventRow, EventsIndexData } from '@/app/(main)/events/index-data'
 import { formatWhen } from '@/app/(main)/events/index-data'
@@ -54,7 +56,7 @@ export function FqEventCard({
 }) {
   const { coverUrls, coverFocus, rsvpCounts, myRsvps, priceLabels, nowDate, myProfileId, circleNames } = data
   const href = `/events/${e.slug}`
-  const cover = coverUrls[e.id]
+  const cover = coverUrls[e.id] || eventCoverFallback(e.title)
   const going = rsvpCounts[e.id] ?? 0
   const live = isLive(e, nowDate)
   const price = priceLabels[e.id]
@@ -92,6 +94,8 @@ export function FqEventCard({
           <img
             className="ev-ph"
             src={cover}
+            data-fallback={eventCoverFallback(e.title)}
+            suppressHydrationWarning
             alt=""
             loading="lazy"
             {...(first ? { loading: 'eager' as const, fetchPriority: 'high' as const } : {})}
@@ -99,6 +103,7 @@ export function FqEventCard({
             style={coverFocus[e.id] ? { objectPosition: coverFocus[e.id] } : undefined}
           />
         )}
+        <EventHostMark space={e.host_space} />
         <span className="ev-date">
           <b>{day}</b>
           <i>{mon}</i>

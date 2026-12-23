@@ -4,6 +4,8 @@ import { AdminTemplate } from '@/components/templates'
 import { PageModules } from '@/components/widgets/page-modules'
 import { NewNexusCompose } from '@/components/compose/new-nexus-compose'
 
+export const metadata = { title: 'Nexuses · Admin' }
+
 // NEXUSES — the editable network roster, module-driven (ADR-270/294): the page owns the AdminTemplate
 // header + the "New nexus" compose action, then renders <PageModules>, which lays out the nexus roster
 // as one self-fetching, fail-safe RSC (components/widgets/admin/admin-nexuses-roster.tsx). The

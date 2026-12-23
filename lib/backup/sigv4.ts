@@ -18,12 +18,12 @@ export const UNSIGNED_PAYLOAD = 'UNSIGNED-PAYLOAD'
 /** The SHA-256 of an empty body, for a request with no payload. */
 export const EMPTY_PAYLOAD_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
 
-export interface SigV4Credentials {
+interface SigV4Credentials {
   accessKeyId: string
   secretAccessKey: string
 }
 
-export interface SigV4Request {
+interface SigV4Request {
   method: string
   /** The full request URL. Its pathname must already be URI-encoded once (see encodeS3Key). */
   url: string

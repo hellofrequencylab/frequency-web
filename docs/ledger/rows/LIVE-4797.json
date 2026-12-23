@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4797",
+    "title": "Create wizards looked stuck after saving, crashed on a dropped connection, and hid a refused service",
+    "lane": "live",
+    "priority": "P1",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/studio/spark/spark-shell.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Practice, Journey, trail, product, listing, service and event draft wizards saved and then showed nothing while the next page opened. A dropped connection replaced the wizard and everything typed with an error page. A new service refused by a full Shop or a missing permission looked saved. The shared shell now has one saved line that holds the buttons, each wizard explains a lost connection, and the service wizard shows the refusal.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "progress\\?: string",
+        "paths": [
+            "components/studio/spark/spark-shell.tsx"
+        ],
+        "evidence": "components/studio/spark/spark-shell.test.tsx and lost-connection.test.ts",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

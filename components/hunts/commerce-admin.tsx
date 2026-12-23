@@ -13,7 +13,7 @@ const dollars = (cents: number) => new Intl.NumberFormat('en-US', { style: 'curr
 export function HuntCommerceAdmin({ view }: { view: CommerceAdminView }) {
   const open = view.tiers.filter((t) => !t.bound)
   return (
-    <FocusTemplate eyebrow="Frequency Hunts" title="Passes and store items" description="Link this Hunt to a ticket and to your Space’s store." width="xl" adminBar={false}>
+    <FocusTemplate eyebrow="Frequency Hunts" title="Passes and store items" description="Link this Hunt to a ticket and to your Space’s store." back={{ href: `/hunts/edit/${view.huntId}`, label: 'Hunt' }} width="xl" adminBar={false}>
       {!view.sellerSpaceId ? (
         <EmptyState variant="no-results" title="This Hunt needs a Space" description="Passes and store items are sold by a Space. Move this Hunt to a Space you run to use them." />
       ) : !view.published ? (

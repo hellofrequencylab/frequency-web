@@ -7,6 +7,8 @@ import { FREQUENCY_PAGE_SEO } from '@/lib/seo/frequency-pages'
 import { AdminPage } from '@/components/admin/admin-page'
 import { HomeSeoForm } from './form'
 
+export const metadata = { title: 'Home page' }
+
 export const dynamic = 'force-dynamic'
 
 // The home page's tiny SEO editor: title + meta description through the ADR-180

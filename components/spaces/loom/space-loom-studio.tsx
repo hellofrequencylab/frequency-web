@@ -65,7 +65,8 @@ export function SpaceLoomStudio({
   // The one-image editor (LIVE-568): which card is open, and how many pages place it (null = could not
   // check). `usage` for another id, or none, reads as still checking.
   const [editing, setEditing] = useState<string | null>(null)
-  const [usage, setUsage] = useState<{ id: string; pages: number | null } | null>(null)
+  const [usage, setUsage] = useState<{ id: string; pages: number | null; localPages?: { name: string; live: boolean }[] } | null>(null)
+  const usageRequest = useRef(0)
   const [saving, startSave] = useTransition()
 
   // Describe on view (LIVE-588, ADR-1590): the importer seeds land in a Space's Loom with no browser
@@ -101,9 +102,14 @@ export function SpaceLoomStudio({
     (id: string) => {
       setError(null)
       setEditing(id)
+      const request = ++usageRequest.current
+      setUsage(null)
       spaceLoomImageUsage(spaceId, id)
-        .then((res) => setUsage({ id, pages: res.ok ? res.pages : null }))
-        .catch(() => setUsage({ id, pages: null }))
+        .then((res) => {
+          if (usageRequest.current !== request) return
+          setUsage(res.ok ? { id, pages: res.pages, localPages: res.localPages } : { id, pages: null })
+        })
+        .catch(() => { if (usageRequest.current === request) setUsage({ id, pages: null }) })
     },
     [spaceId],
   )
@@ -348,6 +354,19 @@ export function SpaceLoomStudio({
               <Input name="tags" defaultValue={editingAsset.tags.join(', ')} />
             </Field>
             {error && <p className="text-2xs text-danger">{error}</p>}
+            {usage?.id === editingAsset.id && usage.localPages && (
+              <details className="text-body-sm text-muted">
+                <summary className="cursor-pointer font-medium text-primary-strong">Where this Space uses the image</summary>
+                <ul className="mt-2 max-h-32 space-y-1 overflow-y-auto">
+                  {usage.localPages.map((page, i) => (
+                    <li className="flex justify-between gap-3" key={i}>
+                      <span className="break-words">{page.name}</span>
+                      <span>{page.live ? 'Live' : 'Draft'}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
               <div className="flex min-w-0 flex-1 items-center gap-2">
                 <Button
@@ -356,7 +375,7 @@ export function SpaceLoomStudio({
                   size="sm"
                   onClick={() => void remove(editingAsset.id)}
                   loading={pendingDelete === editingAsset.id}
-                  disabled={placedOn !== undefined && placedOn !== null && placedOn > 0}
+                  disabled={placedOn !== 0}
                 >
                   Remove
                 </Button>

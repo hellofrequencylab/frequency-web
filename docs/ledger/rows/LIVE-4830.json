@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4830",
+    "title": "Create forms took any length and refused prices without a reason",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/studio/commerce/commerce-spark.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Names, categories and places had no limit in the create wizards, a price under 3 dollars or over the database limit was refused with a vague line, Keep it free on a product left the form asking for a price, a free service kept an old price, and a long unbroken name ran off the page in the caption line.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "sellingPriceError",
+        "paths": [
+            "components/studio/commerce/commerce-spark.tsx"
+        ],
+        "evidence": "commerce-review.test.tsx, paid-price-floor.test.ts",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

@@ -11,7 +11,6 @@ import { revalidatePath } from 'next/cache'
 import { requireLeadFloor } from '@/lib/admin/guard'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
-import { enqueueEmail } from '@/lib/email'
 import { resolveSendGate } from '@/lib/comms/send-gate'
 import { buildConversationReplyAddress, conversationSigningAvailable, CONVERSATION_SIGNING_UNAVAILABLE_COPY } from '@/lib/comms/reply-address'
 import { conversationFrom, withDisplayName } from '@/lib/comms/from-address'
@@ -27,6 +26,8 @@ import {
 } from '@/lib/comms/conversations'
 import { sendLeaderMessageToDownline } from '@/lib/comms/leader-send'
 import { conversationBatchWindowMinutes, queueOutboundMessage } from '@/lib/comms/outbound-batch'
+import { isRepeatedReply, readReplyThread, replyAttemptKey, replyMessageId } from '@/lib/comms/reply-thread'
+import { sendReplyOnce } from '@/lib/comms/reply-once'
 import { resolveSignature } from '@/lib/comms/signature'
 import { bodyToHtml, renderReplyEmail } from '@/lib/comms/email-template'
 import { conversationManageUrl } from '@/lib/comms/manage-emails-link'
@@ -102,6 +103,14 @@ export async function sendLeaderReply(input: {
     if (!gate.allowed) return fail('This address has bounced or marked us as spam, so this reply cannot go out.')
   }
 
+  const thread = await readReplyThread(conv.id)
+  // The first request got through and its answer was lost. It is on the thread already.
+  if (isRepeatedReply(thread, leaderId, body)) {
+    revalidatePath('/lead/inbox')
+    return ok()
+  }
+  const attempt = replyAttemptKey(thread, conv.id, leaderId, body)
+
   const leaderName = await profileName(leaderId)
   const signature = await resolveSignature(leaderId, leaderName)
   const from = leaderFrom(leaderName)
@@ -131,6 +140,7 @@ export async function sendLeaderReply(input: {
       signature,
       authorKind: 'leader',
       authorId: leaderId,
+      externalMessageId: attempt ? replyMessageId(newConversationMessageId(conv.ref), conv.ref, attempt) : null,
       mirror,
     })
     if (!queued) return fail('Could not queue the reply. Try again.')
@@ -139,9 +149,12 @@ export async function sendLeaderReply(input: {
     // with no Space, or a brand read fault, renders the plain Frequency wrapper.
     const brand = await resolveSpaceEmailBrand(conv.spaceId)
     const { html: emailHtml, text: emailText } = renderReplyEmail(body, signature, brand, null, conversationManageUrl(conv.memberProfileId))
-    const messageId = newConversationMessageId(conv.ref)
-    try {
-      await enqueueEmail({
+    const messageId = replyMessageId(newConversationMessageId(conv.ref), conv.ref, attempt)
+    const problem = await sendReplyOnce({
+      thread,
+      attempt,
+      messageId,
+      email: {
         to: conv.externalEmail,
         from,
         // The From's display name masks the signed reply address so a mail client shows the leader.
@@ -149,21 +162,10 @@ export async function sendLeaderReply(input: {
         subject,
         html: emailHtml,
         text: emailText,
-        headers: { 'Message-ID': messageId },
-      })
-    } catch {
-      return fail('Could not queue the reply. Try again.')
-    }
-    await appendConversationMessage({
-      conversationId: conv.id,
-      direction: 'outbound',
-      authorKind: 'leader',
-      authorId: leaderId,
-      body,
-      bodyHtml: storedHtml,
-      externalMessageId: messageId,
-      mirror,
+      },
+      record: { conversationId: conv.id, authorKind: 'leader', authorId: leaderId, body, bodyHtml: storedHtml, mirror },
     })
+    if (problem) return fail(problem)
   }
   if (conv.status === 'open' || conv.status === 'in_progress') {
     await updateConversationFields(conv.id, { status: 'waiting' })
@@ -240,16 +242,14 @@ export async function summarizeLeaderConversation(conversationId: string): Promi
   return veraSummarize(conv.id, leaderId)
 }
 
-/** Suggest + apply a priority for a conversation the leader owns (persists reversibly). */
+/** Suggest a priority for a conversation the leader owns (changes nothing; the person applies it). */
 export async function suggestLeaderTriage(
   conversationId: string,
 ): Promise<ActionResult<{ priority: ConversationPriority; reason: string }>> {
   const { profileId: leaderId } = await requireLeadFloor()
   const conv = await ownedConversation(leaderId, conversationId)
   if (!conv) return fail('That conversation is not one of yours.')
-  const result = await veraSuggestTriage(conv.id, leaderId)
-  revalidatePath('/lead/inbox')
-  return result
+  return veraSuggestTriage(conv.id, leaderId)
 }
 
 /** Broadcast a message to the leader's whole downline, as themselves. Fans out into one tracked

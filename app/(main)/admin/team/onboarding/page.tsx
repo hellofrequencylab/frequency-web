@@ -21,6 +21,8 @@ import { loadTeamBoard } from '@/lib/team/team'
 import { suggestBuddy } from '@/lib/team/team-rhythm'
 import { enrollAssignedAction, mintOnboardingLinkAction, revokeOnboardingLinkAction, saveOnboardingAction } from './actions'
 
+export const metadata = { title: 'Team onboarding · Admin' }
+
 // TEAM ONBOARDING, THE JANITOR'S PAGE (LIVE-3786, owner 2026-12-14: "send a new employee like Emily a link or
 // assign it to that employee on the website"). Every teammate, with an account or not yet: the tracks the role
 // rules give them, a tick for each extra layer, a buddy, and Save. Saving writes the picks onto their Team tag

@@ -67,3 +67,19 @@ export async function loadRsvpEvent(db: RsvpGateDb, eventId: string): Promise<{ 
   if (isEventPast(ev.starts_at, ev.ends_at, zone)) return null
   return { ev, zone }
 }
+
+/** What the host's bell says when somebody answers. One wording for every RSVP path (LIVE-4810). */
+export type HostRsvpNotice = 'rsvp_request' | 'rsvp_going'
+export function hostRsvpLine(kind: HostRsvpNotice, eventTitle: string | null): string {
+  const title = eventTitle?.trim() || 'your event'
+  return kind === 'rsvp_request' ? `asked to join "${title}"` : `is going to "${title}"`
+}
+
+/** Why the gate said no, in the words the person sees (LIVE-4628). */
+export const RSVP_EVENT_CLOSED = 'This event is over or was cancelled, so it is not taking answers.'
+export const RSVP_WINDOW_CLOSED = 'RSVPs are not open right now. The event page says when they are.'
+
+/** Is this refusal the gate's, and not a write that failed? The door and the API answer the two differently. */
+export function isRsvpClosed(error: string): boolean {
+  return error === RSVP_EVENT_CLOSED || error === RSVP_WINDOW_CLOSED
+}

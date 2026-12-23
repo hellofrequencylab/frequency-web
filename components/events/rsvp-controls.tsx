@@ -155,10 +155,14 @@ export function RsvpControls({
 
   const go = (intent: 'going' | 'maybe' | 'not_going') =>
     startTransition(async () => {
-      const done = setRsvpStatus(eventId, intent, { slug })
-      // Without a listener, keep the original fire-and-forget (the page revalidates itself).
+      // The lit segment follows the server's row, so a refusal leaves it as it was and says why.
+      const res = await setRsvpStatus(eventId, intent, { slug }).catch(() => null)
+      if (!res || 'error' in res) {
+        setSaveError(res ? res.error : RSVP_SAVE_ERROR)
+        return
+      }
+      setSaveError(null)
       if (!onRecorded) return
-      await done
       // A fresh Going on a full event lands on the waitlist server-side — report what recorded,
       // so a state-owning parent (the Events block popup) mirrors the server exactly.
       const recorded: Status =
@@ -248,6 +252,11 @@ export function RsvpControls({
           Request to join
         </Button>
         <p className="text-2xs text-muted">The host approves who joins this one.</p>
+        {saveError && (
+          <p role="alert" className="text-body-sm text-danger">
+            {saveError}
+          </p>
+        )}
       </div>
     )
   }
@@ -310,7 +319,11 @@ export function RsvpControls({
           onClick={onMaybe}
           disabled={pending}
           aria-pressed={isMaybe}
-          className={choiceTileClasses(Boolean(isMaybe), 'flex flex-col items-center justify-center gap-1 rounded-control-nested px-2 py-2.5 text-meta')}
+          className={
+            isMaybe
+              ? choiceTileClasses(true, 'flex flex-col items-center justify-center gap-1 rounded-control-nested px-2 py-2.5 text-meta')
+              : 'flex flex-col items-center justify-center gap-1 rounded-control-nested px-2 py-2.5 text-meta font-semibold transition-colors disabled:opacity-60 text-muted hover:bg-surface-elevated hover:text-text'
+          }
         >
           <Star className="h-5 w-5" />
           <span className="text-center leading-tight">Maybe</span>
@@ -413,12 +426,15 @@ function RsvpNote({
 }) {
   const [note, setNote] = useState(initialNote)
   const [saved, setSaved] = useState(initialNote.trim().length > 0)
+  const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
 
   const save = () =>
     startTransition(async () => {
-      await setRsvpStatus(eventId, 'going', { slug, message: note })
-      setSaved(true)
+      const res = await setRsvpStatus(eventId, 'going', { slug, message: note }).catch(() => null)
+      const refused = !res || 'error' in res
+      setError(!refused ? null : res ? res.error : RSVP_SAVE_ERROR)
+      setSaved(!refused)
     })
 
   if (saved && !pending) {
@@ -464,6 +480,11 @@ function RsvpNote({
           <Check className="h-3.5 w-3.5" />
           {pending ? 'Saving…' : 'Add note'}
         </Button>
+        {error && (
+          <span role="alert" className="text-meta text-danger">
+            {error}
+          </span>
+        )}
         {saved && !pending && (
           <span className="inline-flex items-center gap-1 text-2xs text-success">
             <Check className="h-3 w-3" />

@@ -1,5 +1,6 @@
 'use client'
 
+import { askConfirm } from '@/lib/ui/ask'
 import { useState, useTransition } from 'react'
 import { Link2, Check, Loader2 } from 'lucide-react'
 import { createHostInviteLink } from '@/app/(main)/circles/actions'
@@ -14,11 +15,12 @@ export function HostInviteButton({ circleId }: { circleId: string }) {
   const [error, setError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
-  function handleClick() {
+  async function handleClick(replace = false) {
+    if (replace && !(await askConfirm('Make a new invite link? Every link you shared before stops working.'))) return
     setError(null)
     startTransition(async () => {
       try {
-        const res = await createHostInviteLink(circleId)
+        const res = await createHostInviteLink(circleId, replace)
         if (isError(res)) {
           setError(res.error)
           return
@@ -46,10 +48,10 @@ export function HostInviteButton({ circleId }: { circleId: string }) {
   return (
     <span className="inline-flex flex-col items-start gap-1">
       <button
-        onClick={handleClick}
+        onClick={() => handleClick()}
         disabled={isPending}
         className={buttonClasses('secondary', 'sm')}
-        title={copied ? 'Link copied!' : 'Generate invite link'}
+        title={copied ? 'Link copied!' : 'Copy the invite link'}
       >
         {isPending ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -59,6 +61,9 @@ export function HostInviteButton({ circleId }: { circleId: string }) {
           <Link2 className="w-3.5 h-3.5" />
         )}
         {copied ? 'Copied!' : 'Invite link'}
+      </button>
+      <button type="button" onClick={() => handleClick(true)} disabled={isPending} className="text-meta text-muted underline hover:text-text">
+        Replace the link
       </button>
       {error && (
         <span role="alert" className="text-meta text-danger">

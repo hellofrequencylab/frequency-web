@@ -17,7 +17,8 @@ import { completeRaw } from '@/lib/ai/complete'
 import { type ModelTier } from '@/lib/ai/models'
 
 import { withVoice } from '@/lib/ai/voice'
-import { lenientList, textOrEmpty, validateModelValue, z } from '@/lib/ai/schema'
+import { z } from 'zod'
+import { lenientList, textOrEmpty, validateModelValue } from '@/lib/ai/schema'
 import { TARGET_FIELDS, type MappingChoice } from './types'
 
 /** One AI suggestion: a source header, the target it proposes, and its confidence. */

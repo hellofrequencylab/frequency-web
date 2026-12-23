@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4838",
+    "title": "A member with a long email name could never save their profile",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/settings/profile/profile-form.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Signup makes a handle from the email name plus seven characters, which can pass the 30 letter limit, and Save stayed off until the handle was changed. A member can now always keep the handle they have; a new one still follows the rules.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "handle === initial.handle || HANDLE_RE.test(handle)",
+        "paths": [
+            "app/(main)/settings/profile/profile-form.tsx"
+        ],
+        "evidence": "settings/profile/actions.test.ts",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { StatCard } from '@/components/ui/stat-card'
 import { huntSwitchOn } from '@/lib/hunts/flags'
 import { huntBySlug } from '@/lib/hunts/merchant-report-store'
+import { rewardReachLine } from '@/lib/hunts/reward-reach'
 import { STALL_HOURS, buildRouteHealth } from '@/lib/hunts/route-health'
 import { loadRouteFacts } from '@/lib/hunts/route-health-store'
 import { authorizeHuntAction } from '@/lib/hunts/store'
@@ -20,6 +21,12 @@ export const metadata: Metadata = { title: 'Route health', robots: { index: fals
 
 const STATUS_LABEL: Record<string, string> = { draft: 'Draft', scheduled: 'Scheduled', live: 'Running', paused: 'Paused', ended: 'Ended', cancelled: 'Cancelled', archived: 'Archived' }
 const MEDIUM_LABEL: Record<string, string> = { qr: 'Printed code', nfc: 'Tap tag', staff: 'Staff check', event: 'Event door' }
+const LEFT: Record<'withdrew' | 'ended' | 'space_inactive' | 'code_pulled', (venue: string | null) => string> = {
+  space_inactive: (venue) => `${venue ?? 'Its venue'} is not active on Frequency right now, so the stop is closed until it is`,
+  withdrew: (venue) => `${venue ?? 'Its venue'} withdrew from the Trail`,
+  ended: (venue) => `the partnership with ${venue ?? 'its venue'} has ended`,
+  code_pulled: () => 'its codes were pulled',
+}
 const cell = 'px-3 py-2'
 
 export default async function HuntRouteHealthPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -36,6 +43,7 @@ export default async function HuntRouteHealthPage({ params }: { params: Promise<
   return (
     <FocusTemplate
       eyebrow="Frequency Hunts"
+      back={{ href: '/hunts/edit', label: 'Your trails' }}
       title="Route health"
       description="Where players are, which stops slow them down, and whether every placement is working. Counts only, never a player."
       width="xl"
@@ -45,6 +53,32 @@ export default async function HuntRouteHealthPage({ params }: { params: Promise<
         <EmptyState variant="error" title="Route health is unavailable" description="Try again in a moment." />
       ) : (
         <div className="space-y-8">
+          {health.closedStops.length > 0 && (
+            <section aria-labelledby="route-health-left" role="status" className="space-y-2 rounded-card border border-border bg-surface p-4">
+              <h2 id="route-health-left" className="text-body font-semibold text-text">
+                {health.noStopOpen ? 'No stop is left to visit' : health.closedStops.length === 1 ? 'A stop has left the Trail' : 'Stops have left the Trail'}
+              </h2>
+              <ul className="space-y-1 text-body-sm text-text">
+                {health.closedStops.map((s, index) => (
+                  <li key={index}><span className="font-medium">{s.title}</span>: {LEFT[s.why](s.venue)}.</li>
+                ))}
+              </ul>
+              <p className="text-body-sm text-muted">
+                {health.noStopOpen
+                  ? 'Players cannot confirm a stop or finish now. What they earned stays with them. Invite a venue back, publish a new version, or close the Trail.'
+                  : 'New visits there do not count. Players finish on the stops that are left, and anyone who already confirmed that stop keeps it.'}
+              </p>
+              {health.rewardsOutOfReach.length > 0 && (
+                <div className="space-y-1">
+                  <h3 className="text-body-sm font-semibold text-text">Rewards this puts out of reach</h3>
+                  <ul className="space-y-1 text-body-sm text-text">
+                    {health.rewardsOutOfReach.map((r, index) => <li key={index}>{rewardReachLine(r)}</li>)}
+                  </ul>
+                  <p className="text-body-sm text-muted">Players read this on their Trail page before they finish.</p>
+                </div>
+              )}
+            </section>
+          )}
           <section aria-labelledby="route-health-runs" className="space-y-3">
             <h2 id="route-health-runs" className="text-body font-semibold text-text">Players</h2>
             <div className="grid gap-3 sm:grid-cols-4">

@@ -45,6 +45,7 @@ export function isSpaceType(value: unknown): value is SpaceType {
  *  tool is one key here (+ one entitlement key if plan-gated). */
 export type LiveSpaceFunctionKey =
   | 'crm'
+  | 'inbox'
   | 'email'
   | 'members'
   | 'qr'
@@ -132,6 +133,14 @@ export const SPACE_FUNCTIONS: readonly SpaceFunctionDef[] = [
     description: 'The pipeline, contacts, and private notes for this space.',
     entitlement: 'crm',
     defaultMinRole: 'admin',
+    types: ['*'],
+  },
+  {
+    key: 'inbox',
+    label: 'Relay Inbox',
+    description: 'Read, assign and answer team conversations. Sales Flow requires CRM access.',
+    entitlement: null,
+    defaultMinRole: 'editor',
     types: ['*'],
   },
   {
@@ -359,6 +368,8 @@ export function spaceFunctionEnabled(space: SpaceLike | null | undefined, fn: Sp
   // an absent key (the common case) is ON. This holds for crm/email too now (their `entitlement` key is
   // only the Phase-G tier key, not a pure gate).
   const ent = spaceEntitlements(space)
+  // Older Spaces used the CRM switch to disable both Relay workspaces.
+  if (fn.key === 'inbox' && !('inbox' in ent) && ent.crm === false) return false
   return fn.key in ent ? ent[fn.key] === true : true
 }
 
@@ -393,7 +404,9 @@ export function spaceFunctionMinRoleOverride(
 ): SpaceRole | null {
   const raw = space?.featureRoles
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
-  const value = (raw as Record<string, unknown>)[fn]
+  const roles = raw as Record<string, unknown>
+  // Retain a previously explicit restriction until a separate Inbox role is set.
+  const value = fn === 'inbox' && !('inbox' in roles) ? roles.crm : roles[fn]
   return typeof value === 'string' && (SPACE_ROLES as readonly string[]).includes(value)
     ? (value as SpaceRole)
     : null

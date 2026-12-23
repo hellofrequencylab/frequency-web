@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { askConfirm } from '@/lib/ui/ask'
 import { Check, ChevronUp, Globe, Loader2, Trash2, Undo2 } from 'lucide-react'
 import { useEditorBinding } from './editor-binding'
 import { setUnpublishedWork, UNPUBLISHED_LEAVE_WARNING } from '@/lib/layout/unpublished-work'
@@ -128,13 +129,16 @@ export function SpacePublishFab({
       if (url.origin !== window.location.origin) return
       // A same-page hash jump is not leaving.
       if (url.pathname === window.location.pathname && url.search === window.location.search) return
-      if (window.confirm(UNPUBLISHED_LEAVE_WARNING)) return
+      // The answer comes later, so the click is held and the move is made here on a yes.
       e.preventDefault()
       e.stopPropagation()
+      void askConfirm(UNPUBLISHED_LEAVE_WARNING, { no: 'Stay here' }).then((leave) => {
+        if (leave) router.push(url.pathname + url.search + url.hash)
+      })
     }
     document.addEventListener('click', onClick, true)
     return () => document.removeEventListener('click', onClick, true)
-  }, [unsavedOrUnpublished])
+  }, [unsavedOrUnpublished, router])
 
   // Promote the draft onto the published node (go live now), then CLOSE the bar.
   async function onPublish() {
@@ -156,7 +160,7 @@ export function SpacePublishFab({
   // deleted server-side), so it confirms first. `router.refresh()` re-runs the server component that
   // computed hasUnpublishedChanges, so the bar and the warnings clear in the same beat.
   async function onDiscard() {
-    if (!window.confirm('Discard your unpublished changes and go back to the page visitors see? This cannot be undone.'))
+    if (!(await askConfirm('Discard your unpublished changes and go back to the page visitors see? This cannot be undone.')))
       return
     setError(null)
     setDiscardBusy(true)

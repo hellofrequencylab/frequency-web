@@ -71,3 +71,21 @@ it.each(['off','rate'])('preserves %s gate before private reads', async gate => 
  expect(await veraDraftReply('thread-A','owner')).toHaveProperty('error')
  expect(getWorkspaceThread).not.toHaveBeenCalled();expect(completeText).not.toHaveBeenCalled()
 })
+
+it('keeps the most recent question in budget and excludes internal traffic even with a bad flag', async () => {
+  vi.mocked(getWorkspaceThread).mockResolvedValueOnce({ subject: 'Dates', messages: [
+    { direction: 'inbound', body: 'obsolete'.repeat(1400), isInternal: false },
+    { direction: 'internal', body: 'Staff eyes only', isInternal: false },
+    { direction: 'inbound', body: 'What about Thursday?', isInternal: false },
+  ] } as never)
+  vi.mocked(completeText).mockResolvedValueOnce({ text: '{"questionIds":["confirm"],"checkIds":[]}' } as never)
+  await veraDraftReply('thread-A', 'owner')
+  const request = vi.mocked(completeText).mock.calls[0][0].messages[0].content
+  expect(request).toContain('What about Thursday?')
+  expect(request).not.toContain('Staff eyes only')
+})
+it('holds incomplete threads before spending on coaching', async () => {
+  vi.mocked(getWorkspaceThread).mockResolvedValueOnce({ messages: Array(500).fill({ direction: 'inbound', body: 'Hi' }) } as never)
+  expect(await veraDraftReply('thread-A', 'owner')).toHaveProperty('error')
+  expect(completeText).not.toHaveBeenCalled()
+})

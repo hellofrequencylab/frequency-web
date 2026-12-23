@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import { memberEventDispatchIds } from '@/lib/events/dispatch-audience'
 
 // Recent dispatches relevant to a member — their own, plus anything published to a
 // circle / hub / nexus / Space they belong to. Shared by the right-rail "Dispatches"
@@ -78,9 +79,14 @@ export async function getRecentDispatchesForProfile(
   const base = () => admin.from('dispatches').select(select).eq('status', 'published').is('hidden_at', null)
   const promises: Promise<{ data: Row[] | null }>[] = [
     base().eq('author_id', profileId).order('published_at', { ascending: false }).limit(limit) as unknown as Promise<{ data: Row[] | null }>,
-    // Global (staff/janitor) dispatches reach everyone (Phase D).
-    base().eq('audience_scope', 'global').order('published_at', { ascending: false }).limit(limit) as unknown as Promise<{ data: Row[] | null }>,
+    // Global (staff/janitor) dispatches reach everyone (Phase D). An event update is stored as
+    // 'global' too, but it is for that event's people only, so it comes in by event below (LIVE-4640).
+    base().eq('audience_scope', 'global').neq('dispatch_type', 'event').order('published_at', { ascending: false }).limit(limit) as unknown as Promise<{ data: Row[] | null }>,
   ]
+  const eventDispatchIds = await memberEventDispatchIds(profileId, circleIds, limit)
+  if (eventDispatchIds.length > 0)
+    promises.push(base().in('id', eventDispatchIds)
+      .order('published_at', { ascending: false }).limit(limit) as unknown as Promise<{ data: Row[] | null }>)
   if (circleIds.length > 0)
     promises.push(base().eq('audience_scope', 'circle').in('audience_id', circleIds)
       .order('published_at', { ascending: false }).limit(limit) as unknown as Promise<{ data: Row[] | null }>)

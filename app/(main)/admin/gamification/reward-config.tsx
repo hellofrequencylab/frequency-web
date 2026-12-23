@@ -140,7 +140,7 @@ function RewardTable({
           <div key={row.action_type} className="flex items-center gap-2">
             <div className="min-w-0 flex-1">
               <p className="truncate text-meta font-medium text-text">{prettify(row.action_type)}</p>
-              {row.description && <p className="truncate text-meta text-subtle">{row.description}</p>}
+              {row.description && <p className="line-clamp-2 text-meta text-subtle" title={row.description}>{row.description}</p>}
             </div>
             <label className="flex items-center gap-1" title="Amount">
               <span className="text-meta text-subtle">amt</span>

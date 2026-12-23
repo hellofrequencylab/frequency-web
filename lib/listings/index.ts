@@ -5,6 +5,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ENTITY_ID } from '@/lib/finance/record'
+import { isTakenDownRefusal, TAKEN_DOWN } from '@/lib/marketplace-core'
 import { resolveSeedOwnerProfileId } from '@/lib/listing-seeder/seed-owner'
 import type { Listing, ListingStatus, ListingVertical } from './types'
 
@@ -284,11 +285,13 @@ export async function listSavedListings(
 }
 
 export async function setListingStatus(id: string, status: ListingStatus): Promise<void> {
-  await db().from('listings').update({ status }).eq('id', id)
+  const { error } = await db().from('listings').update({ status }).eq('id', id)
+  if (error) throw new Error(isTakenDownRefusal(error) ? TAKEN_DOWN : 'Could not update the listing. Try again.')
 }
 
 export async function deleteListing(id: string): Promise<void> {
-  await db().from('listings').delete().eq('id', id)
+  const { error } = await db().from('listings').delete().eq('id', id)
+  if (error) throw new Error('Could not delete the listing. Try again.')
 }
 
 /** Ownership gate for app-code authz (mirrors lib/marketplace.ts listingAuthorId). */

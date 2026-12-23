@@ -32,7 +32,9 @@ import { partnerLive, publishVenueBlocks } from '@/lib/hunts/partners'
 import { closedVenues } from '@/lib/hunts/closures'
 import { challengeViews, parseChallenges, type Challenge, type ChallengeView } from '@/lib/hunts/challenges'
 import { finaleBlocksPublish } from '@/lib/hunts/finale-store'
+import { rewardRows } from '@/lib/hunts/reward-draft'
 import { FINALE_MISSION_KEY, finaleMissionRow } from '@/lib/hunts/finale-draft'
+import { ownerSpaceRoleNow } from '@/lib/hunts/venue-standing'
 import { slugify } from '@/lib/utils'
 import { generateSlug } from '@/lib/qr/codes'
 import {
@@ -94,6 +96,8 @@ export type TrailEditorState = {
   canPublish: boolean
   /** HUNTS_COMMERCE_ENABLED: only then does the editor offer the pass benefits. */
   passBenefits: boolean
+  /** HUNTS_REWARDS_ENABLED: only then does the editor offer a reward for finishing. */
+  offersRewards: boolean
   /** FH-020X: a venue Space runs this Trail, so its staff can confirm a stop. */
   hasVenue: boolean
   draft: TrailDraft
@@ -128,7 +132,8 @@ async function loadGrants(client: SupabaseClient, huntId: string): Promise<RoleG
 }
 
 /**
- * The one gate every read and write here runs behind: the Hunt row and its grants, read fresh, put
+ * The one gate every read and write here runs behind: the Hunt row, its grants and, for a Hunt a Space
+ * owns, the actor's standing in that Space (LIVE-4805: its owner or an active admin), read fresh and put
  * through `decide()`. Null when the Hunt is missing or the actor may not take the action, and the
  * caller treats both the same (a 404), so an outsider cannot tell a Hunt exists.
  */
@@ -140,7 +145,7 @@ async function authorizeHunt(client: SupabaseClient, huntId: string, actor: Acto
     hunt: { id: hunt.id, visibility: hunt.visibility, ownerProfileId: hunt.owner_profile_id, ownerSpaceId: hunt.owner_space_id },
     grants,
     partners: [],
-    actor: { profileId: actor.profileId },
+    actor: { profileId: actor.profileId, ownerSpaceRole: await ownerSpaceRoleNow(hunt.owner_space_id, actor.profileId) },
     now: new Date().toISOString(),
   })
   return verdict.allow ? hunt : null
@@ -183,11 +188,13 @@ function draftSlug(title: string): string {
 }
 
 /**
- * THE resident's Trail road: a private draft Hunt the caller owns, with its first draft version.
- * Called only as the commit of a governed create (createTrailAction), which established the caller
- * and the authoring switch. Throws on a database refusal so the governed layer reports it.
+ * THE Trail road: a private draft Hunt the caller owns, with its first draft version. With `ownerSpaceId`
+ * (LIVE-4805) the Space owns it instead of the person, who stays its `created_by`.
+ * Called only as the commit of a governed create (createTrailAction), which established the caller,
+ * the authoring switch and, for a Space, that the caller manages it. Throws on a database refusal so
+ * the governed layer reports it.
  */
-export async function createTrailDraft(input: { ownerProfileId: string; draft: TrailDraft }): Promise<{ huntId: string; slug: string }> {
+export async function createTrailDraft(input: { ownerProfileId: string; ownerSpaceId?: string; draft: TrailDraft }): Promise<{ huntId: string; slug: string }> {
   const client = db()
   let hunt: { id: string; slug: string } | null = null
   let lastError = 'The trail could not be started.'
@@ -195,7 +202,7 @@ export async function createTrailDraft(input: { ownerProfileId: string; draft: T
     const slug = draftSlug(input.draft.title)
     const { data, error } = await client
       .from('hunts')
-      .insert({ slug, visibility: 'private', owner_profile_id: input.ownerProfileId, created_by: input.ownerProfileId, status: 'draft', revision: 1 })
+      .insert({ slug, visibility: 'private', ...(input.ownerSpaceId ? { owner_space_id: input.ownerSpaceId } : { owner_profile_id: input.ownerProfileId }), created_by: input.ownerProfileId, status: 'draft', revision: 1 })
       .select('id, slug')
       .single()
     if (!error && data) hunt = data as { id: string; slug: string }
@@ -236,6 +243,7 @@ export async function loadTrail(huntId: string, actor: Actor): Promise<TrailEdit
     publishedAt: version?.published_at ?? null,
     canPublish,
     passBenefits: huntSwitchOn('commerce'),
+    offersRewards: huntSwitchOn('rewards'),
     hasVenue: hunt.owner_space_id !== null,
     draft: trailOf(version),
     challenges: challengeViews(challengesOf(version)),
@@ -258,18 +266,20 @@ async function livePartnerVenues(client: SupabaseClient, huntId: string): Promis
   return ((names.data ?? []) as { id: string; name: string }[]).map((n) => ({ spaceId: n.id, name: n.name })).sort((a, b) => a.name.localeCompare(b.name))
 }
 
-type TrailSummary = { huntId: string; title: string; status: string; visibility: HuntRow['visibility']; stops: number; updatedAt: string | null }
+type TrailSummary = { huntId: string; title: string; status: string; visibility: HuntRow['visibility']; stops: number; updatedAt: string | null; /** The Space that owns it, or null for a personal Trail. */ spaceName: string | null }
 
-/** The Hunts this profile owns, newest first. Only the owner's own rows; grants come later. */
-export async function listMyTrails(profileId: string): Promise<TrailSummary[]> {
+/**
+ * The Hunts this profile owns and the ones owned by the Spaces they manage, newest first. `spaces` comes
+ * from the server (lib/hunts/trail-spaces.ts), never from a browser. Grants come later.
+ */
+export async function listMyTrails(profileId: string, spaces: readonly { id: string; name: string }[] = []): Promise<TrailSummary[]> {
   const client = db()
-  const { data } = await client
-    .from('hunts')
-    .select(`${HUNT_COLS}, updated_at`)
-    .eq('owner_profile_id', profileId)
-    .order('updated_at', { ascending: false })
-    .limit(50)
-  const hunts = (data ?? []) as (HuntRow & { updated_at: string | null })[]
+  const owned = (column: 'owner_profile_id' | 'owner_space_id', ids: string[]) =>
+    client.from('hunts').select(`${HUNT_COLS}, updated_at`).in(column, ids).order('updated_at', { ascending: false }).limit(50)
+  const [own, theirs] = await Promise.all([owned('owner_profile_id', [profileId]), spaces.length > 0 ? owned('owner_space_id', spaces.map((s) => s.id)) : null])
+  const names = new Map(spaces.map((s) => [s.id, s.name]))
+  const hunts = ([...(own.data ?? []), ...(theirs?.data ?? [])] as (HuntRow & { updated_at: string | null })[])
+    .sort((a, b) => (b.updated_at ?? '').localeCompare(a.updated_at ?? ''))
   if (hunts.length === 0) return []
   const { data: versions } = await client
     .from('hunt_versions')
@@ -282,7 +292,7 @@ export async function listMyTrails(profileId: string): Promise<TrailSummary[]> {
   }
   return hunts.map((h) => {
     const draft = trailOf(latest.get(h.id) ?? null)
-    return { huntId: h.id, title: draft.title, status: h.status, visibility: h.visibility, stops: draft.stops.length, updatedAt: h.updated_at }
+    return { huntId: h.id, title: draft.title, status: h.status, visibility: h.visibility, stops: draft.stops.length, updatedAt: h.updated_at, spaceName: h.owner_space_id ? names.get(h.owner_space_id) ?? null : null }
   })
 }
 
@@ -602,6 +612,15 @@ export async function publishTrail(
     const { error: finaleError } = await client.from('hunt_missions').upsert({ ...finaleMission, version_id: version.id, hunt_id: huntId }, { onConflict: 'version_id,mission_key' })
     if (finaleError) throw new Error(finaleError.message)
     await bindFinalePlacement(client, hunt, version.id)
+  }
+
+  // LIVE-4741: what finishing earns. The version is still a draft, so no player can hold one yet and a
+  // retry may write the list again.
+  const cleared = await client.from('hunt_rewards').delete().eq('version_id', version.id).eq('hunt_id', huntId)
+  if (cleared.error) throw new Error(cleared.error.message)
+  if (draft.rewards?.length) {
+    const { error: rewardError } = await client.from('hunt_rewards').insert(rewardRows(draft.rewards).map((r) => ({ ...r, version_id: version.id, hunt_id: huntId })))
+    if (rewardError) throw new Error(rewardError.message)
   }
 
   // FH-020X: every stop gets a live placement bound to its mission, with the stop's evidence policy.

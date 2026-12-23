@@ -410,7 +410,9 @@ export default async function CommunityPage({
           search grows on the left; the "Use my location" + "Online now" actions
           pin to the right (the toggle rides in the search island's trailing slot
           so they share the field's exact height). */}
-      <div className="mt-5">
+      {/* People first: finding someone by name is what this page is for, so it leads and the city follows. */}
+      <div className="mt-5 space-y-3">
+        <DirectorySearch placeholder="Search members by name or @handle" />
         <CircleLocationSearch
           activePlace={placeParam}
           trailing={
@@ -522,16 +524,9 @@ export default async function CommunityPage({
           </Suspense>
         </div>
 
-        {/* Right rail: name search · online now · stats, then the connect-with-others
+        {/* Right rail: online now · stats, then the connect-with-others
             pulse below them. The pulse (P5/P3b) is Suspense-wrapped so it never blocks. */}
         <aside className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
-          <div>
-            {/* DirectorySearch is a composite that names its own input, so this is a heading. */}
-            <p className="mb-2 block text-body-sm font-bold tracking-tight text-text">
-              Search members
-            </p>
-            <DirectorySearch placeholder="Search by name or @handle…" />
-          </div>
           <OnlineMembersCard members={onlineMembers} />
           <Suspense fallback={<CommunityStatsCard totalMembers={totalMembers} />}>
             <SampledStats vocab={vocabPromise} totalMembers={totalMembers} />
@@ -674,7 +669,7 @@ async function DirectoryListing({
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         {cards.map((p) => (
           <ContactCard
             key={p.id}
@@ -751,7 +746,7 @@ function DirectoryPager({
 
 function DirectoryListingSkeleton() {
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3" aria-hidden>
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4" aria-hidden>
       {Array.from({ length: 6 }).map((_, i) => (
         <div key={i} className="rounded-card border border-border bg-surface p-4 lift-1">
           <Skeleton className="mx-auto h-16 w-16 rounded-pill" />
