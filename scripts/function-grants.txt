@@ -97,6 +97,10 @@ apply_bundle_seating_atomic          internal
 apply_membership_event_atomic        internal
 award_gems_atomic                    internal
 award_zaps_atomic                    internal
+award_zaps_atomic_on_day             internal
+settle_expression_purse              internal
+settle_journey_finish_purse          internal
+grant_store_item_once                internal
 backup_storage_objects_since         internal
 block_type_usage                     internal
 capture_guest_rsvp                   public
@@ -108,9 +112,13 @@ circle_templates_touch_updated_at    public
 circles_near                         public
 claim_founder_flags                  internal
 claim_loyalty_reward                 internal
+claim_guest_receipt                  internal
+reset_event_reminders_on_move        internal
+stamp_event_rsvp_waitlisted_at       internal
 claim_guest_rsvps                    authenticated
 claim_guest_tickets                  authenticated
 claim_guest_orders                   authenticated
+claim_delivery_jobs                  internal
 claim_outbox_jobs                    internal
 claim_season_certificate             internal
 claim_space_plan_event               internal
@@ -329,6 +337,9 @@ clear_network_tools_on_space_change internal
 loyalty_record_visit internal
 loyalty_hunt_progress internal
 set_space_preferences                internal
+merge_space_spotlight                internal
+merge_active_space_spotlight         internal
+merge_seated_space_spotlight         internal
 auth_email_exists                    internal
 meet_tap                             internal
 next_member_card_number              internal
@@ -407,6 +418,8 @@ freeze_practice_support_evidence internal
 save_space_profile_draft internal
 # BOOK-004: a before-insert trigger on space_bookings, never called as an RPC.
 space_bookings_set_chain_id internal
+# Room and host validation runs only on insert, never as a client RPC.
+space_booking_bind_room internal
 # LIVE-2527: the author or a Space admin removes a team-thread comment (definer, checks the caller).
 remove_item_comment authenticated
 # LIVE-2571: comp tickets and ticket transfers. Service role only; the Manage roster action re-checks
@@ -422,6 +435,61 @@ rename_space_slug  internal
 claim_guest_memberships  authenticated
 # LIVE-4200: sold exclusive themes are read by the signed-out /themes gallery and every theme save (deliberate front door, returns theme id + Space id only).
 sold_site_themes             public
+# Path A appointments, invitation transaction and editor publish transaction.
+booking_visit_choices internal
+space_booking_bind_visit internal
+finish_member_booking_move internal
+accept_space_team_invite internal
+publish_website_editor internal
+intake_relay_inquiry internal
+relay_reply_lifecycle internal
+# Door admission (migration 20270402030000): service role only, the migration revokes anon and authenticated.
+door_admit_seat  internal
+door_sync_scan  internal
+door_open_reviews  internal
+door_resolve_scan  internal
+keep_first_admission  internal
+mirror_rsvp_admission  internal
+log_admission  internal
+# Path B Circles (20270402040000): the removal write, its undo and the two membership triggers. Service role only.
+remove_circle_member                 internal
+readmit_circle_member                internal
+refuse_removed_circle_member         internal
+close_circle_rooms_on_exit           internal
+# Path B Circles (20270402040300): count and write a Circle under one lock per Space or Host. Service role only; the migration revokes public, anon and authenticated.
+circle_draft_create_within_cap       internal
+circle_publish_within_cap            internal
+# Path B Circles (20270402040500): move a Circle into a Space under the same lock. Service role only.
+circle_attach_within_cap             internal
+# QR Studio (20270402010000): quota-safe code creation. Service role only; the migration revokes anon and authenticated.
+qr_codes_create_within_cap  internal
+
+# Internal trigger. Booking cancellation writes its recovery job in the same transaction.
+queue_cancelled_booking_refund internal
+revoke_departing_partner_listings internal
+# Membership Card (20270402060000): the one writer that moves a new card into a lost card's slot. Service role only; the migration revokes public, anon and authenticated.
+replace_member_card  internal
+# Airwaves (20270402090000): save one episode for one profile under a per-profile lock. Service role only; the migration revokes public, anon and authenticated.
+airwaves_save_episode  internal
+
+recover_relay_inquiries internal
+
+queue_order_refund_notice internal
+
+detach_reversed_booking_visit  internal
+# Membership Card (20270402060100): a Space switches a holder-paused card back on, and the trigger that keeps the holder's mark honest. Service role only; the migration revokes public, anon and authenticated.
+space_switch_member_card_on  internal
+member_cards_track_holder_pause  internal
+# Membership Card (20270402060200): the trigger that keeps a Space's own pause mark on its team cards honest. A trigger function, never called as an RPC; the migration revokes public, anon and authenticated.
+member_cards_track_space_pause  internal
+# Hunts (20270402120100): redefines hunt_claim_apply and hunt_run_finish so an inactive venue Space closes its stops. Same signatures; both stay service role only (the migration revokes public, anon and authenticated). Both names are already listed above.
+# Events locked allowance (20270402020200): the create is service role only. The yes runs on the member's own session (SECURITY INVOKER, row security and the seat guards apply; anon revoked). The trigger function is not callable.
+events_create_within_allowance  internal
+event_rsvp_within_guest_allowance  authenticated
+enforce_event_guest_allowance  internal
+# Journeys (20270402070000): publish a Journey, and seat people in one, counted and written under one advisory lock per allotment owner. Service role only; the migration revokes public, anon and authenticated.
+journey_publish_within_cap  internal
+journey_seats_take_within_cap  internal
 # LIVE-4554: the database alone runs this memory and consent trigger.
 guard_vera_memory_write  internal
 # LIVE-4599: the two Fifth Seat writes (a seat and its log line in one transaction); called only by lib/fifth-seat/reservations.ts on the service role.
