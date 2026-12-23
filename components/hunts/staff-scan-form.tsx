@@ -25,8 +25,14 @@ export function StaffScanForm() {
   const [scanning, setScanning] = useState(false)
   const canScan = useSyncExternalStore(subscribeNever, cameraScanSupported, () => false)
   const video = useRef<HTMLVideoElement>(null)
+  const verifying = useRef(false)
 
   async function check(token: string) {
+    if (verifying.current || token.trim().length < 10) {
+      if (!verifying.current) setMessage('That code is too short. Ask the player to show their code again.')
+      return
+    }
+    verifying.current = true
     setBusy(true)
     setMessage(null)
     try {
@@ -36,9 +42,11 @@ export function StaffScanForm() {
         body: JSON.stringify({ token: token.trim() }),
       })
       const json = (await res.json().catch(() => ({}))) as { ok?: boolean; reason?: string; replayed?: boolean }
-      if (json.ok === true) {
+      if (res.ok && json.ok === true) {
         setMessage(json.replayed ? 'Already checked. The player has their credit.' : 'Checked. The player gets credit for this stop.')
         setCode('')
+      } else if (res.status >= 500) {
+        setMessage('Check not confirmed. Keep the code and try again when connected.')
       } else if (res.status === 401) {
         setMessage('Sign in first.')
       } else if (res.status === 404) {
@@ -47,8 +55,9 @@ export function StaffScanForm() {
         setMessage((json.reason && REASON_WORDS[json.reason]) || 'That code did not check out.')
       }
     } catch {
-      setMessage('Something went wrong. Try again.')
+      setMessage('Check not confirmed. Keep the code and try again when connected.')
     } finally {
+      verifying.current = false
       setBusy(false)
     }
   }
@@ -63,12 +72,18 @@ export function StaffScanForm() {
         if (!Ctor) return
         const detector = new Ctor({ formats: ['qr_code'] })
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+        // Permission can arrive after Stop or after a new scan has started.
+        if (stopped) {
+          stream.getTracks().forEach((track) => track.stop())
+          return
+        }
         if (video.current) {
           video.current.srcObject = stream
           await video.current.play()
         }
         while (!stopped && video.current) {
-          const found = await detector.detect(video.current).catch(() => [])
+          const found = await detector.detect(video.current)
+          if (stopped) return
           if (found[0]?.rawValue) {
             setScanning(false)
             setCode(found[0].rawValue)
@@ -78,6 +93,7 @@ export function StaffScanForm() {
           await new Promise((r) => setTimeout(r, 300))
         }
       } catch {
+        if (stopped) return
         setScanning(false)
         setMessage('We could not open the camera. Enter the code by hand.')
       }
@@ -92,20 +108,26 @@ export function StaffScanForm() {
   return (
     <div className="space-y-4">
       {canScan && (
-        <Button type="button" disabled={busy} onClick={() => setScanning((s) => !s)}>{scanning ? 'Stop scanning' : 'Scan player code'}</Button>
+        <Button type="button" disabled={busy} onClick={() => {
+          setMessage(null)
+          setScanning((s) => !s)
+        }}>{scanning ? 'Stop scanning' : 'Scan player code'}</Button>
       )}
       {scanning && <video ref={video} muted playsInline aria-label="Camera view" className="w-full rounded-card border border-border" />}
       <form
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault()
-          void check(code)
+          if (!scanning) void check(code)
         }}
       >
         <Field label="Player code">
-          <Input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" spellCheck={false} />
+          <Input value={code} disabled={busy || scanning} onChange={(e) => {
+            setMessage(null)
+            setCode(e.target.value)
+          }} autoComplete="off" autoCapitalize="none" spellCheck={false} />
         </Field>
-        <Button type="submit" variant="secondary" disabled={busy || code.trim().length < 10}>Check code</Button>
+        <Button type="submit" variant="secondary" disabled={busy || scanning || code.trim().length < 10}>{busy ? 'Checking' : 'Check code'}</Button>
       </form>
       {message && <p role="status" className="text-body-sm">{message}</p>}
     </div>

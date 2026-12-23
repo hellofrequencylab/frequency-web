@@ -75,6 +75,21 @@ export default async function ConfirmPage({ searchParams }: { searchParams: Prom
           </Link>
           .{withCode ? null : ' Open the link on this device.'}
         </p>
+        {sent === 'signup' && (
+          // Supabase sends nothing when the address already has an account, and this page may not say so. It
+          // says the same words to everyone, so it tells a stranger nothing and a member the way in.
+          <p className="fqa-note">
+            Already have an account? No email comes for this.{' '}
+            <Link href="/sign-in" className="fqa-link">
+              Sign in
+            </Link>{' '}
+            or{' '}
+            <Link href="/sign-in?step=forgot" className="fqa-link">
+              reset your password
+            </Link>
+            .
+          </p>
+        )}
         <ReturnHome auto={!withCode} />
       </AuthFrame>
     )

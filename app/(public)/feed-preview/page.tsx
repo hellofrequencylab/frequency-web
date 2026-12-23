@@ -1,3 +1,5 @@
+import '@/app/themes/active/kit-members'
+import '@/app/themes/active/members-shell'
 import type { Metadata } from 'next'
 import { getPublicEvents, getPublicPosts } from '@/lib/discover'
 import { PublicFeed } from '@/components/feed/public-feed'
@@ -16,5 +18,10 @@ export const metadata: Metadata = {
 
 export default async function FeedPreviewPage() {
   const [posts, events] = await Promise.all([getPublicPosts(12), getPublicEvents(3)])
-  return <PublicFeed posts={posts} events={events} />
+  // The members body on the public site, in the same centred container the signed-out Events page uses.
+  return (
+    <div data-kit="members" data-theme="commons" data-energy="flow" className="fqm-public-view">
+      <PublicFeed posts={posts} events={events} />
+    </div>
+  )
 }

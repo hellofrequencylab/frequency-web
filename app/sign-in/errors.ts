@@ -49,6 +49,8 @@ export const SIGN_IN_ERRORS = {
   weak: 'That password has shown up in a data breach, so it is not safe to use. Pick another.',
   /** The new password is the one already set. */
   same: 'That is already your password. Pick a new one.',
+  /** Supabase could not save the new password, for a reason that is not the password's fault. */
+  save: 'That password did not save. Try again in a moment.',
   /** The reset session is missing or too old to change a password with. */
   reset: 'That reset link has expired. Ask for a new one.',
   /** The invisible bot check had not finished, or Supabase refused its token (SEC-047). */

@@ -56,8 +56,9 @@ export function ProfileQrCard({
         <QrCode className="h-4 w-4 text-primary-strong" /> Your QR code
       </h2>
       <p className="mt-0.5 text-meta text-muted">
-        Linked to your account. Print it or share it, and every scan lands on your profile.
-        Downloads match this exact style &amp; colour.
+        Linked to your account. A member who scans it saves you as a contact, with a link to your profile. Anyone
+        else sees the Frequency welcome page.
+        Downloads match this exact style and color.
       </p>
       <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
         <div

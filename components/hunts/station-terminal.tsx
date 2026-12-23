@@ -3,7 +3,7 @@
 // The merchant station's terminal (FH-022). Staff enter the code a player shows, read what it is (issuer
 // data only), then hand it over or cancel it. One idempotency key per code, kept across retries, so a
 // dropped connection can be tapped again and a second terminal can not hand the same one over twice.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input, labelClasses } from '@/components/ui/field'
@@ -30,12 +30,12 @@ export function StationTerminal() {
   const [reason, setReason] = useState('')
   const [key, setKey] = useState(() => crypto.randomUUID())
 
-  async function look() {
+  async function look(code = token) {
     setBusy(true)
     setMessage(null)
     setView(null)
     try {
-      const { json } = await post({ action: 'preview', token: token.trim() })
+      const { json } = await post({ action: 'preview', token: code.trim() })
       if (json.ok === true) {
         setView(json.view as View)
         setKey(crypto.randomUUID())
@@ -48,6 +48,20 @@ export function StationTerminal() {
       setBusy(false)
     }
   }
+
+  // A staff phone that scans the player's code lands here with it in the hash (LIVE-4741): look it up at
+  // once, and take it out of the address so it is not left in the history.
+  const lookRef = useRef(look)
+  useEffect(() => {
+    const scanned = window.location.hash.slice(1)
+    if (scanned.length < 10) return
+    const timer = setTimeout(() => {
+      window.history.replaceState(null, '', window.location.pathname)
+      setToken(scanned)
+      void lookRef.current(scanned)
+    }, 0)
+    return () => clearTimeout(timer)
+  }, [])
 
   async function act(action: 'redeem' | 'void') {
     setBusy(true)

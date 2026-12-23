@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4718",
+    "title": "The Membership Card said every scan opens your profile, but signed-out people see the welcome page",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/settings/profile-qr-card.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Member profiles need a sign-in. A member who scans gets a saved contact with a link to the profile; anyone else lands on the welcome page. The card, its notes and its sales page said otherwise.",
+    "verify": {
+        "kind": "grep-absent",
+        "pattern": "every scan lands on your profile",
+        "paths": [
+            "components/settings/profile-qr-card.tsx"
+        ],
+        "evidence": "Preview, Dec 22: scanned as Jonah Reyes and signed out.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}
