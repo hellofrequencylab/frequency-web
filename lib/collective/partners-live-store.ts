@@ -16,8 +16,8 @@ export async function partnerSpacesById(ids: readonly string[]): Promise<Map<str
   const out = new Map<string, PartnerSpaceRow>()
   for (let offset = 0; offset < unique.length; offset += BATCH) {
     const { data, error } = await createAdminClient().from('spaces').select(PARTNER_SPACE_COLS).in('id', unique.slice(offset, offset + BATCH))
-    if (error) throw new Error('Partner Spaces unavailable')
-    for (const row of (data ?? []) as unknown as PartnerSpaceRow[]) out.set(row.id, row)
+    if (error || !data) throw new Error('Partner Spaces unavailable')
+    for (const row of data as unknown as PartnerSpaceRow[]) out.set(row.id, row)
   }
   return out
 }
@@ -30,8 +30,8 @@ export async function partnershipRows(column: 'hub_space_id' | 'partner_space_id
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await createAdminClient().from('collective_partners').select(PARTNER_COLS)
         .in(column, unique.slice(offset, offset + BATCH)).in('status', [...statuses]).order('id').range(from, from + PAGE - 1)
-      if (error) throw new Error('Collective partners unavailable')
-      const page = (data ?? []) as unknown as PartnershipRow[]
+      if (error || !data) throw new Error('Collective partners unavailable')
+      const page = data as unknown as PartnershipRow[]
       rows.push(...page)
       if (page.length < PAGE) break
     }

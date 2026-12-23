@@ -36,7 +36,9 @@ import type { PageHeroSize, PageHeroVariant, HeroOverlayStyle } from '@/componen
 
 /** Where a section's cover band lands when nothing above it resolved.
  *
- *  `'placeholder'` paints `DetailTemplate`'s neutral gradient band (an explicit `coverImage={null}`);
+ *  `'placeholder'` hands back an explicit `null`: the page owns a cover slot nobody has filled. Since
+ *  2026-12-22 `DetailTemplate` draws nothing for it (visitors saw a large empty picture frame); the
+ *  photo is still added from the page's own settings.
  *  `'none'` renders no cover at all (`coverImage` stays `undefined`, the page is byte-identical to
  *  before it adopted).
  *

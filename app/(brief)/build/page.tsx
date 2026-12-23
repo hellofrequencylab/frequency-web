@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { LINK_ONLY_ROBOTS } from '@/lib/seo/link-only'
 import { PrivatePageTracker } from '@/components/frequency/site/shell/private-page-tracker'
-import { BuildShell, BuildPanel, BUILD_CONTACT } from '@/app/(brief)/build/_library/library-chrome'
+import { BuildShell, BuildPanel, BUILD_CONTACT } from '@/components/frequency/site/shell/library-chrome'
 import { getBuildViewer } from '@/lib/build-access/store'
 import type { BuildLibrary } from '@/lib/build-access/access'
 

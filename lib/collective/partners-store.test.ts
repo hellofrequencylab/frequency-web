@@ -84,3 +84,62 @@ describe('incomingPartnerInvites', () => {
     expect(await incomingPartnerInvites('moved')).toEqual([])
   })
 })
+
+it('projects a listing only while both consents hold, leaving the source event untouched', async () => {
+  const source = event('run', 'p1', { scope_type: 'circle', scope_id: 'c1' })
+  state.tables.events = [source, { ...source, id: 'hidden', slug: 'hidden', visibility: 'unlisted' },
+    { ...source, id: 'cancelled', slug: 'cancelled', is_cancelled: true }]
+  const approved = state.subjects['circle:hub']
+  const visible = async () => {
+    const view = (await loadPartnersView('hub'))!
+    return (await loadPartnersCalendarWindow(view, '2026-10-01', '2026-11-01')).map(item => item.slug)
+  }
+  state.subjects['circle:hub'] = []
+  expect(await visible()).toEqual([])
+  state.subjects['circle:hub'] = approved
+  expect(await visible()).toEqual(['run'])
+  state.subjects['circle:hub'] = []
+  expect(await visible()).toEqual([])
+  state.subjects['circle:hub'] = approved
+  state.tables.collective_partners[0].status = 'revoked'
+  expect(await visible()).toEqual([])
+  expect(state.tables.events[0]).toEqual(source)
+})
+
+it('drops private hubs, stale invites and invites that become same-owner on both sides', async () => {
+  for (const owner of ['cy', 'replacement']) {
+    state.tables.spaces[0].owner_profile_id = owner
+    if (owner === 'cy') state.tables.collective_partners[2].invited_by = owner
+    expect((await loadPartnersView('hub'))?.pending).toEqual([])
+    expect(await incomingPartnerInvites('p3')).toEqual([])
+  }
+  state.tables.spaces[0].owner_profile_id = 'hub-owner'
+  state.tables.spaces[0].visibility = 'private'
+  expect(await loadPartnersView('hub')).toBeNull()
+  expect(await incomingPartnerInvites('p1')).toEqual([])
+  expect(await livePartnerSpaceIds(['p1'])).toEqual(new Set())
+})
+
+it('isolates two independently owned stops when one partner leaves the simulated trail', async () => {
+  // A owns listing visibility only. No Hunt check-ins or Program grants are simulated here.
+  state.subjects['circle:hub'] = [
+    { id: 'north', slug: 'north', name: 'Sample Studio', space_id: 'p1' },
+    { id: 'south', slug: 'south', name: 'Sample Studio West', space_id: 'p2' },
+  ]
+  state.subjects['journey:p2'] = []
+  state.tables.events = [
+    event('stop-one', 'p1', { scope_type: 'circle', scope_id: 'north' }),
+    event('stop-two', 'p2', { scope_type: 'circle', scope_id: 'south' }),
+  ]
+  const feed = async () => {
+    const view = (await loadPartnersView('hub'))!
+    const events = await loadPartnersCalendarWindow(view, '2026-10-01', '2026-11-01')
+    return [view.listings.map(row => row.id), events.map(row => row.slug), [...await livePartnerSpaceIds(['p1', 'p2'])]]
+  }
+  expect(await feed()).toEqual([['north', 'south'], ['stop-one', 'stop-two'], ['p1', 'p2']])
+  state.tables.collective_partners[0].status = 'revoked'
+  expect(await feed()).toEqual([['south'], ['stop-two'], ['p2']])
+  expect(await incomingPartnerInvites('p1')).toEqual([])
+  expect(await incomingPartnerInvites('p2')).toHaveLength(1)
+  expect(state.tables.events).toHaveLength(2)
+})

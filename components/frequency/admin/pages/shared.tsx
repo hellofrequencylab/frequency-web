@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react'
 import '@/app/themes/active/admin-pages'
 import { barHeights } from './checkin-stats'
+import { accentTitle } from '@/components/templates/accent-title'
+import { getInitials } from '@/lib/utils'
 
 // THE MEMBER ADMIN PAGE KIT (Frequency, ADR-1740). The pieces every admin page body repeats, written once:
 // the body root, the page head, a KPI card and an avatar. Server-safe, no client JS. The bodies reproduce
@@ -43,7 +45,7 @@ export function AdminHead({
     <div className="head">
       <div>
         <span className="k">{kicker}</span>
-        <Heading className="h1">{title}</Heading>
+        <Heading className="h1">{accentTitle(title)}</Heading>
         {meta ? <span className="meta">{meta}</span> : null}
       </div>
       {actions ? <div className="row wrap">{actions}</div> : null}
@@ -74,9 +76,9 @@ export function Kpi({
 }
 
 /** A small avatar (`.av.s`): the photo as a background, the kit's tinted disc when there is none. */
-export function Av({ url, size = 's' }: { url?: string | null; size?: 's' | 'm' }) {
+export function Av({ url, name, size = 's' }: { url?: string | null; name?: string | null; size?: 's' | 'm' }) {
   const style: CSSProperties | undefined = url ? { backgroundImage: `url(${JSON.stringify(url)})` } : undefined
-  return <span className={`av ${size}`} style={style} aria-hidden />
+  return <span className={`av ${size}`} style={style} aria-hidden>{url || !name ? null : getInitials(name)}</span>
 }
 
 /** Whole-number formatting the tables share (tabular, grouped). */

@@ -21,7 +21,7 @@ export interface PartnerSpaceFacts {
 
 /** A hub is an active, top-level Collective Space with an owner. */
 export function isPartnerHub(space: PartnerSpaceFacts | null | undefined): boolean {
-  return !!space && space.status === 'active' && space.type !== 'root' && space.parent_id === null
+  return !!space && space.status === 'active' && space.type !== 'root' && space.visibility !== 'private' && space.parent_id === null
     && !!space.owner_profile_id && isCollectivePlan(space.plan)
 }
 

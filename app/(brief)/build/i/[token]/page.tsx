@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { LINK_ONLY_ROBOTS } from '@/lib/seo/link-only'
-import { BuildShell, BuildPanel, BUILD_CONTACT } from '@/app/(brief)/build/_library/library-chrome'
+import { BuildShell, BuildPanel, BUILD_CONTACT } from '@/components/frequency/site/shell/library-chrome'
 import { getBuildViewer, grantAccess } from '@/lib/build-access/store'
 import { resolveToken } from '@/lib/build-access/access'
 
