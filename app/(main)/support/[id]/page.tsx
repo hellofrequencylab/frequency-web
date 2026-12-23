@@ -9,6 +9,8 @@ import { TicketContext } from '@/components/support/ticket-context'
 import { TicketReply } from '@/components/support/ticket-reply'
 import { TYPE_LABELS, STATUS_LABELS, statusChipClass } from '@/lib/support/types'
 
+export const metadata = { title: 'Support conversation' }
+
 export const dynamic = 'force-dynamic'
 
 // One of the member's own tickets: the conversation with support, the captured
@@ -29,6 +31,7 @@ export default async function SupportTicketPage({ params }: { params: Promise<{ 
     <div className="mx-auto w-full max-w-3xl">
       <DetailTemplate
         {...hero}
+        back={{ href: '/support', label: 'Help' }}
         title={ticket.subject}
         subtitle={`${TYPE_LABELS[ticket.type]} · #${ticket.ref} · opened ${relativeTime(ticket.createdAt)}`}
         badges={

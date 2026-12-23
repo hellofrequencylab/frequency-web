@@ -9,6 +9,8 @@ import { getInitials } from '@/lib/utils'
 import { DetailTemplate } from '@/components/templates'
 import { resolveDetailHero } from '@/lib/layout/detail-hero'
 
+export const metadata = { title: 'Shared contact' }
+
 export const dynamic = 'force-dynamic'
 
 // Read-only discovery view of a capture another steward shared to the NETWORK
@@ -51,6 +53,7 @@ export default async function SharedContactPage({ params }: { params: Promise<{ 
     <div className="mx-auto max-w-2xl">
       <DetailTemplate
         {...hero}
+        back={{ href: '/network/contacts', label: 'My Contacts' }}
         title={
           <span className="inline-flex items-center gap-3 align-middle">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-pill bg-surface-elevated text-body font-semibold text-muted">

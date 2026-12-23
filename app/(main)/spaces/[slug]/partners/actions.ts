@@ -19,8 +19,8 @@ export async function loadPartnersMonth(slug: string, year: number, month1: numb
     const window = monthGridWindow(month.year, month.month1)
     return await loadPartnersCalendarWindow(view, window.fromDay, window.toDay)
   } catch (error) {
-    // SCAN-1000: an unreadable partners table leaves the month empty rather than throwing to the calendar.
+    // EventCalendar retries rejected requests. An empty array would cache an outage as a real empty month.
     console.error('[partners] a calendar month could not be read', error)
-    return []
+    throw new Error('The shared calendar could not be loaded.')
   }
 }

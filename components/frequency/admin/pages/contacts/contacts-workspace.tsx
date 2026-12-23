@@ -217,7 +217,7 @@ export function ContactsWorkspace({
                   className={m.id === selectedId ? 'adp-ws-row on' : 'adp-ws-row'}
                   onClick={() => pick(m.id)}
                 >
-                  <Av url={m.avatarUrl} />
+                  <Av url={m.avatarUrl} name={m.displayName} />
                   <span className="grow">
                     <span className="t1 adp-block">{m.displayName}</span>
                     <span className="t2">{m.headline ?? `@${m.handle}`}</span>

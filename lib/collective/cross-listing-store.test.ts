@@ -47,3 +47,9 @@ it('offers a Network parent and its chapters to each other as listing targets, l
   const fromChapter=await crossListingManagement('own')
   expect(fromChapter.targets.map(s=>s.id).sort()).toEqual(['chapter','network'])
 })
+
+it('reports a failed consent page to the retryable partner calendar', async () => {
+  state.rpc = Array.from({ length: 501 }, (_, i) => ({ id: String(i), subject: { id: String(i) } }))
+  state.failPage = true
+  await expect(acceptedCrossListingSubjects('circle', 'target', false, 'throw')).rejects.toThrow('inventory unavailable')
+})

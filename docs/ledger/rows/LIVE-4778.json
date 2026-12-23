@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4778",
+    "title": "Old switches, cut buttons and emoji marks left on staff pages",
+    "lane": "live",
+    "priority": "P3",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "app/(main)/admin/store/store-item-controls.tsx",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Store and Content kept hand-made green switches with no name for a screen reader, QR Studio cut its Check-in code button, Page layout drew its tabs above the title, and page speed and seeder reviews still used emoji.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "components/ui/switch",
+        "paths": [
+            "app/(main)/admin/store/store-item-controls.tsx"
+        ],
+        "evidence": "Seen in the 2026-12-22 walk of every staff page on the local preview.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}
