@@ -200,6 +200,8 @@ export interface FieldDef {
    * row may be born without it (ADR-1280). Only meaningful beside `required: true`.
    */
   requiredAt?: RequiredAt
+  /** The most characters a typed field takes. Match what the writer keeps, so nothing is cut on save. */
+  maxLength?: number
   /**
    * PROSE: free narrative that can hide a commercial claim, so it publishes only when a
    * verified fact backs it OR nothing in the ledger claims it (hand-supplied === trusted).

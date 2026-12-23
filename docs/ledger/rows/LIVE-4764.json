@@ -1,0 +1,24 @@
+{
+    "id": "LIVE-4764",
+    "title": "Ninety browser boxes asked the questions the design should",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "lib/ui/ask.ts",
+        "ref": "App walk-through on a full local database, 2026-12-22."
+    },
+    "detail": "Every are-you-sure, name-this and it-failed message used the browser's own grey box, which cannot name its button or wear the design. They now ask in one Frequency dialog: the question on top, what it means under it, a button named after the action, focus on the way out when it destroys something. Pages without the member shell still fall back to the browser.",
+    "verify": {
+        "kind": "grep-present",
+        "pattern": "export async function askConfirm",
+        "paths": [
+            "lib/ui/ask.ts"
+        ],
+        "evidence": "Unit and render tests cover yes, no, Escape, stacked asks, text and a pending transition; seen on port 3000.",
+        "checked": "2026-12-22"
+    },
+    "closed": "2026-12-22",
+    "wave": "W7"
+}

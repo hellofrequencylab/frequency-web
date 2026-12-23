@@ -27,7 +27,7 @@
 // kernel rejects commercial fields under verify:'none', by design).
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { formatCentsWithCode } from '@/lib/commerce/types'
+import { formatPriceCentsOrBlank } from '@/lib/commerce/types'
 import type { EntityManifest, FieldOption } from '@/lib/studio/kernel/manifest'
 // TYPE-ONLY import, so nothing is pulled in at runtime and the manifest stays pure. It exists to
 // BIND the option values below to the real unions: add a ProductStatus and this file stops
@@ -103,7 +103,7 @@ export const PRODUCT_MANIFEST: EntityManifest = {
   fields: [
     // ── What it is ──
     // Title is the page. Required, so the Spark asks for it regardless of placement.
-    { path: 'title', label: 'Name', kind: 'text', section: 'identity', placement: 'inline', required: true },
+    { path: 'title', label: 'Name', kind: 'text', section: 'identity', placement: 'inline', required: true, maxLength: 200 },
     // 'physical' ships, 'digital' downloads. Defaults to physical when the draft leaves it unset,
     // matching createProduct.
     {
@@ -115,7 +115,7 @@ export const PRODUCT_MANIFEST: EntityManifest = {
       options: PRODUCT_KIND_OPTIONS,
       read: (d) => str(d.productKind) || 'physical',
     },
-    { path: 'category', label: 'Category', kind: 'text', section: 'identity', placement: 'spark', omitWhenEmpty: true },
+    { path: 'category', label: 'Category', kind: 'text', section: 'identity', placement: 'spark', omitWhenEmpty: true, maxLength: 60 },
 
     // ── Photos. The gap this manifest exists to close: the column takes up to 8 and no creation
     // surface has ever written to it. Never omitWhenEmpty, so "no photos" reads as a to-do.
@@ -146,7 +146,7 @@ export const PRODUCT_MANIFEST: EntityManifest = {
       placement: 'spark',
       required: true,
       veraDrafts: false,
-      read: (d) => formatCentsWithCode(d.priceCents, d.currency),
+      read: (d) => formatPriceCentsOrBlank(d.priceCents, d.currency),
     },
     { path: 'currency', label: 'Currency', kind: 'select', section: 'pricing', veraDrafts: false, options: CURRENCY_OPTIONS, read: (d) => str(d.currency) || 'USD' },
     // Null stock means "no limit", so an empty row is meaningless noise on the board.
