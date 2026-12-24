@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4846",
+  "title": "The Plan builder page said \"Private page\" to everyone, staff included",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(marketing)/build/app-catalog/page.tsx",
+    "ref": "Found on the live double check of 2026-12-23 (Path A release #6724): /build/app-catalog in Daniel's staff browser."
+  },
+  "detail": "BEFORE: the Plan builder (/build/app-catalog) shipped in #6724 behind buildGate('app-catalog'), and /build/apps, /apps and /build/system-map link staff to it, but production's public.build_items had no 'app-catalog' row (10 rows, Apps is the only Product shelf item). buildGate locks any slug it cannot find in the library, so every viewer, Daniel included, got \"Private page\". FIX: migration 20270404180000_build_app_catalog_item seeds the row on the Product shelf beside Apps (sort 20, same title, kicker, summary and image as BUILD_PAGES). It is not a standard item, so it keeps the private-page rule: Admin and Janitor open it, everyone else needs a named approval; no role, invite or grant is issued. Additive and idempotent (on conflict do nothing). The probe fails on main (no migration seeds the slug the page gates on) and passes here. Production check after apply: open /build/app-catalog signed in as Daniel and see the calculator.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4846.mjs",
+    "note": "The slug the Plan builder gates on is seeded into build_items as its own page."
+  },
+  "closed": "2026-12-24",
+  "wave": "W7"
+}
