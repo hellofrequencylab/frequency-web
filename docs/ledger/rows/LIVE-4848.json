@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4848",
+  "title": "Traffic numbers counted one bot as two of every three visits",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/analytics/ga-report.ts",
+    "ref": "Bot and junk traffic report, Dec 10-24 2026 (Daniel asked 2026-12-24): https://claude.ai/artifact/Ru8juN1uiQ5UqHAFUyyw7W"
+  },
+  "detail": "BEFORE: one headless browser network made 1,593 of 2,488 production GA4 sessions on Dec 10-24 (64%), 38 engaged: always Chrome on Windows, a 1280x1200 screen, English (also from China and Brazil), no referrer, landing on /events, /sign-in and /join, from 94 countries through home proxies. It ramped from Dec 17 and peaked at 769 sessions on Dec 22. An older crawler on 800x600 from Ashburn and Council Bluffs added 72. The Insights scoreboard, the GA4 report reader and Site Watch's day trend all counted them, so traffic read about 3.4 times too high. It made no accounts or leads (captchas hold; Dec 22 auth log: 1 sign-in code request, 0 captcha failures). FIX: GA_BOT_SCREENS ['1280x1200', '800x600'] in lib/analytics/ga-report.ts; every site-host report drops them by default (bots: 'drop', 'keep' reads the raw property, CLI --bots keep); key-event and Ads reports (hosts all) are untouched because server-side events carry no screen. Site Watch's day trend drops them too; its city report keeps them so the bot-share finding still reads. Stopping GA4 from recording the bot, and a Vercel Firewall challenge, are Daniel's call on the thread's card.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4848.mjs",
+    "note": "Site-host GA4 reports and Site Watch's day trend leave the 1280x1200 and 800x600 bot screens out."
+  },
+  "closed": "2026-12-24",
+  "wave": "W7"
+}

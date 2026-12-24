@@ -7,6 +7,7 @@ import 'server-only'
 // "ping" for a sitemap Google stopped reading or reported errors on.
 
 import { getGoogleReportingAccessToken } from '@/lib/analytics/google-auth'
+import { gaBotScreenExclusion } from '@/lib/analytics/ga-report'
 import { envStringOrNull } from '@/lib/env/string'
 import type { GaDay, Signals } from './rules'
 
@@ -92,12 +93,15 @@ type GaRow = { dimensionValues?: Array<{ value?: string }>; metricValues?: Array
 // Ads cost (advertiser metrics are incompatible with hostName, so the filtered report always came back empty)
 // and key events (server-side events such as sign_up and event_rsvp arrive by Measurement Protocol with no page,
 // so they carry no hostName and the filter dropped every one).
-async function runReport(token: string, body: Record<string, unknown>, opts: { allHosts?: boolean } = {}): Promise<GaRow[]> {
+// `humans` also drops the bot screens (LIVE-4848, GA_BOT_SCREENS) so the day trend counts people; the city report
+// keeps them, because the bot-share finding is read from it.
+async function runReport(token: string, body: Record<string, unknown>, opts: { allHosts?: boolean; humans?: boolean } = {}): Promise<GaRow[]> {
+  const host = { filter: { fieldName: 'hostName', stringFilter: { matchType: 'EXACT', value: hostname() } } }
   const json = await googleJson(`https://analyticsdata.googleapis.com/v1beta/properties/${propertyId()}:runReport`, token, {
     method: 'POST',
     body: JSON.stringify({
       ...body,
-      ...(opts.allHosts ? {} : { dimensionFilter: { filter: { fieldName: 'hostName', stringFilter: { matchType: 'EXACT', value: hostname() } } } }),
+      ...(opts.allHosts ? {} : { dimensionFilter: opts.humans ? { andGroup: { expressions: [host, gaBotScreenExclusion()] } } : host }),
     }),
   }) as { rows?: GaRow[] }
   return json.rows ?? []
@@ -123,7 +127,7 @@ export async function readGa(): Promise<Signals['ga']> {
   const range = (startDate: string, endDate = 'yesterday') => [{ startDate, endDate }]
   const all = { allHosts: true }
   const [dayRows, dayKeyRows, cityRows, costRows, campaignKeyRows, last7Rows, prior21Rows] = await Promise.all([
-    runReport(token, { dateRanges: range('15daysAgo'), dimensions: [{ name: 'date' }], metrics: [{ name: 'sessions' }, { name: 'engagedSessions' }], limit: 40 }),
+    runReport(token, { dateRanges: range('15daysAgo'), dimensions: [{ name: 'date' }], metrics: [{ name: 'sessions' }, { name: 'engagedSessions' }], limit: 40 }, { humans: true }),
     runReport(token, { dateRanges: range('15daysAgo'), dimensions: [{ name: 'date' }], metrics: [{ name: 'keyEvents' }], limit: 40 }, all),
     runReport(token, { dateRanges: range('yesterday'), dimensions: [{ name: 'city' }], metrics: [{ name: 'activeUsers' }, { name: 'engagedSessions' }], limit: 200 }),
     // Ads cost needs the Ads link (live since 2026-12). A property without it answers no rows, not an error.

@@ -1099,6 +1099,8 @@ Read GA4 (property 539919559) from a terminal, not a browser (HYG-270). `POST /a
 
 **Reading it.** Session and page reports are limited to the production host. Key-event reports read every host, because server-side key events (`sign_up`, `generate_lead`, `event_rsvp`, `purchase`) arrive with no host; `keyEvents` on a host-limited report undercounts and the report says so in `notes`. Datacenter towns are still in the rows: filter them before quoting people.
 
+**Bot screens (LIVE-4848).** Site-host reports leave out the screens `GA_BOT_SCREENS` lists (`1280x1200`, a headless browser network that made 64% of sessions on Dec 10-24 2026, and `800x600`, a data-centre crawler), and say so in `notes`. Pass `"bots":"keep"` (CLI `--bots keep`) to read the raw property. The Insights scoreboard and Site Watch's day trend read the same way. A new bot shows up as one screen size with almost no engaged sessions: add it to the list.
+
 **Gate.** A bearer ticket whose SHA-256 sits in the service-role-only `platform_settings` row `ga_report_ticket_v1`. A row that is expired, or claims more than 12 hours of life, opens nothing. 401 means mint a new ticket. 400 names the bad field or date. 502 is Google or the keyless sign-in (see Site Watch above).
 
 **Turn it off.** Delete the `ga_report_ticket_v1` row.

@@ -5,7 +5,7 @@
 //       Makes a ticket, keeps it in a private file, and prints the one SQL statement that turns it on
 //       (run that against production; the statement holds only the ticket's hash). Good for 8 hours.
 //   node scripts/ga-report.mjs channels 2026-12-06 2026-12-12
-//   node scripts/ga-report.mjs channels,landing_pages,cities,key_events 7daysAgo yesterday --limit 25
+//   node scripts/ga-report.mjs channels,landing_pages,cities,key_events 7daysAgo yesterday --limit 25   (--bots keep: raw, bot screens in)
 //   node scripts/ga-report.mjs --json '{"start":"2026-12-06","end":"2026-12-12","dimensions":["sessionSource","sessionMedium","city"],"metrics":["sessions","engagedSessions"]}'
 //
 // Named reports and the request shape: lib/analytics/ga-report.ts. Usage notes: docs/RUNBOOKS.md (GA4 report reader).
@@ -45,6 +45,7 @@ if (flag('--json')) {
   if (flag('--limit')) body.limit = Number(flag('--limit'))
   if (flag('--hosts')) body.hosts = flag('--hosts')
 }
+if (flag('--bots')) body.bots = flag('--bots')
 
 const response = await fetch(`${ORIGIN}/api/analytics/report`, {
   method: 'POST',
