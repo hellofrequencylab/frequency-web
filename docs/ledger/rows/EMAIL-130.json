@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-130",
+  "title": "Campaign broadcasts delete their finished Resend segments, so the free Marketing plan's 3-segment cap never refuses a send",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/email-studio/broadcast.ts",
+    "ref": "Owner 2026-12-24 16:44Z: \"let's start with the lowest price subscription possible this month\" (Resend Marketing Pro cancelled, Free from 2027-01-12)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Resend Marketing drops from Pro to Free on 2027-01-12 (owner, 12-24; it held 1 contact and 1 test broadcast ever). Free holds 3 segments, and sendCampaignAsBroadcast makes a new campaign:<id> segment per broadcast and never deleted one, so the 3rd or 4th broadcast after Jan 12 would be refused while EMAIL_BROADCASTS_ENABLED is on in production. BUILT: before creating its segment, the send lists segments and deletes campaign: ones whose broadcasts all SENT, or that are a day old with no broadcast (a failed attempt's leftover). Queued or draft broadcasts keep theirs; non-campaign segments are never touched; a cleanup failure is logged and the send goes on. The broadcasts list is now read once for both the re-run check and the prune.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-130.mjs",
+    "checked": "2026-12-24",
+    "evidence": "Fails on main (no prune, no remove, no test). Passes after; vitest lib/email-studio/broadcast.test.ts passed (14)."
+  },
+  "closed": "2026-12-24",
+  "wave": "W7"
+}

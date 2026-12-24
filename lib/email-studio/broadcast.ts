@@ -3,8 +3,9 @@
 // WHY. The Resend team's Transactional plan is Free: 100 emails a day. A platform campaign sent one
 // email at a time through the outbox spends that allowance, and the sign-in links, reminders and DMs
 // that come after it are refused or accepted and then failed (EMAIL-060). The same team's Marketing
-// plan is Pro (unlimited broadcasts, 5,000 contacts), so a campaign sent as ONE broadcast to a
-// per-campaign segment costs no transactional quota at all. Owner ruling 2026-11-18 (option A).
+// plan has unlimited broadcasts, so a campaign sent as ONE broadcast to a per-campaign segment costs
+// no transactional quota at all. Owner ruling 2026-11-18 (option A). Since 2027-01-12 Marketing is the
+// Free plan (3 segments), so each send first deletes the campaign segments it is done with (EMAIL-130).
 //
 // HOW. sendCampaignNow still decides WHO (resolveSegment) and still runs the one send gate per
 // recipient. Instead of queueing one email each, it hands the allowed recipients here:
@@ -122,9 +123,12 @@ export function contactsCsv(recipients: readonly BroadcastRecipient[]): string {
   return `${lines.join('\n')}\n`
 }
 
+/** Every broadcast and its segment are named with this prefix plus the campaign id. */
+const BROADCAST_NAME_PREFIX = 'campaign:'
+
 /** The broadcast name: the campaign id, so a re-run finds the broadcast it already made. */
 export function broadcastName(campaignId: string): string {
-  return `campaign:${campaignId}`
+  return `${BROADCAST_NAME_PREFIX}${campaignId}`
 }
 
 export interface BroadcastSendInput {
@@ -169,13 +173,60 @@ async function ensureManageUrlProperty(resend: Resend): Promise<void> {
 
 /** The broadcast an earlier run of this campaign already created, if any. Read so a crash between
  *  "broadcast sent" and "campaign marked sent" never sends the campaign twice. */
-async function findExistingBroadcast(resend: Resend, campaignId: string): Promise<string | null> {
-  const name = broadcastName(campaignId)
+/** One row of Resend's broadcast list, as far as this file reads it. */
+interface ListedBroadcast {
+  id: string
+  name: string
+  segment_id?: string | null
+  status?: string
+}
+
+async function listRecentBroadcasts(resend: Resend): Promise<ListedBroadcast[]> {
   // The newest 100. A re-run follows its first attempt within minutes, so its broadcast is near the top.
   const listed = await resend.broadcasts.list({ limit: 100 })
   if (listed.error) throw new Error(`Could not read Resend broadcasts: ${listed.error.message}`)
-  const hit = (listed.data?.data ?? []).find((b) => b.name === name)
+  return (listed.data?.data ?? []) as ListedBroadcast[]
+}
+
+function findExistingBroadcast(broadcasts: ListedBroadcast[], campaignId: string): string | null {
+  const name = broadcastName(campaignId)
+  const hit = broadcasts.find((b) => b.name === name)
   return hit ? hit.id : null
+}
+
+/** A `campaign:` segment with no broadcast this old is a failed attempt's leftover. */
+const ORPHAN_SEGMENT_AGE_MS = 24 * 60 * 60 * 1000
+
+/**
+ * Delete the per-campaign segments that are done with (EMAIL-130). Every broadcast makes its own
+ * `campaign:<id>` segment, and Resend's free Marketing plan holds only 3 segments, so without this
+ * the fourth broadcast is refused. A segment goes when its broadcast has SENT, or when it is a day old
+ * and no broadcast uses it (an attempt that failed after the segment was made). A queued or draft
+ * broadcast keeps its segment. Only `campaign:` segments are ever touched. Best effort: a failure here
+ * is logged and the send goes on, because the worst case is the old refusal, not a lost campaign.
+ */
+async function pruneFinishedCampaignSegments(resend: Resend, broadcasts: ListedBroadcast[], now: number): Promise<void> {
+  try {
+    const listed = await resend.segments.list({ limit: 100 })
+    if (listed.error) throw new Error(listed.error.message)
+    const bySegment = new Map<string, ListedBroadcast[]>()
+    for (const b of broadcasts) {
+      if (!b.segment_id) continue
+      bySegment.set(b.segment_id, [...(bySegment.get(b.segment_id) ?? []), b])
+    }
+    for (const seg of listed.data?.data ?? []) {
+      if (!seg.name.startsWith(BROADCAST_NAME_PREFIX)) continue
+      const users = bySegment.get(seg.id) ?? []
+      const finished = users.length > 0 && users.every((b) => b.status === 'sent')
+      const created = Date.parse(seg.created_at)
+      const orphan = users.length === 0 && Number.isFinite(created) && now - created > ORPHAN_SEGMENT_AGE_MS
+      if (!finished && !orphan) continue
+      const removed = await resend.segments.remove(seg.id)
+      if (removed.error) console.warn('[email-studio] could not delete a finished campaign segment', { segmentId: seg.id, error: removed.error.message })
+    }
+  } catch (err) {
+    console.warn('[email-studio] campaign segment cleanup skipped', { error: err instanceof Error ? err.message : String(err) })
+  }
 }
 
 async function waitForImport(resend: Resend, importId: string, sleep: Sleep): Promise<void> {
@@ -202,15 +253,17 @@ async function waitForImport(resend: Resend, importId: string, sleep: Sleep): Pr
  */
 export async function sendCampaignAsBroadcast(
   input: BroadcastSendInput,
-  deps: { resend?: Resend; sleep?: Sleep } = {},
+  deps: { resend?: Resend; sleep?: Sleep; now?: () => number } = {},
 ): Promise<BroadcastSendResult> {
   const resend = deps.resend ?? client()
   const sleep = deps.sleep ?? realSleep
 
-  const existing = await findExistingBroadcast(resend, input.campaignId)
+  const broadcasts = await listRecentBroadcasts(resend)
+  const existing = findExistingBroadcast(broadcasts, input.campaignId)
   if (existing) return { broadcastId: existing, existing: true }
 
   await ensureManageUrlProperty(resend)
+  await pruneFinishedCampaignSegments(resend, broadcasts, (deps.now ?? Date.now)())
 
   const segment = await resend.segments.create({ name: broadcastName(input.campaignId) })
   if (segment.error || !segment.data) throw new Error(`Could not create the Resend segment: ${segment.error?.message ?? 'no id'}`)

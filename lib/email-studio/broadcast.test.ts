@@ -71,14 +71,36 @@ describe('contactsCsv', () => {
   })
 })
 
-function fakeResend(opts: { existing?: string; importStatuses?: string[]; broadcastError?: string } = {}) {
+interface FakeSegment {
+  id: string
+  name: string
+  created_at: string
+}
+interface FakeBroadcast {
+  id: string
+  name: string
+  segment_id?: string
+  status?: string
+}
+
+function fakeResend(
+  opts: {
+    existing?: string
+    importStatuses?: string[]
+    broadcastError?: string
+    broadcasts?: FakeBroadcast[]
+    segments?: FakeSegment[]
+    segmentsListError?: string
+  } = {},
+) {
   const calls: string[] = []
   const statuses = [...(opts.importStatuses ?? ['completed'])]
   const resend = {
     broadcasts: {
       list: vi.fn(async () => {
         calls.push('broadcasts.list')
-        return { data: { data: opts.existing ? [{ id: opts.existing, name: broadcastName('c1') }] : [] }, error: null }
+        const listed = [...(opts.existing ? [{ id: opts.existing, name: broadcastName('c1') }] : []), ...(opts.broadcasts ?? [])]
+        return { data: { data: listed }, error: null }
       }),
       create: vi.fn(async (_p: unknown) => {
         calls.push('broadcasts.create')
@@ -96,6 +118,16 @@ function fakeResend(opts: { existing?: string; importStatuses?: string[]; broadc
       }),
     },
     segments: {
+      list: vi.fn(async (_p?: unknown) => {
+        calls.push('segments.list')
+        return opts.segmentsListError
+          ? { data: null, error: { message: opts.segmentsListError } }
+          : { data: { data: opts.segments ?? [] }, error: null }
+      }),
+      remove: vi.fn(async (id: string) => {
+        calls.push(`segments.remove:${id}`)
+        return { data: { id }, error: null }
+      }),
       create: vi.fn(async () => {
         calls.push('segments.create')
         return { data: { id: 'seg_1' }, error: null }
@@ -136,6 +168,7 @@ describe('sendCampaignAsBroadcast', () => {
       'broadcasts.list',
       'properties.list',
       'properties.create',
+      'segments.list',
       'segments.create',
       'imports.create',
       'imports.get',
@@ -167,5 +200,44 @@ describe('sendCampaignAsBroadcast', () => {
   it('a provider refusal on the broadcast throws, so the campaign is recorded failed, not sent', async () => {
     const f = fakeResend({ broadcastError: 'domain not verified' })
     await expect(sendCampaignAsBroadcast(input, { resend: f.resend, sleep: async () => {} })).rejects.toThrow(/domain not verified/)
+  })
+
+  // EMAIL-130: Resend's free Marketing plan holds 3 segments, and every broadcast makes one.
+  describe('finished campaign segments are cleaned up before a new one is made', () => {
+    const now = Date.parse('2026-12-24T17:00:00Z')
+    const old = '2026-12-20T00:00:00Z'
+    const fresh = '2026-12-24T16:30:00Z'
+
+    it('deletes a sent broadcast segment and a day-old orphan, keeps queued, fresh and foreign segments', async () => {
+      const f = fakeResend({
+        broadcasts: [
+          { id: 'b_sent', name: 'campaign:a', segment_id: 'seg_sent', status: 'sent' },
+          { id: 'b_queued', name: 'campaign:b', segment_id: 'seg_queued', status: 'queued' },
+        ],
+        segments: [
+          { id: 'seg_sent', name: 'campaign:a', created_at: old },
+          { id: 'seg_queued', name: 'campaign:b', created_at: old },
+          { id: 'seg_orphan', name: 'campaign:x', created_at: old },
+          { id: 'seg_fresh', name: 'campaign:y', created_at: fresh },
+          { id: 'seg_mine', name: 'Newsletter', created_at: old },
+        ],
+      })
+      await sendCampaignAsBroadcast(input, { resend: f.resend, sleep: async () => {}, now: () => now })
+      const removed = f.calls.filter((c) => c.startsWith('segments.remove:'))
+      expect(removed).toEqual(['segments.remove:seg_sent', 'segments.remove:seg_orphan'])
+      expect(f.calls.indexOf('segments.remove:seg_orphan')).toBeLessThan(f.calls.indexOf('segments.create'))
+    })
+
+    it('a cleanup failure never stops the send', async () => {
+      const f = fakeResend({ segmentsListError: 'rate limited' })
+      const res = await sendCampaignAsBroadcast(input, { resend: f.resend, sleep: async () => {}, now: () => now })
+      expect(res).toEqual({ broadcastId: 'bc_1', existing: false })
+    })
+
+    it('a re-run of a sent campaign touches no segment', async () => {
+      const f = fakeResend({ existing: 'bc_old', segments: [{ id: 'seg_old', name: 'campaign:z', created_at: old }] })
+      await sendCampaignAsBroadcast(input, { resend: f.resend, sleep: async () => {}, now: () => now })
+      expect(f.calls).toEqual(['broadcasts.list'])
+    })
   })
 })
