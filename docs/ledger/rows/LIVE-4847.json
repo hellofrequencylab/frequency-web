@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4847",
+  "title": "A real donation to a Space reaches the Space's payout",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "open",
+  "ownerAction": "waiting",
+  "source": {
+    "file": "lib/billing/space-donation-checkout.ts",
+    "ref": "Split from LIVE-234 on 2026-12-24: the other four money paths were proven by owner test buys."
+  },
+  "detail": "space_donations has 0 rows ever. The Donate widget only shows on a Space whose mode_variant is 'donations' and that has no bookable services (bookPageKind in lib/spaces/cta-kind.ts), and only house-of-fates has an active donation ask (its Book page leads with services, so the ask never shows). Closes when one real donation settles with a space_donations row and a Stripe transfer to the Space owner's connected account. Likely first source: a Non Profit Space in donations mode.",
+  "verify": {
+    "kind": "manual",
+    "checked": "2026-12-24",
+    "evidence": "OPEN 2026-12-24: select count(*) from space_donations = 0."
+  },
+  "wave": "W7"
+}
