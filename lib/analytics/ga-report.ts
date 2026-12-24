@@ -32,6 +32,19 @@ export const GA_REPORT_PRESETS: Record<string, Preset> = {
   devices: { dimensions: ['deviceCategory'], metrics: ['sessions', 'engagedSessions', 'totalUsers'], hosts: 'site' },
 }
 
+// BOT SCREENS (LIVE-4848). One headless browser network made 1,593 of 2,488 production sessions on Dec 10-24
+// 2026: Chrome on Windows, English, no referrer, landing on /events and /sign-in from 94 countries through home
+// proxies, always on a 1280x1200 screen (2.4% engaged). An older data-centre crawler uses 800x600. No real
+// monitor or phone reports either size. Site-host reports leave both out by default (`bots: "drop"`) so every
+// number built on them counts people; `bots: "keep"` reads the raw property. Key-event and Ads reports
+// (`hosts: "all"`) are never filtered: server-side events carry no screen at all.
+export const GA_BOT_SCREENS: readonly string[] = ['1280x1200', '800x600']
+
+/** The notExpression that drops the bot screens, for any runReport body that counts sessions or users. */
+export function gaBotScreenExclusion(): Record<string, unknown> {
+  return { notExpression: { filter: { fieldName: 'screenResolution', inListFilter: { values: [...GA_BOT_SCREENS] } } } }
+}
+
 interface GaReportFilter { field: string; match: 'exact' | 'contains' | 'begins' | 'regex' | 'in'; value: string | string[]; not: boolean }
 interface GaReportSpec {
   name: string
@@ -40,6 +53,7 @@ interface GaReportSpec {
   dimensions: string[]
   metrics: string[]
   hosts: Hosts
+  bots: 'drop' | 'keep'
   limit: number
   filters: GaReportFilter[]
   orderBy: { name: string; desc: boolean } | null
@@ -79,6 +93,8 @@ function parseOne(raw: unknown, shared: Record<string, unknown>, index: number):
   if (!dimensions || !metrics || metrics.length === 0) return 'give a known report name, or dimensions (up to 9) and metrics (1 to 10) as GA4 Data API field names'
   const hosts = ask.hosts ?? shared.hosts ?? preset?.hosts ?? 'site'
   if (hosts !== 'site' && hosts !== 'all') return 'hosts must be "site" (production host only) or "all"'
+  const bots = ask.bots ?? shared.bots ?? 'drop'
+  if (bots !== 'drop' && bots !== 'keep') return 'bots must be "drop" (leave the bot screens out) or "keep"'
   const limitRaw = ask.limit ?? shared.limit ?? 100
   if (typeof limitRaw !== 'number' || !Number.isInteger(limitRaw) || limitRaw < 1 || limitRaw > MAX_LIMIT) return `limit must be a whole number from 1 to ${MAX_LIMIT}`
   const filters: GaReportFilter[] = []
@@ -100,7 +116,7 @@ function parseOne(raw: unknown, shared: Record<string, unknown>, index: number):
     orderBy = { name: o.name, desc: o.desc !== false }
   }
   const name = typeof ask.name === 'string' && /^[\w -]{1,60}$/.test(ask.name) ? ask.name : presetName ?? `report_${index + 1}`
-  return { name, start, end, dimensions, metrics, hosts, limit: limitRaw, filters, orderBy }
+  return { name, start, end, dimensions, metrics, hosts, bots, limit: limitRaw, filters, orderBy }
 }
 
 /** Validate a request body: one report, or `{ start, end, reports: [...] }` with shared dates. */
@@ -122,6 +138,7 @@ export function parseGaReportAsk(body: unknown): GaReportAsk {
 export function gaReportRequest(spec: GaReportSpec, hostname: string): Record<string, unknown> {
   const expressions: Array<Record<string, unknown>> = []
   if (spec.hosts === 'site') expressions.push({ filter: { fieldName: 'hostName', stringFilter: { matchType: 'EXACT', value: hostname, caseSensitive: false } } })
+  if (spec.hosts === 'site' && spec.bots === 'drop') expressions.push(gaBotScreenExclusion())
   for (const f of spec.filters) {
     const filter = f.match === 'in'
       ? { filter: { fieldName: f.field, inListFilter: { values: f.value } } }
@@ -190,6 +207,7 @@ export function shapeGaReport(spec: GaReportSpec, raw: unknown): GaReportResult 
   if (metadata?.subjectToThresholding === true) notes.push('Google privacy thresholding hid some rows.')
   if (metadata?.dataLossFromOtherRow === true) notes.push('Some rows were folded into (other).')
   if (Array.isArray(metadata?.samplingMetadatas) && metadata.samplingMetadatas.length) notes.push('Google sampled this report.')
+  if (spec.hosts === 'site' && spec.bots === 'drop') notes.push(`Bot screens (${GA_BOT_SCREENS.join(', ')}) left out. Pass bots "keep" for the raw property.`)
   if (spec.hosts === 'site' && spec.metrics.includes('keyEvents')) notes.push('Production host only, so server-side key events (which carry no host) are not counted here. Read key_events, or pass hosts "all".')
   return { name: spec.name, start: spec.start, end: spec.end, hosts: spec.hosts, dimensions: spec.dimensions, metrics: spec.metrics, rows, totals, rowCount, notes }
 }

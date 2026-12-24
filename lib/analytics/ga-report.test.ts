@@ -27,8 +27,18 @@ describe('GA4 report reader', () => {
     expect(ask.ok && ask.reports.map((r) => r.start)).toEqual(['2026-12-01', '2026-12-01'])
     const body = gaReportRequest((ask as { reports: Parameters<typeof gaReportRequest>[0][] }).reports[1], 'frequencylocal.com')
     const group = (body.dimensionFilter as { andGroup: { expressions: unknown[] } }).andGroup.expressions
-    expect(group).toHaveLength(3)
-    expect(JSON.stringify(group[2])).toContain('notExpression')
+    expect(group).toHaveLength(4)
+    expect(JSON.stringify(group[3])).toContain('notExpression')
+  })
+
+  it('leaves the bot screens out of site reports unless asked to keep them (LIVE-4848)', () => {
+    const dropped = JSON.stringify(gaReportRequest(one({ report: 'days', start: '7daysAgo', end: 'yesterday' }), 'frequencylocal.com').dimensionFilter)
+    expect(dropped).toContain('"screenResolution"')
+    expect(dropped).toContain('1280x1200')
+    const kept = JSON.stringify(gaReportRequest(one({ report: 'days', start: '7daysAgo', end: 'yesterday', bots: 'keep' }), 'frequencylocal.com').dimensionFilter)
+    expect(kept).not.toContain('screenResolution')
+    expect(JSON.stringify(gaReportRequest(one({ report: 'key_events', start: '7daysAgo', end: 'yesterday' }), 'frequencylocal.com'))).not.toContain('screenResolution')
+    expect(parseGaReportAsk({ report: 'days', start: '7daysAgo', end: 'yesterday', bots: 'maybe' }).ok).toBe(false)
   })
 
   it('refuses anything that is not a field name, a real date or a sane limit', () => {
