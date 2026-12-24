@@ -13326,6 +13326,54 @@
         "Real local service, anon and authenticated Quest support API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6728,
+      "expiresAt": "2026-12-31T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270404180000_build_app_catalog_item.sql",
+          "sha256": "be8fb87b97174c653e396492bec43c9c57404dc646b186e3e7d0eb11d363a1aa"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "docs/ledger/rows/LIVE-4846.json",
+          "status": "added",
+          "sha256": "aa8ca3e5a523472f9a183b0c95e78b2f1062a7d33891d8f7e1ee3c3f9f2ba259",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/LIVE-4846.mjs",
+          "status": "added",
+          "sha256": "11a6312c6a220f2c9fb81a097310c06d239b892ba12e781a808a2c0101de03c6",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404180000_build_app_catalog_item.sql",
+          "status": "added",
+          "sha256": "be8fb87b97174c653e396492bec43c9c57404dc646b186e3e7d0eb11d363a1aa",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated room API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated room API acceptance",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Real local service, anon and authenticated analytics experiment API acceptance",
+        "Real local service, anon and authenticated growth API acceptance",
+        "Real local service, anon and authenticated Quest support API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
