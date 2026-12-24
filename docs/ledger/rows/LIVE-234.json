@@ -1,0 +1,16 @@
+{
+  "id": "LIVE-234",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-24",
+    "verify": {
+      "kind": "manual",
+      "checked": "2026-12-24",
+      "evidence": "Owner test buys 2026-12-24 on his own card into Space danieltyack (Stripe Connect acct_1UDVOCBIVqeEdnCr, destination charges, 0 platform fee): paid membership Darkworkers Union $5/month (space_memberships 5b1a28c6 active, sub_1UqEUtPhyalyRPP1eDvTBW6A, transfer_data to the Space owner; subscription then cancelled), booking deposit $3 (commerce_orders 1b9a5a9d paid, pi_3UqEktPhyalyRPP105VuE7Ie, transfer tr_3UqEktPhyalyRPP10itRqInR, booking 8f4317ee confirmed), shop order $3 (commerce_orders bdf62a8b paid, pi_3UqEdAPhyalyRPP1069cIIUw). Ticket proven earlier (House of Fates $44), and a host refund of a $44 ticket worked (owner report). Donation split to LIVE-4847."
+    }
+  },
+  "append": {
+    "detail": "\n\nCLOSED 2026-12-24 (owner ruling, Daniel in the ledger thread: 'If it's all working let's just check it off'). Four of five paths have a real payment that reached the Space's payout: ticket, paid membership, booking deposit, shop order, plus a working refund. Not refunded by owner choice (own card into own Space; Stripe keeps its fee either way). The donation path cannot be tested on a bookable Space (the Donate widget renders only for mode_variant 'donations' with nothing to book, lib/spaces/cta-kind.ts) and moves to LIVE-4847. Test items (products 128c3747, 0abb69d4, d9710edd, service d58b64f8, ask 413751a5) archived or deactivated the same day."
+  },
+  "wave": "W7"
+}
