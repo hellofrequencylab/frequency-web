@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4849",
+  "title": "Space gift and membership checkouts failed the payment webhook",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/donation-receipt.ts",
+    "ref": "Vercel runtime errors 2026-12-24 16:12Z-22:47Z, found in the Dec 24 live browser check (Daniel asked 2026-12-24)"
+  },
+  "detail": "BEFORE: the Space notice for a gift, a member joining a paid tier, and a guest joining one wrote the Space slug into notifications.reference_id, which is a uuid column. The insert failed with 22P02 'invalid input syntax for type uuid: \"danieltyack\"'. The gift notice runs strict inside the checkout reconciler, so two checkout.session.completed events (evt_1UqEdDPhyalyRPP1BcYlzJUv, evt_1UqEkwPhyalyRPP1nOJhdw9a) failed /api/webhooks/stripe 4 times each and /orders settle-on-return logged 'the webhook still owes the order' 3 times; the member-join notice to the Space owner was silently lost. FIX: the three notices pass the Space id (lib/billing/donation-receipt.ts, lib/billing/subscription-receipt.ts x2); lib/notifications/href.ts already routes a Space uuid to /spaces/operating, the owner's hub. Stripe keeps retrying the two events for up to 3 days, so they settle on the next retry after deploy.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4849.mjs",
+    "note": "No billing notice writes a Space slug into notifications.reference_id."
+  },
+  "closed": "2026-12-25",
+  "wave": "W7"
+}

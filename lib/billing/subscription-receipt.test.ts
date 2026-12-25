@@ -129,7 +129,7 @@ describe('sendSpaceMembershipReceipts', () => {
       actor_id: 'member-1',
       type: SPACE_MEMBER_PAID_NOTIFICATION_TYPE,
       reference_type: 'space',
-      reference_id: 'blue-door',
+      reference_id: 'space-1',
     })
   })
 
