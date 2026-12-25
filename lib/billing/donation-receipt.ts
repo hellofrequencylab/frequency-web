@@ -140,7 +140,7 @@ export async function sendDonationReceipts(gift: SettledDonation): Promise<void>
       type: DONATION_RECEIVED_NOTIFICATION_TYPE,
       referenceType: 'space',
       // notifications.reference_id is a uuid column: the slug failed the insert, and in strict mode
-      // it failed the whole checkout webhook (LIVE-4849).
+      // it failed the whole checkout webhook (LIVE-4850).
       referenceId: gift.spaceId,
       bellBody: amount ? `gave ${amount} to ${fund}` : `gave to ${fund}`,
       bellBodyNoActor: amount
