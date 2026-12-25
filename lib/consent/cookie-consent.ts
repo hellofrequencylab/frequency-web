@@ -142,6 +142,7 @@ export const ANALYTICS_ALLOWED_BROWSER_SOURCE =
 // on Dec 10-24 2026, always on a 1280x1200 screen; an older data-centre crawler uses 800x600. No real monitor or
 // phone reports either size. Kept private to this file so the loader's exported surface does not change; the
 // reports keep the same list (GA_BOT_SCREENS in lib/analytics/ga-report.ts) and a test holds the two equal.
+// A bot screen size gets GA's kill switch before the first config call, like navigator.webdriver (LIVE-4849).
 const GA_BOT_SCREENS: readonly string[] = ['1280x1200', '800x600']
 
 /**
@@ -177,10 +178,6 @@ const GA_BOT_SCREENS: readonly string[] = ['1280x1200', '800x600']
  * now gets GA's own kill switch before the first config call, the same way the staff opt-out does.
  * The tag still loads, so speed readings keep its cost; it just sends no hits. browserAllowsAnalytics
  * reads the same switch, so first-party events stay quiet too.
- *
- * BOT SCREENS SEND NOTHING (LIVE-4849, 2026-12-25). A headless network that never sets `navigator.webdriver` made
- * 64% of GA4 sessions on Dec 10-24 2026, always on a 1280x1200 screen. A screen size in GA_BOT_SCREENS
- * (above) gets the same kill switch.
  */
 export function gaBootstrapScript(gaId: string, requireRequestPolicy = false, loadGoogle = true): string {
   const id = JSON.stringify(gaId)
