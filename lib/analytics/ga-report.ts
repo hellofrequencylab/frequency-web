@@ -32,12 +32,11 @@ export const GA_REPORT_PRESETS: Record<string, Preset> = {
   devices: { dimensions: ['deviceCategory'], metrics: ['sessions', 'engagedSessions', 'totalUsers'], hosts: 'site' },
 }
 
-// BOT SCREENS (LIVE-4848). One headless browser network made 1,593 of 2,488 production sessions on Dec 10-24
-// 2026: Chrome on Windows, English, no referrer, landing on /events and /sign-in from 94 countries through home
-// proxies, always on a 1280x1200 screen (2.4% engaged). An older data-centre crawler uses 800x600. No real
-// monitor or phone reports either size. Site-host reports leave both out by default (`bots: "drop"`) so every
-// number built on them counts people; `bots: "keep"` reads the raw property. Key-event and Ads reports
-// (`hosts: "all"`) are never filtered: server-side events carry no screen at all.
+// BOT SCREENS (LIVE-4848): why these two sizes, in lib/analytics/bot-screens.ts, the client-safe twin the GA
+// loader reads (this file imports node:crypto, so the browser cannot). ga-report.test.ts pins the two lists equal.
+// Site-host reports leave them out by default (`bots: "drop"`) so every number built on them counts people;
+// `bots: "keep"` reads the raw property. Key-event and Ads reports (`hosts: "all"`) are never filtered:
+// server-side events carry no screen at all.
 export const GA_BOT_SCREENS: readonly string[] = ['1280x1200', '800x600']
 
 /** The notExpression that drops the bot screens, for any runReport body that counts sessions or users. */

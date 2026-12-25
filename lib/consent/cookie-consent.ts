@@ -30,6 +30,7 @@
 // same law across the full matrix, so a copy that drifts fails the build (the method
 // lib/theme/mode.test.ts established for the pre-paint bootstrap).
 
+import { GA_BOT_SCREENS } from '@/lib/analytics/bot-screens'
 import { PIXEL_PATH_PREFIXES, PIXEL_SAFE_ATTRIBUTION_QUERY_BROWSER_SOURCE, REDACTED_PAGE_TITLE } from '@/lib/analytics/sanitize'
 
 /* ── Storage ──────────────────────────────────────────────────────────────── */
@@ -171,6 +172,10 @@ export const ANALYTICS_ALLOWED_BROWSER_SOURCE =
  * now gets GA's own kill switch before the first config call, the same way the staff opt-out does.
  * The tag still loads, so speed readings keep its cost; it just sends no hits. browserAllowsAnalytics
  * reads the same switch, so first-party events stay quiet too.
+ *
+ * BOT SCREENS SEND NOTHING (LIVE-4849, 2026-12-25). A headless network that never sets `navigator.webdriver` made
+ * 64% of GA4 sessions on Dec 10-24 2026, always on a 1280x1200 screen. A screen size in GA_BOT_SCREENS
+ * (lib/analytics/bot-screens.ts) gets the same kill switch.
  */
 export function gaBootstrapScript(gaId: string, requireRequestPolicy = false, loadGoogle = true): string {
   const id = JSON.stringify(gaId)
@@ -216,7 +221,7 @@ var ask=read(${JSON.stringify(CONSENT_REGION_COOKIE)})==='1';
 if(choice==='granted'||(choice!=='denied'&&!ask))window.__fqGa();
 `
   return `(function(){try{
-var ID=${id},GOOGLE=${JSON.stringify(loadGoogle)},started=false,P=${prefixes},G=${generic};
+var ID=${id},GOOGLE=${JSON.stringify(loadGoogle)},started=false,P=${prefixes},G=${generic},B=${JSON.stringify(GA_BOT_SCREENS)};
 var law=(${ANALYTICS_ALLOWED_BROWSER_SOURCE}),parse=(${PARSE_CONSENT_CHOICE_BROWSER_SOURCE}),query=(${PIXEL_SAFE_ATTRIBUTION_QUERY_BROWSER_SOURCE});
 function read(name){var match=new RegExp('(?:^|;\\\\s*)'+name+'=([^;]*)').exec(document.cookie);return match?match[1]:'';}
 function browser(){try{return law({choice:parse(read(${JSON.stringify(CONSENT_COOKIE)})),priorConsentRegion:read(${JSON.stringify(CONSENT_REGION_COOKIE)})==='1'})&&read(${JSON.stringify(ANALYTICS_OPTOUT_COOKIE)})!=='1'&&localStorage.getItem('freq-ga-optout')!=='1';}catch(e){return false;}}
@@ -230,6 +235,7 @@ function gtag(){window.dataLayer.push(arguments);}
 window.gtag=gtag;
 try{if(localStorage.getItem('freq-ga-optout')==='1')window['ga-disable-'+ID]=true;}catch(e){}
 try{if(navigator.webdriver===true)window['ga-disable-'+ID]=true;}catch(e){}
+try{if(B.indexOf(screen.width+'x'+screen.height)!==-1)window['ga-disable-'+ID]=true;}catch(e){}
 gtag('js',new Date());
 var pageTitle=title(location.pathname),pageReferrer=referrer();
 gtag('set',{page_title:pageTitle,page_referrer:pageReferrer});

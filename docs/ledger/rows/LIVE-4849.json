@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4849",
+  "title": "GA4 itself recorded the 1280x1200 bot as visitors",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/consent/cookie-consent.ts",
+    "ref": "Bot and junk traffic report, Dec 10-24 2026 (https://claude.ai/artifact/Ru8juN1uiQ5UqHAFUyyw7W); Daniel picked 'All three' on the thread's card 2026-12-25."
+  },
+  "detail": "BEFORE: LIVE-4848 made our own reports drop the bot screens, but the GA loader still sent hits from them, so GA4's own screens and anyone reading the property raw still counted a headless network that made 1,593 of 2,488 sessions on Dec 10-24 (Chrome on Windows, 1280x1200, English, no referrer, 94 countries). It never sets navigator.webdriver, so the existing automated-browser switch missed it. FIX: lib/analytics/bot-screens.ts holds GA_BOT_SCREENS (client-safe); the loader script turns GA's own kill switch (ga-disable-<id>) on for any screen size in that list before the first config call, next to the webdriver switch. browserAllowsAnalytics reads the same switch, so first-party funnel events from those screens stay quiet too. ga-report.ts keeps its own copy for the reports (it imports node:crypto) and ga-report.test.ts pins the two lists equal. Expect GA4 sessions to drop by about two thirds from the deploy.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4849.mjs",
+    "note": "The GA loader switches GA off for every GA_BOT_SCREENS size before its first config call."
+  },
+  "closed": "2026-12-25",
+  "wave": "W7"
+}
