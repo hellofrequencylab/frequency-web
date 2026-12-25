@@ -138,6 +138,13 @@ export const PARSE_CONSENT_CHOICE_BROWSER_SOURCE = "function(raw){return raw==='
 export const ANALYTICS_ALLOWED_BROWSER_SOURCE =
   "function(state){if(state.choice==='granted')return true;if(state.choice==='denied')return false;return !state.priorConsentRegion;}"
 
+// BOT SCREENS (LIVE-4848, LIVE-4849). One headless browser network made 1,593 of 2,488 production GA4 sessions
+// on Dec 10-24 2026, always on a 1280x1200 screen; an older data-centre crawler uses 800x600. No real monitor or
+// phone reports either size. Kept private to this file so the loader's exported surface does not change; the
+// reports keep the same list (GA_BOT_SCREENS in lib/analytics/ga-report.ts) and a test holds the two equal.
+// A bot screen size gets GA's kill switch before the first config call, like navigator.webdriver (LIVE-4849).
+const GA_BOT_SCREENS: readonly string[] = ['1280x1200', '800x600']
+
 /**
  * The GA4 loader, as a synchronous `<head>` script.
  *
@@ -216,7 +223,7 @@ var ask=read(${JSON.stringify(CONSENT_REGION_COOKIE)})==='1';
 if(choice==='granted'||(choice!=='denied'&&!ask))window.__fqGa();
 `
   return `(function(){try{
-var ID=${id},GOOGLE=${JSON.stringify(loadGoogle)},started=false,P=${prefixes},G=${generic};
+var ID=${id},GOOGLE=${JSON.stringify(loadGoogle)},started=false,P=${prefixes},G=${generic},B=${JSON.stringify(GA_BOT_SCREENS)};
 var law=(${ANALYTICS_ALLOWED_BROWSER_SOURCE}),parse=(${PARSE_CONSENT_CHOICE_BROWSER_SOURCE}),query=(${PIXEL_SAFE_ATTRIBUTION_QUERY_BROWSER_SOURCE});
 function read(name){var match=new RegExp('(?:^|;\\\\s*)'+name+'=([^;]*)').exec(document.cookie);return match?match[1]:'';}
 function browser(){try{return law({choice:parse(read(${JSON.stringify(CONSENT_COOKIE)})),priorConsentRegion:read(${JSON.stringify(CONSENT_REGION_COOKIE)})==='1'})&&read(${JSON.stringify(ANALYTICS_OPTOUT_COOKIE)})!=='1'&&localStorage.getItem('freq-ga-optout')!=='1';}catch(e){return false;}}
@@ -230,6 +237,7 @@ function gtag(){window.dataLayer.push(arguments);}
 window.gtag=gtag;
 try{if(localStorage.getItem('freq-ga-optout')==='1')window['ga-disable-'+ID]=true;}catch(e){}
 try{if(navigator.webdriver===true)window['ga-disable-'+ID]=true;}catch(e){}
+try{if(B.indexOf(screen.width+'x'+screen.height)!==-1)window['ga-disable-'+ID]=true;}catch(e){}
 gtag('js',new Date());
 var pageTitle=title(location.pathname),pageReferrer=referrer();
 gtag('set',{page_title:pageTitle,page_referrer:pageReferrer});

@@ -221,6 +221,20 @@ describe('the loader is one function, defined once, callable twice', () => {
     }
   })
 
+  it('switches GA off on a bot screen size (LIVE-4849)', () => {
+    const real = { width: window.screen.width, height: window.screen.height }
+    Object.defineProperty(window.screen, 'width', { value: 1280, configurable: true })
+    Object.defineProperty(window.screen, 'height', { value: 1200, configurable: true })
+    try {
+      runBootstrap({ choice: 'granted' })
+      expect((window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`]).toBe(true)
+    } finally {
+      Object.defineProperty(window.screen, 'width', { value: real.width, configurable: true })
+      Object.defineProperty(window.screen, 'height', { value: real.height, configurable: true })
+      delete (window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`]
+    }
+  })
+
   it('leaves GA on for a person (no webdriver flag)', () => {
     runBootstrap({ choice: 'granted' })
     expect((window as unknown as Record<string, unknown>)[`ga-disable-${GA_ID}`]).not.toBe(true)
