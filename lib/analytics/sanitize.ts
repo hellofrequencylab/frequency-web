@@ -272,12 +272,3 @@ export function pixelSafeAttributionQuery(search: string): string {
  * one table and fails when they disagree.
  */
 export const PIXEL_SAFE_ATTRIBUTION_QUERY_BROWSER_SOURCE = String.raw`function(search){var input=new URLSearchParams(search),output=new URLSearchParams(),pairs=['email/email','qr_scan/qr','partner/referral','google/cpc','instagram/social','facebook/social','frequency/email','flowweb/founder_email','flowweb/email','flowweb/social','local-groups/social','share/social','outreach/email','outreach/whatsapp','nextdoor/social','flyer/print','deal_email/founder_email'],source=(input.get('utm_source')||'').toLowerCase(),medium=(input.get('utm_medium')||'').toLowerCase();if(pairs.indexOf(source+'/'+medium)>=0){output.set('utm_source',source);output.set('utm_medium',medium);}['utm_campaign','utm_id'].forEach(function(key){var value=input.get(key)||'',legacyEmail=key==='utm_campaign'&&source==='frequency'&&medium==='email'&&/^email-[0-9a-f]{8}$/i.test(value);if(/^(?:[0-9]{1,32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(value)||legacyEmail)output.set(key,value);});['gclid','dclid','gbraid','wbraid'].forEach(function(key){var value=input.get(key)||'';if(/^[A-Za-z0-9_-]{20,200}$/.test(value))output.set(key,value);});var encoded=output.toString();return encoded?'?'+encoded:'';}`
-
-// BOT SCREENS (LIVE-4848, LIVE-4849). Lives here because the GA loader (lib/consent/cookie-consent.ts) may only
-// import this module.
-// One headless browser network made 1,593 of 2,488 production GA4 sessions on Dec 10-24 2026: Chrome on
-// Windows, English, no referrer, landing on /events and /sign-in from 94 countries through home proxies, always
-// on a 1280x1200 screen (2.4% engaged). An older data-centre crawler uses 800x600. No real monitor or phone
-// reports either size. Reports leave them out (lib/analytics/ga-report.ts) and the GA loader sends them nothing
-// (lib/consent/cookie-consent.ts). A new bot shows up as one screen size with almost no engaged sessions: add it.
-export const GA_BOT_SCREENS: readonly string[] = ['1280x1200', '800x600']

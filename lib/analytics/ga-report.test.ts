@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { GA_BOT_SCREENS as LOADER_BOT_SCREENS } from './sanitize'
+import { gaBootstrapScript } from '@/lib/consent/cookie-consent'
 import { GA_BOT_SCREENS, GA_REPORT_TICKET_MAX_MS, gaReportRequest, gaReportTicketValid, parseGaReportAsk, shapeGaReport } from './ga-report'
 
 const one = (body: unknown) => {
@@ -40,7 +40,7 @@ describe('GA4 report reader', () => {
     expect(kept).not.toContain('screenResolution')
     expect(JSON.stringify(gaReportRequest(one({ report: 'key_events', start: '7daysAgo', end: 'yesterday' }), 'frequencylocal.com'))).not.toContain('screenResolution')
     expect(parseGaReportAsk({ report: 'days', start: '7daysAgo', end: 'yesterday', bots: 'maybe' }).ok).toBe(false)
-    expect(GA_BOT_SCREENS, 'the reports and the GA loader drop the same screens').toEqual(LOADER_BOT_SCREENS)
+    expect(gaBootstrapScript('G-TEST'), 'the reports and the GA loader drop the same screens').toContain(`B=${JSON.stringify(GA_BOT_SCREENS)}`)
   })
 
   it('refuses anything that is not a field name, a real date or a sane limit', () => {

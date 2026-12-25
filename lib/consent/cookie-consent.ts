@@ -30,7 +30,7 @@
 // same law across the full matrix, so a copy that drifts fails the build (the method
 // lib/theme/mode.test.ts established for the pre-paint bootstrap).
 
-import { GA_BOT_SCREENS, PIXEL_PATH_PREFIXES, PIXEL_SAFE_ATTRIBUTION_QUERY_BROWSER_SOURCE, REDACTED_PAGE_TITLE } from '@/lib/analytics/sanitize'
+import { PIXEL_PATH_PREFIXES, PIXEL_SAFE_ATTRIBUTION_QUERY_BROWSER_SOURCE, REDACTED_PAGE_TITLE } from '@/lib/analytics/sanitize'
 
 /* ── Storage ──────────────────────────────────────────────────────────────── */
 
@@ -138,6 +138,12 @@ export const PARSE_CONSENT_CHOICE_BROWSER_SOURCE = "function(raw){return raw==='
 export const ANALYTICS_ALLOWED_BROWSER_SOURCE =
   "function(state){if(state.choice==='granted')return true;if(state.choice==='denied')return false;return !state.priorConsentRegion;}"
 
+// BOT SCREENS (LIVE-4848, LIVE-4849). One headless browser network made 1,593 of 2,488 production GA4 sessions
+// on Dec 10-24 2026, always on a 1280x1200 screen; an older data-centre crawler uses 800x600. No real monitor or
+// phone reports either size. Kept private to this file so the loader's exported surface does not change; the
+// reports keep the same list (GA_BOT_SCREENS in lib/analytics/ga-report.ts) and a test holds the two equal.
+const GA_BOT_SCREENS: readonly string[] = ['1280x1200', '800x600']
+
 /**
  * The GA4 loader, as a synchronous `<head>` script.
  *
@@ -174,7 +180,7 @@ export const ANALYTICS_ALLOWED_BROWSER_SOURCE =
  *
  * BOT SCREENS SEND NOTHING (LIVE-4849, 2026-12-25). A headless network that never sets `navigator.webdriver` made
  * 64% of GA4 sessions on Dec 10-24 2026, always on a 1280x1200 screen. A screen size in GA_BOT_SCREENS
- * (lib/analytics/sanitize.ts) gets the same kill switch.
+ * (above) gets the same kill switch.
  */
 export function gaBootstrapScript(gaId: string, requireRequestPolicy = false, loadGoogle = true): string {
   const id = JSON.stringify(gaId)
