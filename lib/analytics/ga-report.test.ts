@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { GA_BOT_SCREENS as LOADER_BOT_SCREENS } from './bot-screens'
+import { GA_BOT_SCREENS as LOADER_BOT_SCREENS } from './sanitize'
 import { GA_BOT_SCREENS, GA_REPORT_TICKET_MAX_MS, gaReportRequest, gaReportTicketValid, parseGaReportAsk, shapeGaReport } from './ga-report'
 
 const one = (body: unknown) => {

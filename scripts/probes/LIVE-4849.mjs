@@ -6,10 +6,10 @@
 import fs from 'node:fs'
 
 const bad = []
-const list = fs.readFileSync('lib/analytics/bot-screens.ts', 'utf8').match(/GA_BOT_SCREENS[^=]*=\s*\[([^\]]*)\]/)?.[1] ?? ''
-if (!/'1280x1200'/.test(list)) bad.push('lib/analytics/bot-screens.ts no longer lists 1280x1200')
+const list = fs.readFileSync('lib/analytics/sanitize.ts', 'utf8').match(/GA_BOT_SCREENS[^=]*=\s*\[([^\]]*)\]/)?.[1] ?? ''
+if (!/'1280x1200'/.test(list)) bad.push('lib/analytics/sanitize.ts no longer lists 1280x1200')
 const loader = fs.readFileSync('lib/consent/cookie-consent.ts', 'utf8')
-if (!/import \{ GA_BOT_SCREENS \} from '@\/lib\/analytics\/bot-screens'/.test(loader)) bad.push('the GA loader no longer reads GA_BOT_SCREENS')
+if (!/import \{ GA_BOT_SCREENS, [^}]*\} from '@\/lib\/analytics\/sanitize'/.test(loader)) bad.push('the GA loader no longer reads GA_BOT_SCREENS')
 if (!/B=\$\{JSON\.stringify\(GA_BOT_SCREENS\)\}/.test(loader)) bad.push('the loader script no longer carries the bot screen list')
 const kill = loader.indexOf("B.indexOf(screen.width+'x'+screen.height)!==-1)window['ga-disable-'+ID]=true")
 const config = loader.indexOf("gtag('config',ID")

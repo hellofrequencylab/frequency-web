@@ -30,8 +30,7 @@
 // same law across the full matrix, so a copy that drifts fails the build (the method
 // lib/theme/mode.test.ts established for the pre-paint bootstrap).
 
-import { GA_BOT_SCREENS } from '@/lib/analytics/bot-screens'
-import { PIXEL_PATH_PREFIXES, PIXEL_SAFE_ATTRIBUTION_QUERY_BROWSER_SOURCE, REDACTED_PAGE_TITLE } from '@/lib/analytics/sanitize'
+import { GA_BOT_SCREENS, PIXEL_PATH_PREFIXES, PIXEL_SAFE_ATTRIBUTION_QUERY_BROWSER_SOURCE, REDACTED_PAGE_TITLE } from '@/lib/analytics/sanitize'
 
 /* ── Storage ──────────────────────────────────────────────────────────────── */
 
@@ -175,7 +174,7 @@ export const ANALYTICS_ALLOWED_BROWSER_SOURCE =
  *
  * BOT SCREENS SEND NOTHING (LIVE-4849, 2026-12-25). A headless network that never sets `navigator.webdriver` made
  * 64% of GA4 sessions on Dec 10-24 2026, always on a 1280x1200 screen. A screen size in GA_BOT_SCREENS
- * (lib/analytics/bot-screens.ts) gets the same kill switch.
+ * (lib/analytics/sanitize.ts) gets the same kill switch.
  */
 export function gaBootstrapScript(gaId: string, requireRequestPolicy = false, loadGoogle = true): string {
   const id = JSON.stringify(gaId)

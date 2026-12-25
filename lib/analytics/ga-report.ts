@@ -32,7 +32,7 @@ export const GA_REPORT_PRESETS: Record<string, Preset> = {
   devices: { dimensions: ['deviceCategory'], metrics: ['sessions', 'engagedSessions', 'totalUsers'], hosts: 'site' },
 }
 
-// BOT SCREENS (LIVE-4848): why these two sizes, in lib/analytics/bot-screens.ts, the client-safe twin the GA
+// BOT SCREENS (LIVE-4848): why these two sizes, in lib/analytics/sanitize.ts, the client-safe twin the GA
 // loader reads (this file imports node:crypto, so the browser cannot). ga-report.test.ts pins the two lists equal.
 // Site-host reports leave them out by default (`bots: "drop"`) so every number built on them counts people;
 // `bots: "keep"` reads the raw property. Key-event and Ads reports (`hosts: "all"`) are never filtered:
