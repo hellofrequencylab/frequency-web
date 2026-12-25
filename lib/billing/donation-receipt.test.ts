@@ -97,7 +97,7 @@ describe('sendDonationReceipts', () => {
       actor_id: 'donor-1',
       type: DONATION_RECEIVED_NOTIFICATION_TYPE,
       reference_type: 'space',
-      reference_id: 'blue-door',
+      reference_id: 'space-1',
       body: 'gave $20 to the roof fund',
     })
   })

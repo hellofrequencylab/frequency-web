@@ -137,7 +137,7 @@ describe('what the Space is told', () => {
       actor_id: null,
       type: 'space_membership_paid',
       reference_type: 'space',
-      reference_id: 'shear-karma',
+      reference_id: 'space-1',
       body: 'Someone joined Glow at Shear Karma',
     })
     const owner = mail(1)

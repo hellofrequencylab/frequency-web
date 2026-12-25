@@ -162,7 +162,8 @@ export async function sendSpaceMembershipReceipts(opts: {
       actorProfileId: opts.memberProfileId,
       type: SPACE_MEMBER_PAID_NOTIFICATION_TYPE,
       referenceType: 'space',
-      referenceId: space.slug,
+      // notifications.reference_id is a uuid column: the slug fails the insert (LIVE-4850).
+      referenceId: opts.spaceId,
       bellBody: `joined ${tier} at ${space.name}`,
       bellBodyNoActor: `Someone joined ${tier} at ${space.name}`,
       subject: `${memberName} joined ${tier}`,
@@ -308,7 +309,8 @@ export async function sendGuestSpaceMembershipReceipts(opts: {
       actorProfileId: null,
       type: SPACE_MEMBER_PAID_NOTIFICATION_TYPE,
       referenceType: 'space',
-      referenceId: space.slug,
+      // notifications.reference_id is a uuid column: the slug fails the insert (LIVE-4850).
+      referenceId: opts.spaceId,
       bellBody: `Someone joined ${tier.name} at ${space.name}`,
       subject: `${opts.guestEmail} joined ${tier.name}`,
       content: {
