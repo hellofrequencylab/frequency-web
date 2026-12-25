@@ -253,13 +253,21 @@ jobs:
           # cannot be read the gate falls back to this total and prints a warning saying so.
           CHANGED: ${{ github.event.pull_request.changed_files }}
         run: node scripts/pr-size-gate.mjs
-      # ADR-1327. Provision the full compiler here rather than changing local Node settings.
-      # Verify effective runner capacity before assigning its heap, and record peak RSS.
-      # The same complete typecheck and every contract guard remain required.
+      # ADR-1327, heap raised by ADR-2040 (HYG-275). Provision the full compiler here rather than
+      # changing local Node settings. Verify effective runner capacity before assigning its heap,
+      # and record peak RSS. The same complete typecheck and every contract guard remain required.
+      #
+      # Why 12 GiB. The restored tsbuildinfo makes a typical PR cheap (about 3.5 GB RSS for no TS
+      # change, about 6.7 GB when a mid-sized slice rechecks). But a change that tsc must treat as
+      # reaching the whole app (2026-12-25: a body-only edit in lib/consent/cookie-consent.ts,
+      # #6733) rechecks nearly every file, and that run peaked at 8.6 GB RSS and died at the 8 GiB
+      # heap on five runs in a row. The runner has 16 GB (the guard below prints it), so the heap
+      # gets 12 GiB and the guard keeps 2 GiB above it for the rest of the job.
       - name: Typecheck
         id: typecheck
         env:
-          NODE_OPTIONS: --max-old-space-size=8192
+          TYPECHECK_HEAP_MIB: '12288'
+          NODE_OPTIONS: --max-old-space-size=12288
           TYPECHECK_TRACE: ${{ github.event_name == 'workflow_dispatch' && inputs.typecheck_trace == true }}
         run: |
           node <<'NODE'
@@ -278,9 +286,15 @@ jobs:
           }
           const numericLimits = cgroups.filter(({ limitBytes }) => limitBytes !== null).map(({ limitBytes }) => Number(limitBytes))
           const effective = Math.min(physical, ...numericLimits)
-          console.log(JSON.stringify({ physicalBytes: physical, cgroups, effectiveBytes: effective, requestedHeapMiB: 8192 }))
-          if (effective < 12 * 1024 ** 3) {
-            console.error('Typecheck requires at least 12 GiB of effective runner memory before assigning an 8 GiB heap.')
+          const heapMiB = Number(process.env.TYPECHECK_HEAP_MIB)
+          if (!process.env.NODE_OPTIONS.includes(`--max-old-space-size=${heapMiB}`)) {
+            console.error('TYPECHECK_HEAP_MIB and NODE_OPTIONS disagree; set both to the same number.')
+            process.exit(1)
+          }
+          console.log(JSON.stringify({ physicalBytes: physical, cgroups, effectiveBytes: effective, requestedHeapMiB: heapMiB }))
+          const neededBytes = (heapMiB + 2048) * 1024 ** 2
+          if (effective < neededBytes) {
+            console.error(`Typecheck requires at least ${heapMiB + 2048} MiB of effective runner memory before assigning a ${heapMiB} MiB heap.`)
             process.exit(1)
           }
           NODE
