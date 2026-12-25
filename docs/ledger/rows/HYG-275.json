@@ -1,0 +1,22 @@
+{
+  "id": "HYG-275",
+  "title": "CI typecheck ran out of memory when a change rechecked the whole app",
+  "lane": "hygiene",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": ".github/workflows/ci.yml",
+    "ref": "PR #6733 diagnosis (https://github.com/hellofrequencylab/frequency-web/pull/6733#issuecomment-8071162668): five Typecheck runs out of memory in a row, 2026-12-25."
+  },
+  "detail": "BEFORE: the Typecheck step ran tsc --noEmit with an 8 GiB heap. With the restored tsbuildinfo a typical PR peaks at about 3.5 GB (no TS change) or 6.7 GB (a mid-sized recheck), but #6733's body-only edit to gaBootstrapScript in lib/consent/cookie-consent.ts made tsc recheck nearly the whole app, which peaked at 8.6 GB RSS and died with 'JavaScript heap out of memory' on every run after 5 to 5.5 minutes, with main merged in. Any PR that tsc reads as reaching the whole app would hit the same wall. FIX (ADR-2040): the heap is 12 GiB (TYPECHECK_HEAP_MIB and NODE_OPTIONS, which the guard checks agree), and the guard requires heap + 2 GiB of effective runner memory; the runner has 16.4 to 16.8 GB. The full typecheck stays required with no skip.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/HYG-275.mjs",
+    "checked": "2026-12-25",
+    "evidence": "Fails on main (8192 MiB heap, no matching guard), passes after. Control: CI run 51815436493 (workflow_dispatch) on this fix merged with #6733, same restored tsbuildinfo as #6733's failing runs: Typecheck exit 0, 9.6 GB peak RSS, 4m20s, where the 8 GiB heap died at 8.6 GB.",
+    "note": "The Typecheck step runs the full tsc with at least a 12288 MiB heap, NODE_OPTIONS and the guard read the same number, and the guard keeps 2 GiB above it."
+  },
+  "closed": "2026-12-25",
+  "wave": "W7"
+}
