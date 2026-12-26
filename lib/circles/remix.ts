@@ -191,7 +191,7 @@ export async function remixTemplate(input: {
 
   // ONE BELONGING RULE (ADR-2041): a Circle runs a Program when the Program is one of its Channels.
   // A Program's Starter is its Channel's template_id, so the draft carries that Channel from the start.
-  await carryProgramChannel(admin as unknown as SupabaseClient, circleId, template.id)
+  await carryProgramChannel(admin, circleId, template.id)
 
   // Creating a Circle makes you a Host: this opens the Leadership tab (/lead) so
   // they can find and finish the draft.
