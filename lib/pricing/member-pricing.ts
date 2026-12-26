@@ -57,7 +57,7 @@ export interface PricingTier {
   /** The verified Non Profit monthly and yearly price, or null when there is none to quote. */
   nonprofitMonthlyCents: number | null
   nonprofitYearlyCents: number | null
-  /** The price reads as "From": Network starts at its first three chapters. */
+  /** The price reads as "From": Network starts at its first three locations. */
   from: boolean
   /** The list anchor when the charged price is a Founding price under it. */
   listMonthlyCents: number | null
@@ -173,9 +173,9 @@ function copy(input: PricingBoxInput) {
       verb: 'unites',
       fit: 'For one organization gathering in many places.',
       features: [
-        `${NETWORK_PLAN.includedChapters} chapters to start, up to ${NETWORK_PLAN.maxChapters}`,
-        'One membership that works in every chapter',
-        'Central admins and chapter leaders',
+        `${NETWORK_PLAN.includedChapters} locations to start, up to ${NETWORK_PLAN.maxChapters}`,
+        'One membership that works in every location',
+        'Central admins and location leaders',
         'One network calendar, home and roll-up report',
         `The same finder’s fee as Business, ${finder}`,
       ],
@@ -206,7 +206,7 @@ function comparison(input: PricingBoxInput): PricingBoxData['comparison'] {
     )],
     ['Custom domain', [NONE, 'Add-on', YES, YES]],
     ['Partner Spaces', [NONE, NONE, YES, NONE]],
-    ['Chapters', [NONE, NONE, NONE, `${NETWORK_PLAN.includedChapters} to ${NETWORK_PLAN.maxChapters}`]],
+    ['Locations', [NONE, NONE, NONE, `${NETWORK_PLAN.includedChapters} to ${NETWORK_PLAN.maxChapters}`]],
     ['Finder’s fee, once per customer we introduce', [NONE, bizRate, colRate, netRate]],
   ]
   return rows.map(([label, cells]) => ({ label, cells }))
@@ -316,8 +316,8 @@ export function buildPricingBox(input: PricingBoxInput): PricingBoxData {
       nonprofitMonthlyCents: netNp,
       nonprofitYearlyCents: yearlyFromMonthly(netNp),
       note: {
-        month: `Starts at ${NETWORK_PLAN.includedChapters} chapters: ${dollars(NETWORK_PLAN.baseCents)} plus ${dollars(NETWORK_PLAN.chapterCents)} a chapter. ${monthNote}`,
-        year: `${NETWORK_PLAN.includedChapters} chapters to start, then ${dollars(NETWORK_PLAN.extraChapterCents)} a month for each more.${netFounding} ${yearNote}`,
+        month: `Starts at ${NETWORK_PLAN.includedChapters} locations: ${dollars(NETWORK_PLAN.baseCents)} plus ${dollars(NETWORK_PLAN.chapterCents)} a location. ${monthNote}`,
+        year: `${NETWORK_PLAN.includedChapters} locations to start, then ${dollars(NETWORK_PLAN.extraChapterCents)} a month for each more.${netFounding} ${yearNote}`,
       },
     }),
   ]

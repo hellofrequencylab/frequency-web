@@ -40,17 +40,18 @@ it('does not read either public feed when the parent is invisible or no longer C
   expect(mocks.members).not.toHaveBeenCalled()
   expect(mocks.events).not.toHaveBeenCalled()
 })
-it('sends a Network owner or central admin to the Chapters area, and nobody else (SCAN-983)',async()=>{
+it('sends a Network owner or central admin to the Locations area, and nobody else (SCAN-983, ADR-2041)',async()=>{
   mocks.parent.mockResolvedValue({...parent,plan:'network'})
   mocks.caller.mockResolvedValue({id:'central'})
   mocks.tools.mockResolvedValue({parent:{id:'parent'},isOwner:false})
   let markup=renderToStaticMarkup(await Page({params:Promise.resolve({slug:'network'})}))
   expect(markup).toContain('/spaces/network/settings/chapters')
+  expect(markup).toContain('Manage locations')
   expect(mocks.tools).toHaveBeenCalledWith('parent','central')
   mocks.caller.mockResolvedValue({id:'leader'})
   mocks.tools.mockResolvedValue(null)
   markup=renderToStaticMarkup(await Page({params:Promise.resolve({slug:'network'})}))
-  expect(markup).not.toContain('Manage chapters')
+  expect(markup).not.toContain('Manage locations')
 })
 it('never asks the Network tools about a Collective',async()=>{
   mocks.caller.mockResolvedValue({id:'owner'})

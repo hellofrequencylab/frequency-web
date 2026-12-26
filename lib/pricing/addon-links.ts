@@ -29,7 +29,7 @@ interface AddOnTarget {
   ownersOnly?: boolean
 }
 
-/** A Network is set up on a call (chapters, admins, the package): the clear next step for anyone with no Space yet. */
+/** A Network is set up on a call (locations, admins, the package): the clear next step for anyone with no Space yet. */
 export const NETWORK_SETUP_HREF = '/walkthrough?length=30'
 
 const TARGETS: Record<string, AddOnTarget> = {
@@ -38,7 +38,7 @@ const TARGETS: Record<string, AddOnTarget> = {
   custom_domain: { label: 'Add a domain', inSpace: '/manage/layout', startPlan: 'business' },
   collective_space: { label: 'Add a Space', inSpace: '/settings/billing', startPlan: 'collective' },
   // Network extras are bought by a Network: a signed-out owner signs in; anyone with no Space books the setup call.
-  network_chapter: { label: 'Add a chapter', inSpace: '/settings/chapters', start: NETWORK_SETUP_HREF, ownersOnly: true },
+  network_chapter: { label: 'Add a location', inSpace: '/settings/chapters', start: NETWORK_SETUP_HREF, ownersOnly: true },
   network_package: { label: 'Choose yearly', inSpace: '/settings/billing', start: NETWORK_SETUP_HREF, ownersOnly: true },
   network_sites: { label: 'Add a site', inSpace: '/settings/websites', start: NETWORK_SETUP_HREF, ownersOnly: true },
   // The Network card's own button (SCAN-1641). It opened the free builder ("Always free") for everyone. An owner now

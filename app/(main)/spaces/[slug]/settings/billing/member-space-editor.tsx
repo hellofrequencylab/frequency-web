@@ -38,19 +38,19 @@ export function MemberSpaceEditor({ parentId, management, quote = null }: { pare
       } catch { setError(`Could not update extra ${many}. Refresh before trying again.`) }
     })
   }
-  // A Network's children are its chapters (SCAN-960); a Collective's stay member Spaces.
+  // A Network's children are its locations (SCAN-960; called chapters until ADR-2041); a Collective's stay member Spaces.
   const net = management.network
-  const one = net ? 'chapter' : 'member Space'
-  const many = net ? 'chapters' : 'Spaces'
+  const one = net ? 'location' : 'member Space'
+  const many = net ? 'locations' : 'Spaces'
   const group = net ? 'Network' : 'Collective'
-  // The self-serve ceiling (SCAN-1008): a Network sells chapters up to NETWORK_PLAN.maxChapters, then quotes.
+  // The self-serve ceiling (SCAN-1008): a Network sells locations up to NETWORK_PLAN.maxChapters, then quotes.
   const atMax = !!quote && quote.maxQuantity !== null && extra >= quote.maxQuantity
   const money = (cents: number) => (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' })
   return (
     <section className="rounded-card border border-border bg-surface px-5 py-4 space-y-4">
-      <h2 className="text-body-lg font-bold text-text">{net ? 'Chapters' : 'Member Spaces'}</h2>
-      <p className="text-body-sm text-muted">{management.members.length} of {management.capacity} {net ? 'chapters' : 'Spaces'} attached. Each {one} keeps its own content and gets Business tools while your {group} is active.</p>
-      {management.members.length === 0 && <p className="text-body-sm text-muted">Attach a Space you own to bring it into your {group}{net ? ' as a chapter' : ''}.{management.active && management.candidates.length === 0 && <> <Link href="/spaces/new" className="text-primary hover:underline">Start another Space</Link>, then come back here to attach it.</>}</p>}
+      <h2 className="text-body-lg font-bold text-text">{net ? 'Locations' : 'Member Spaces'}</h2>
+      <p className="text-body-sm text-muted">{management.members.length} of {management.capacity} {net ? 'locations' : 'Spaces'} attached. Each {one} keeps its own content and gets Business tools while your {group} is active.</p>
+      {management.members.length === 0 && <p className="text-body-sm text-muted">Attach a Space you own to bring it into your {group}{net ? ' as a location' : ''}.{management.active && management.candidates.length === 0 && <> <Link href="/spaces/new" className="text-primary hover:underline">Start another Space</Link>, then come back here to attach it.</>}</p>}
       <ul className="space-y-3">
         {management.members.map(space => (
           <li key={space.id} className="flex items-center justify-between gap-4">
@@ -68,7 +68,7 @@ export function MemberSpaceEditor({ parentId, management, quote = null }: { pare
               {management.candidates.map(space => <option key={space.id} value={space.id}>{space.name}</option>)}
             </Select>
           </label>
-          <Button disabled={pending || !selected || management.members.length >= management.capacity} onClick={() => change(selected, true)}>{net ? 'Add chapter' : 'Attach Space'}</Button>
+          <Button disabled={pending || !selected || management.members.length >= management.capacity} onClick={() => change(selected, true)}>{net ? 'Add location' : 'Attach Space'}</Button>
         </div>
       )}
       {management.active && quote && (
@@ -77,15 +77,15 @@ export function MemberSpaceEditor({ parentId, management, quote = null }: { pare
           <Input id="collective-extra-spaces" type="number" min={quote.minQuantity} max={quote.maxQuantity ?? undefined} step={1} value={extra} disabled={pending}
             onChange={e => setExtra(Number(e.target.value))} />
           <p className="text-meta text-muted">{extra} extra {many} x {money(quote.unitCents)} = {money(quote.unitCents * extra)} per {quote.interval === 'year' ? 'year' : 'month'}. Changes are prorated on your next invoice.</p>
-          {quote.minQuantity > 0 && <p className="text-meta text-muted">Detach {net ? 'chapters' : 'member Spaces'} before reducing below {quote.minQuantity} extra {many}.</p>}
-          {quote.maxQuantity !== null && <p className="text-meta text-muted">Up to {quote.included + quote.maxQuantity} chapters in all. Past that we write you a quote.</p>}
-          <Button disabled={pending || !Number.isSafeInteger(extra) || extra < quote.minQuantity || (quote.maxQuantity !== null && extra > quote.maxQuantity) || extra === (saved ?? quote.quantity)} onClick={saveExtraSpaces}>{net ? 'Save extra chapters' : 'Save extra Spaces'}</Button>
+          {quote.minQuantity > 0 && <p className="text-meta text-muted">Detach {net ? 'locations' : 'member Spaces'} before reducing below {quote.minQuantity} extra {many}.</p>}
+          {quote.maxQuantity !== null && <p className="text-meta text-muted">Up to {quote.included + quote.maxQuantity} locations in all. Past that we write you a quote.</p>}
+          <Button disabled={pending || !Number.isSafeInteger(extra) || extra < quote.minQuantity || (quote.maxQuantity !== null && extra > quote.maxQuantity) || extra === (saved ?? quote.quantity)} onClick={saveExtraSpaces}>{net ? 'Save extra locations' : 'Save extra Spaces'}</Button>
           {saved !== null && <p role="status" className="text-meta text-muted">Extra {many} updated. Your invoice reflects the prorated change.</p>}
         </div>
       )}
-      {management.active && !quote && <p className="text-body-sm text-muted">Extra-{net ? 'chapter' : 'Space'} billing is available once your paid {group} subscription and its prices are ready.</p>}
-      {management.active && management.members.length >= management.capacity && <p className="text-body-sm text-muted">{net ? (atMax ? `Your Network has all ${management.capacity} chapters it can hold. Talk to us about more.` : `Your Network has all ${management.capacity} chapters it pays for. Add extra chapters above before attaching one.`) : 'Your Collective is full. Add another Space to your plan before attaching one.'}</p>}
-      {!management.active && <p className="text-body-sm text-muted">Your {group} is inactive. {net ? 'Chapters' : 'Member Spaces'} now use their own plans, and you can still detach them.</p>}
+      {management.active && !quote && <p className="text-body-sm text-muted">Extra-{net ? 'location' : 'Space'} billing is available once your paid {group} subscription and its prices are ready.</p>}
+      {management.active && management.members.length >= management.capacity && <p className="text-body-sm text-muted">{net ? (atMax ? `Your Network has all ${management.capacity} locations it can hold. Talk to us about more.` : `Your Network has all ${management.capacity} locations it pays for. Add extra locations above before attaching one.`) : 'Your Collective is full. Add another Space to your plan before attaching one.'}</p>}
+      {!management.active && <p className="text-body-sm text-muted">Your {group} is inactive. {net ? 'Locations' : 'Member Spaces'} now use their own plans, and you can still detach them.</p>}
       {error && <p role="alert" className="text-body-sm text-text">{error}</p>}
     </section>
   )

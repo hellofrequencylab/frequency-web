@@ -14,9 +14,9 @@ import { loadChaptersArea, networkToolsAccess } from '@/lib/collective/network-t
 import { chapterSiteRecords, localChapterSiteRecord } from '@/lib/collective/chapter-settings'
 import { ChaptersEditor } from './editor'
 
-export const metadata = { title: 'Chapters' }
+export const metadata = { title: 'Locations' }
 
-// SCAN-983: the Network parent's Chapters area. The owner and the central admins run it; a chapter leader
+// SCAN-983: the Network parent's Locations area (called Chapters until ADR-2041; the route keeps /chapters). The owner and the central admins run it; a chapter leader
 // is an admin of their own chapter only and gets a 404 here, the same as any visitor.
 export default async function ChaptersPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
@@ -27,7 +27,7 @@ export default async function ChaptersPage({ params }: { params: Promise<{ slug:
   const localSite = !access && space.parentId ? await localChapterSiteRecord(space, callerId) : null
   if (localSite) {
     return (
-      <ConsoleFocusTemplate title="Chapter settings" description="Local choices stay in place when your Network updates its site."
+      <ConsoleFocusTemplate title="Location settings" description="Local choices stay in place when your Network updates its site."
         back={{ href: `/spaces/${slug}/manage?section=settings`, label: 'Settings' }}>
         <p className="text-body-sm text-text">{localSite}</p>
       </ConsoleFocusTemplate>
@@ -39,9 +39,9 @@ export default async function ChaptersPage({ params }: { params: Promise<{ slug:
   if (ownerBelowNetwork && isCollectivePlan(space.plan)) redirect(`/spaces/${slug}/settings/billing`)
   if (ownerBelowNetwork) {
     return (
-      <ConsoleFocusTemplate title="Chapters" description="Chapters come with the Network plan: three member Spaces to start, up to 25 under one home, chapter leaders, central admins, one membership that works everywhere, and an approval queue before a chapter event goes network-wide."
+      <ConsoleFocusTemplate title="Locations" description="Locations come with the Network plan: three member Spaces to start, up to 25 under one home, location leaders, central admins, one membership that works everywhere, and an approval queue before a location's event goes network-wide."
         back={{ href: `/spaces/${slug}/manage?section=settings`, label: 'Settings' }}>
-        <p className="text-body-sm text-muted">Your Space is on the {SPACE_PLAN_LABEL[asSpacePlan(space.plan)]} plan. Pick Network under Plan and billing and your chapters appear here.</p>
+        <p className="text-body-sm text-muted">Your Space is on the {SPACE_PLAN_LABEL[asSpacePlan(space.plan)]} plan. Pick Network under Plan and billing and your locations appear here.</p>
         <Link href={`/spaces/${slug}/settings/billing`} className={buttonClasses('primary', 'sm')}>See plans</Link>
       </ConsoleFocusTemplate>
     )
@@ -51,8 +51,8 @@ export default async function ChaptersPage({ params }: { params: Promise<{ slug:
   const teammate = !access && !!caller && (await resolveSpaceManageAccess(space, caller.id, caller.webRole).then((a) => a.canManage || a.staffViewing))
   if (teammate) {
     return (
-      <ConsoleFocusTemplate title="Chapters" back={{ href: `/spaces/${slug}/manage?section=settings`, label: 'Settings' }}>
-        <EmptyState variant="permission" title="Chapters are run by the owner" description={isNetworkPlan(space.plan) ? 'The owner of this Network and the central admins they name run its chapters. Ask the owner if you need to help.' : 'Chapters come with the Network plan, and the owner of this Space decides on the plan. Ask them if you want chapters.'} />
+      <ConsoleFocusTemplate title="Locations" back={{ href: `/spaces/${slug}/manage?section=settings`, label: 'Settings' }}>
+        <EmptyState variant="permission" title="Locations are run by the owner" description={isNetworkPlan(space.plan) ? 'The owner of this Network and the central admins they name run its locations. Ask the owner if you need to help.' : 'Locations come with the Network plan, and the owner of this Space decides on the plan. Ask them if you want locations.'} />
       </ConsoleFocusTemplate>
     )
   }
@@ -63,7 +63,7 @@ export default async function ChaptersPage({ params }: { params: Promise<{ slug:
   const homeOpen = collectiveNetworkOpen(space)
   const publicPage = homeOpen && await getSpaceVisibility(slug) === 'network'
   return (
-    <ConsoleFocusTemplate title="Chapters" description="Your chapters and their leaders, the central admins who help run every chapter, and the chapter events waiting for a yes before they go network-wide."
+    <ConsoleFocusTemplate title="Locations" description="Your locations and their leaders, the central admins who help run every location, and the location events waiting for a yes before they go network-wide."
       back={homeOpen ? { href: `/spaces/${slug}/network`, label: 'Network home' } : { href: `/spaces/${slug}/manage?section=settings`, label: 'Settings' }}
       // LIVE-2607: Client websites (ADR-1816) had no door inside the console, only a button on the public
       // Network home. The owner runs them from here too; the page itself still refuses anyone else.
