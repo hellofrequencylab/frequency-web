@@ -13,6 +13,9 @@ import { recordEngagementEvent } from '@/lib/engagement/events'
 import { awardZapsForAction } from '@/lib/zaps'
 import { assignTraining } from '@/lib/onboarding/training'
 import { stampCircleSpaceId } from './store'
+import { readCircleChannelIds, writeCircleChannels } from './channel-carriers'
+import { CIRCLE_MAX_CHANNELS } from './channels'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { getActiveTemplates, getTemplateById, templatesEnabled } from './templates-data'
 import { memberWithinLeadershipAllowance, CIRCLE_HOST_CAP_MESSAGE } from '@/lib/pricing/member-leadership'
 import type { EntitlementTier } from '@/lib/core/entitlement'
@@ -186,11 +189,42 @@ export async function remixTemplate(input: {
     )
   if (program && membership.error) throw new Error('Could not save your Host role. Try again to finish this draft.')
 
+  // ONE BELONGING RULE (ADR-2041): a Circle runs a Program when the Program is one of its Channels.
+  // A Program's Starter is its Channel's template_id, so the draft carries that Channel from the start.
+  await carryProgramChannel(admin, circleId, template.id)
+
   // Creating a Circle makes you a Host: this opens the Leadership tab (/lead) so
   // they can find and finish the draft.
   await ensureHostOnOwnership(input.profileId)
 
   return { circleId, slug }
+}
+
+/**
+ * Put the Program whose Starter this is onto the new Circle as its primary Channel (ADR-2041). A Starter
+ * no Program uses changes nothing. A retry is a no-op once the Channel is there. Best effort: a failed
+ * write is logged and the draft still opens, and the Host can add the Channel in the builder.
+ */
+async function carryProgramChannel(client: SupabaseClient, circleId: string, templateId: string): Promise<void> {
+  try {
+    const { data } = await client
+      .from('topical_channels')
+      .select('id')
+      .eq('template_id', templateId)
+      .eq('is_active', true)
+      .limit(1)
+      .maybeSingle()
+    const programId = (data as { id: string } | null)?.id
+    if (!programId) return
+    const current = (await readCircleChannelIds(client, circleId)) ?? []
+    if (current.includes(programId)) return
+    await writeCircleChannels(client, circleId, [programId, ...current].slice(0, CIRCLE_MAX_CHANNELS), current)
+  } catch (err) {
+    console.error('[remixTemplate] could not carry the Program Channel', {
+      circleId,
+      message: err instanceof Error ? err.message : String(err),
+    })
+  }
 }
 
 /**

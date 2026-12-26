@@ -396,8 +396,9 @@ export default async function ChannelPage({
   ]
 
   // Shared blocks (Home strip + directory tab render the same pieces).
-  // A HOUSE Program (Mindless, MoFlow, Meld, Wildheart, Hearts on Fire) starts from its Starter, and the
-  // new Circle is NOT stamped in as a Chapter: Daniel links Chapters by hand (owner 2026-12-01). Space-run
+  // A HOUSE Program (Mindless, MoFlow, Meld, Wildheart, Hearts on Fire, Celestial Table) starts from its
+  // Starter, and the new Circle carries the Program as its Channel, so once published it is listed here as
+  // a Chapter automatically (ADR-2041, owner 2026-12-26; replaces the 12-01 link-by-hand rule). Space-run
   // Programs keep the Start a Chapter flow.
   const house = channel.owner_space_id ? null : houseProgramByChannel(channel.slug)
   const startGroupCta = house ? (
@@ -488,7 +489,7 @@ export default async function ChannelPage({
                 <Icon className="h-6 w-6" />
               </span>
             }
-            eyebrow="Channel"
+            eyebrow={isProgramChannel ? 'Program' : 'Channel'}
             title={channel.name}
             subtitle={description}
             actions={

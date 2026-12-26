@@ -29,6 +29,8 @@ Your **Circle** is the hub. It is your small group: the same people, meeting aga
 
 **A Program is listed on the Channels page**, in its own group with a Program label, because people find it the same way they find a topic. It is still a format, not a topic: you do not just follow it, your Circle runs it.
 
+**A Chapter is a badge, not a separate group.** Every published Circle running a Program wears its Chapter badge on the Circle page (for example, **Mindless Chapter**). Nobody hands it out: your Circle runs a Program when the Program is one of its Channels, and starting from the Program gives your Circle that Channel. Take the Program off your Circle's Channels and the badge comes off too. The Program's own home Circle, where it is taught, does not wear the badge.
+
 **A Chapter is a Circle.** That is the only thing the word means. In every other way it is an ordinary [Circle](/help/getting-started/what-is-a-circle):
 
 - It has a Host, and that Host is whoever started it.
@@ -53,7 +55,7 @@ Open the Program and tap **Start a [Program] Circle** (for example, **Start a Mi
 1. You get a **private draft** built from the Program's blueprint. Nobody else can see it. You are the Host.
 2. You land in the Circle builder with the blueprint already filled in: the name, what the group does, the meeting rhythm, the format, the agreements.
 3. Change whatever you want. Set your night, your place, your own words.
-4. When it is ready, tap **Publish**. That is when it goes live, joins the Program's Channel, and shows up in the directory.
+4. When it is ready, tap **Publish**. That is when it goes live, gets its **Chapter** badge, appears in the Program's **Chapters** tab, and shows up in the directory.
 
 There is no approval step. The draft is yours from the first tap, and nothing is public until you publish it.
 
@@ -106,7 +108,7 @@ Nothing happens to your Chapter. It copied the blueprint the moment you started 
 
 ### Can I leave the Program and keep the Circle?
 
-Yes. Open the Circle's settings and change its Channels. The Circle keeps its Host, its members, and its gatherings either way. A paused Program will not take a Circle back in until it resumes.
+Yes. Open the Circle's settings and take the Program off its Channels. The Chapter badge comes off with it. The Circle keeps its Host, its members, and its gatherings either way. A paused Program will not take a Circle back in until it resumes.
 
 ### Can I start a Chapter if there's already one in my city?
 

@@ -14,6 +14,7 @@ type Row = Record<string, unknown>
 const circles = new Map<string, Row>()
 const profiles = new Map<string, Row>()
 const memberships = new Map<string, Row>()
+const carried: Row[] = []
 const template = { id: 'global', slug: 'wildheart', name: 'Wildheart', isActive: true, ownerSpaceId: null,
   meetup: 'original', members: ['outsider'], contacts: ['private'], posts: ['secret'] }
 const start = (spaceId = 'north', profileId = 'owner', resumeOnly = false) => remixTemplate({
@@ -26,6 +27,7 @@ beforeEach(() => {
   circles.clear()
   profiles.clear()
   memberships.clear()
+  carried.length = 0
   failProfile = false
   m.templates.mockResolvedValue([template])
   m.from.mockImplementation((table: string) => {
@@ -40,6 +42,11 @@ beforeEach(() => {
       }
       return {
         select: () => read,
+        update: (patch: Row) => ({ eq: async (_f: string, id: string) => {
+          const row = [...circles.values()].find((r) => r.id === id)
+          if (row) Object.assign(row, patch)
+          return { error: null }
+        } }),
         insert: (payload: Row) => ({ select: () => ({ single: async () => {
           const slug = String(payload.slug)
           if (circles.has(slug)) return { error: { code: '23505' } }
@@ -57,6 +64,21 @@ beforeEach(() => {
         if (!options.ignoreDuplicates || !rows.has(id)) rows.set(id, data)
         return { error: null }
       } }
+    }
+    if (table === 'topical_channels') {
+      // The Program whose Starter is `global` (topical_channels.template_id).
+      const q = { eq: () => q, limit: () => q, maybeSingle: async () => ({ data: { id: 'wildheart-channel' } }) }
+      return { select: () => q }
+    }
+    if (table === 'circle_channels') {
+      return {
+        select: () => ({ eq: (_f: string, id: string) => ({ order: async () => ({ data: carried.filter((r) => r.circle_id === id) }) }) }),
+        delete: () => ({ eq: async (_f: string, id: string) => {
+          for (let i = carried.length - 1; i >= 0; i--) if (carried[i].circle_id === id) carried.splice(i, 1)
+          return { error: null }
+        } }),
+        insert: async (rows: Row[]) => { carried.push(...rows); return { error: null } },
+      }
     }
     throw new Error(`Unexpected access to ${table}`)
   })
@@ -98,6 +120,12 @@ describe('Space Starter retries and isolation', () => {
       await expect(start()).rejects.toThrow('Check your Space')
     },
   )
+  it('a Program Starter draft carries the Program as its primary Channel, once (ADR-2041)', async () => {
+    const first = await start()
+    await start()
+    expect(carried).toEqual([{ circle_id: first.circleId, topical_channel_id: 'wildheart-channel', position: 1 }])
+    expect(circles.get(first.slug)?.topical_channel_id).toBe('wildheart-channel')
+  })
   it('rechecks gallery ownership at commit time', async () => {
     m.templates.mockResolvedValue([{ ...template, ownerSpaceId: 'north' }])
     await expect(start()).rejects.toThrow('not available')

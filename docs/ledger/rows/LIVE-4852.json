@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4852",
+  "title": "The /build pages explain Circles, Channels, Programs and the Chapter badge",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(brief)/build/how/brief-html.ts",
+    "ref": "ADR-2041, the Circles model the owner ruled on 2026-12-26 (Programs stay in Channels with a label, the Chapter badge is automatic, Network member Spaces are Locations); Daniel asked for every /build page to match it."
+  },
+  "detail": "BEFORE: the role-gated /build library still told partners the old model. /build/how defined a Program as 'a set course with a start and an end', led its explainer with the four pillars, called the network-wide Quest a Program, said nothing about Chapters, and invited 'any creator' to build a Program; /build/vision said a new Circle gets 'Seasonal Journeys to run together'; the COO job description listed the house programs as Meld, Hearth, Mindless, MoFlow and the Celestial Table. FIX: /build/how opens its glossary with the public one-liner, defines a Circle as the same people meeting again and again and a Program as a ready-made plan a Circle runs, introduces Channels as topics you follow (a Circle follows up to three) with the pillars only sorting them, lists the six house Programs (Mindless, MoFlow, Meld, Wildheart, Hearts on Fire, Celestial Table), says Programs sit on the Channels page with a Program label, and states that Chapter is a badge every published Circle running a Program wears on its own. The FAQ adds Journeys and Practices and moves the Quest to a shared season. /build/vision and both COO pages use the same words. The live-3693 pin follows the new house list. The /build/founding words and its PDF live in platform_settings and were not changed here.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4852.mjs",
+    "note": "The /build pages state Chapter is a badge, define a Program as a plan a Circle runs, list the six house Programs, and never call Network member Spaces chapters."
+  },
+  "closed": "2026-12-26",
+  "wave": "W7"
+}

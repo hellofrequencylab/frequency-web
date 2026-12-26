@@ -106,7 +106,7 @@ export default async function ProgramLibraryDetailPage({ params }: { params: Pro
 
       <AdminSection
         title="Blueprint and Chapters"
-        description="The Chapter blueprint holds the Circle about text, meetup and agreements. Chapters are linked by hand."
+        description="The Chapter blueprint holds the Circle about text, meetup and agreements. Every published Circle running the Program is its Chapter."
         actions={
           program.blueprintSlug ? (
             <Link href={`/admin/circle-templates/${program.blueprintSlug}`} className="text-body-sm font-medium text-primary hover:underline">

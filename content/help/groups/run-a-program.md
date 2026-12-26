@@ -39,7 +39,7 @@ Three things happen at once:
 - Your Program gets its own **Channel**, which members can open, tune into, and post in.
 - Your flagship Circle becomes **Chapter one**, listed on the Channel like every Chapter that follows.
 
-From then on, any member can open your Channel and start a Chapter. It counts toward the Circles they can host, and Crew hosts more. They get a private draft built from your blueprint, shape it, and publish it when it is ready.
+From then on, any member can open your Channel and start a Chapter. Every published Circle carrying your Program's Channel is a Chapter automatically and wears its Chapter badge; there is nothing to approve or link. It counts toward the Circles they can host, and Crew hosts more. They get a private draft built from your blueprint, shape it, and publish it when it is ready.
 
 ## Change it later
 

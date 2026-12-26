@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-131",
+  "title": "A Space can start an automatic follow-up when someone RSVPs to its event or books a time",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/automation-types.ts",
+    "ref": "Owner 2026-12-26 18:00Z: \"Build the system\" (smart email plan, phase 0.1: new Space triggers)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Only 2 events could start a Space sequence (contact.created, member.joined); RSVPs and bookings, the moments owners follow up on most, started nothing. In prod 12-26, 1 of 82 Spaces outside Frequency had ever sent an email. BUILT: two new triggers, rsvp.created and booking.created, each fired from lib/spaces/space-signals.ts at the place the moment happens: the RSVP action after the guest lands in the hosting Space's CRM (only a stored 'going' seat that is not pending approval), the guest booking confirm after its lead capture, and afterBookingPlaced for a signed-in member. fireSpaceTrigger and enrollContactInSequence now carry the moment's merge facts (event_name, event_id, service_name, booking_starts_at) onto a new enrollment's context. Sending still goes through the drip runner's gate. No migration (triggers are free text; context column exists). Following a Space is not a trigger yet: it does not put the follower in the owner's CRM, and sharing that is the owner's call.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-131.mjs",
+    "checked": "2026-12-26",
+    "evidence": "Fails on main (triggers not offered, no emitters, context dropped). Passes after; vitest space-signals + automation + drip-enroll passed (49), booking + events suites passed (622)."
+  },
+  "closed": "2026-12-26",
+  "wave": "W7"
+}

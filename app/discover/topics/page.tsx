@@ -39,7 +39,18 @@ export default async function DiscoverTopicsPage() {
     getPublicCounts(),
     getPublicEvents(50),
   ])
-  const sections = channelGroups.filter((d) => d.topics.length > 0)
+  // Programs are ready-made formats, not topics (ADR-2041, owner 2026-12-26): they lead in their own
+  // group and leave the Pillar groups.
+  const programs = channelGroups.flatMap((d) => d.topics.filter((t) => !!t.template_id))
+  const pillarGroups = channelGroups
+    .map((d) => ({ ...d, topics: d.topics.filter((t) => !t.template_id) }))
+    .filter((d) => d.topics.length > 0)
+  const sections = [
+    ...(programs.length > 0
+      ? [{ id: 'programs', name: 'Programs', description: 'Ready-made formats a Circle can run. Every Circle running one is its Chapter.', topics: programs }]
+      : []),
+    ...pillarGroups,
+  ]
 
   // Flat list of every Channel (for the ItemList schema, unchanged shape).
   const allTopics = sections.flatMap((d) => d.topics)

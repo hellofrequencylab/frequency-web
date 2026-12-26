@@ -34,6 +34,7 @@ export function FqCircleShell({
   notices,
   coverImage,
   badge,
+  chapter = null,
   channels = [],
   name,
   subline,
@@ -59,12 +60,17 @@ export function FqCircleShell({
   spaceLink = null,
   coverLogo = null,
   libraryLink = false,
+  runs = null,
+  doing = null,
+  practice = null,
   children,
 }: {
   notices: ReactNode
   coverImage: string | null
   /** The cover's one badge: "6 here this week" with the breathing dot, or the Circle's own status. */
   badge?: { text: string; live: boolean } | null
+  /** The automatic Chapter badge ("Mindless Chapter", ADR-2041): a published Circle running a Program. */
+  chapter?: string | null
   /** Up to three Channels, the primary first. */
   channels?: CircleChannelChip[]
   name: string
@@ -106,6 +112,10 @@ export function FqCircleShell({
   spaceLink?: { href: string; name: string } | null
   /** Signed-in viewers get a second way back, to their app library. A visitor has no library. */
   libraryLink?: boolean
+  /** The Circle as a hub (ADR-2041): the Program it runs, the Journey it is doing, its shared Practice. */
+  runs?: { name: string; href: string } | null
+  doing?: { title: string; href: string } | null
+  practice?: string | null
   children: ReactNode
 }) {
   const open = Math.max(0, memberCap - memberCount)
@@ -144,8 +154,9 @@ export function FqCircleShell({
             )}
           </div>
         )}
-        {(badge || spaceLink) && (
+        {(badge || chapter || spaceLink) && (
           <div className="fqc-cover-top">
+            {chapter && <span className="fqc-badge" data-chapter>{chapter}</span>}
             {badge && <span className={badge.live ? 'fqc-badge live' : 'fqc-badge'}>{badge.text}</span>}
             {spaceLink && (
               <Link className="fqc-space-pill" href={spaceLink.href}>
@@ -262,10 +273,21 @@ export function FqCircleShell({
             </span>
             {!about && hostLine && <span className="t2">{hostLine}</span>}
           </div>
-          {tags.length > 0 && (
-            <div className="panel stack">
-              <span className="k">Channels</span>
+          {(runs || tags.length > 0 || doing || practice) && (
+            <div className="panel stack" data-circle-hub>
+              <span className="k">What this Circle does</span>
               <ul className="fqc-channels">
+                {runs && (
+                  <li>
+                    <span className="fq-icon-tile">
+                      <FqIcon name="program" />
+                    </span>
+                    <span>
+                      <Link className="t1 fqm-block" href={runs.href}>{runs.name}</Link>
+                      <span className="t2">Runs this Program</span>
+                    </span>
+                  </li>
+                )}
                 {tags.map((c) => (
                   <li key={c.id}>
                     <span className="fq-icon-tile">
@@ -273,10 +295,32 @@ export function FqCircleShell({
                     </span>
                     <span>
                       <span className="t1 fqm-block">{c.name}</span>
-                      {c.primary && <span className="t2">Primary</span>}
+                      <span className="t2">Follows this Channel</span>
                     </span>
                   </li>
                 ))}
+                {doing && (
+                  <li>
+                    <span className="fq-icon-tile">
+                      <FqIcon name="map" />
+                    </span>
+                    <span>
+                      <Link className="t1 fqm-block" href={doing.href}>{doing.title}</Link>
+                      <span className="t2">Doing this Journey together</span>
+                    </span>
+                  </li>
+                )}
+                {practice && (
+                  <li>
+                    <span className="fq-icon-tile">
+                      <FqIcon name="practice" />
+                    </span>
+                    <span>
+                      <span className="t1 fqm-block">{practice}</span>
+                      <span className="t2">Shared Practice</span>
+                    </span>
+                  </li>
+                )}
               </ul>
             </div>
           )}
