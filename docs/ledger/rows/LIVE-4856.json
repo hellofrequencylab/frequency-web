@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4856",
+  "title": "A Circle page did not show the Program, Journey and Practice it ties together",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/circle/circle-shell.tsx",
+    "ref": "Simplify Channels, Programs and Circles plan step 3 (https://claude.ai/artifact/CvpsgwKcfbWa61De6urEdE); Daniel 2026-12-26: Circles tie everything together."
+  },
+  "detail": "BEFORE: the Circle side panel listed only Channels (a Program looked like any topic, marked Primary) and said nothing about the Journey the Circle was running or its shared Practice, so the Circle did not read as the hub. FIX (ADR-2041 step 3): one panel, What this Circle does: Runs this Program (linked), Follows this Channel (each), Doing this Journey together (linked), Shared Practice. The Program comes off the Channel list and cover tags (its Chapter badge carries it there). Run and Practice reads are memo hits from loadCircleContentFacts. Help: what-is-a-circle gains See what a Circle does.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4856.mjs",
+    "checked": "2026-12-26",
+    "evidence": "Fails on main (Channels-only panel), passes after."
+  },
+  "closed": "2026-12-26",
+  "wave": "W7"
+}
