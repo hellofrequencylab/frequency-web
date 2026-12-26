@@ -240,7 +240,7 @@ function clampLimit(limit: number | undefined): number {
 /** Whether the current caller may read this Space's email analytics: an editor+ of the Space, OR a
  *  platform janitor previewing as staff (view only). FAIL-SAFE: anonymous / missing Space → false.
  *  Mirrors the gate in listSpaceMemberships so the read authority is identical across the surface. */
-async function canReadSpaceEmail(spaceId: string): Promise<boolean> {
+export async function canReadSpaceEmail(spaceId: string): Promise<boolean> {
   const caller = await getCallerProfile()
   const space = await getSpaceById(spaceId)
   if (!space) return false

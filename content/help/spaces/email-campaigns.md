@@ -5,7 +5,7 @@ category: spaces
 order: 23
 group: Grow it
 published: 2026-11-30
-updated: 2026-12-16
+updated: 2026-12-26
 audience: host
 featureKeys: [space-email]
 keywords: [email, newsletter, campaign, broadcast, announcement, mailing list, schedule email, send to members, segment, template]
@@ -31,6 +31,13 @@ We add an unsubscribe link to every email, and anyone who unsubscribed or whose 
 ## Check how it went
 
 **Deliverability** shows how many were sent, delivered, bounced and marked as spam, plus your recent sends and the addresses that can't be emailed. **Campaigns** lists what you've sent and what's scheduled.
+
+
+### What your emails brought
+
+Above the delivery numbers, **What your emails brought** counts the RSVPs, bookings, joins and purchases that came after someone clicked one of your emails, within 7 days, over the last 90 days. Each one is credited to the email they clicked last. Automatic emails from your sequences share one row.
+
+It's a floor, not the whole story: someone who read your email and came back another way isn't counted. The panel shows up once someone has clicked one of your emails.
 
 ## Make it look like you
 
