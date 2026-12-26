@@ -59,6 +59,8 @@ Versioning follows the release tags (`vMAJOR.MINOR.PATCH`). Add changes under
 
 ### Changed
 
+- **Network welcome emails, the features page and the app catalog say locations too.** The Network operator emails ask you to add and review your locations, the features page and the Network app story say Locations, the For networks menu says "Many locations, one home", and the contact email asks how many locations you run.
+
 - **The Network plan calls its member Spaces locations.** What a Network used to call chapters are now **locations**: the **Locations** page in your Space settings, **Add location** on Plan and billing, **Manage locations** on the Network tab, and the pricing page all say so. Nothing moves and nothing is renamed underneath, so your links and billing stay the same. "Chapter" now means only a Circle that runs a Program. See [Network](/help/spaces/network).
 - **The right rail starts folded, so pages get the full width.** On a computer, the rail beside member pages now starts as a thin strip of icons for everyone, and the page in the middle spreads across the room it leaves. Open it with the round arrow on its edge or any icon in the strip; leave it open and it stays open next time. See [Finding your way around](/help/getting-started/finding-your-way-around).
 - **Forms and settings use the full width too.** With the right rail folded, pages like Start an event, Edit profile, Team, Upgrade, Your codes and Orders spread across the middle instead of sitting in a narrow column.

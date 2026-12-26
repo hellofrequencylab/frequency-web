@@ -160,7 +160,7 @@ export const SPACES: Half = {
       photoAlt: 'A crowd of friends in one big embrace',
       features: [
         { id: 'f-partners', icon: 'host', name: 'Partner hub', line: 'Separate groups that work together, each keeping its own members and payouts.', tier: 'Collective', steps: ['Invite the Spaces you partner with.', 'Share one calendar and cross-list each other’s Circles and Journeys.', 'Each partner keeps its own members, contacts and payouts.'], changes: 'Your groups show up as one scene without merging into one business.' },
-        { id: 'f-chapters', icon: 'space', name: 'Chapters', line: 'One organization, every chapter under one home.', tier: 'Network', steps: ['Add each chapter as its own Space.', 'Configure membership sharing and central administration across chapters.', 'A roll-up report shows the whole network.'], changes: 'Give each chapter its own tools and keep a view across the network.' },
+        { id: 'f-chapters', icon: 'space', name: 'Locations', line: 'One organization, every location under one home.', tier: 'Network', steps: ['Add each location as its own Space.', 'Configure membership sharing and central administration across locations.', 'A roll-up report shows the whole network.'], changes: 'Give each location its own tools and keep a view across the network.' },
       ],
     },
   ],

@@ -75,9 +75,9 @@ const DAY_0: Record<OperatorFocus, Step> = {
     path: 'manage',
   },
   network: {
-    subject: 'Your Space is ready. Review your chapters.',
-    lines: ['Add your first chapter and its lead, so the network has a home people can find by city.'],
-    cta: 'Add a chapter',
+    subject: 'Your Space is ready. Review your locations.',
+    lines: ['Add your first location and its lead, so the network has a home people can find by city.'],
+    cta: 'Add a location',
     path: 'manage',
   },
   general: {
@@ -106,9 +106,9 @@ const DAY_1: Record<OperatorFocus, Step> = {
     path: 'manage',
   },
   network: {
-    subject: 'Give each chapter a clear page.',
-    lines: ['Each chapter needs a city, a lead and a line on what it does. Fill in the first one fully, then copy the pattern for the rest.'],
-    cta: 'Open your chapters',
+    subject: 'Give each location a clear page.',
+    lines: ['Each location needs a city, a lead and a line on what it does. Fill in the first one fully, then copy the pattern for the rest.'],
+    cta: 'Open your locations',
     path: 'manage',
   },
   general: DAY_1_STEP,
@@ -146,8 +146,8 @@ const DAY_3: Record<OperatorFocus, Step> = {
     path: 'public',
   },
   network: {
-    subject: 'Three days in. Invite a chapter lead.',
-    lines: ['Pick one person in another city who already runs gatherings and send them your network page. Ask whether they would like to talk about starting a chapter.'],
+    subject: 'Three days in. Invite a location lead.',
+    lines: ['Pick one person in another city who already runs gatherings and send them your network page. Ask whether they would like to talk about opening a location.'],
     cta: 'View your Space page',
     path: 'public',
   },
@@ -191,8 +191,8 @@ const DAY_7: Record<OperatorFocus, Step> = {
     path: 'manage',
   },
   network: {
-    subject: 'A week in. See your chapters.',
-    lines: ['Open your Space and look at which chapters are set up and which have a lead. Message the ones that are stuck and ask what they need.'],
+    subject: 'A week in. See your locations.',
+    lines: ['Open your Space and look at which locations are set up and which have a lead. Message the ones that are stuck and ask what they need.'],
     cta: 'Open your Space',
     path: 'manage',
   },
