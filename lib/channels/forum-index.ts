@@ -49,6 +49,11 @@ export interface ForumChannel {
   /** An operator-pinned thread exists in this Channel. */
   hasPinned: boolean
   tunedIn: boolean
+  /** A Program: a ready-made format a Circle runs (ADR-2041). It carries a blueprint
+   *  (`template_id`) and is listed in its own Programs group, never among the topics. */
+  isProgram: boolean
+  /** Who made the Program: "Frequency" for a house Program, else the Space's name. Null for a topic. */
+  programBy: string | null
 }
 
 interface ForumPillar {
@@ -144,6 +149,13 @@ interface TopicalRow {
   cover_image: string | null
   pillar_id: string | null
   theme: unknown
+  template_id: string | null
+  owner_space_id: string | null
+}
+
+/** Split a board into its Programs and its topics (ADR-2041): Programs are formats, not topics. PURE. */
+export function splitPrograms(list: readonly ForumChannel[]): { programs: ForumChannel[]; topics: ForumChannel[] } {
+  return { programs: list.filter((c) => c.isProgram), topics: list.filter((c) => !c.isProgram) }
 }
 
 export async function loadChannelsForum(client: SupabaseClient, viewerProfileId: string | null): Promise<ForumIndex> {
@@ -155,7 +167,7 @@ export async function loadChannelsForum(client: SupabaseClient, viewerProfileId:
       .order('display_order', { ascending: true }),
     client
       .from('topical_channels')
-      .select('id, name, slug, category, description, cover_image, display_order, pillar_id, theme')
+      .select('id, name, slug, category, description, cover_image, display_order, pillar_id, theme, template_id, owner_space_id')
       .eq('is_active', true)
       .order('display_order', { ascending: true }),
   ])
@@ -222,6 +234,12 @@ export async function loadChannelsForum(client: SupabaseClient, viewerProfileId:
     : { data: [] as { id: string; display_name: string | null }[] }
   const authorName = new Map(((authors ?? []) as { id: string; display_name: string | null }[]).map((a) => [a.id, a.display_name]))
 
+  const ownerIds = [...new Set(rows.map((r) => r.owner_space_id).filter((id): id is string => !!id))]
+  const { data: owners } = ownerIds.length
+    ? await client.from('spaces').select('id, name').in('id', ownerIds)
+    : { data: [] as { id: string; name: string | null }[] }
+  const ownerName = new Map(((owners ?? []) as { id: string; name: string | null }[]).map((o) => [o.id, o.name]))
+
   const tuned = new Set(((mine.data ?? []) as { topical_channel_id: string }[]).map((m) => m.topical_channel_id))
 
   const channels: ForumChannel[] = rows.map((r) => {
@@ -248,6 +266,8 @@ export async function loadChannelsForum(client: SupabaseClient, viewerProfileId:
         : null,
       hasPinned: pinned.has(r.id),
       tunedIn: tuned.has(r.id),
+      isProgram: !!r.template_id,
+      programBy: r.template_id ? (r.owner_space_id ? ownerName.get(r.owner_space_id) ?? null : 'Frequency') : null,
     }
   })
   return { pillars, channels }

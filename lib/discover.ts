@@ -84,6 +84,8 @@ export type TopicalChannel = {
   cover_image: string | null
   display_order: number
   pillar_id?: string | null
+  /** Set when the row is a Program (a ready-made format a Circle runs, ADR-2041), not a topic. */
+  template_id?: string | null
 }
 
 // A Channel (Domain) — the top taxonomy layer. The four rows (Mind / Body /
@@ -575,7 +577,7 @@ export async function getChannelsWithTopics(): Promise<DomainWithTopics[]> {
       .order('display_order', { ascending: true }),
     supabase
       .from('topical_channels')
-      .select('id, name, slug, category, description, cover_image, display_order, pillar_id')
+      .select('id, name, slug, category, description, cover_image, display_order, pillar_id, template_id')
       .eq('is_active', true)
       .order('display_order', { ascending: true }),
     getPublicCircles(200),
