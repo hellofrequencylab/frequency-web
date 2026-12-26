@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { retiredStarterForward, HOUSE_PROGRAMS, houseProgramByChannel, houseProgramByStarter, programForCircle, starterHref } from './house-programs'
+import { retiredStarterForward, HOUSE_PROGRAMS, houseProgramByChannel, houseProgramByStarter, programForCircle, starterHref, chapterBadge } from './house-programs'
 
 describe('house programs', () => {
   it('names the house Programs, each with every part set', () => {
@@ -20,6 +20,18 @@ describe('house programs', () => {
       role: 'circle',
       program: { name: 'Mindless' },
     })
+  })
+
+  it('one rule: a Circle carrying the Program as a Channel runs it, and a published one is its Chapter', () => {
+    expect(programForCircle({ slug: 'walk-club', channelSlugs: ['movement', 'moflow'], status: 'active' })).toMatchObject({
+      role: 'circle',
+      chapter: true,
+      program: { name: 'MoFlow' },
+    })
+    expect(programForCircle({ slug: 'walk-club', channelSlugs: ['moflow'], status: 'draft' })).toMatchObject({ chapter: false })
+    // The home never wears its own Chapter badge, even carrying the Program Channel.
+    expect(programForCircle({ slug: 'moflow-encinitas', channelSlugs: ['moflow'], status: 'active' })).toMatchObject({ role: 'home', chapter: false })
+    expect(chapterBadge(houseProgramByChannel('mindless')!)).toBe('Mindless Chapter')
   })
 
   it('any other Circle has no Program', () => {

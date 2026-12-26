@@ -159,6 +159,8 @@ Versioning follows the release tags (`vMAJOR.MINOR.PATCH`). Add changes under
   itself, not a separate product page. That page is the pitch and the paywall. The course
   (`/learn`) opens after you enrol. A leftover Market link still works; it hops you across.
 
+- **A Chapter is a badge every Circle running a Program wears.** Start a Circle from a Program (for example, **Start a Mindless Circle**) and it carries that Program as a Channel, so once you publish it wears a **Mindless Chapter** badge and appears in the Program's Chapters tab. Nothing to approve or link. Take the Program off your Circle's Channels and the badge comes off. See [Programs and Chapters](/help/groups/programs-and-chapters).
+
 ### Fixed
 
 - **Your codes opens again for people who send outreach.** The Entry points list on [Your codes](/codes) was also showing every short link made for an outreach email, hundreds of QR codes, so the page never finished loading. It now lists only your own codes.
