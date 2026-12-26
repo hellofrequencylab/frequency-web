@@ -13463,6 +13463,20 @@
           "headMode": "100644"
         },
         {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "70d172201a6fd6119d04fc062412120015984c15009b68a262a75ca7c00a7cad",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/check-schema-contract.mjs",
+          "status": "modified",
+          "sha256": "5cf9bae3f369916c14412d40682871158f897f286d1c250c5eab5b6e501b0029",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
           "file": "scripts/probes/EMAIL-132.mjs",
           "status": "added",
           "sha256": "d260c40b299cb464190860a4e06e06abd0caff75b0c5dce572071a357efd4b7a",
