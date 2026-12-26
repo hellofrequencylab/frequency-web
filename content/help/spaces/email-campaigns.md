@@ -42,6 +42,19 @@ Sequences send on their own once someone joins, RSVPs or books. If you want to s
 
 From then on, each email waits under **Waiting for your OK**. Tap **Send** and it goes out on its next run, or **Skip this one** to let that email go by. If you don't answer within 48 hours, that one email is skipped and the sequence moves on.
 
+## Follow-ups your Space starts with
+
+New Spaces come with four follow-up emails, all set to **Ask me first**, so you see each one before it goes:
+
+| Email | When it goes |
+|---|---|
+| You're in | Right after someone RSVPs to your event |
+| Reminder | The day before the event (skipped if they RSVP'd inside that day) |
+| Thanks for coming | 9 AM the morning after the event, in the event's time zone |
+| How did it go | Two days after a booked visit |
+
+You'll find them under **Manage**, then **Automation**. Change the words, untick Ask me first to let one send on its own, or turn one off. People who unsubscribed, bounced or marked you as spam are always left out.
+
 ## Common questions
 
 ### How many emails can I send?

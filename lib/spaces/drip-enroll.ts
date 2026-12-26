@@ -24,6 +24,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { log, briefError } from '@/lib/log'
 import { escapeLike } from '@/lib/search-sanitize'
 import { normalizeDelayHours, type SpaceAutomationTrigger } from '@/lib/spaces/automation'
+import { autopilotStarter, starterRunAt, type StarterMoment } from '@/lib/spaces/autopilot-starters'
+import { eventInstant } from '@/lib/time/zone'
 
 // ── Types ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -37,6 +39,35 @@ interface EnrollResult {
 type Row = Record<string, unknown>
 
 // ── ENROLLMENT PRIMITIVE ────────────────────────────────────────────────────────────────────────
+
+/** EMAIL-134: the moment an Autopilot starter is timed against, read from what the trigger carried: the
+ *  event (by id; its stored start is a wall clock in its own zone, ADR-1211) or the booked time. FAIL-SAFE:
+ *  an unreadable moment is an empty one, and an empty one enrolls nobody. */
+async function readStarterMoment(context: Record<string, string> | null): Promise<StarterMoment> {
+  const moment: StarterMoment = {}
+  const booked = context?.booking_starts_at ? new Date(context.booking_starts_at) : null
+  if (booked && !Number.isNaN(booked.getTime())) moment.bookingStartsAt = booked
+  const eventId = context?.event_id?.trim()
+  if (!eventId) return moment
+  try {
+    const db = createAdminClient() as unknown as {
+      from: (t: string) => {
+        select: (c: string) => {
+          eq: (col: string, val: string) => { maybeSingle: () => Promise<{ data: Row | null; error: unknown }> }
+        }
+      }
+    }
+    const { data } = await db.from('events').select('starts_at, ends_at, time_zone').eq('id', eventId).maybeSingle()
+    if (!data) return moment
+    const zone = typeof data.time_zone === 'string' ? data.time_zone : null
+    moment.eventTimeZone = zone
+    moment.eventStartsAt = eventInstant(typeof data.starts_at === 'string' ? data.starts_at : null, zone)
+    moment.eventEndsAt = eventInstant(typeof data.ends_at === 'string' ? data.ends_at : null, zone)
+  } catch {
+    // An unread event leaves the moment without a start, so the starter waits for nobody.
+  }
+  return moment
+}
 
 /**
  * Enroll ONE Space contact into ONE of the Space's drip sequences. Inserts a space_drip_enrollments
@@ -77,7 +108,7 @@ export async function enrollContactInSequence(
     // The sequence must belong to THIS Space and be ENABLED (a disabled sequence enrolls nobody).
     const { data: seq } = await db
       .from('space_drip_sequences')
-      .select('id, enabled')
+      .select('id, enabled, autopilot_kind')
       .eq('id', sequenceId)
       .eq('space_id', spaceId)
       .maybeSingle()
@@ -107,7 +138,16 @@ export async function enrollContactInSequence(
 
     const stepOrder = Number(first.step_order) || 1
     const delayHours = normalizeDelayHours(first.delay_hours)
-    const nextRunAt = new Date(Date.now() + delayHours * 3_600_000).toISOString()
+    let nextRunAt = new Date(Date.now() + delayHours * 3_600_000).toISOString()
+
+    // EMAIL-134: an Autopilot starter is timed to the moment (the day before the event, the morning after,
+    // two days after the visit), not to the yes. A moment that is unknown or already past enrolls nobody.
+    const starter = autopilotStarter(seq.autopilot_kind)
+    if (starter && starter.anchor.kind !== 'now') {
+      const due = starterRunAt(starter, await readStarterMoment(context ?? null), new Date())
+      if (!due) return { enrolled: false }
+      nextRunAt = due.toISOString()
+    }
 
     // Idempotent enroll: the unique (sequence_id, contact_id) index folds a re-enroll to a no-op.
     // SCAN-707: `enrolled` is true only when a row came back, so a contact already in the sequence
@@ -186,11 +226,15 @@ export async function enrollContactsInSequence(
 
     const { data: seq } = await db
       .from('space_drip_sequences')
-      .select('id, enabled')
+      .select('id, enabled, autopilot_kind')
       .eq('id', sequenceId)
       .eq('space_id', spaceId)
       .maybeSingle()
     if (!seq || seq.enabled === false) return { enrolled: 0 }
+    // EMAIL-134: a timed Autopilot starter follows one RSVP or booking; started on a whole list it would
+    // have no moment to time against, so it only ever enrolls through its trigger.
+    const timed = autopilotStarter(seq.autopilot_kind)
+    if (timed && timed.anchor.kind !== 'now') return { enrolled: 0 }
 
     const { data: stepRows } = await db
       .from('space_drip_steps')

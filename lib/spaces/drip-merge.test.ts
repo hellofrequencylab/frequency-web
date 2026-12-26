@@ -22,6 +22,7 @@ describe('dripMergeValues', () => {
       first_name: 'there',
       personal_line: 'Loved the poster.',
       event_name: 'Full Moon Sound Bath',
+      service_name: '',
       claim_link: 'https://frequencylocal.com/events/claim/t1',
       call_link: CALL,
     })
@@ -68,7 +69,7 @@ describe('fillDripMergeFields', () => {
   })
 
   it('lists the five fields the panel hints at', () => {
-    expect(DRIP_MERGE_FIELDS).toEqual(['first_name', 'personal_line', 'event_name', 'claim_link', 'call_link'])
+    expect(DRIP_MERGE_FIELDS).toEqual(['first_name', 'personal_line', 'event_name', 'service_name', 'claim_link', 'call_link'])
   })
 })
 

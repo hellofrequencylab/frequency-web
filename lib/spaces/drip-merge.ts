@@ -17,6 +17,7 @@ export const DRIP_MERGE_FIELDS = [
   'first_name',
   'personal_line',
   'event_name',
+  'service_name',
   'claim_link',
   'call_link',
 ] as const
@@ -64,6 +65,8 @@ export function dripMergeValues(src: {
       firstWord(ctx.first_name) || firstWord(ctx.name) || firstWord(src.contactName) || FIRST_NAME_FALLBACK,
     personal_line: str(src.personalLine),
     event_name: str(ctx.event_name).slice(0, 200),
+    // EMAIL-134: a booking follow-up names what was booked (EMAIL-131 writes it onto the enrollment).
+    service_name: str(ctx.service_name).slice(0, 200),
     claim_link: link(ctx.claim_link),
     call_link: link(src.callLink),
   }
