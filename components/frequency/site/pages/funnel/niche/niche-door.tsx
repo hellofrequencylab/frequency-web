@@ -143,7 +143,7 @@ function setupWho(config: FunnelConfig): string {
 
 /** The closing door's one line on what the paid plan is for. Names the plan, never its price (/pricing reads the catalog). */
 function paidLine(config: FunnelConfig): string {
-  if (config.slug === 'networks') return 'Network gives every chapter its own Space under one home. The pricing page has the Founding Year plans.'
+  if (config.slug === 'networks') return 'Network gives every location its own Space under one home. The pricing page has the Founding Year plans.'
   if (config.nonprofit) return 'Non Profit is for organizations that take donations and run programs. The pricing page has the Founding price.'
   return FOUNDING_YEAR_PLAIN_LINE
 }
