@@ -491,7 +491,7 @@ export default async function ChannelPage({
                up front (pattern 2).
             8. BACK: DetailTemplate's `back` slot, above the band. Tabs stay in `tabs`. */}
       <DetailTemplate
-        back={{ href: '/channels', label: 'Channels' }}
+        back={{ href: isProgramChannel ? '/channels#programs' : '/channels', label: 'Channels' }}
         title={channel.name}
         hero={
           <PageHero
@@ -501,7 +501,7 @@ export default async function ChannelPage({
                 <Icon className="h-6 w-6" />
               </span>
             }
-            eyebrow="Channel"
+            eyebrow={isProgramChannel ? 'Program' : 'Channel'}
             title={channel.name}
             subtitle={description}
             actions={

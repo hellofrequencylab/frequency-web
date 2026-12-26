@@ -38,7 +38,7 @@ export function FrequencyTopics({
             Find what you <em className="fq-iri-text">practice.</em>
           </>
         }
-        lede="Looking for people who share an interest? Choose a Channel to explore a topic, its Practices and the community Circles listed under it."
+        lede="Channels are the topics people follow online. Programs are ready-made formats a Circle can run. Pick one and find the Circles near you."
       >
         <Link className="btn fq-iri-btn" href="/discover/circles">
           Browse Circles instead
@@ -71,7 +71,7 @@ export function FrequencyTopics({
                     image={ch.cover_image}
                     title={ch.name}
                     body={ch.description}
-                    meta={[ch.circleCount > 0 ? count(ch.circleCount, 'Circle', 'Circles') : 'No Circles yet']}
+                    meta={[...(ch.template_id ? ['Program'] : []), ch.circleCount > 0 ? count(ch.circleCount, 'Circle', 'Circles') : 'No Circles yet']}
                   />
                 ))}
               </DirGrid>
