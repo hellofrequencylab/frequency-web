@@ -20,7 +20,7 @@ import { FqChannelsBody } from '@/components/frequency/members/channels/channels
 const CONTENT_FALLBACK = {
   title: 'Channels',
   description:
-    'The four Pillars (Mind, Body, Spirit, and Expression) are how Frequency is organized. Channels live inside them: global topics anyone can tune into, each carrying a practice that Circles run locally. Pick a Pillar, find your Channel, then go do it with people near you.',
+    'Channels are the topics you follow online: posts, questions, and the Circles that care about them. Programs are ready-made formats your Circle can run, and every Circle that runs one wears its Chapter badge. Find your topic, then go do it with people near you.',
 }
 
 

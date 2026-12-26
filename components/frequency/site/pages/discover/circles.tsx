@@ -259,6 +259,10 @@ export function FrequencyCircles({
             <h3>Anyone can start one.</h3>
             <p>Pick your thing and a time, then invite a few neighbors. It is free to start and free to join.</p>
           </div>
+          <div className="block fq-block">
+            <h3>Add a plan when you want one.</h3>
+            <p>Follow a few Channels for your topics. Run a Program for a ready-made format, or take a Journey together.</p>
+          </div>
         </div>
       </DirSection>
 
