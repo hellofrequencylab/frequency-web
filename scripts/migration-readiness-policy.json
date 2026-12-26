@@ -13374,6 +13374,138 @@
         "Real local service, anon and authenticated Quest support API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6743,
+      "expiresAt": "2027-01-02T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270404190000_space_drip_ask_me_first.sql",
+          "sha256": "4fcc46daf1b1e5e752b7829484592f51ecce90c131228966d3b188b09456dee3"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/(main)/spaces/[slug]/settings/automation/automation-body.tsx",
+          "status": "modified",
+          "sha256": "b41814e824aad7c4d9b30aa6d0e19eecc232bb15dd103bcac5ca4c67b2bbd867",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/spaces/automation/awaiting-approval.tsx",
+          "status": "added",
+          "sha256": "bb31b544a9091e8e580eeed414505cffd8322d168b4b71fd5752f17d483b64df",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/spaces/automation/sequences-panel.tsx",
+          "status": "modified",
+          "sha256": "629925e3245f5c0ac89d6eecb4dd2582eb03b1455934d249af3c1e7aedc71230",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "content/help/spaces/email-campaigns.md",
+          "status": "modified",
+          "sha256": "974b4973b39fae1b71ff2bb83c5a17d28612c851b7c8f8e0314679c3c97ae182",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/EMAIL-132.json",
+          "status": "added",
+          "sha256": "efd34afa2f7f64f40161c803d9bdbf70c6a3a4c3a2f397b6207c19fb3de16760",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/automation-actions.ts",
+          "status": "modified",
+          "sha256": "72612feaa1cd85cd75d227094981e106a64889461e40d2649df967362f78af1a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/automation-types.ts",
+          "status": "modified",
+          "sha256": "d21eba250234ca058d26a5e42d2c1772fda0771350ebd4ae28ab151ec5e9b33e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/automation.ts",
+          "status": "modified",
+          "sha256": "8d2eca65811b05b584ea272f4638b3080de57e8bf643d898ca5b1ef39ff4c2bc",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/drip-approval.test.ts",
+          "status": "added",
+          "sha256": "fcaf6a7bc05f82428751f68261b448eadcb303f7b8127804d08d6e4bd00be898",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/drip-approval.ts",
+          "status": "added",
+          "sha256": "cb39b2f779bf6434d15923f0b6d5c3c3dbb178fc6a43b7642144a413589d42e8",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/drip-runner.ts",
+          "status": "modified",
+          "sha256": "7a94db878dde60fb8f2a20b63a4384e236dc31c1b5f2a388ed71f9af7166bb19",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "70d172201a6fd6119d04fc062412120015984c15009b68a262a75ca7c00a7cad",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/check-schema-contract.mjs",
+          "status": "modified",
+          "sha256": "5cf9bae3f369916c14412d40682871158f897f286d1c250c5eab5b6e501b0029",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/EMAIL-132.mjs",
+          "status": "added",
+          "sha256": "d260c40b299cb464190860a4e06e06abd0caff75b0c5dce572071a357efd4b7a",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404190000_space_drip_ask_me_first.sql",
+          "status": "added",
+          "sha256": "4fcc46daf1b1e5e752b7829484592f51ecce90c131228966d3b188b09456dee3",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated room API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated room API acceptance",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Real local service, anon and authenticated analytics experiment API acceptance",
+        "Real local service, anon and authenticated growth API acceptance",
+        "Real local service, anon and authenticated Quest support API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
