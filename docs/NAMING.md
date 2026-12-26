@@ -273,23 +273,31 @@
   toward a Lab. Circles meet in homes/public spaces, never Outposts.
 - **Frequency Lab** = standalone for-profit venue; when a Lab exists in a Nexus, the
   Outpost HQ lives there.
-- **Channels** = a FOCUS AREA (the `topical_channels` table): it hosts Circles
-  (`circles.topical_channel_id`), carries the forum feed, and can run as a Program
-  (below). The founding seven, Spirituality, Movement, Holistic Health, Human Relating,
-  Activism, Creative, Business Support, stay platform-curated. Verb: **"tune in."**
-  A Channel sorts under a Pillar via `topical_channels.pillar_id`. **"Interest" /
-  "Interests" is RETIRED as a member-facing word for these**: say **Channel**.
-  (Broadened from "forum feature only" by ADR-864, July 2026: the forum is one module
-  inside a Channel, not its definition.)
-- **Program** = a Channel with a Chapter blueprint (`topical_channels.template_id`),
-  run by Frequency (`owner_space_id` NULL) or by a Space (a Collective business
-  member). Examples: Meld Community Coworking, MoFlow. Never "Collective" (that is the
-  Space plan for groups of groups), never "Hub" (the community tree), never "Franchise".
-- **Chapter** = one local Circle running a Program's model
-  (`circles.topical_channel_id` points at the Program's Channel). Verbs: **"Start a
-  Chapter"** (the Remix flow with the Program's blueprint) and **"Find a Chapter near
-  you."** A Chapter is still a Circle everywhere else in the product; "Chapter" is
-  the word only inside Program framing.
+- **The model, in one line ([ADR-2041](DECISIONS.md), owner 2026-12-26):** **Circles are the hub;
+  everything else is something a Circle picks up.** A Circle follows **Channels** (online topics),
+  runs a **Program** (a ready-made format), runs **Journeys** together and shares a **Practice**. A
+  Circle with none of them is still a whole Circle. Public story, word for word where it fits: *"Find
+  your people in a Circle. Follow the topics you care about in Channels. When your Circle wants a plan,
+  pick up a Program, a Journey or a Practice."*
+- **Channels** = an ONLINE TOPIC (the `topical_channels` table): posts, questions and the Circles that
+  care about it. A Circle follows up to three (`circle_channels`). The founding topics (Spirituality,
+  Movement, Holistic Health, Human Relating, Activism, Creative, Business Support) stay
+  platform-curated. Verb: **"follow"** in new public copy ("tune in" still reads on the Channel page
+  button). A Channel sorts under a Pillar via `topical_channels.pillar_id`; Pillars sort the Channels
+  page and never lead a first explanation. **"Interest" / "Interests" is RETIRED** as a member-facing
+  word for these: say **Channel**. (Broadened from "forum feature only" by ADR-864.)
+- **Program** = a READY-MADE FORMAT a Circle runs: a guide, a kit and a first-meetup plan, made by
+  Frequency or by a business Space. Stored as a Channel with a blueprint (`topical_channels.template_id`),
+  so it is listed on the Channels page in its own **Programs** group with a **Program** label (owner
+  2026-12-26), never mixed in with the topics. A Circle runs **at most one** Program. Verb: **"run"**;
+  the button is **"Start a [Program] Circle"**. Examples: Mindless, MoFlow, Meld. Never "Collective",
+  never "Hub", never "Franchise".
+- **Chapter** = a BADGE, not a kind of group (owner 2026-12-26). **Every published Circle that runs a
+  Program is a Chapter of it, automatically**: no listing, no approval, no hand-linking (this replaces
+  the 2026-12-01 hand-link rule). The badge reads "[Program] Chapter" beside the Circle's name. A
+  Chapter is a Circle everywhere; drop the Program and the badge goes, the Circle stays as it was.
+  **"Chapter" has this one meaning only:** the Network plan's member Spaces are **Locations**, never
+  chapters.
 - **Pillars vs Channels (locked, June 2026):** the FOUR (Mind / Body / Spirit /
   Expression) are **Pillars**, never "Channels" and never "Domains". The SEVEN topics
   are **Channels**, never "Interests". Two distinct layers: Pillar > Channel > Circle.

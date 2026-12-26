@@ -111,6 +111,10 @@ function WhatIsACircle({ open }: { open: boolean }) {
             <span className="h3">Anyone can start one.</span>
             <span className="t2">Pick your thing and a time, then invite a few neighbors. It&rsquo;s free to start and free to join.</span>
           </span>
+          <span className="stack fqm-gap-sm">
+            <span className="h3">Add a plan when you want one.</span>
+            <span className="t2">Follow a few Channels for your topics. Run a Program for a ready-made format, or take a Journey together.</span>
+          </span>
         </div>
         <p className="t2 fqm-what-n">
           We are just getting going in {FOUNDING_PLACE}, so the list is short. Every Circle on it is real.
