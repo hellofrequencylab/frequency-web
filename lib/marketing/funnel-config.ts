@@ -643,8 +643,8 @@ const NONPROFITS_FUNNEL: FunnelConfig = {
   },
 }
 
-// ── Config #6: The Network (chapters under one owner, ADR-1863) ──────────────────────────────────────
-// A group with chapters in several towns. Each chapter runs its own Space; the Network ties them together.
+// ── Config #6: The Network (locations under one owner, ADR-1863) ──────────────────────────────────────
+// A group with locations in several towns. Each location runs its own Space; the Network ties them together.
 // The Network plan's number lives on /pricing, never here.
 
 const NETWORKS_FUNNEL: FunnelConfig = {
@@ -652,76 +652,76 @@ const NETWORKS_FUNNEL: FunnelConfig = {
   niche: 'networks',
   archetypes: ['network_steward'],
   hero: {
-    eyebrow: 'For groups with chapters',
-    h1: "Every chapter is its own circle. Keep them connected.",
-    seoTitle: "Chapters and shared calendars for networks",
+    eyebrow: 'For groups with locations',
+    h1: "Every location meets on its own. Keep them connected.",
+    seoTitle: "Locations and shared calendars for networks",
     subhead:
-      "Every chapter in its own group chat? For networking groups and clubs across North County: a page for each chapter and one calendar across every town.",
-    trustLine: 'Each chapter runs on its own Space.',
+      "Every location in its own group chat? For networking groups and clubs across North County: a page for each location and one calendar across every town.",
+    trustLine: 'Each location runs on its own Space.',
   },
   metaDescription:
-    "Build community through chapters. Share dates and keep in touch with members on Frequency. For network leaders. Start with your Space.",
+    "Build community through locations. Share dates and keep in touch with members on Frequency. For network leaders. Start with your Space.",
   problem: {
-    header: "Your chapters meet in different places. It takes work to keep everyone informed.",
-    body: "Each chapter has its own leaders and calendar. Bring the dates together while letting chapter leaders manage their own gatherings.",
+    header: "Your locations meet in different places. It takes work to keep everyone informed.",
+    body: "Each location has its own leaders and calendar. Bring the dates together while letting location leaders manage their own gatherings.",
     caption: "Start with the next gathering.",
   },
   howItWorks: {
-    header: "Give each chapter its own place.",
+    header: "Give each location its own place.",
     steps: [
-      { title: "Create the network home.", body: "Describe your organization and the chapters it brings together." },
-      { title: "Add your chapters.", body: "Give each chapter its own Space, page and calendar." },
-      { title: "Invite chapter leaders.", body: "Let leaders run their chapters while central admins see the network together." },
+      { title: "Create the network home.", body: "Describe your organization and the locations it brings together." },
+      { title: "Add your locations.", body: "Give each location its own Space, page and calendar." },
+      { title: "Invite location leaders.", body: "Let leaders run their locations while central admins see the network together." },
     ],
-    caption: "Start with your chapter list.",
+    caption: "Start with your location list.",
   },
   features: [
     {
       icon: 'calendar',
-      title: 'A calendar for every chapter, and one for all.',
-      body: 'Each chapter runs its own events. The Network page shows them together.',
+      title: 'A calendar for every location, and one for all.',
+      body: 'Each location runs its own events. The Network page shows them together.',
     },
     {
       icon: 'contact',
       title: 'Members who can move.',
-      body: 'Offer a network membership across chapters. Check its listed benefits and access.',
+      body: 'Offer a network membership across locations. Check its listed benefits and access.',
     },
     {
       icon: 'spark',
-      title: 'A shared site for every chapter.',
-      body: 'Each chapter can have its own website, billed to the Network. Pricing is on the pricing page.',
+      title: 'A shared site for every location.',
+      body: 'Each location can have its own website, billed to the Network. Pricing is on the pricing page.',
     },
     {
       icon: 'spark',
       soft: true,
       title: 'One report across the network.',
-      body: 'Who came, where, and how it is growing, for every chapter in one view.',
+      body: 'Who came, where, and how it is growing, for every location in one view.',
     },
   ],
   loop: {
     header: "Meet, remember, invite.",
-    intro: "Chapters can share a network home while keeping their local calendars.",
-    payoff: "Add a chapter, invite its leaders and show its dates on the network calendar. Central admins can look across the chapters together.",
+    intro: "Locations can share a network home while keeping their local calendars.",
+    payoff: "Add a location, invite its leaders and show its dates on the network calendar. Central admins can look across the locations together.",
   },
   pricing: {
     header: 'Free to join. Add the Network when you’re ready.',
-    intro: pricingIntro('When your chapters start charging, each one is Business.'),
+    intro: pricingIntro('When your locations start charging, each one is Business.'),
     rows: [
       { kind: 'crew', name: 'Crew', detail: CREW_ROW_DETAIL },
       { kind: 'network', name: 'Network', detail: NETWORK_ROW_DETAIL, featured: true },
     ],
-    breakEvenCaption: breakEvenCaption('what your chapters sell to their own people'),
+    breakEvenCaption: breakEvenCaption('what your locations sell to their own people'),
   },
   faq: [
-    { q: 'Do I need all my chapters to start?', a: 'You can plan your chapter list before setting up the Network. Check the Network plan on the pricing page for included chapters and minimums.' },
-    { q: 'What does it cost?', a: costAnswer('what your chapters sell') },
+    { q: 'Do I need all my locations to start?', a: 'You can plan your location list before setting up the Network. Check the Network plan on the pricing page for included locations and minimums.' },
+    { q: 'What does it cost?', a: costAnswer('what your locations sell') },
     { q: 'Where is Frequency available?', a: `Frequency is in open beta in ${FOUNDING_PLACE} now, so you can open your Space today. The official launch is ${OPENING_DATE_LABEL}.` },
-    { q: 'Can a chapter leave with its people?', a: 'Yes. Contacts export any time, so nothing is locked in.' },
+    { q: 'Can a location leave with its people?', a: 'Yes. Contacts export any time, so nothing is locked in.' },
     { q: 'Is member information private?', a: 'Yes. Contacts are held securely and never sold.' },
   ],
   finalCta: {
-    header: "Keep your chapters connected.",
-    subhead: "Give chapter leaders their own Spaces, share the network calendar and see your organization together.",
+    header: "Keep your locations connected.",
+    subhead: "Give location leaders their own Spaces, share the network calendar and see your organization together.",
   },
 }
 

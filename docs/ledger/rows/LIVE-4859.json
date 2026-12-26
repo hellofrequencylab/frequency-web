@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4859",
+  "title": "Stripe labels and the networks door call a Network's member Spaces locations",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/marketing/funnel-config.ts",
+    "ref": "Daniel 2026-12-26 23:39Z: yes to chapter wording (follow-up to LIVE-4853/LIVE-4858, ADR-2041)"
+  },
+  "detail": "BEFORE: after LIVE-4858 two places still called a Network's member Spaces chapters: the extra-Space Stripe catalog labels (Network chapter, Non Profit Network chapter) and the networks door /for/networks (eyebrow, hero, pain line, steps, features, FAQ, close) with its galaxy. FIX: the labels read Network location / Non Profit Network location; keys network_chapter and nonprofit_network_chapter are unchanged, so the next catalog sync (ensureCatalogProduct) renames the same Stripe Products by metadata key instead of minting new ones. The door and galaxy say location, and the hero reads Every location meets on its own (avoids lowercase circle beside Circles). The voice guide rows follow. The tool key 'chapters' (FunnelToolKey) keeps its spelling. LIVE-2806's verify (SCAN-1626 wrapper) still passes: its run stops on a line the 12-15 card retired before the pain-line check.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4859.mjs",
+    "note": "Stripe catalog labels say Network location; the networks door and galaxy copy never say chapter."
+  },
+  "closed": "2026-12-26",
+  "wave": "W7"
+}
