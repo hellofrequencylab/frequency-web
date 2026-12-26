@@ -5,13 +5,16 @@
 //   - the Program row     topical_channels (owner_space_id NULL), slug `channelSlug`
 //   - the Program Space   spaces.slug `spaceSlug`: Frequency's home for it, run by @frequency
 //   - the home Circle     circles.slug `homeCircleSlug` on that Space: where Frequency teaches it and
-//                         trains hosts. It is NOT a Chapter (Chapters are linked by hand, owner 2026-12-01)
+//                         trains hosts. It is the Program's home, so it wears no Chapter badge
 //   - the Starter         circle_templates.slug `starterSlug`: the Program's blueprint (the channel's
 //                         template_id points at it) and the plan any member starts their own Circle from
 //   - the kit + to-do     Program Library (/admin/program-library), keyed by the channel
 //
-// A member's own Circle belongs to a Program when it was started from that Program's Starter
-// (circles.origin_template_id). Starting one never links it as a Chapter: Daniel links Chapters by hand.
+// ONE BELONGING RULE (ADR-2041, owner 2026-12-26): a Circle runs a Program when the Program is one of its
+// Channels. Starting from the Program's Starter adds that Channel (lib/circles/remix.ts); a Circle started
+// from the Starter before that rule (circles.origin_template_id) still counts. The Chapter badge is
+// automatic: every published Circle running a Program, other than its home, is a Chapter of it. This
+// replaces the 2026-12-01 rule that Chapters were linked by hand.
 //
 // PURE: no I/O. lib/programs/circle-program.ts reads the database and resolves through here.
 
@@ -53,6 +56,13 @@ type ProgramRole = 'home' | 'circle'
 export interface CircleProgram {
   program: HouseProgram
   role: ProgramRole
+  /** True when this Circle wears the Program's Chapter badge: published, running it, not its home. */
+  chapter?: boolean
+}
+
+/** The Chapter badge's words ("Mindless Chapter"). */
+export function chapterBadge(p: HouseProgram): string {
+  return `${p.name} Chapter`
 }
 
 /** The Starter page a member starts their own Circle of this Program from. */
@@ -75,16 +85,24 @@ export function houseProgramByChannel(channelSlug: string | null | undefined): H
   return HOUSE_PROGRAMS.find((p) => p.channelSlug === channelSlug) ?? null
 }
 
+/** Statuses a Circle is published in. A draft or an archived Circle wears no badge. */
+const PUBLISHED = new Set(['forming', 'active'])
+
 /** Resolve a Circle to its Program. The home Circle (by slug) wins; then any Circle on the Program's Space
- *  (also a home: Frequency runs it); then a Circle started from the Program's Starter. Null otherwise. */
+ *  (also a home: Frequency runs it); then a Circle carrying the Program as one of its Channels (the one
+ *  rule); then a Circle started from the Program's Starter before that rule. Null otherwise. A published
+ *  Circle that runs it, other than a home, is a Chapter. */
 export function programForCircle(c: {
   slug?: string | null
   spaceSlug?: string | null
   originStarterSlug?: string | null
+  channelSlugs?: readonly string[] | null
+  status?: string | null
 }): CircleProgram | null {
   const home = HOUSE_PROGRAMS.find((p) => p.homeCircleSlug === c.slug || (!!c.spaceSlug && p.spaceSlug === c.spaceSlug))
-  if (home) return { program: home, role: 'home' }
-  const started = houseProgramByStarter(c.originStarterSlug)
-  if (started) return { program: started, role: 'circle' }
+  if (home) return { program: home, role: 'home', chapter: false }
+  const carried = (c.channelSlugs ?? []).map((slug) => houseProgramByChannel(slug)).find((p) => p !== null) ?? null
+  const runs = carried ?? houseProgramByStarter(c.originStarterSlug)
+  if (runs) return { program: runs, role: 'circle', chapter: PUBLISHED.has(c.status ?? '') }
   return null
 }
