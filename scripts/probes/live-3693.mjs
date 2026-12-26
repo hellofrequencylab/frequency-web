@@ -13,7 +13,7 @@ const html = eval(ts.slice(ts.indexOf('=', ts.indexOf('COO_JOB_HTML')) + 1).trim
 for (const line of [
   'The Janitor holds the ground and the COO moves the energy.',
   'An owner, not an employee.',
-  'Meld, Hearth, Mindless, MoFlow and the Celestial Table',
+  'Mindless, MoFlow, Meld, Wildheart, Hearts on Fire and the Celestial Table',
   '40 paid Founding Members on yearly plans, 20 outside hosts with weekly RSVPs, and $20,000 in monthly recurring revenue.',
   'The pre-operating agreement sets out the terms.',
   'The revolution is not the moment the system collapses. It is the thing that catches people when it does.',

@@ -15,7 +15,7 @@ import { aboutBesideName } from '@/lib/circles/about-line'
 import Link from 'next/link'
 import type { PublicCircle } from '@/lib/discover'
 import type { CircleKind } from '@/lib/circles/kind'
-import { homeCircleHref, starterHref, type CircleProgram } from '@/lib/programs/house-programs'
+import { chapterBadge, homeCircleHref, starterHref, type CircleProgram } from '@/lib/programs/house-programs'
 import { BETA_CTA_HREF, BETA_CTA_LABEL, FOUNDING_PLACE, betaJoinHrefFor } from '@/lib/site'
 import { SMALL_COUNT_FLOOR } from '@/lib/circles/index-order'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
@@ -334,7 +334,7 @@ export function FrequencyCircle({
                   </>
                 ) : (
                   <>
-                    This is a {p.name} Circle, part of a Frequency Program.{' '}
+                    This Circle is a {chapterBadge(p)}: it runs {p.name}, a Frequency Program.{' '}
                     <Link href={homeCircleHref(p, 'public')}>The {p.name} home Circle</Link> is where Frequency
                     teaches it.
                   </>

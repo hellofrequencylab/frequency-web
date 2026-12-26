@@ -31,7 +31,7 @@ const INNER_DOORS: Record<string, { file: string; needle: string; why: string }>
   'settings/plans/[planId]': { file: 'lib/calendar/plans-place.ts', needle: '/settings/plans/${planId}', why: 'a project row on Projects opens its own page (LIVE-3962)' },
   'settings/plans': { file: 'components/calendar-suite/calendar-suite.tsx', needle: 'plansPlaceHref', why: 'a Plan opens from the Calendar' },
   'settings/program/chapters': { file: 'app/(main)/spaces/[slug]/settings/program/page.tsx', needle: '/settings/program/chapters', why: 'the Programs page opens its Chapters' },
-  'settings/program/enrollment': { file: 'app/(main)/spaces/[slug]/settings/program/page.tsx', needle: '/settings/program/enrollment', why: 'the Programs page opens Enrollment' },
+  'settings/program/enrollment': { file: 'app/(main)/spaces/[slug]/settings/program/enrollment/page.tsx', needle: 'redirect(`/spaces/${slug}/settings/program/chapters`)', why: 'retired (ADR-2041): nothing opens it, and an old link lands on Chapters' },
   'settings/shop/items/new': { file: 'app/(main)/spaces/[slug]/settings/shop/page.tsx', needle: '/items/new', why: 'the Shop console header adds an item (LIVE-3293)' },
   'settings/shop/items/[id]': { file: 'app/(main)/spaces/[slug]/settings/shop/catalog-tab.tsx', needle: '/items/${p.id}', why: 'each catalog row opens its editor (LIVE-3293)' },
   'settings/services/new': { file: 'app/(main)/spaces/[slug]/settings/shop/catalog-tab.tsx', needle: 'services/new', why: 'the Shop catalog adds one' },

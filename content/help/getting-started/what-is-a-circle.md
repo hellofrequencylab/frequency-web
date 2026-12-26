@@ -5,7 +5,7 @@ category: getting-started
 order: 5
 group: Circles and gatherings
 published: 2026-06-23
-updated: 2026-11-18
+updated: 2026-12-26
 audience: member
 featureKeys: [circles, community]
 keywords: [group, small group, community group, host, hub, nexus, virtual, private group]
@@ -33,6 +33,19 @@ A Circle is one rung on a simple ladder:
 - You live in the Circle. The parent Space is just how Circles find each other as a place grows.
 
 None of it is appointed from the top. Circles grow new Circles. Staff tools still say Hub and Nexus. On the member site they are Spaces. See [Hubs](/help/groups/hubs).
+
+## See what a Circle does
+
+A Circle is the hub. On its page, the side panel **What this Circle does** lists what it has picked up:
+
+| Line | What it means |
+| --- | --- |
+| **Runs this Program** | A ready-made format the Circle runs, such as Mindless. A published Circle running one also wears its **Chapter** badge on the cover. |
+| **Follows this Channel** | A topic the Circle follows online. Up to three. |
+| **Doing this Journey together** | A few guided weeks the Circle is going through as a group. |
+| **Shared Practice** | A small habit the Host picked for everyone to log. |
+
+A Circle needs none of them. They are there when you want a plan. See [Programs and Chapters](/help/groups/programs-and-chapters).
 
 ## Meet in person, online, or both
 

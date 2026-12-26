@@ -38,9 +38,7 @@ import {
   readChannelHeroHeight,
   hasChannelHeroHeight,
 } from '@/lib/channels/hero'
-import { ChaptersClosedLine, StartChapterButton } from '@/components/channels/start-chapter-button'
-import { closedToNewChaptersLine } from '@/lib/programs/refusal'
-import { readProgramEnrollment } from '@/lib/programs/chapter-listings'
+import { StartChapterButton } from '@/components/channels/start-chapter-button'
 import { homeCircleHref, houseProgramByChannel, starterHref } from '@/lib/programs/house-programs'
 import { ChaptersNearMe } from '@/components/channels/chapters-near-me'
 import { ChannelRail } from '@/components/channels/channel-rail'
@@ -287,7 +285,6 @@ export default async function ChannelPage({
     pillarRow,
     channelCaps,
     hero,
-    enrollment,
   ] = await Promise.all([
     admin
       .from('topical_channel_memberships')
@@ -339,17 +336,11 @@ export default async function ChannelPage({
       entityFocus: readChannelCoverFocus(channel.theme) ?? null,
       entitySize: hasChannelHeroHeight(channel.theme) ? readChannelHeroHeight(channel.theme) : null,
     }),
-    // Whether the Space that runs this Program is taking new Chapters (round 5). Fail-soft: no
-    // decision on file, or no table yet, reads as open. Closed swaps "Start a Chapter" for the
-    // Program's own line below, so the page never offers what the server would refuse.
-    isProgramChannel ? readProgramEnrollment(channel.id) : Promise.resolve(null),
   ])
   // A Chapter list that could not be read is not an empty Program (round 5): the directory says
   // so and offers another try, instead of "No Chapters yet" and an invitation to start the first.
   const chaptersUnread = !chaptersRead.ok
   const chapters = chaptersRead.ok ? chaptersRead.chapters : []
-  const closedLine = closedToNewChaptersLine(enrollment)
-  const chaptersClosed = closedLine !== null
 
   const channelRoomId = (channelRoom as { id: string } | null)?.id ?? null
   const circles = ((circlesRes.data ?? []) as unknown) as CircleRow[]
@@ -405,8 +396,9 @@ export default async function ChannelPage({
   ]
 
   // Shared blocks (Home strip + directory tab render the same pieces).
-  // A HOUSE Program (Mindless, MoFlow, Meld, Wildheart, Hearts on Fire) starts from its Starter, and the
-  // new Circle is NOT stamped in as a Chapter: Daniel links Chapters by hand (owner 2026-12-01). Space-run
+  // A HOUSE Program (Mindless, MoFlow, Meld, Wildheart, Hearts on Fire, Celestial Table) starts from its
+  // Starter, and the new Circle carries the Program as its Channel, so once published it is listed here as
+  // a Chapter automatically (ADR-2041, owner 2026-12-26; replaces the 12-01 link-by-hand rule). Space-run
   // Programs keep the Start a Chapter flow.
   const house = channel.owner_space_id ? null : houseProgramByChannel(channel.slug)
   const startGroupCta = house ? (
@@ -417,11 +409,9 @@ export default async function ChannelPage({
       Start a {house.name} Circle
     </Link>
   ) : isProgramChannel ? (
-    closedLine ? (
-      <ChaptersClosedLine line={closedLine} />
-    ) : (
-      <StartChapterButton channelId={channel.id} label="Start the first Chapter" canCreate={canStartCircle} />
-    )
+    // Every published Circle running the Program is a Chapter, and nobody closes it to new ones
+    // (ADR-2041). Only a paused Program refuses, and a paused Program's page is not shown at all.
+    <StartChapterButton channelId={channel.id} label="Start the first Chapter" canCreate={canStartCircle} />
   ) : (
     <NewCircleCompose
       topicalChannelId={channel.id}
@@ -447,9 +437,7 @@ export default async function ChannelPage({
       title={`No ${groupNounPlural} yet`}
       description={
         isProgramChannel
-          ? chaptersClosed
-            ? `${channel.name} has no Chapters listed yet.`
-            : `Start the first Chapter of ${channel.name} where you live.`
+          ? `Start the first Chapter of ${channel.name} where you live.`
           : `A Channel gathers the Circles practicing it. Start the first ${channel.name} Circle where you live.`
       }
       action={myProfileId ? startGroupCta : undefined}
@@ -457,8 +445,8 @@ export default async function ChannelPage({
   )
   const directoryNote = isProgramChannel ? (
     <p className="mt-4 text-meta text-muted leading-relaxed">
-      A Chapter is a local Circle of up to 50 people running the {channel.name} model.
-      {chaptersClosed ? '' : ' Start one where you live. You get a private draft to shape before anyone sees it.'}
+      A Chapter is a local Circle of up to 50 people running the {channel.name} model. Start one
+      where you live. You get a private draft to shape before anyone sees it.
     </p>
   ) : (
     <p className="mt-4 text-meta text-muted leading-relaxed">
@@ -501,7 +489,7 @@ export default async function ChannelPage({
                 <Icon className="h-6 w-6" />
               </span>
             }
-            eyebrow="Channel"
+            eyebrow={isProgramChannel ? 'Program' : 'Channel'}
             title={channel.name}
             subtitle={description}
             actions={
@@ -519,17 +507,13 @@ export default async function ChannelPage({
                   ) : isProgramChannel ? (
                     // A program channel's one create verb: Start a Chapter (the
                     // Remix flow). A Chapter is a Circle (ADR-891); compose is
-                    // open to any signed-in member (LIVE-409).
-                    // While the Space has enrollment closed, the Program's line stands here instead.
-                    closedLine ? (
-                      <ChaptersClosedLine line={closedLine} className="text-body-sm text-on-ink" />
-                    ) : (
-                      <StartChapterButton
-                        channelId={channel.id}
-                        className={`${HERO_ACTION_CLASS} whitespace-nowrap`}
-                        canCreate={canStartCircle}
-                      />
-                    )
+                    // open to any signed-in member (LIVE-409), and no Program closes
+                    // to new Chapters (ADR-2041).
+                    <StartChapterButton
+                      channelId={channel.id}
+                      className={`${HERO_ACTION_CLASS} whitespace-nowrap`}
+                      canCreate={canStartCircle}
+                    />
                   ) : (
                     // Kept, but demoted to a secondary button: on a hub the one
                     // primary action is Tune in (pattern 1).

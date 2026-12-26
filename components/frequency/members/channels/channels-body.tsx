@@ -18,12 +18,14 @@ import {
   filterChannels,
   parseChannelSort,
   sortChannels,
+  splitPrograms,
   threadExcerpt,
   trendingChannels,
   type ForumChannel,
   type ForumIndex,
 } from '@/lib/channels/forum-index'
 import { relativeTime } from '@/lib/utils'
+import { houseProgramByChannel, starterHref } from '@/lib/programs/house-programs'
 
 // THE CHANNELS INDEX, REBUILT AS A FORUM BOARD LIST (LIVE-1028, ADR-1845; design changes item 29).
 //
@@ -75,6 +77,7 @@ function Row({ c, canToggle, showPillar }: { c: ForumChannel; canToggle: boolean
       <div className="fqm-board-main">
         <span className="h3 fqm-board-name">
           <Link href={`/channels/${c.slug}`}>{c.name}</Link>
+          {c.isProgram && <span className="tag fqm-board-tag">Program</span>}
           {c.hasPinned && <span className="tag fqm-board-tag">Pinned thread</span>}
         </span>
         {c.description && <span className="t2 fqm-board-desc">{threadExcerpt(c.description, 160)}</span>}
@@ -97,6 +100,33 @@ function Row({ c, canToggle, showPillar }: { c: ForumChannel; canToggle: boolean
           {talk ? ` · ${talk}` : ''}
         </span>
         <TuneControl c={c} canToggle={canToggle} />
+      </div>
+    </li>
+  )
+}
+
+/** A Program row (ADR-2041): a ready-made format, so it says who made it, how many Circles run it,
+ *  and offers the one verb, "Start a [Program] Circle". No forum line: a Program is not a topic. */
+function ProgramRow({ c }: { c: ForumChannel }) {
+  const house = houseProgramByChannel(c.slug)
+  return (
+    <li className="fqm-board-row">
+      <CoverTile c={c} />
+      <div className="fqm-board-main">
+        <span className="h3 fqm-board-name">
+          <Link href={`/channels/${c.slug}`}>{c.name}</Link>
+          <span className="tag fqm-board-tag">Program</span>
+        </span>
+        {c.description && <span className="t2 fqm-board-desc">{threadExcerpt(c.description, 160)}</span>}
+        <span className="meta fqm-board-latest">
+          {c.programBy ? `Made by ${c.programBy} · ` : ''}
+          {c.circles} {c.circles === 1 ? 'Circle runs it' : 'Circles run it'}
+        </span>
+      </div>
+      <div className="fqm-board-side">
+        <Link className="btn sm" href={house ? starterHref(house) : `/channels/${c.slug}`}>
+          Start a {c.name} Circle
+        </Link>
       </div>
     </li>
   )
@@ -152,14 +182,17 @@ export function FqChannelsBody({
   signedIn: boolean
   canCreate: boolean
 }) {
-  const { pillars, channels } = index
+  const { pillars, channels: all } = index
+  // Programs are formats, not topics (ADR-2041, owner 2026-12-26): they get their own group at the top
+  // of the board and stay out of the Pillar sections; search still finds both.
+  const { programs, topics: channels } = splitPrograms(all)
   const sort = parseChannelSort(params.sort)
   const narrowed = !!(params.q?.trim() || params.pillar || params.show)
   const anyFilter = narrowed || !!params.sort
 
   const mine = sortChannels(channels.filter((c) => c.tunedIn), sort)
   const trending = trendingChannels(channels, 3)
-  const results = sortChannels(filterChannels(channels, params), sort)
+  const results = sortChannels(filterChannels(all, params), sort)
   const sections = pillars
     .map((p) => ({ pillar: p, list: sortChannels(channels.filter((c) => c.pillarId === p.id), sort) }))
     .filter((s) => s.list.length > 0)
@@ -172,7 +205,7 @@ export function FqChannelsBody({
       <MemberHead
         kicker="Community"
         title={<><SerifTail text={content.title} /></>}
-        meta="Topics to tune into. Follow a Channel and its conversations reach your feed."
+        meta="Topics you follow online, and ready-made Programs your Circle can run."
         actions={
           <>
             <div className="row wrap">
@@ -221,7 +254,7 @@ export function FqChannelsBody({
         <FqClearLink base="/channels" active={anyFilter} />
       </div>
 
-      {channels.length === 0 ? (
+      {all.length === 0 ? (
         <EmptyState
           title="No Channels yet."
           description={
@@ -259,6 +292,22 @@ export function FqChannelsBody({
         </section>
       ) : (
         <>
+          {programs.length > 0 && (
+            <section className="sec" id="programs" aria-labelledby="fq-ch-programs">
+              <div className="sec-h">
+                <span id="fq-ch-programs" className="h2">
+                  Programs
+                </span>
+                <span className="meta">Ready-made formats your Circle can run. Every Circle running one is its Chapter.</span>
+              </div>
+              <ul className="fqm-board">
+                {programs.map((c) => (
+                  <ProgramRow key={c.id} c={c} />
+                ))}
+              </ul>
+            </section>
+          )}
+
           {signedIn && (
             <section className="sec" aria-labelledby="fq-ch-mine">
               <div className="sec-h">
