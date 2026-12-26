@@ -210,8 +210,8 @@ const OFFERING_COPY: Record<string, { tagline: string; forWho: string }> = {
     forWho: `Separate groups that partner: a hub that links up to ${COLLECTIVE_PARTNER_CAP} partner Spaces, cross-listed Circles and Journeys, and a shared calendar. Each partner keeps its own members and payouts.`,
   },
   network: {
-    tagline: 'Run every chapter as one organization.',
-    forWho: `One organization with chapters: ${NETWORK_PLAN.includedChapters} chapters to start and ${NETWORK_PLAN.centralAdmins} central admins included, one membership that works in every chapter, one network calendar and home, and a roll-up report. Chapter leaders see only their own chapter.`,
+    tagline: 'Run every location as one organization.',
+    forWho: `One organization with locations: ${NETWORK_PLAN.includedChapters} locations to start and ${NETWORK_PLAN.centralAdmins} central admins included, one membership that works in every location, one network calendar and home, and a roll-up report. Location leaders see only their own location.`,
   },
   nonprofit: {
     tagline: 'Business tools, verified.',
@@ -424,7 +424,7 @@ function networkOffering(takeRate: string, networkRateBps: number, findersFee: s
     listAnchor: null,
     betaNote: networkFoundingNote(),
     trial,
-    billing: `${formatCents(NETWORK_PLAN.baseCents)} a month plus ${formatCents(NETWORK_PLAN.chapterCents)} for each chapter, ${NETWORK_PLAN.includedChapters} chapters at the least and up to ${NETWORK_PLAN.maxChapters}, so a Network starts at ${formatCents(NETWORK_PLAN.monthlyCents)}. Verified non profits pay ${formatCents(NETWORK_PLAN.nonprofitBaseCents)} plus ${formatCents(NETWORK_PLAN.nonprofitChapterCents)} a chapter. The year is two months free, or take the yearly package: ${NETWORK_PLAN.packageChapters} chapters for the price of ${NETWORK_PLAN.packagePaidChapters}, ${formatCents(networkPackageYearCents())} a year, with an onboarding session and priority support.`,
+    billing: `${formatCents(NETWORK_PLAN.baseCents)} a month plus ${formatCents(NETWORK_PLAN.chapterCents)} for each location, ${NETWORK_PLAN.includedChapters} locations at the least and up to ${NETWORK_PLAN.maxChapters}, so a Network starts at ${formatCents(NETWORK_PLAN.monthlyCents)}. Verified non profits pay ${formatCents(NETWORK_PLAN.nonprofitBaseCents)} plus ${formatCents(NETWORK_PLAN.nonprofitChapterCents)} a location. The year is two months free, or take the yearly package: ${NETWORK_PLAN.packageChapters} locations for the price of ${NETWORK_PLAN.packagePaidChapters}, ${formatCents(networkPackageYearCents())} a year, with an onboarding session and priority support.`,
     takeRate,
     networkRateBps,
     findersFee,

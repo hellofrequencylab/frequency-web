@@ -56,6 +56,6 @@ it('withdraws one Trail venue independently of chapter choices, program material
   partners[0] = { ...partners[0],status:'withdrawn',revokedAt:now }
   expect(blocked()).toEqual([north])
   expect(ids.map(verify)).toEqual([false,true])
-  expect(chapterSiteRecord(chapter,{...parent,brandAccent:'#FFEEDD'})).toContain('This chapter sets its accent, footer.')
+  expect(chapterSiteRecord(chapter,{...parent,brandAccent:'#FFEEDD'})).toContain('This location sets its accent, footer.')
   expect(program()).toBe('ready')
 })

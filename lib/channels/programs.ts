@@ -27,7 +27,6 @@ import {
   withoutChannel,
 } from '@/lib/circles/channels'
 import { readCircleChannelIds, secondaryCircleIds, writeCircleChannels } from '@/lib/circles/channel-carriers'
-import { chapterListingState, orderChapters, readChapterListings, readProgramEnrollment } from '@/lib/programs/chapter-listings'
 import { NOT_TAKING_CHAPTERS, ProgramRefusal } from '@/lib/programs/refusal'
 
 // Untyped admin handle — the repo-wide service-role convention (ADR-246),
@@ -182,6 +181,8 @@ async function loadChapters(channelId: string): Promise<ChapterSummary[]> {
     .in('status', ['forming', 'active'])
     .order('member_count', { ascending: false })
   if (error) throw new Error(error.message)
+  // Every published Circle carrying the Channel is a Chapter, listed automatically, biggest rooms
+  // first (ADR-2041). Nobody hides, reorders or approves one.
   const chapters: ChapterSummary[] = ((data ?? []) as Record<string, unknown>[]).map((row) => ({
     id: String(row.id),
     name: String(row.name),
@@ -196,19 +197,10 @@ async function loadChapters(channelId: string): Promise<ChapterSummary[]> {
     memberCap: typeof row.member_cap === 'number' ? row.member_cap : 0,
     distanceKm: null,
   }))
-  // What the Space that runs the Program decided (round 4): its own order first, and a Chapter
-  // it hid, or one still waiting while enrollment is closed, is left off. Both reads are
-  // fail-soft, so with no decision on file (or before the tables exist) this is the list above.
-  const [listings, enrollment] = await Promise.all([readChapterListings(channelId), readProgramEnrollment(channelId)])
-  if (!listings.available) return chapters
-  const rowOf = new Map(listings.rows.map((r) => [r.circleId, r]))
-  return orderChapters(
-    chapters.filter((c) => chapterListingState(rowOf.get(c.id), enrollment.enrollment.isOpen) === 'listed'),
-    listings.rows,
-  )
+  return chapters
 }
 
-/** PURE "find one near you": fill distanceKm (lib/distance Haversine) and sort
+/** PURE "find one near you"": fill distanceKm (lib/distance Haversine) and sort
  *  nearest-first. Chapters without coordinates keep distanceKm null and sort
  *  last, in their incoming order (stable). Never mutates the input. */
 export function rankChaptersNear(chapters: ChapterSummary[], lat: number, lng: number): ChapterSummary[] {
@@ -232,9 +224,6 @@ export function rankChaptersNear(chapters: ChapterSummary[], lat: number, lng: n
 export async function startChapter(input: {
   channelId: string
   profileId: string
-  /** True only from the Space console, after its manager gate: the team that runs the Program
-   *  may start a Chapter while enrollment is closed to everyone else. */
-  asProgramTeam?: boolean
 }): Promise<{ circleId: string; slug: string }> {
   const admin = db()
   const { data } = await admin
@@ -254,14 +243,8 @@ export async function startChapter(input: {
     throw new ProgramRefusal('This Channel does not run a Program yet, so there is no Chapter blueprint to start from.')
   }
 
-  // Enrollment is the Space's own switch (round 4): closed means no NEW Chapters, while the
-  // Channel page and every Chapter already running stay as they are. Like is_active above it
-  // must hold here, because this is directly callable. Read fail-soft: no decision on file
-  // (or no table yet) is open, which is what this did before.
-  if (!input.asProgramTeam) {
-    const { enrollment } = await readProgramEnrollment(input.channelId)
-    if (!enrollment.isOpen) throw new ProgramRefusal(enrollment.note || NOT_TAKING_CHAPTERS)
-  }
+  // No enrollment switch (ADR-2041): a live Program always takes new Chapters. Pause (is_active
+  // above) is the only "not now".
 
   const draft = await remixTemplate({ templateId: channel.template_id, profileId: input.profileId })
 

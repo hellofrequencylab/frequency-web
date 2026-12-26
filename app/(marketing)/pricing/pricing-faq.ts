@@ -74,19 +74,19 @@ export function pricingFaq(input: PricingGridInput): { q: string; a: string }[] 
         {
           q: 'What is Collective?',
           // Price and availability read the catalog. Founding Year eligibility and the close date are separate from free Founding Member recognition.
-          a: `${PLAN_STORY.collectiveNow} It is ${collective.monthly}. A Founding Year is a paid first-year offer that closes ${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027; check /pricing for current availability, eligibility and terms. Its finder’s fee is the same as Business: ${feeFigure(collective)}, on a customer the network introduces. Your own audience costs 0%; card processing still applies. Collectives that already run member Spaces keep them${extraSpace ? `, and a member Space past the ones included stays ${formatCents(extraSpace.month.foundingCents)} a month each` : ''}; one organization with chapters takes Network instead.${npCollective ? ` A network of verified nonprofits can take Non Profit Collective at ${formatCents(npCollective.month.foundingCents)} a month, with no finder’s fee.` : ''}`,
+          a: `${PLAN_STORY.collectiveNow} It is ${collective.monthly}. A Founding Year is a paid first-year offer that closes ${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027; check /pricing for current availability, eligibility and terms. Its finder’s fee is the same as Business: ${feeFigure(collective)}, on a customer the network introduces. Your own audience costs 0%; card processing still applies. Collectives that already run member Spaces keep them${extraSpace ? `, and a member Space past the ones included stays ${formatCents(extraSpace.month.foundingCents)} a month each` : ''}; one organization with locations takes Network instead.${npCollective ? ` A network of verified nonprofits can take Non Profit Collective at ${formatCents(npCollective.month.foundingCents)} a month, with no finder’s fee.` : ''}`,
         },
       ]
     : []
 
-  // Network (SCAN-961): one organization with chapters, self-serve once its Stripe price exists. Every
+  // Network (SCAN-961): one organization with locations, self-serve once its Stripe price exists. Every
   // figure reads NETWORK_PLAN through the offering.
   const network = spaces.find((s) => s.id === 'network')
   const networkFaq = network
     ? [
         {
           q: 'Collective or Network: which one is mine?',
-          a: `Ask who owns the Spaces. If separate groups own their own Spaces and want to work together, that is Collective: you share a calendar and cross-list each other's Circles and Journeys, and each group keeps its own members and payouts. If one organization runs many chapters, that is Network: ${network.forWho} Network is ${network.monthly}. ${network.billing} Its finder’s fee is the same as Business: ${feeFigure(network)}. To set one up, talk to us from the Networks page.`,
+          a: `Ask who owns the Spaces. If separate groups own their own Spaces and want to work together, that is Collective: you share a calendar and cross-list each other's Circles and Journeys, and each group keeps its own members and payouts. If one organization runs many locations, that is Network: ${network.forWho} Network is ${network.monthly}. ${network.billing} Its finder’s fee is the same as Business: ${feeFigure(network)}. To set one up, talk to us from the Networks page.`,
         },
       ]
     : []

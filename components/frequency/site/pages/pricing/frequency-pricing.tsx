@@ -236,10 +236,10 @@ function bullets(o: Offering): string[] {
       return ['Everything in Business', `Link up to ${COLLECTIVE_PARTNER_CAP} partner Spaces`, 'A shared calendar and cross-listed Circles', 'A custom domain included']
     case 'network':
       return [
-        'One membership that works in every chapter',
+        'One membership that works in every location',
         'Central admins who see the whole network',
-        'A leader runs each chapter',
-        `${NETWORK_PLAN.includedChapters} chapters to start, up to ${NETWORK_PLAN.maxChapters}`,
+        'A leader runs each location',
+        `${NETWORK_PLAN.includedChapters} locations to start, up to ${NETWORK_PLAN.maxChapters}`,
       ]
     default:
       return []
@@ -1136,7 +1136,7 @@ export function FrequencyPricing({
               {nonprofit && <NonprofitSwitch />}
               <a href="#features">Compare every feature</a>
               <a href="#addons">Add-ons and fees</a>
-              {network && <Link href="/for/networks">Running chapters?</Link>}
+              {network && <Link href="/for/networks">Running more than one location?</Link>}
             </div>
           </div>
         </section>
@@ -1272,7 +1272,7 @@ export function FrequencyPricing({
                 ))}
               </ul>
               <p className="pb-note pb-note-c">
-                <Link href="/features">See every tool</Link>. Running chapters? <a href="#network">See Network</a>. Not sure?{' '}
+                <Link href="/features">See every tool</Link>. Running more than one location? <a href="#network">See Network</a>. Not sure?{' '}
                 <a href={CREATOR_CALL_URL}>{CREATOR_CALL_LABEL}</a>.
               </p>
             </div>
@@ -1288,11 +1288,11 @@ export function FrequencyPricing({
             <div className="wrap">
               <div className="sh pb-sh-c">
                 <div className="label">
-                  <b>Chapters</b>One organization
+                  <b>Locations</b>One organization
                 </div>
-                <h2 className="h-l">Running chapters?</h2>
+                <h2 className="h-l">Running more than one location?</h2>
                 <p className="pb-note">
-                  Different owners working together is a Collective. One owner with chapters is a Network.{' '}
+                  Different owners working together is a Collective. One owner with locations is a Network.{' '}
                   <Link href="/for/networks">See how a Network works</Link>.
                 </p>
               </div>

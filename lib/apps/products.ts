@@ -31,7 +31,8 @@ export const PRODUCTS = {
   hunt: ['Hunts', 'Business', 'Build a neighborhood trail and reward stops with a Local Pass.'],
   door: ['Check-in & Loyalty', 'Business', 'Check guests in with Door Team and reward repeat visits with Regulars.'],
   partner: ['Partners', 'Network', 'Coordinate listings and a calendar across independent Spaces.'],
-  network: ['Chapters', 'Network', 'Manage chapter leaders and shared settings.'],
+  // The name stays Chapters for now: appSlug reads it, so it is the /build/apps URL. The words say Locations (ADR-2041).
+  network: ['Chapters', 'Network', 'Manage location leaders and shared settings.'],
   pass: ['Local Pass', 'Community', 'Collect rewards at participating stops on a Hunt.'],
   listen: ['Listen', 'Community', 'Return to saved Airwaves episodes and open your digital purchases.'],
   housing: ['Housing', 'Community', 'Find a home or roommate and send a private inquiry through Market.'],
@@ -286,8 +287,8 @@ export function spaceApps(slug: string, modules: LaunchModule[], access: LaunchA
   add('audio',tool('airwaves','Airwaves'))
   if (access.reports) add('chart',opt('Client reports',base+'/onesky'),'Prepare a client report with permission, notes and selected chart sections.')
   if (access.partners) add('partner',[...opt('Partners',base+'/partners'),...listings])
-  if (network) add('network',[...tool('chapters','Chapters'),
-    ...(access.networkPage ? tool('chapters','Public Network page','/network','visitor view chapters events calendar') : [])])
+  if (network) add('network',[...tool('chapters','Locations'),
+    ...(access.networkPage ? tool('chapters','Public Network page','/network','visitor view locations chapters events calendar') : [])])
   return entries
 }
 

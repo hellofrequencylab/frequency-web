@@ -306,7 +306,7 @@ export function MemberPricingBox({
       ) as Extract<Action, { kind: 'space' }>['plan']
       if (!space.sellable[plan]) return { kind: 'disabled', label: 'Available soon' }
       if (space.paid) {
-        // A Network carries chapters and is set up with the crew; every other switch happens right here.
+        // A Network carries locations and is set up with the crew; every other switch happens right here.
         if (plan === 'network') return { kind: 'link', label: 'Talk to us about Network', href: INDEPENDENT_CONTACT_HREF }
         if (samePlanOtherInterval) return { kind: 'change', label: period === 'year' ? 'Switch to yearly' : 'Switch to monthly', plan }
         return { kind: 'change', label: `${verb} ${t.name}`, plan }
@@ -691,7 +691,7 @@ export function MemberPricingBox({
                     setNetworkPackage(e.target.checked)
                     if (action.kind === 'space') mintSpace(action, period, e.target.checked)
                   }}
-                  label="Yearly package: ten chapters, pay for eight, with an onboarding session and priority support"
+                  label="Yearly package: ten locations, pay for eight, with an onboarding session and priority support"
                 />
               ) : null}
               <div className="pbx-lines">
@@ -801,7 +801,7 @@ export function MemberPricingBox({
         {/* Network is one click down, never a headline plan. */}
         {visible.includes('network') ? null : (
           <span>
-            Running chapters?{' '}
+            Running more than one location?{' '}
             <button type="button" className="pbx-quiet" onClick={() => choose('network')}>
               See {tierOf('network').name}
             </button>

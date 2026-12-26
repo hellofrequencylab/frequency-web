@@ -12,6 +12,6 @@ const networkPrice = cash(NETWORK_PLAN.monthlyCents / 100)
 export const previewMessage = `Join free. Business is ${cash(businessPrice)} to ${cash(businessTop)} a month, by how much you use. Collective is ${cash(collectivePrice)} a month, for partnering with up to ${partnerSpaces} other Spaces.`
 export const previewAnnual = `Pay yearly and get 12 months for the price of ${12 - ANNUAL_MONTHS_FREE}.`
 export const previewOffer = previewMessage + ' ' + previewAnnual
-export const previewNetwork = `Network is for one organization with chapters, from ${networkPrice} a month with ${count(NETWORK_PLAN.includedChapters)} chapters.`
+export const previewNetwork = `Network is for one organization with locations, from ${networkPrice} a month with ${count(NETWORK_PLAN.includedChapters)} locations.`
 /** Checkout refuses a single app today, so every place that shows its price says so. */
 export const notOnSale = 'Not on sale yet'

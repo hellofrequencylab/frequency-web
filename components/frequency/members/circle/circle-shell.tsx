@@ -34,6 +34,7 @@ export function FqCircleShell({
   notices,
   coverImage,
   badge,
+  chapter = null,
   channels = [],
   name,
   subline,
@@ -68,6 +69,8 @@ export function FqCircleShell({
   coverImage: string | null
   /** The cover's one badge: "6 here this week" with the breathing dot, or the Circle's own status. */
   badge?: { text: string; live: boolean } | null
+  /** The automatic Chapter badge ("Mindless Chapter", ADR-2041): a published Circle running a Program. */
+  chapter?: string | null
   /** Up to three Channels, the primary first. */
   channels?: CircleChannelChip[]
   name: string
@@ -151,8 +154,9 @@ export function FqCircleShell({
             )}
           </div>
         )}
-        {(badge || spaceLink) && (
+        {(badge || chapter || spaceLink) && (
           <div className="fqc-cover-top">
+            {chapter && <span className="fqc-badge" data-chapter>{chapter}</span>}
             {badge && <span className={badge.live ? 'fqc-badge live' : 'fqc-badge'}>{badge.text}</span>}
             {spaceLink && (
               <Link className="fqc-space-pill" href={spaceLink.href}>

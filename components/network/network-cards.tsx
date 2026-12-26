@@ -34,7 +34,7 @@ export function ChapterCard({ href, name, parentName, logoUrl, coverUrl, city, t
 }) {
   const short = chapterShortName(name, parentName)
   return (
-    <EntityCard href={href} wrapTitle coverAspect="short" title={short} context={short !== name ? `${parentName} chapter` : undefined}
+    <EntityCard href={href} wrapTitle coverAspect="short" title={short} context={short !== name ? `${parentName} location` : undefined}
       description={tagline ?? undefined}
       cover={<Cover url={coverUrl} />}
       coverOverlay={<>

@@ -247,7 +247,7 @@ const TIER_CORE_INCLUDED: Record<PricingTier['id'], string> = {
   // "Everything in Business", not "in Collective": a Network has no partner hub or cross-listing
   // (lib/collective/partners.ts, one tab never both), so the superset claim would be untrue.
   network:
-    'Everything in Business for one organization with chapters: chapter leaders, central admins, one membership in every chapter, one network calendar and home, and a roll-up report.',
+    'Everything in Business for one organization with locations: location leaders, central admins, one membership in every location, one network calendar and home, and a roll-up report.',
   nonprofit:
     'Everything in Business for verified nonprofits, with donations built in and no finder’s fee. Flat, never per seat.',
 }
@@ -594,7 +594,7 @@ export function publicPlanOfferings(offerings: Offering[]): Offering[] {
 }
 
 /** The one line beside the three plans: joining is free, Non Profit is a switch (what it does, never a
- *  fourth price: LIVE-2904 review), Network is for chapters.
+ *  fourth price: LIVE-2904 review), Network is for locations.
  *  Every figure is READ from the offerings, so nothing here can go stale. PURE. */
 export function besidePlansLine(offerings: Offering[]): string {
   const np = offerings.find((o) => o.id === 'nonprofit')
@@ -604,7 +604,7 @@ export function besidePlansLine(offerings: Offering[]): string {
     np
       ? `${np.label} is a switch for verified nonprofits: it shows nonprofit prices on the plans, ${np.findersFee ? `with a finder’s fee of ${np.findersFee}` : 'with no finder’s fee'}.`
       : '',
-    net ? `Running chapters? ${net.label} is for one organization with chapters, ${net.monthly}.` : '',
+    net ? `Running more than one location? ${net.label} is for one organization with locations, ${net.monthly}.` : '',
   ].filter(Boolean).join(' ')
 }
 

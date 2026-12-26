@@ -5,7 +5,7 @@ category: spaces
 order: 19
 group: Money and plans
 published: 2026-10-06
-updated: 2026-12-02
+updated: 2026-12-26
 audience: member
 featureKeys: [billing, collective]
 keywords: [partners, partner spaces, shared calendar, cross listing, member spaces, co-host split, group of spaces]
@@ -14,7 +14,7 @@ status: published
 
 Collective is for separate groups that work together. If you run a community and partner with others that run their own, Collective links you up while each group keeps its own Space, members and payouts.
 
-If one organization runs many chapters, that is [Network](/help/spaces/network) instead.
+If one organization runs many locations, that is [Network](/help/spaces/network) instead.
 
 Collective is the top of the three plans: Member, Business, Collective.
 
@@ -43,7 +43,7 @@ A Space you invite answers from its own **Collective listings** page, so its own
 
 ## Manage your member Spaces
 
-Member Spaces are for Collectives that already ran them before chapters moved to [Network](/help/spaces/network). If yours does, everything below still works; a new Collective partners instead, and one organization with chapters takes Network.
+Member Spaces are for Collectives that already ran them before one owner's many locations moved to [Network](/help/spaces/network). If yours does, everything below still works; a new Collective partners instead, and one organization with locations takes Network.
 
 Where to find it: **Manage**, then **Profile & Settings**, then **Plan and billing**.
 
@@ -126,7 +126,7 @@ Check the [pricing page](/pricing) for current prices and terms as this work con
 
 - If you run **one** community, a studio, or a business, take [Business](/help/spaces/plans-and-pricing). It does everything you need to sell.
 - If you and other owners run **separate** groups and want to partner, take Collective.
-- If **one** organization runs several chapters, take [Network](/help/spaces/network).
+- If **one** organization runs several locations, take [Network](/help/spaces/network).
 - If you are a verified nonprofit, see /pricing for current eligibility and the Non Profit fee treatment.
 
 You can move between Business and Collective whenever you like. See [Billing](/help/spaces/billing).

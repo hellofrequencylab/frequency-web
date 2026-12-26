@@ -200,7 +200,7 @@ export function MembershipPlans({
           <Link className="underline" href="/pricing/add/nonprofit">
             See non profit pricing
           </Link>
-          {' · '}Running chapters?{' '}
+          {' · '}Running more than one location?{' '}
           <Link className="underline" href="/pricing/add/network">
             See Network
           </Link>

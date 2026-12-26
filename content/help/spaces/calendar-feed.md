@@ -5,7 +5,7 @@ category: spaces
 order: 9
 group: Run it day to day
 published: 2026-10-26
-updated: 2026-11-18
+updated: 2026-12-26
 audience: member
 featureKeys: [events]
 keywords: [ics, ical, webcal, google calendar, apple calendar, outlook, add to my calendar, sync events]
@@ -25,7 +25,7 @@ The link looks like `webcal://frequencylocal.com/spaces/<space-slug>/calendar.ic
 ## What it carries
 
 - Published events that are public or unlisted, including repeating ones, which arrive as one series.
-- A Network or Collective's link is network-wide: it brings its chapters' public events along, so one subscription follows the whole group. A chapter's own link carries only that chapter.
+- A Network or Collective's link is network-wide: it brings its locations' public events along, so one subscription follows the whole group. A location's own link carries only that location.
 - A cancelled event drops off.
 
 ## What it leaves out

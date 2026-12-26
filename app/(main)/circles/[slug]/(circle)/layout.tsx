@@ -26,7 +26,7 @@ import {
   readCircleHeroHeight,
 } from '@/lib/circles/hero'
 import { circleEventInsider, loadCircleActiveRun, loadCircleContentFacts, loadCirclePractice, loadCircleUpcomingEvents } from './tab-facts'
-import { houseProgramByChannel } from '@/lib/programs/house-programs'
+import { chapterBadge, houseProgramByChannel } from '@/lib/programs/house-programs'
 import { sisterCircleOffer } from '@/lib/circles/sister'
 import { SisterCirclePrompt } from '@/components/circles/sister-circle-prompt'
 import { FqCircleShell } from '@/components/frequency/members/circle/circle-shell'
@@ -40,6 +40,8 @@ import { surfaceAccess } from '@/lib/core/viewer-hats'
 import { isoDaysAgo } from '@/lib/utils'
 import { owningSpaceSlug } from '@/lib/circles/owning-space'
 import { loadRootSpaceId } from '@/lib/spaces/store'
+import { createClient } from '@/lib/supabase/server'
+import { loadCircleProgram } from '@/lib/programs/circle-program'
 
 // ── THE CIRCLE DETAIL SHELL (PAGE-FRAMEWORK §3, "How templates map to Next.js") ──────────────────
 //
@@ -231,7 +233,7 @@ export default async function CircleDetailLayout({
       ? { type: circle.space.type, cover_image_url: circle.space.cover_image_url ?? null, brand_logo_url: circle.space.brand_logo_url ?? null }
       : null,
   )
-  const [user, caps, content, hero, pageFacts, insightAccess] = await Promise.all([
+  const [user, caps, content, hero, pageFacts, insightAccess, program] = await Promise.all([
     getCachedUser(),
     // Request-memoized, so the tab page under `children` asking the same question is a memo hit
     // rather than a second capability resolution (lib/circles/detail-access.ts).
@@ -259,6 +261,8 @@ export default async function CircleDetailLayout({
     loadCirclePageFacts(circle.id),
     // Scoped Insight (ADR-225): the same question the Feed page asks, now for the side column's health panel.
     surfaceAccess('insight', { type: 'circle', id: circle.id }),
+    // The automatic Chapter badge (ADR-2041): every published Circle running a Program wears it.
+    createClient().then((c) => loadCircleProgram(c as never, circle.id)),
   ])
 
   const canManage = caps.has('circle.editSettings')
@@ -433,6 +437,7 @@ export default async function CircleDetailLayout({
               ? { text: 'Almost full', live: false }
               : null
       }
+      chapter={program?.chapter ? chapterBadge(program.program) : null}
       channels={followed}
       runs={programChip ? { name: programChip.name, href: `/channels/${programChip.slug}` } : null}
       doing={activeRun ? { title: activeRun.plan.title, href: `/journeys/${activeRun.plan.slug}` } : null}

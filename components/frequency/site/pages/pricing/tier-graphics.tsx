@@ -14,12 +14,12 @@ function SpaceMark({ x, y, s = 28, cls = 'tg-q', owner = 'tg-q' }: { x: number; 
   )
 }
 
-/** 2. Collective or Network: many owners working together against one owner running many chapters. */
+/** 2. Collective or Network: many owners working together against one owner running many locations. */
 export function CollectiveOrNetwork() {
   return (
     <svg className="tg" viewBox="0 0 640 230" role="img" aria-labelledby="tg-split-t tg-split-d" preserveAspectRatio="xMidYMid meet">
       <title id="tg-split-t">Collective or Network</title>
-      <desc id="tg-split-d">A Collective is many owners working together, each keeping their own Space. A Network is one owner running many chapters.</desc>
+      <desc id="tg-split-d">A Collective is many owners working together, each keeping their own Space. A Network is one owner running many locations.</desc>
       {/* Collective: three Spaces, three different owners, joined by a shared calendar bar. */}
       <g>
         <SpaceMark x={40} y={50} s={44} owner="tg-q" />
@@ -31,7 +31,7 @@ export function CollectiveOrNetwork() {
         <text className="tg-m tg-s13" x={150} y={194} textAnchor="middle" fill="currentColor">Many owners, working together</text>
       </g>
       <path className="tg-q" d="M320 30v170" stroke="currentColor" strokeWidth={1} />
-      {/* Network: one parent, one owner, chapters branching below. */}
+      {/* Network: one parent, one owner, locations branching below. */}
       <g>
         <SpaceMark x={468} y={24} s={44} cls="tg-a" owner="tg-a" />
         {[380, 440, 500, 560].map((cx) => (
@@ -41,13 +41,13 @@ export function CollectiveOrNetwork() {
           </g>
         ))}
         <text className="tg-t tg-s16" x={490} y={170} textAnchor="middle" fontWeight={600} fill="currentColor">Network</text>
-        <text className="tg-m tg-s13" x={490} y={194} textAnchor="middle" fill="currentColor">One owner, many chapters</text>
+        <text className="tg-m tg-s13" x={490} y={194} textAnchor="middle" fill="currentColor">One owner, many locations</text>
       </g>
     </svg>
   )
 }
 
-/** One small chapter tree; `lit` says which branches are highlighted. */
+/** One small location tree; `lit` says which branches are highlighted. */
 function Tree({ ox, lit }: { ox: number; lit: 'all' | 'one' }) {
   const kids = [0, 1, 2]
   return (
@@ -67,18 +67,18 @@ function Tree({ ox, lit }: { ox: number; lit: 'all' | 'one' }) {
   )
 }
 
-/** 3. Who sees what in a Network: central admins see every chapter, a chapter leader sees their own. */
+/** 3. Who sees what in a Network: central admins see every location, a location leader sees their own. */
 export function WhoSeesWhat() {
   return (
     <svg className="tg" viewBox="0 0 640 200" role="img" aria-labelledby="tg-who-t tg-who-d" preserveAspectRatio="xMidYMid meet">
       <title id="tg-who-t">Who sees what in a Network</title>
-      <desc id="tg-who-d">A central admin sees every chapter. A chapter leader sees only their own chapter.</desc>
+      <desc id="tg-who-d">A central admin sees every location. A location leader sees only their own location.</desc>
       <Tree ox={40} lit="all" />
       <text className="tg-t tg-s15" x={154} y={160} textAnchor="middle" fontWeight={600} fill="currentColor">Central admin</text>
-      <text className="tg-m tg-s13" x={154} y={182} textAnchor="middle" fill="currentColor">Sees every chapter</text>
+      <text className="tg-m tg-s13" x={154} y={182} textAnchor="middle" fill="currentColor">Sees every location</text>
       <Tree ox={360} lit="one" />
-      <text className="tg-t tg-s15" x={474} y={160} textAnchor="middle" fontWeight={600} fill="currentColor">Chapter leader</text>
-      <text className="tg-m tg-s13" x={474} y={182} textAnchor="middle" fill="currentColor">Sees their own chapter</text>
+      <text className="tg-t tg-s15" x={474} y={160} textAnchor="middle" fontWeight={600} fill="currentColor">Location leader</text>
+      <text className="tg-m tg-s13" x={474} y={182} textAnchor="middle" fill="currentColor">Sees their own location</text>
     </svg>
   )
 }

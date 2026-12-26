@@ -665,7 +665,8 @@ These are the words for all of it. Proper nouns are capitalised in UI copy; the 
     (connects). Joining free is a line, not a plan; never a "Member" card. **A free Space is not a plan**:
     after the beta ends (`BETA_ENDS_ON`, Pacific) a new self-serve Space needs Crew, and Spaces open before
     then and claimed or seeded creator Spaces stay free. **Non Profit** is a switch that swaps verified
-    prices onto the plans, not a fourth card. **Network** sits below the fold ("Running chapters?");
+    prices onto the plans, not a fourth card. **Network** sits below the fold ("Running more than one
+    location?"; it read "Running chapters?" until the Locations rename, 2026-12-26, ADR-2041);
     **Independent** is "Talk to us". The Founding Year rides the Business and Collective cards, and its one
     name is **Founding**: "Beta pricing" is retired everywhere. Copy reads the three plans from
     `PLAN_STORY` (`lib/pricing/plan-story.ts`) and `publicPlanOfferings` (`lib/pricing/pricing-page.ts`);
@@ -677,10 +678,13 @@ These are the words for all of it. Proper nouns are capitalised in UI copy; the 
     a partner hub, a shared calendar and cross-listing, each partner keeping its own Space, members and
     payouts; it has a **Founding price** (the $99 intro, locked for as long as the plan is kept) under its
     $149 list (owner 2026-10-19; `FOUNDING_OPEN_ITEMS` in `lib/pricing/beta.ts`). Never "a group of
-    groups" or "member Spaces under one account": that is **Network**, one owner running chapters (its
-    chapters are member Spaces; a Collective that already ran member Spaces keeps them). A Network
-    **chapter** is a member Space of a Network; a Program **Chapter** (above) is still a Circle, and the
-    two never share a sentence. **Non Profit** (and Non Profit Collective) sit beside the ladder;
+    groups" or "member Spaces under one account": that is **Network**, one owner running locations (its
+    locations are member Spaces; a Collective that already ran member Spaces keeps them). A Network
+    **location** is a member Space of a Network, renamed from chapters 2026-12-26 (ADR-2041): never call
+    it a chapter in member- or customer-facing copy. "Chapter" now has one meaning, a Program **Chapter**
+    (above), the automatic badge on a Circle that runs a Program, and the two never share a sentence.
+    Code keeps the old spelling (`/settings/chapters`, `space.chapters`, `network_chapter`, `NETWORK_PLAN.*Chapters`).
+    **Non Profit** (and Non Profit Collective) sit beside the ladder;
     **Independent** is kept and hand-sold, never on a public pricing surface (LIVE-227). The public
     Space ladder is `ADVERTISED_SPACE_PLANS` in `lib/pricing/display.ts`.
     The commercial law is still three lines, [CORE-MODEL.md](CORE-MODEL.md) §1: people join free,

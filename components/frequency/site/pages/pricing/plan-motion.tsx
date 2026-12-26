@@ -6,7 +6,7 @@
 // (the tooltips and the numbers stay).
 //
 // 🔴 NOTHING HERE IS TYPED MONEY. Prices come off the Offering model (lib/pricing/pricing-grid.ts), the
-// Network base and chapter figures off NETWORK_PLAN, the fee percentages off each offering's rate. The
+// Network base and location figures off NETWORK_PLAN, the fee percentages off each offering's rate. The
 // colours are the kit's tokens (see `.pm` in the sheet); there is no hex in this file.
 import Link from 'next/link'
 import { ROUTES } from '@/lib/frequency/site-nav'
@@ -30,10 +30,10 @@ function Tip({ id, title, children }: { id: string; title: string; children: Rea
 
 /** 02 · Collective or Network, as two living pictures. Collective: three separate owners on a dashed
  *  triangle with a dot travelling it and a shared calendar at the centre. Network: one organization with
- *  its chapters in orbit; the chapters your plan includes are lit, the ones you can add are dim. Hovering
+ *  its locations in orbit; the locations your plan includes are lit, the ones you can add are dim. Hovering
  *  pauses the orbit. */
 export function OwnersMotion({ includedChapters, maxChapters }: { includedChapters: number; maxChapters: number }) {
-  // Chapter dots, spread over three orbits. The first `includedChapters` are lit.
+  // Location dots, spread over three orbits. The first `includedChapters` are lit.
   const orbits = [
     { k: 52.6, t: 46, n: 3 },
     { k: 70.9, t: 34, n: 4 },
@@ -87,12 +87,12 @@ export function OwnersMotion({ includedChapters, maxChapters }: { includedChapte
       <div className="pm-own-card" style={vars({ '--pm-c': 'var(--fq-x-magenta-neon)' })}>
         <p className="pm-own-h">
           <span className="ig-k">Network</span>
-          <b>One owner, many chapters</b>
+          <b>One owner, many locations</b>
         </p>
         <div
           className="pm-own-art pm-net"
           role="img"
-          aria-label={`One organization with its chapters in orbit. ${includedChapters} chapters to start and you can add up to ${maxChapters}.`}
+          aria-label={`One organization with its locations in orbit. ${includedChapters} locations to start and you can add up to ${maxChapters}.`}
         >
           {orbits.map((o) => (
             <span key={o.k} className="pm-orbit" style={vars({ '--pm-k': o.k, '--pm-t': `${o.t}s` })}>
@@ -113,13 +113,13 @@ export function OwnersMotion({ includedChapters, maxChapters }: { includedChapte
             <b>1</b>
             <em>organization</em>
             <Tip id="pm-o-org" title="One organization">
-              {`${includedChapters} chapters to start, ${NETWORK_PLAN.centralAdmins} central admins included, one network calendar and home, and a roll-up report.`}
+              {`${includedChapters} locations to start, ${NETWORK_PLAN.centralAdmins} central admins included, one network calendar and home, and a roll-up report.`}
             </Tip>
           </div>
         </div>
-        <p className="pm-own-p">One membership works in every chapter, central admins see the whole network, and each chapter leader runs their own.</p>
+        <p className="pm-own-p">One membership works in every location, central admins see the whole network, and each location leader runs their own.</p>
         <p className="pm-legend">
-          <span className="is-lit">{`${includedChapters} chapters to start`}</span>
+          <span className="is-lit">{`${includedChapters} locations to start`}</span>
           <span>{`Add up to ${maxChapters}`}</span>
         </p>
       </div>

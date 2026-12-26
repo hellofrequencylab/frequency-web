@@ -308,12 +308,12 @@ export const stories: Record<AppId, Story> = {
   network: {
     does: 'Run several locations of one organization, with a local leader for each.',
     points: [
-      ['Add a chapter', 'Give each location its own page, calendar and leader.'],
-      ['Approve what goes wide', 'Choose which chapter events appear across the whole network.'],
-      ['Share one membership', 'Members can use the same membership at every chapter.'],
+      ['Add a location', 'Give each location its own page, calendar and leader.'],
+      ['Approve what goes wide', 'Choose which location events appear across the whole network.'],
+      ['Share one membership', 'Members can use the same membership at every location.'],
     ],
-    start: ['In your Space, open Chapters.', 'Add a leader for each location.', 'Approve the chapter events you want everyone to see.'],
+    start: ['In your Space, open Locations.', 'Add a leader for each location.', 'Approve the location events you want everyone to see.'],
     tag: 'Network', access: 'Included with the Network plan, for organizations with three or more locations.',
-    screen: 'Each chapter and the person who leads it.',
+    screen: 'Each location and the person who leads it.',
   },
 }

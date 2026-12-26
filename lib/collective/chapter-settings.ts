@@ -32,10 +32,10 @@ export function chapterSiteRecord(local: Space, parent: Space): string {
   const taken = pageIds(local)
   const additional = [...pageIds(effective)].filter(slug => !taken.has(slug)).length
   return [
-    own.length ? `This chapter sets its ${own.join(', ')}.` : '',
+    own.length ? `This location sets its ${own.join(', ')}.` : '',
     inherited.length ? `The Network supplies the ${inherited.join(', ')}.` : '',
     additional ? `${additional} additional ${additional === 1 ? 'page comes' : 'pages come'} from the Network.` : '',
-  ].filter(Boolean).join(' ') || 'This chapter uses the default site settings.'
+  ].filter(Boolean).join(' ') || 'This location uses the default site settings.'
 }
 
 /** For the already authorized Network area. Read public sites only, with bounded parallelism. */

@@ -59,6 +59,9 @@ Versioning follows the release tags (`vMAJOR.MINOR.PATCH`). Add changes under
 
 ### Changed
 
+- **Network welcome emails, the features page and the app catalog say locations too.** The Network operator emails ask you to add and review your locations, the features page and the Network app story say Locations, the For networks menu says "Many locations, one home", and the contact email asks how many locations you run.
+
+- **The Network plan calls its member Spaces locations.** What a Network used to call chapters are now **locations**: the **Locations** page in your Space settings, **Add location** on Plan and billing, **Manage locations** on the Network tab, and the pricing page all say so. Nothing moves and nothing is renamed underneath, so your links and billing stay the same. "Chapter" now means only a Circle that runs a Program. See [Network](/help/spaces/network).
 - **The right rail starts folded, so pages get the full width.** On a computer, the rail beside member pages now starts as a thin strip of icons for everyone, and the page in the middle spreads across the room it leaves. Open it with the round arrow on its edge or any icon in the strip; leave it open and it stays open next time. See [Finding your way around](/help/getting-started/finding-your-way-around).
 - **Forms and settings use the full width too.** With the right rail folded, pages like Start an event, Edit profile, Team, Upgrade, Your codes and Orders spread across the middle instead of sitting in a narrow column.
 - **Pricing is three plans: Crew, Business and Collective.** Joining stays free, and it is not a plan. Crew runs your own Space, with donations and tips, and you pay what you want for it. Business is where selling starts, and Collective connects partner Spaces. After the beta ends January 31, 2027, a new Space you open yourself starts on Crew; Spaces open before then stay free. The first-year offer on Business and Collective is called Founding Year. The [pricing page](/pricing) has every price.
@@ -159,6 +162,8 @@ Versioning follows the release tags (`vMAJOR.MINOR.PATCH`). Add changes under
   itself, not a separate product page. That page is the pitch and the paywall. The course
   (`/learn`) opens after you enrol. A leftover Market link still works; it hops you across.
 
+- **Chapters of a Space-run Program list themselves.** Every published Circle running your Program is a Chapter, biggest first, with nothing to approve, hide or put in order. The Program's **Chapters** screen is now one read-only list (city, status, members), and the **Enrollment** screen is gone: an old link lands on Chapters. A live Program always offers **Start a Chapter**; pausing the whole Program is the one way to stop new ones. See [Run a Program](/help/groups/run-a-program).
+- **A Chapter is a badge every Circle running a Program wears.** Start a Circle from a Program (for example, **Start a Mindless Circle**) and it carries that Program as a Channel, so once you publish it wears a **Mindless Chapter** badge and appears in the Program's Chapters tab. Nothing to approve or link. Take the Program off your Circle's Channels and the badge comes off. See [Programs and Chapters](/help/groups/programs-and-chapters).
 - **A Circle page shows what the Circle does.** The side panel **What this Circle does** lists the Program it runs, the Channels it follows, the Journey it is doing together and its shared Practice, one line each. See [What is a Circle](/help/getting-started/what-is-a-circle).
 
 ### Fixed

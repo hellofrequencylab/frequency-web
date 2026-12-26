@@ -15,20 +15,6 @@ import { buttonClasses } from '@/components/ui/button'
 // (FIRST ONE FREE, ADR-908); LIVE-409 dropped the CrewGate wrapper that
 // would have shown an upgrade popup if that capability were ever false.
 
-/**
- * What a program Channel shows where "Start a Chapter" would go while the Space that runs the
- * Program has enrollment closed: the Program's own line, and no button, because the server would
- * refuse the press (lib/channels/programs.ts startChapter). The page decides with
- * closedToNewChaptersLine (lib/programs/refusal.ts) from its own read of the enrollment.
- */
-export function ChaptersClosedLine({ line, className }: { line: string; /** Text colour where muted-on-surface would not read, such as on the cover band. */ className?: string }) {
-  return (
-    <p data-chapters-closed className={className ?? 'text-body-sm text-muted'}>
-      {line}
-    </p>
-  )
-}
-
 export function StartChapterButton({
   channelId,
   label = 'Start a Chapter',
@@ -53,9 +39,8 @@ export function StartChapterButton({
       try {
         const res = await startChapterAction(channelId)
         if ('refused' in res) {
-          // The Program said no (closed or paused since this page was drawn). Its own line comes
-          // back as data, so it reads the same in a production build, and the page is drawn
-          // again so the closed state replaces this button.
+          // The Program said no (paused since this page was drawn). Its line comes back as data,
+          // so it reads the same in a production build, and the page is drawn again.
           setError(res.refused)
           router.refresh()
           return

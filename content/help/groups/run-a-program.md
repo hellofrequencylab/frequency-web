@@ -4,10 +4,10 @@ description: For Space owners: turn your model into a Program so members anywher
 category: groups
 order: 5
 published: 2026-07-27
-updated: 2026-12-02
+updated: 2026-12-26
 audience: host
 featureKeys: [channels, circles]
-keywords: [blueprint, chapters, scale my model, flagship circle, pause program, refresh blueprint, expand to other cities]
+keywords: [blueprint, chapters, see your chapters, scale my model, flagship circle, pause program, refresh blueprint, expand to other cities]
 status: published
 ---
 
@@ -39,7 +39,7 @@ Three things happen at once:
 - Your Program gets its own **Channel**, which members can open, tune into, and post in.
 - Your flagship Circle becomes **Chapter one**, listed on the Channel like every Chapter that follows.
 
-From then on, any member can open your Channel and start a Chapter. It counts toward the Circles they can host, and Crew hosts more. They get a private draft built from your blueprint, shape it, and publish it when it is ready.
+From then on, any member can open your Channel and start a Chapter. Every published Circle carrying your Program's Channel is a Chapter automatically and wears its Chapter badge; there is nothing to approve or link. It counts toward the Circles they can host, and Crew hosts more. They get a private draft built from your blueprint, shape it, and publish it when it is ready.
 
 ## Change it later
 
@@ -49,6 +49,14 @@ From the same Program page:
 - **One liner**: changes the description on the Channel and in the Chapter start flow.
 - **Blueprint**: re-saves the snapshot from one of your live Circles.
 - **Pause Program** or **Resume Program**: stops or restarts new Chapters.
+
+## See your Chapters
+
+On the Program page, tap **See your Chapters**. It lists every Chapter running your model, biggest first, with its city, whether it is still forming or active, and how many members it has. Tap a name to open that Circle.
+
+Chapters list themselves. Every published Circle running your Program is a Chapter, the moment it goes live. There is nothing to approve, hide or put in order, and no switch that closes your Program to new ones. A Chapter that is still a private draft shows up once its host publishes it.
+
+The only way to stop new Chapters is to pause the whole Program (below).
 
 ## Refresh the blueprint
 
