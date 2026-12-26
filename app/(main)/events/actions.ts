@@ -66,6 +66,7 @@ import { resolveSendGate } from '@/lib/comms/send-gate'
 import { sendSms } from '@/lib/comms/sms'
 import { recordContactInteraction } from '@/lib/crm/interactions'
 import { captureEventLead } from '@/lib/crm/lead-capture'
+import { signalSpaceRsvp } from '@/lib/spaces/space-signals'
 import { rewardConnectorAttendanceForCheckin } from '@/lib/rewards/connector'
 import { buildGoogleCalendarUrl } from '@/components/events/add-to-calendar'
 import { draftEventSpark } from '@/lib/ai/events-ai'
@@ -1426,7 +1427,7 @@ async function captureRsvpLead(
     const { data: { user } } = await admin.auth.admin.getUserById(prof.auth_user_id)
     if (!user?.email) return
 
-    await captureEventLead({
+    const captured = await captureEventLead({
       spaceId,
       email: user.email,
       displayName: prof.display_name,
@@ -1434,6 +1435,22 @@ async function captureRsvpLead(
       tier,
       capturedByProfileId: profileId,
     })
+
+    // EMAIL-131: a CONFIRMED seat is a moment the Space can follow up on (its rsvp.created rules).
+    // Read from the stored row, not the caller's intent: a waitlist spot, a maybe or a request the
+    // host has not approved yet starts nothing.
+    if (tier === 'rsvp' && captured?.contactId) {
+      const { data: seat } = await admin
+        .from('event_rsvps')
+        .select('status, approval_status')
+        .eq('event_id', eventId)
+        .eq('profile_id', profileId)
+        .maybeSingle()
+      const row = seat as { status?: string | null; approval_status?: string | null } | null
+      if (row?.status === 'going' && row.approval_status !== 'pending') {
+        await signalSpaceRsvp({ spaceId, contactId: captured.contactId, eventId, eventTitle: evRow.title })
+      }
+    }
   } catch (e) {
     console.error('[events rsvp lead capture]', e)
   }

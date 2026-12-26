@@ -23,9 +23,16 @@ import type { AudienceFilter } from '@/lib/spaces/audiences'
 // actions, so there is no single call site to wire and test. space_automation_rules held zero rows
 // on either value when this was measured, so no stored rule is orphaned by the trim. To offer a new
 // trigger, add its fireSpaceTrigger call first; automation.test.ts fails a trigger with no emitter.
+// 2026-12-26 (EMAIL-131, Autopilot phase 0): two moments a Space owner follows up on most, each wired
+// at its one emitter in lib/spaces/space-signals.ts: a confirmed RSVP to an event the Space hosts
+// (called from the RSVP action after the guest lands in the Space CRM) and a confirmed booking on the
+// Space's own booking page (lib/spaces/booking.ts, after the booker lands in the CRM). Both carry the
+// moment in the enrollment's context (event or service name, when it starts) for merge fields.
 export const SPACE_AUTOMATION_TRIGGERS = [
   'contact.created', // a new contact enters this Space's CRM
   'member.joined', // someone joins a membership tier
+  'rsvp.created', // someone confirms a seat at an event this Space hosts
+  'booking.created', // someone books a time on this Space's booking page
 ] as const
 export type SpaceAutomationTrigger = (typeof SPACE_AUTOMATION_TRIGGERS)[number]
 
