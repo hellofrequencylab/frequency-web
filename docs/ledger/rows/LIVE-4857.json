@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4857",
+  "title": "Space-run Program Chapters list themselves: retire hide, reorder and enrollment",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/program/chapters/page.tsx",
+    "ref": "Daniel's card 2026-12-26: Retire them now"
+  },
+  "detail": "BEFORE: a Space that runs a Program had two management screens beside its Program page. Chapters started, added, hid, listed, reordered, noted and removed Chapters (app/(main)/spaces/[slug]/settings/program/chapter-actions.ts over lib/programs/chapters.ts and lib/programs/chapter-listings.ts), and Enrollment opened or closed the Program to new Chapters and decided on Chapters waiting while it was closed. The member list (lib/channels/programs.ts loadChapters) applied those decisions, startChapter refused a member while enrollment was closed, and the Channel page swapped Start a Chapter for the closed line. Production 2026-12-26: 0 Space-run Programs, 0 program_chapter_listings rows, 0 program_enrollment rows. FIX (ADR-2041 decision 4, Chapter is an automatic badge): every published (forming or active) Circle carrying the Program's Channel is a Chapter, listed by itself, biggest first. The Chapters screen is one read-only list (name linking to the Circle, city, status, members) with the line 'Every published Circle running your Program is a Chapter. Members start one from your Program's page.' and the same access gate, locked and failure states. The Enrollment route stays only as a redirect to Chapters so old links work. The management actions, lib/programs/chapters.ts, lib/programs/chapter-listings.ts, the action notice and the closed line are deleted; loadChapters and startChapter read no listing or enrollment table; a live Program always offers Start a Chapter. Pause Program on the Program page is unchanged and still refuses new Chapters. The two tables stay in place (no migration) until a later cleanup row drops them.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4857.mjs",
+    "checked": "2026-12-26",
+    "evidence": "Fails on origin/main 83cc8893 ('the Chapters screen still renders a form'); passes on the branch: no form or chapter-actions import on the Chapters screen, Enrollment redirects to Chapters, loadChapters no longer applies listings, startChapter no longer reads enrollment (pause still refuses), and the Channel page no longer imports closedToNewChaptersLine."
+  },
+  "closed": "2026-12-26",
+  "wave": "W7"
+}

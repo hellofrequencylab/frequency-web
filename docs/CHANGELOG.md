@@ -159,6 +159,8 @@ Versioning follows the release tags (`vMAJOR.MINOR.PATCH`). Add changes under
   itself, not a separate product page. That page is the pitch and the paywall. The course
   (`/learn`) opens after you enrol. A leftover Market link still works; it hops you across.
 
+- **Chapters of a Space-run Program list themselves.** Every published Circle running your Program is a Chapter, biggest first, with nothing to approve, hide or put in order. The Program's **Chapters** screen is now one read-only list (city, status, members), and the **Enrollment** screen is gone: an old link lands on Chapters. A live Program always offers **Start a Chapter**; pausing the whole Program is the one way to stop new ones. See [Run a Program](/help/groups/run-a-program).
+
 ### Fixed
 
 - **Your codes opens again for people who send outreach.** The Entry points list on [Your codes](/codes) was also showing every short link made for an outreach email, hundreds of QR codes, so the page never finished loading. It now lists only your own codes.

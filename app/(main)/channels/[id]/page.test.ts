@@ -80,17 +80,17 @@ describe('channel page (source shape): a Channel renders as a focus-area home', 
     expect(src).toContain('<NewCircleCompose')
   })
 
-  it('reads the Program\'s enrollment and shows its line in place of Start a Chapter while it is closed (round 5)', () => {
-    // The page makes its own read, for Programs only, and decides with the one pure rule.
-    expect(src).toContain('isProgramChannel ? readProgramEnrollment(channel.id) : Promise.resolve(null)')
-    expect(src).toContain('const closedLine = closedToNewChaptersLine(enrollment)')
-    // BOTH places the button is offered (the cover band and the empty directory) are behind the
-    // closed line: no Start a Chapter button is rendered without that check in front of it.
+  it('offers Start a Chapter on every live Program: no enrollment read, no closed line (ADR-2041)', () => {
+    // A Chapter is an automatic badge: nobody closes a Program to new Chapters, so the page makes
+    // no enrollment read and never swaps the button for a closed line. Pause still refuses, and a
+    // paused Program's page is not shown at all.
+    expect(src).not.toContain('readProgramEnrollment')
+    expect(src).not.toContain('closedToNewChaptersLine')
+    expect(src).not.toContain('ChaptersClosedLine')
+    // Both places the button is offered (the cover band and the empty directory) stay.
     const offered = src.split('<StartChapterButton').length - 1
     expect(offered).toBe(2)
-    expect(src.match(/closedLine \? \(\s*<ChaptersClosedLine line=\{closedLine\}[^>]*\/>\s*\) : \(\s*<StartChapterButton/g)).toHaveLength(2)
-    // The empty directory stops inviting a first Chapter while closed.
-    expect(src).toContain('has no Chapters listed yet.')
+    expect(src).toContain('Start the first Chapter of ')
   })
 
   it('a Chapter list that could not be read shows a recovery state with a way to try again, never "No Chapters yet" (round 5)', () => {

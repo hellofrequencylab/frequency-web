@@ -104,7 +104,7 @@ export async function tuneOutChannel(channelId: string) {
 // takes the same gate creating one does — ADR-891 closed the hole where this
 // path skipped it. The caller routes into the draft builder, same as Remix.
 //
-// A REFUSAL IS DATA (round 5). When the Program itself says no (enrollment closed, paused, no
+// A REFUSAL IS DATA (round 5). When the Program itself says no (paused, no
 // blueprint) the answer comes back as `{ refused }` carrying the Program's own line, and the
 // button shows it. It is not thrown, because a production build replaces a thrown action
 // message with a generic one. Only a ProgramRefusal is turned into data: any other failure
@@ -137,7 +137,7 @@ export async function startChapterAction(
   } catch (err) {
     const refused = refusalLine(err)
     if (refused === null) throw err
-    // The page may still be offering the button from before the Program closed: show it again.
+    // The page may still be offering the button from before the Program paused: show it again.
     revalidatePath(`/channels/${channelId}`)
     return { refused }
   }
