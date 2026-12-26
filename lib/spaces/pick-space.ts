@@ -46,7 +46,7 @@ function pickLabel(then: string): string {
     return params.get('period') === 'year' && plan !== 'nonprofit' ? `your ${name} Founding Year` : name
   }
   if (path === '/manage/layout') return 'your custom domain'
-  if (path === '/settings/chapters') return 'a new location'
+  if (path === '/settings/chapters') return 'a new chapter'
   if (path === '/settings/websites') return 'another website'
   return 'this'
 }
