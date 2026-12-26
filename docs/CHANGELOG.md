@@ -159,6 +159,8 @@ Versioning follows the release tags (`vMAJOR.MINOR.PATCH`). Add changes under
   itself, not a separate product page. That page is the pitch and the paywall. The course
   (`/learn`) opens after you enrol. A leftover Market link still works; it hops you across.
 
+- **A Circle page shows what the Circle does.** The side panel **What this Circle does** lists the Program it runs, the Channels it follows, the Journey it is doing together and its shared Practice, one line each. See [What is a Circle](/help/getting-started/what-is-a-circle).
+
 ### Fixed
 
 - **Your codes opens again for people who send outreach.** The Entry points list on [Your codes](/codes) was also showing every short link made for an outreach email, hundreds of QR codes, so the page never finished loading. It now lists only your own codes.
