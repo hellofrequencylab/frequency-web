@@ -25,7 +25,8 @@ import {
   readCircleCoverFocus,
   readCircleHeroHeight,
 } from '@/lib/circles/hero'
-import { circleEventInsider, loadCircleContentFacts, loadCircleUpcomingEvents } from './tab-facts'
+import { circleEventInsider, loadCircleActiveRun, loadCircleContentFacts, loadCirclePractice, loadCircleUpcomingEvents } from './tab-facts'
+import { chapterBadge, houseProgramByChannel } from '@/lib/programs/house-programs'
 import { sisterCircleOffer } from '@/lib/circles/sister'
 import { SisterCirclePrompt } from '@/components/circles/sister-circle-prompt'
 import { FqCircleShell } from '@/components/frequency/members/circle/circle-shell'
@@ -41,7 +42,6 @@ import { owningSpaceSlug } from '@/lib/circles/owning-space'
 import { loadRootSpaceId } from '@/lib/spaces/store'
 import { createClient } from '@/lib/supabase/server'
 import { loadCircleProgram } from '@/lib/programs/circle-program'
-import { chapterBadge } from '@/lib/programs/house-programs'
 
 // ── THE CIRCLE DETAIL SHELL (PAGE-FRAMEWORK §3, "How templates map to Next.js") ──────────────────
 //
@@ -266,6 +266,12 @@ export default async function CircleDetailLayout({
   ])
 
   const canManage = caps.has('circle.editSettings')
+  // The Circle as a hub (ADR-2041): the Program it runs comes off the Channels list and leads the side
+  // panel, then the Channels it follows, the Journey it is doing, its shared Practice. The Run and the
+  // Practice are memo hits: loadCircleContentFacts above already asked both.
+  const programChip = pageFacts.channels.find((c) => houseProgramByChannel(c.slug)) ?? null
+  const followed = programChip ? pageFacts.channels.filter((c) => c.id !== programChip.id) : pageFacts.channels
+  const [activeRun, sharedPractice] = await Promise.all([loadCircleActiveRun(circle.id), loadCirclePractice(circle.id)])
   // Draft circles are private to their managers (ADR starter-circles draft status): a draft is a
   // not-yet-published circle only its host/stewards (and staff) may see, so it can be built up
   // before it goes live. Anyone else gets a 404 by direct link, exactly as if it did not exist —
@@ -432,7 +438,10 @@ export default async function CircleDetailLayout({
               : null
       }
       chapter={program?.chapter ? chapterBadge(program.program) : null}
-      channels={pageFacts.channels}
+      channels={followed}
+      runs={programChip ? { name: programChip.name, href: `/channels/${programChip.slug}` } : null}
+      doing={activeRun ? { title: activeRun.plan.title, href: `/journeys/${activeRun.plan.slug}` } : null}
+      practice={sharedPractice?.title ?? null}
       rhythm={pageFacts.rhythm}
       hostedBy={
         circle.host ? (

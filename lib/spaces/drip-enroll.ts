@@ -50,6 +50,8 @@ export async function enrollContactInSequence(
   spaceId: string,
   sequenceId: string,
   contactId: string,
+  /** EMAIL-131: the moment that started it (event or service name, when), kept for merge fields. */
+  context?: Record<string, string> | null,
 ): Promise<EnrollResult> {
   if (!spaceId || !sequenceId || !contactId) return { enrolled: false }
   try {
@@ -122,6 +124,7 @@ export async function enrollContactInSequence(
             current_step: stepOrder,
             next_run_at: nextRunAt,
             status: 'enrolled',
+            ...(context && Object.keys(context).length ? { context } : {}),
           },
         ],
         { onConflict: 'sequence_id,contact_id', ignoreDuplicates: true },
@@ -313,7 +316,12 @@ async function resolveContactByProfile(spaceId: string, profileId: string): Prom
 export async function fireSpaceTrigger(
   spaceId: string,
   event: SpaceAutomationTrigger,
-  input: { contactId?: string | null; profileId?: string | null } = {},
+  input: {
+    contactId?: string | null
+    profileId?: string | null
+    /** EMAIL-131: merge-field facts about the moment, written onto a new enrollment. */
+    context?: Record<string, string> | null
+  } = {},
 ): Promise<void> {
   if (!spaceId || !event) return
   try {
@@ -349,7 +357,7 @@ export async function fireSpaceTrigger(
       const sequenceId = ruleSequenceId(rule.action_config)
       if (sequenceId) {
         // Enroll the contact into the rule's targeted drip sequence (idempotent + fail-safe).
-        await enrollContactInSequence(spaceId, sequenceId, contactId)
+        await enrollContactInSequence(spaceId, sequenceId, contactId, input.context ?? null)
       }
       // A rule with no target sequence is a one-shot email action; the drip cron is the ONLY send path
       // in the runner, so there is nothing to enroll and nothing to send here. Left as a no-op by design.

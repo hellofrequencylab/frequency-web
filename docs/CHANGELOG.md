@@ -160,6 +160,7 @@ Versioning follows the release tags (`vMAJOR.MINOR.PATCH`). Add changes under
   (`/learn`) opens after you enrol. A leftover Market link still works; it hops you across.
 
 - **A Chapter is a badge every Circle running a Program wears.** Start a Circle from a Program (for example, **Start a Mindless Circle**) and it carries that Program as a Channel, so once you publish it wears a **Mindless Chapter** badge and appears in the Program's Chapters tab. Nothing to approve or link. Take the Program off your Circle's Channels and the badge comes off. See [Programs and Chapters](/help/groups/programs-and-chapters).
+- **A Circle page shows what the Circle does.** The side panel **What this Circle does** lists the Program it runs, the Channels it follows, the Journey it is doing together and its shared Practice, one line each. See [What is a Circle](/help/getting-started/what-is-a-circle).
 
 ### Fixed
 
