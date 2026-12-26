@@ -30,6 +30,7 @@ import { storedAudience } from './stored-audience'
 import { definitionToFilter, resolveAudience } from '@/lib/spaces/audiences'
 import { enrollContactsInSequence } from '@/lib/spaces/drip-enroll'
 import { fixHeldDripEmail, skipHeldDripEmail, type HeldDripEmail } from '@/lib/spaces/drip-held'
+import { answerDripApproval, normalizeApprovalMode } from '@/lib/spaces/drip-approval'
 import { LIFECYCLE_EMAILS } from '@/lib/lifecycle/registry'
 import { BUILTIN_SEGMENTS } from '@/lib/studio/campaigns'
 import { isQuietSegment, quietReengageEnabled, QUIET_SEGMENT_DAYS } from '@/lib/email-studio/quiet'
@@ -209,7 +210,7 @@ const SEQ_COLS = 'id, name, audience, enabled, created_at, space_id'
 const STEP_COLS = 'id, sequence_id, space_id, step_order, delay_hours, subject, body, enabled'
 // LIVE-2930: the personal-mode columns. Lists read them when they exist and fall back to the columns
 // above on a database without them, so the surface never goes empty between merge and apply.
-const SEQ_COLS_PERSONAL = `${SEQ_COLS}, mode, from_name, daily_cap`
+const SEQ_COLS_PERSONAL = `${SEQ_COLS}, mode, from_name, daily_cap, approval_mode`
 const STEP_COLS_PERSONAL = `${STEP_COLS}, reply_in_thread`
 
 function mapRule(r: Row): SpaceAutomationRule {
@@ -434,6 +435,7 @@ export async function listSpaceSequences(spaceId: string): Promise<SpaceDripSequ
       mode: normalizeDripMode(r.mode),
       fromName: normalizeFromName(r.from_name),
       dailyCap: typeof r.daily_cap === 'number' ? r.daily_cap : null,
+      approvalMode: normalizeApprovalMode(r.approval_mode),
     }))
   } catch {
     return []
@@ -506,6 +508,24 @@ export async function updateSpaceSequenceSettings(
   try {
     const { error } = await table('space_drip_sequences')
       .update({ mode: settings.mode, from_name: settings.fromName, daily_cap: settings.dailyCap })
+      .eq('id', id)
+      .eq('space_id', spaceId)
+      .maybeSingle()
+    if (error) return fail('Could not update the sequence. Try again.')
+  } catch {
+    return fail('Could not update the sequence. Try again.')
+  }
+  return ok()
+}
+
+/** Ask me first (EMAIL-132): 'ask' holds each email of this sequence for the owner's OK, 'auto' sends on
+ *  schedule. Gated on canEditProfile AND the sequence belonging to the Space (the write binds id AND space_id). */
+export async function setSpaceSequenceApproval(spaceId: string, id: string, mode: unknown): Promise<ActionResult> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  try {
+    const { error } = await table('space_drip_sequences')
+      .update({ approval_mode: normalizeApprovalMode(mode) })
       .eq('id', id)
       .eq('space_id', spaceId)
       .maybeSingle()
@@ -774,6 +794,19 @@ export async function fixHeldDripEmailAction(spaceId: string, enrollmentId: stri
   if ('error' in gate) return gate
   const res = await fixHeldDripEmail(spaceId, String(enrollmentId ?? ''), edit)
   return 'error' in res ? fail(res.error) : ok({ fixed: true })
+}
+
+/** Answer one email an ask-first sequence is holding (EMAIL-132): send it on the next look, or let it pass by. */
+export async function answerDripApprovalAction(
+  spaceId: string,
+  enrollmentId: string,
+  answer: 'send' | 'skip',
+): Promise<ActionResult<{ answered: 'send' | 'skip' }>> {
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  const choice = answer === 'skip' ? 'skip' : 'send'
+  const res = await answerDripApproval(spaceId, String(enrollmentId ?? ''), choice)
+  return 'error' in res ? fail(res.error) : ok({ answered: choice })
 }
 
 /** Stop this one person's sequence instead of sending the held email. */
