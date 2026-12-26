@@ -6,6 +6,7 @@ import {
   threadExcerpt,
   parseChannelSort,
   activityLine,
+  splitPrograms,
   type ForumChannel,
 } from './forum-index'
 
@@ -27,6 +28,8 @@ function ch(over: Partial<ForumChannel> & { id: string; name: string }): ForumCh
     latest: null,
     hasPinned: false,
     tunedIn: false,
+    isProgram: false,
+    programBy: null,
     ...over,
   }
 }
@@ -95,5 +98,14 @@ describe('small readers', () => {
     expect(activityLine({ recentThreads: 0, threads: 0 })).toBeNull()
     expect(activityLine({ recentThreads: 1, threads: 4 })).toBe('1 thread lately')
     expect(activityLine({ recentThreads: 0, threads: 4 })).toBe('4 threads')
+  })
+})
+
+describe('splitPrograms (ADR-2041)', () => {
+  it('puts Programs in their own group and keeps them out of the topics', () => {
+    const list = [...LIST, ch({ id: 'm', name: 'Mindless', isProgram: true, programBy: 'Frequency' })]
+    const { programs, topics } = splitPrograms(list)
+    expect(programs.map((c) => c.id)).toEqual(['m'])
+    expect(topics.map((c) => c.id)).toEqual(['a', 'b', 'c'])
   })
 })
