@@ -2731,7 +2731,7 @@ export async function confirmGuestBooking(rawToken: unknown, expectedSpaceId?: s
   // allowance, a write error) never undoes a booking that already stands.
   try {
     const { captureLead } = await import('@/lib/crm/lead-capture')
-    await captureLead({
+    const captured = await captureLead({
       spaceId: space.id,
       door: 'website_booking',
       email: booker.guestEmail,
@@ -2741,6 +2741,14 @@ export async function confirmGuestBooking(rawToken: unknown, expectedSpaceId?: s
       optedIn: row.guest_opt_in === true,
       channel: 'system',
       metadata: { bookingId: row.id, startsAt: row.starts_at, serviceName },
+    })
+    // EMAIL-131: a confirmed booking is a moment the Space can follow up on (its booking.created rules).
+    const { signalSpaceBooking } = await import('@/lib/spaces/space-signals')
+    await signalSpaceBooking({
+      spaceId: space.id,
+      contactId: captured?.contactId ?? null,
+      serviceName,
+      startsAt: row.starts_at,
     })
   } catch {
     /* fail-soft: the booking and both emails already went out */
@@ -3095,6 +3103,18 @@ export async function afterBookingPlaced(
     // Scope spine (ADR-827): first-class booking scope, dual-written next to the legacy metadata.
     scope: { kind: 'booking', id: placed.bookingId },
   })
+  // EMAIL-131: a member's confirmed booking is a moment the Space can follow up on (booking.created).
+  // A guest's fires from confirmGuestBooking, once the lead capture has made their contact.
+  await import('@/lib/spaces/space-signals')
+    .then((m) =>
+      m.signalSpaceBooking({
+        spaceId: space.id,
+        profileId: booker.profileId,
+        serviceName: placed.serviceName,
+        startsAt: placed.startsAt,
+      }),
+    )
+    .catch(() => {})
 }
 
 /** A guest booker as the notify layer mails them: their address, their name, and the link their email
