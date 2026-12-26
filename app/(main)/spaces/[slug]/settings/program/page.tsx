@@ -74,7 +74,7 @@ export default async function SpaceProgramPage({
 
   const brandName = space.brandName ?? space.name
   // PATH A BOUNDARY: the seat and the `program` entitlement (lib/programs/program-access.ts), the
-  // same question the actions and the Chapters and Enrollment screens ask, so the page can never
+  // same question the actions and the Chapters screen ask, so the page can never
   // show a form its own action would refuse.
   const featureLocked = !staffViewing && !(await mayRunProgram(space, viewerProfileId))
 
@@ -300,10 +300,7 @@ export default async function SpaceProgramPage({
             })}
             <nav aria-label="Program screens" className="flex flex-wrap gap-3">
               <Link href={`/spaces/${slug}/settings/program/chapters`} className={buttonClasses('secondary', 'sm')}>
-                Manage Chapters
-              </Link>
-              <Link href={`/spaces/${slug}/settings/program/enrollment`} className={buttonClasses('secondary', 'sm')}>
-                Manage enrollment
+                See your Chapters
               </Link>
             </nav>
             <p className="text-meta text-subtle">Deleting a Program goes through the crew. Everything else here is yours.</p>

@@ -159,6 +159,7 @@ Versioning follows the release tags (`vMAJOR.MINOR.PATCH`). Add changes under
   itself, not a separate product page. That page is the pitch and the paywall. The course
   (`/learn`) opens after you enrol. A leftover Market link still works; it hops you across.
 
+- **Chapters of a Space-run Program list themselves.** Every published Circle running your Program is a Chapter, biggest first, with nothing to approve, hide or put in order. The Program's **Chapters** screen is now one read-only list (city, status, members), and the **Enrollment** screen is gone: an old link lands on Chapters. A live Program always offers **Start a Chapter**; pausing the whole Program is the one way to stop new ones. See [Run a Program](/help/groups/run-a-program).
 - **A Chapter is a badge every Circle running a Program wears.** Start a Circle from a Program (for example, **Start a Mindless Circle**) and it carries that Program as a Channel, so once you publish it wears a **Mindless Chapter** badge and appears in the Program's Chapters tab. Nothing to approve or link. Take the Program off your Circle's Channels and the badge comes off. See [Programs and Chapters](/help/groups/programs-and-chapters).
 - **A Circle page shows what the Circle does.** The side panel **What this Circle does** lists the Program it runs, the Channels it follows, the Journey it is doing together and its shared Practice, one line each. See [What is a Circle](/help/getting-started/what-is-a-circle).
 
