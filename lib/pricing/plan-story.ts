@@ -29,7 +29,7 @@
  *  plan, and how the network fee works, stated so a skeptic believes it. No em dashes.
  *
  *  THE THREE CARDS (owner 2026-12-14, ADR-2021). Joining is free and so is opening a Space. Crew backs the work
- *  at any amount, Business sells, Collective partners; Network sits below them for one organization with chapters. Selling starts at Business, your own people cost 0%, and one
+ *  at any amount, Business sells, Collective partners; Network sits below them for one organization with locations. Selling starts at Business, your own people cost 0%, and one
  *  capped finder's fee applies once to a customer Frequency introduces (ADR-1978). Card processing
  *  applies to paid transactions and is the seller's.
  *
@@ -45,9 +45,9 @@ export const PLAN_STORY = {
    *  above keeps them too, because the home document's hero is the spine verbatim. */
   lines: 'People join free and open a Space free. Business sells.',
   /** The plans in one line (owner 2026-12-02, LIVE-2754): three plans, one verb each, joining free, and
-   *  Network named once for the one organization with chapters. Replaces the six-tier ladder (ADR-1709). */
+   *  Network named once for the one organization with locations. Replaces the six-tier ladder (ADR-1709). */
   ladder:
-    'Three cards. Member is free, always. Business sells. Collective partners. Crew is a way to back the work at any amount, and Network is there for one organization with chapters.',
+    'Three cards. Member is free, always. Business sells. Collective partners. Crew is a way to back the work at any amount, and Network is there for one organization with locations.',
   /** WHY a plan, in the model's own terms: a Space is free, and Business is where selling starts. Every surface interpolates this instead of arguing it again. */
   paid:
     'Opening a Space is free, during the beta and after it. Business is where selling starts, and the pricing page shows which tools, limits, selling options and fees apply to each plan. Crew is a way to back the work, at any amount.',
@@ -87,7 +87,7 @@ export const PLAN_STORY = {
   linesFree: 'People join free and open a Space free. Business sells.',
   /** The plans in one line, free-Space version. */
   ladderFree:
-    'Three cards. Member is free, always. Business sells. Collective partners. Crew is a way to back the work at any amount, and Network is there for one organization with chapters.',
+    'Three cards. Member is free, always. Business sells. Collective partners. Crew is a way to back the work at any amount, and Network is there for one organization with locations.',
   /** The doors in one line, free-Space version (the /pricing body and FAQ). */
   everyToolFree:
     'Members are always free, and so is opening a Space. Every paid plan has every tool, Vera included: Business is where selling starts and the limits grow, and Collective links partner groups.',
@@ -97,7 +97,7 @@ export const PLAN_STORY = {
   crewSupport:
     'Crew is a way to back the people and the work behind Frequency. You pick the amount, every amount gets the same Crew, and membership stays free either way.',
   /** Collective in one breath: separate groups that partner (the 2026-10-16 split; Network is the
-   *  one-owner-with-chapters plan). */
+   *  one-owner-with-locations plan). */
   collective:
     'Collective is for separate groups that partner: a hub that links partner Spaces, cross-listed Circles and Journeys, a shared calendar, and a custom domain included. Each partner keeps its own members and payouts.',
   /** Collective in one breath since Vera is on every paid plan (LIVE-3672): the /pricing FAQ reads this.
@@ -105,9 +105,9 @@ export const PLAN_STORY = {
    *  pinned by visual baselines; retire it with the next baseline recapture.) */
   collectiveNow:
     'Collective is for separate groups that partner: a hub that links partner Spaces, cross-listed Circles and Journeys, a shared calendar, and a custom domain included. Each partner keeps its own members and payouts.',
-  /** Network in one breath: one organization, many chapters. */
+  /** Network in one breath: one organization, many locations. */
   network:
-    'Network is for one organization with chapters: one membership that works in every chapter, central admins who see the whole network, chapter leaders who run their own, one network calendar and home, and a roll-up report.',
+    'Network is for one organization with locations: one membership that works in every location, central admins who see the whole network, location leaders who run their own, one network calendar and home, and a roll-up report.',
   /** Keep the free Founding Member recognition distinct from the paid Founding Year offer. Current
    *  availability and terms belong on /pricing so this shared copy does not promise either. */
   founding:

@@ -27,20 +27,20 @@ beforeEach(() => {
 
 it('shows only the effective origins, preserves local choices and updates inheriting siblings', async () => {
   const previous = await chapterSiteRecords(parent, [north, south])
-  expect(previous.north).toContain('This chapter sets its accent, footer.')
+  expect(previous.north).toContain('This location sets its accent, footer.')
   expect(previous.south).toContain('The Network supplies the accent, footer.')
   expect(previous.north).toContain('1 additional page comes from the Network.')
   expect(JSON.stringify(previous)).not.toMatch(/Local Member|private-identifier|North only|#11AA33/)
   fixtures.read.mockResolvedValueOnce({ ...parent, preferences: { siteStyle: { theme: 'network' } } })
   const changed = await chapterSiteRecords(parent, [north, south])
-  expect(changed.north).toContain('This chapter sets its accent, footer.')
+  expect(changed.north).toContain('This location sets its accent, footer.')
   expect(changed.south).toBe('The Network supplies the accent, site style.')
   expect(south.preferences).toEqual({})
 })
 
 it('permits the owner or current local leader alone, denying siblings, removed leaders and transfers', async () => {
   expect(await localChapterSiteRecord(south, 'owner')).toContain('The Network')
-  expect(await localChapterSiteRecord(north, 'local')).toContain('This chapter')
+  expect(await localChapterSiteRecord(north, 'local')).toContain('This location')
   expect(await localChapterSiteRecord(south, 'local')).toBeNull()
   fixtures.membership.mockResolvedValueOnce({ role: 'viewer', status: 'active' })
   expect(await localChapterSiteRecord(north, 'local')).toBeNull()

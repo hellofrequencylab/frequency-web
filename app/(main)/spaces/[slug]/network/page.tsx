@@ -53,16 +53,16 @@ export default async function CollectiveNetworkPage({ params }: { params: Promis
   const liveEvents = liveNetworkUpcoming(loaded, today, Infinity)
   const sourcesOf = (event: { sourceLabel?: string | null }) => (event.sourceLabel ?? '').split(' · ').filter(Boolean)
   // Owner management and the public projection are separate doors: never add private members to this page.
-  // A Network's owner and central admins run its Chapters area (SCAN-983); a Collective keeps its billing door.
+  // A Network's owner and central admins run its Locations area (SCAN-983); a Collective keeps its billing door.
   const chapters = isNetworkPlan(parent.plan) && caller?.id ? await networkToolsAccess(parent.id, caller.id) : null
-  // A Network's member Spaces are its chapters (NAMING: a Network is one owner running chapters); a
+  // A Network's member Spaces are its locations (NAMING, ADR-2041: a Network is one owner running locations); a
   // Collective's are member Spaces. The tab keeps its name, the words on the page follow the plan.
-  const noun = isNetworkPlan(parent.plan) ? { plural: 'Chapters', one: 'chapter', description: 'Chapters and their events, together.', empty: 'Chapters appear here when they are ready to welcome visitors.' }
+  const noun = isNetworkPlan(parent.plan) ? { plural: 'Locations', one: 'location', description: 'Locations and their events, together.', empty: 'Locations appear here when they are ready to welcome visitors.' }
     : { one: 'member Space', plural: 'Member Spaces', description: 'Member Spaces and their events, together.', empty: 'Member Spaces appear here when they are ready to welcome visitors.' }
   const management = chapters
     ? (
       <>
-        <Link href={`/spaces/${slug}/settings/chapters`} className={buttonClasses('secondary', 'sm')}>Manage chapters</Link>
+        <Link href={`/spaces/${slug}/settings/chapters`} className={buttonClasses('secondary', 'sm')}>Manage locations</Link>
         {caller?.id === parent.ownerProfileId && <Link href={`/spaces/${slug}/settings/websites`} className={buttonClasses('secondary', 'sm')}>Client websites</Link>}
       </>
     )
@@ -83,7 +83,7 @@ export default async function CollectiveNetworkPage({ params }: { params: Promis
         </section>
         <section aria-labelledby="network-upcoming">
           <SectionHeader id="network-upcoming" title="Up next" action={<Link href="#network-calendar" className={buttonClasses('secondary', 'sm')}>Full calendar</Link>} />
-          <p className="-mt-2 mb-4 text-body-sm text-muted">The next events across every {isNetworkPlan(parent.plan) ? 'chapter' : 'member Space'}.</p>
+          <p className="-mt-2 mb-4 text-body-sm text-muted">The next events across every {isNetworkPlan(parent.plan) ? 'location' : 'member Space'}.</p>
           {upcoming.length ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{upcoming.map(event => (
             <NetworkEventCard key={event.slug} event={event} hostChapters={sourcesOf(event).filter(source => source !== name)} going={!!event.eventId && going.has(event.eventId)} />
           ))}</div> : <p className="text-body-sm text-muted">Nothing in the next {UP_NEXT_DAYS} days. Browse the shared calendar for a later date.</p>}

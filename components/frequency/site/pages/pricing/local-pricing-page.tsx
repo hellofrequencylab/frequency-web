@@ -52,11 +52,11 @@ export function valueLadder(members: readonly Offering[]): Rung[] {
     },
     {
       id: 'collective', name: 'Collective', who: `Partner with up to ${partnerSpaces} other Spaces and share a calendar.`, price: `${cash(collectivePrice)}/mo`, note: 'One flat price',
-      up: 'One organization runs all the chapters.', link: { href: '#plans', label: 'See Collective' },
+      up: 'One organization runs all the locations.', link: { href: '#plans', label: 'See Collective' },
     },
     {
-      id: 'network', name: 'Network', who: 'Run one organization with many chapters.', price: `from ${cash(NETWORK_PLAN.monthlyCents / 100)}/mo`, note: `${NETWORK_PLAN.includedChapters} chapters included`,
-      up: `You add chapters as you grow, up to ${NETWORK_PLAN.maxChapters}.`, link: { href: '/for/networks', label: 'See Network' },
+      id: 'network', name: 'Network', who: 'Run one organization with many locations.', price: `from ${cash(NETWORK_PLAN.monthlyCents / 100)}/mo`, note: `${NETWORK_PLAN.includedChapters} locations included`,
+      up: `You add locations as you grow, up to ${NETWORK_PLAN.maxChapters}.`, link: { href: '/for/networks', label: 'See Network' },
     },
   ]
 }

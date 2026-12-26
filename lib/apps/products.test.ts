@@ -89,15 +89,15 @@ describe('Apps uses the member and Space access boundaries',()=>{
     expect(links('insight',['space.booking','space.reach'])).not.toContain('/spaces/studio/settings/qr')
     expect(links('insight',['space.booking','space.reach'])).not.toContain('/spaces/studio/settings/offerings?tab=bookings')
   })
-  it('links Chapters to the public Network page only while visitors can open it',()=>{
+  it('links Locations to the public Network page only while visitors can open it',()=>{
     const menu=resolveSpaceMenu({canUse:()=>true,canManageMenu:true})
     const chapters=(access:{chapters:boolean;networkPage?:boolean},modules=menu)=>
       spaceApps('studio',modules,{partners:false,...access}).find(row=>row.id==='network')
     const open=chapters({chapters:true,networkPage:true})
     expect(open?.href).toBe('/spaces/studio/settings/chapters')
     expect(open?.links?.map(item=>[item.label,item.href])).toEqual([
-      ['Chapters','/spaces/studio/settings/chapters'],['Public Network page','/spaces/studio/network']])
-    expect(chapters({chapters:true})?.links?.map(item=>item.label)).toEqual(['Chapters'])
+      ['Locations','/spaces/studio/settings/chapters'],['Public Network page','/spaces/studio/network']])
+    expect(chapters({chapters:true})?.links?.map(item=>item.label)).toEqual(['Locations'])
     expect(chapters({chapters:false,networkPage:true})).toBeUndefined()
     expect(chapters({chapters:true,networkPage:true},menu.filter(m=>m.id!=='space.chapters'))).toBeUndefined()
   })

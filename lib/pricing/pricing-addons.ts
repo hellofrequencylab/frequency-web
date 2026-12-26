@@ -17,7 +17,7 @@ export interface AddOnRow {
   name: string
   /** The headline price ("$19/mo"), or "Included" for a thing that comes with a plan. */
   price: string
-  /** The line under it ("or $190/yr", "per chapter, after the first three"). */
+  /** The line under it ("or $190/yr", "per location, after the first three"). */
   unit: string
   /** Who can have it. */
   who: string
@@ -29,7 +29,7 @@ export interface AddOnGroups {
   /** Things you pay for on top of a plan: two at most (owner ruling 2026-12-12, LIVE-3672), the custom domain
    *  on Business and an extra partner Space on Collective. */
   paid: AddOnRow[]
-  /** What a Network adds as it grows: chapters, the yearly package, chapter sites, and leaving the network. Its
+  /** What a Network adds as it grows: locations, the yearly package, location sites, and leaving the network. Its
    *  own list, so the add-ons a one-Space owner reads stay at two. */
   network: AddOnRow[]
   /** Things a plan carries, never sold on their own. */
@@ -74,28 +74,28 @@ export function pricingAddOns(input: PricingGridInput): AddOnGroups {
   }
   network.push({
     key: 'network_chapter',
-    name: 'Extra Network chapter',
+    name: 'Extra Network location',
     price: `${formatCents(NETWORK_PLAN.extraChapterCents)}/mo`,
     unit: `each, after the first ${NETWORK_PLAN.includedChapters}. Non Profit ${formatCents(NETWORK_PLAN.nonprofitExtraChapterCents)}`,
-    who: `Network, up to ${NETWORK_PLAN.maxChapters} chapters`,
-    detail: `Past ${NETWORK_PLAN.maxChapters} chapters, talk to us.`,
+    who: `Network, up to ${NETWORK_PLAN.maxChapters} locations`,
+    detail: `Past ${NETWORK_PLAN.maxChapters} locations, talk to us.`,
   })
   network.push({
     key: 'network_package',
     name: 'Network yearly package',
     price: `${formatCents(networkPackageYearCents())}/yr`,
-    unit: `${NETWORK_PLAN.packageChapters} chapters for the price of ${NETWORK_PLAN.packagePaidChapters}`,
+    unit: `${NETWORK_PLAN.packageChapters} locations for the price of ${NETWORK_PLAN.packagePaidChapters}`,
     who: 'Network, paid yearly',
     detail: 'Comes with an onboarding session, priority support and a yearly network health review. It does not stack with the Founding offer.',
   })
   if (s1 && s2 && s3) {
     network.push({
       key: 'network_sites',
-      name: 'Chapter websites',
+      name: 'Location websites',
       price: `${formatCents(s1.cents)}/mo`,
       unit: `a site for sites 1 to ${s1.upTo}, then ${formatCents(s2.cents)} to ${s2.upTo}, then ${formatCents(s3.cents)}`,
       who: 'Network',
-      detail: `A website per chapter, on the plan you already pay. Remove the Frequency badge for ${formatCents(NETWORK_SITE_PLAN.badgeRemovalCents)} a site.`,
+      detail: `A website per location, on the plan you already pay. Remove the Frequency badge for ${formatCents(NETWORK_SITE_PLAN.badgeRemovalCents)} a site.`,
     })
   }
   network.push({

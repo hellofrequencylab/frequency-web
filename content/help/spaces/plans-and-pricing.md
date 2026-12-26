@@ -5,7 +5,7 @@ category: spaces
 order: 16
 group: Money and plans
 published: 2026-07-27
-updated: 2026-12-14
+updated: 2026-12-26
 audience: member
 featureKeys: [billing]
 keywords: [cost, how much, plans, crew, business plan, collective, fees, upgrade, which plan]
@@ -34,7 +34,7 @@ Joining is free. Everyone can join Circles, go to Events and find their people w
 A few things sit beside the three plans:
 
 - **Non Profit** is a switch, not a fourth plan. A verified nonprofit sees its own prices on the plans, and pays no finder's fee.
-- **Running chapters?** [Network](/help/spaces/network) is for one organization with chapters.
+- **Running more than one location?** [Network](/help/spaces/network) is for one organization with locations.
 - White-label and client-site arrangements are handled directly. If you need one, [ask us](/help).
 
 The Founding Year rides the Business and Collective plans: pay for the year during the beta and the first year costs less. It closes January 31, 2027. Its current availability, price and terms are shown on the [pricing page](/pricing). Founding Member recognition is free and separate from a Founding Year purchase. More in [Founding Year](/help/spaces/beta-pricing).
@@ -61,7 +61,7 @@ If an item requires a paid plan, Frequency shows the available plans and trial. 
 
 ## See what Network turns on
 
-**Network is for one organization with chapters.** It includes everything Collective does except Partners (your chapters are Spaces you own), plus three chapters to start (up to 25), one membership across every chapter, central admins, a network calendar, and a roll-up report. The finder's fee is the same as on Business. You can start it yourself with the 14 day trial. See [Network](/help/spaces/network).
+**Network is for one organization with locations.** It includes everything Collective does except Partners (your locations are Spaces you own), plus three locations to start (up to 25), one membership across every location, central admins, a network calendar, and a roll-up report. The finder's fee is the same as on Business. You can start it yourself with the 14 day trial. See [Network](/help/spaces/network).
 
 ## Know what Frequency takes
 
@@ -88,7 +88,7 @@ Personal accounts host. They do not sell. A Member hosts a Circle and free Event
 - Stay on **Member** and open a Space free. Add **Crew**, at any amount, to back the work and take donations and tips.
 - Take **Business** when its added tools and selling options fit your Space, when other people work with you, or when you run a Program others can join.
 - Take **Collective** when you and other owners run separate groups that belong together.
-- Take **Network** when one organization runs several chapters.
+- Take **Network** when one organization runs several locations.
 - If you are a verified nonprofit, turn on the **Non Profit** switch and pay no finder's fee.
 
 You can change plans whenever you like. Where to find it: **Manage**, then **Profile & Settings**, then **Plan and billing**. See [Billing](/help/spaces/billing) for how that works.
