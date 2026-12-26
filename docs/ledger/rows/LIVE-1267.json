@@ -1,0 +1,14 @@
+{
+  "id": "LIVE-1267",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/LIVE-1267.mjs",
+      "checked": "2026-12-26",
+      "evidence": "Re-pointed 2026-12-26 to the Locations wording (ADR-2041, LIVE-4853); the same consequence, the new name."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-26: Daniel renamed Network plan member Spaces from chapters to Locations (ADR-2041; Chapter now means only the badge a Circle running a Program wears). The probe moved to scripts/probes/LIVE-1267.mjs and checks the same thing under the new name (LIVE-4853)."
+  }
+}

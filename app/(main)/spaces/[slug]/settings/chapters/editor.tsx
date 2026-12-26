@@ -56,7 +56,7 @@ export function ChaptersEditor({ parentId, isOwner, centralAdminLimit, area, sit
       </section>
       <section aria-labelledby="chapters-queue" className="space-y-3">
         <h2 id="chapters-queue" className="text-body-lg font-bold text-text">Waiting for approval</h2>
-        <p className="text-body-sm text-muted">A location's event shows on your network calendar and home once you approve it. It stays on its own location page either way.</p>
+        <p className="text-body-sm text-muted">A location&apos;s event shows on your network calendar and home once you approve it. It stays on its own location page either way.</p>
         {batch.length>0 && <div className="space-y-2 rounded-card border border-border p-3">
           {review ? <><p>Publish these events on the Network?</p><ul>{batch.map(e=><li key={e.id}>{e.chapterName} · {e.title} · {e.when}</li>)}</ul>
           <Button size="sm" disabled={pending} onClick={approveBatch}>Approve {batch.length} selected</Button></> :
