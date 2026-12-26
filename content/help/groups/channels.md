@@ -1,10 +1,10 @@
 ---
 title: Channels
-description: The topics every Circle is organized around, the forum and open room each one has, and the Programs some of them run.
+description: The topics you follow online, the forum and open room each one has, and the Programs listed beside them.
 category: groups
 order: 2
 published: 2026-06-03
-updated: 2026-11-18
+updated: 2026-12-26
 audience: member
 role: host
 featureKeys: [channels]
@@ -12,7 +12,9 @@ keywords: [topics, interests, tune in, forum, open room, categories, follow a to
 status: published
 ---
 
-Channels are the topics Frequency is organized around, so you can explore by what you are into, not just where you are. Each Channel holds the Circles practicing it, a forum, and an open room. Some also run a Program you can start a Chapter of.
+Channels are the topics you follow online. Each one holds posts and questions about the topic, an open room, and the Circles that care about it. Your Circle is where you meet your people; a Channel is where the wider conversation about your topic lives.
+
+Here is how the pieces fit, in one line: **find your people in a Circle, follow the topics you care about in Channels, and when your Circle wants a plan, pick up a Program, a Journey or a Practice.**
 
 **Where to find it:** open the **Community** menu in the header and choose **Channels**. There is also a **Channels** link on the Circles page.
 
@@ -61,12 +63,14 @@ The founding Channels are curated by the Frequency team, so the list stays focus
 - Hosts pick the Channels in the Circle's settings and can change them later.
 - You can also start a Circle from inside a Channel: open it and tap **Start a Circle**.
 
-## Programs and Chapters
+## Programs on the Channels page
 
-Some Channels run a **Program**: a community model with a blueprint anyone can start locally. Each local group is a **Chapter**, a regular Circle running the Program's model in its own city.
+The Channels page also lists **Programs**. A Program is not a topic: it is a ready-made format your Circle can run, with a guide, a kit, and a plan for the first meetup. Programs have their own group on the page and a **Program** label on each card, so you can tell them from the topics at a glance.
 
-- On a Program's Channel, open the **Chapters** tab. Tap **Near me** to sort them by distance.
-- Tap **Start a Chapter** to run one where you live.
+- Open a Program to see what it is and the Circles already running it. Tap **Near me** to sort them by distance.
+- Tap **Start a [Program] Circle** to run one where you live.
+
+Read [Programs and Chapters](/help/groups/programs-and-chapters) for the whole story.
 
 ## Related
 

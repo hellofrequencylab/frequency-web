@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4851",
+  "title": "Channels, Programs, Circles and Chapters explained one simple way",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "docs/NAMING.md",
+    "ref": "Simplify Channels, Programs and Circles plan (https://claude.ai/artifact/CvpsgwKcfbWa61De6urEdE); Daniel's three cards 2026-12-26."
+  },
+  "detail": "BEFORE: the Channels page opened on 'The four Pillars ... are how Frequency is organized', the Circles page's What's a Circle? never said what a Circle can pick up, and the help articles described Chapters as a separate kind of group you start. FIX (ADR-2041, step 1 of 4): NAMING.md carries the one-line model (Circles are the hub; Channels are online topics; Programs are ready-made formats a Circle runs; Chapter is an automatic badge; Network member Spaces are Locations). The /channels intro, the member and public Circles explainers and the Channels and Programs and Chapters help articles say it in plain words. Steps 2 to 4 (Programs grouped on /channels, the Circle strip and badge, one belonging rule) are their own rows.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4851.mjs",
+    "checked": "2026-12-26",
+    "evidence": "Fails on main (none of the four surfaces carries the model line), passes after."
+  },
+  "closed": "2026-12-26",
+  "wave": "W7"
+}

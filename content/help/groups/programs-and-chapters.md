@@ -1,25 +1,35 @@
 ---
 title: Programs and Chapters
-description: A Program is a community model anyone can run locally. A Chapter is the local Circle running it. How to find one near you, and how to start one.
+description: A Program is a ready-made format your Circle can run. A Chapter is a Circle running it. How to find one near you, and how to start one.
 category: groups
 order: 4
 published: 2026-07-27
-updated: 2026-11-18
+updated: 2026-12-26
 audience: member
 featureKeys: [channels, circles]
 keywords: [blueprint, start a chapter, local group, near me, franchise, community model, remix]
 status: published
 ---
 
-A **Program** is a community model with a blueprint. A **Chapter** is one local group running that model where you live. Find a Chapter near you and join it, or start one yourself: you get a private draft built from the blueprint, which you shape and publish when you are ready.
+A **Program** is a ready-made format your Circle can run: a guide, a kit, and a plan for the first meetup, made by Frequency or by a business. A **Chapter** is a Circle running a Program in its own town. Find one near you and join it, or start one yourself: you get a private draft built from the Program, which you shape and publish when you are ready.
 
-**Where to find it:** open the **Community** menu in the header, choose **Channels**, and open a Program's Channel.
+**Where to find it:** open the **Community** menu in the header, choose **Channels**, and look in the **Programs** group.
 
-## Understand the two words
+## Understand the words
 
-**A Program is a [Channel](/help/groups/channels) that carries a blueprint.** The blueprint is a saved setup for a group: what it does together, how often it meets, the format, and what everyone agrees to. Programs are run by Frequency or by a business Space. Either way, the Program lives at a Channel you can open, tune into, and read, same as any other.
+Your **Circle** is the hub. It is your small group: the same people, meeting again and again. Everything else is something a Circle picks up:
 
-**A Chapter is one Circle running a Program's model in its own city.** That is the only thing the word means. In every other way it is an ordinary [Circle](/help/getting-started/what-is-a-circle):
+| Word | What it is |
+| --- | --- |
+| **Channel** | A topic you follow online. A Circle can follow up to three. |
+| **Program** | A ready-made format. A Circle runs one at a time. |
+| **Journey** | A few guided weeks, done alone or together with your Circle. |
+| **Practice** | A small habit you log. A Circle can share one. |
+| **Chapter** | What a Circle is called inside the Program it runs. |
+
+**A Program is listed on the Channels page**, in its own group with a Program label, because people find it the same way they find a topic. It is still a format, not a topic: you do not just follow it, your Circle runs it.
+
+**A Chapter is a Circle.** That is the only thing the word means. In every other way it is an ordinary [Circle](/help/getting-started/what-is-a-circle):
 
 - It has a Host, and that Host is whoever started it.
 - It has the same member cap as any Circle.
@@ -28,7 +38,7 @@ A **Program** is a community model with a blueprint. A **Chapter** is one local 
 
 ## Find a Chapter near you
 
-1. Open the Program's Channel.
+1. Open the Program from the **Programs** group on the Channels page.
 2. Go to the **Chapters** tab.
 3. Tap **Near me**.
 
@@ -38,7 +48,7 @@ Found one you like? Open it and join, like any other Circle.
 
 ## Start a Chapter
 
-Open the Program's Channel and tap **Start a Chapter**.
+Open the Program and tap **Start a [Program] Circle** (for example, **Start a Mindless Circle**).
 
 1. You get a **private draft** built from the Program's blueprint. Nobody else can see it. You are the Host.
 2. You land in the Circle builder with the blueprint already filled in: the name, what the group does, the meeting rhythm, the format, the agreements.
