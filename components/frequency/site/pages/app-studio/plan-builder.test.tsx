@@ -56,7 +56,7 @@ describe('App Catalog private planning preview', () => {
     expect(document.body.textContent).not.toContain('Beta')
     expect(document.body.textContent).not.toContain('$175')
     expect(document.body.textContent).toContain('Pay yearly and get 12 months for the price of 10.')
-    expect(document.body.textContent).toContain('from $476 a month with three locations')
+    expect(document.body.textContent).toContain('from $476 a month with three chapters')
     expect(document.body.textContent).toContain('Included with Collective, for up to 10 partner Spaces.')
     expect(document.querySelectorAll('.pc-cards details')).toHaveLength(27)
     const appTitles = Array.from(document.querySelectorAll('.pc-cards summary'), el => el.textContent)
