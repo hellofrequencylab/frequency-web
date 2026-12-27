@@ -1,0 +1,163 @@
+import Link from 'next/link'
+import { buttonClasses } from '@/components/ui/button'
+import { SectionHeader } from '@/components/ui/section-header'
+import { StatCard } from '@/components/ui/stat-card'
+import { EMAIL_STARTS } from '@/lib/spaces/email-starts'
+import type { EmailHome as EmailHomeData } from '@/lib/spaces/email-home'
+
+// EMAIL HOME (EMAIL-150, plan 3.1, screens D1 / P1 / D1b / D1c). The Space owner's first view of Email:
+// start an email, then what needs you, what is coming up, what your emails brought and Autopilot. Every
+// row is a link into a surface that already exists (the writer, the Automation page), so Home adds no new
+// write path. Composed from SectionHeader, StatCard and button tokens; plain words, no dashes.
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
+
+function when(iso: string, timeZone: string | null): string {
+  try {
+    return new Date(iso).toLocaleString('en-US', {
+      weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+      ...(timeZone ? { timeZone } : {}),
+    })
+  } catch {
+    return ''
+  }
+}
+
+export function EmailHome({
+  slug,
+  home,
+  timeZone,
+  readOnly,
+}: {
+  slug: string
+  home: EmailHomeData
+  timeZone: string | null
+  readOnly: boolean
+}) {
+  const base = `/spaces/${slug}/settings/email`
+  const automation = `/spaces/${slug}/settings/automation`
+  const needs = (home.failed ? 1 : 0) + (home.waiting > 0 ? 1 : 0)
+  const b = home.brought
+
+  return (
+    <div className="space-y-8">
+      {home.failed && (
+        <section aria-labelledby="email-home-failed" className="rounded-card border border-border bg-surface p-5 lift-1">
+          <h2 id="email-home-failed" className="text-card-title text-text">{home.failed.subject || 'An email'} did not send</h2>
+          <p className="mt-1 text-body-sm text-muted">
+            {home.failed.reason || 'It stopped before everyone got it.'} Nobody will get it twice.
+          </p>
+          {!readOnly && (
+            <Link href={`${base}?edit=${encodeURIComponent(home.failed.id)}`} className={buttonClasses('primary', 'md', 'mt-4')}>
+              Open it
+            </Link>
+          )}
+        </section>
+      )}
+
+      <section aria-labelledby="email-home-start">
+        {home.firstVisit ? (
+          <>
+            <h2 id="email-home-start" className="text-card-title text-text">What do you want to send first?</h2>
+            <p className="mt-1 text-body-sm text-muted">Pick a start. You write it, and you decide what goes out.</p>
+          </>
+        ) : (
+          <SectionHeader
+            id="email-home-start"
+            title="New email"
+            action={readOnly ? undefined : <Link href={`${base}?new=1`} className={buttonClasses('primary', 'md')}>New email</Link>}
+          />
+        )}
+        <p className="mt-3 text-meta text-muted">Or start from</p>
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {EMAIL_STARTS.map((s) => (
+            <li key={s.kind}>
+              {readOnly ? (
+                <span className={buttonClasses('secondary', 'md')} aria-disabled="true">{s.label}</span>
+              ) : (
+                <Link href={`${base}?start=${s.kind}`} className={buttonClasses('secondary', 'md')}>{s.label}</Link>
+              )}
+            </li>
+          ))}
+        </ul>
+        {home.firstVisit && home.reach !== null && (
+          <p className="mt-4 text-body-sm text-muted">
+            {plural(home.reach, 'person', 'people')} can get your email. Your footer and unsubscribe link are added for you.
+          </p>
+        )}
+      </section>
+
+      {home.waiting > 0 && (
+        <section aria-labelledby="email-home-needs">
+          <SectionHeader id="email-home-needs" title="Needs you" count={needs} />
+          <ul className="divide-y divide-border rounded-card border border-border bg-surface lift-1">
+            <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <div className="min-w-0">
+                <p className="text-body-sm font-semibold text-text">{plural(home.waiting, 'Autopilot email')} waiting for your OK</p>
+                <p className="text-meta text-muted">Each one waits up to 48 hours, then it is let go.</p>
+              </div>
+              <Link href={`${automation}#waiting`} className={buttonClasses('secondary', 'md')}>Review</Link>
+            </li>
+          </ul>
+        </section>
+      )}
+
+      {home.comingUp.length > 0 && (
+        <section aria-labelledby="email-home-coming">
+          <SectionHeader
+            id="email-home-coming"
+            title="Coming up"
+            action={<Link href={`${base}?view=all#campaigns`} className={buttonClasses('ghost', 'md')}>All emails</Link>}
+          />
+          <ul className="divide-y divide-border rounded-card border border-border bg-surface lift-1">
+            {home.comingUp.map((c) => (
+              <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-body-sm font-semibold text-text">{c.subject || 'Untitled email'}</p>
+                  <p className="text-meta text-muted">{when(c.at, timeZone)}</p>
+                </div>
+                <span className="shrink-0 text-meta text-muted">Scheduled</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {b && (
+        <section aria-labelledby="email-home-results">
+          <SectionHeader id="email-home-results" title="What your emails brought" />
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+            <StatCard label="RSVPs" value={b.rsvps.toLocaleString()} />
+            <StatCard label="Bookings" value={b.bookings.toLocaleString()} />
+            <StatCard label="Joins" value={b.joins.toLocaleString()} />
+            <StatCard label="Clicked" value={b.clicks.toLocaleString()} />
+          </div>
+          <p className="mt-3 text-meta text-muted">Last 90 days, counted when someone clicks an email and then acts within 7 days.</p>
+        </section>
+      )}
+
+      {home.autopilot && (
+        <section aria-labelledby="email-home-autopilot">
+          <SectionHeader
+            id="email-home-autopilot"
+            title="Autopilot"
+            action={<Link href={automation} className={buttonClasses('ghost', 'md')}>Change</Link>}
+          />
+          <p className="text-body-sm text-muted">
+            {home.autopilot.on === 0
+              ? 'No follow-ups are on yet.'
+              : `${plural(home.autopilot.on, 'follow-up')} on. ${home.autopilot.asksFirst ? 'Each one asks you first.' : 'They send on their own.'}`}
+          </p>
+        </section>
+      )}
+
+      {!readOnly && (
+        <p className="text-body-sm">
+          <Link href={`${base}?view=all#campaigns`} className="font-medium text-primary-strong underline-offset-2 hover:underline">
+            See every email
+          </Link>
+        </p>
+      )}
+    </div>
+  )
+}

@@ -11,6 +11,8 @@ import { listAudienceTags, MEMBER_SEGMENT_TOPIC } from '@/lib/spaces/audiences'
 import { listSpaceSegments } from '@/lib/spaces/segments'
 import { loadSpaceBroadcastSegments } from '@/lib/spaces/broadcast-audience'
 import { presetSegmentKey } from '@/lib/spaces/email-these-people'
+import { emailStartDraft, type EmailStartKind } from '@/lib/spaces/email-starts'
+import { DEFAULT_EMAIL_TOPIC } from '@/lib/spaces/email-topics'
 import { listSpaceEmailTemplates } from '@/lib/spaces/email-templates'
 import { SectionHeader } from '@/components/ui/section-header'
 import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
@@ -49,7 +51,7 @@ import { RecentSends } from '@/components/spaces/email/recent-sends'
 // composer / enable card render read-only. Every WRITE action stays gated on canEditProfile server-side.
 // VOICE (CONTENT-VOICE §10): plain labels, no narrated feelings, no em/en dashes.
 
-export async function EmailBody({ slug, editId, to }: { slug: string; editId?: string; to?: string }) {
+export async function EmailBody({ slug, editId, to, start }: { slug: string; editId?: string; to?: string; start?: EmailStartKind }) {
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -120,6 +122,8 @@ export async function EmailBody({ slug, editId, to }: { slug: string; editId?: s
 
   // EMAIL THESE PEOPLE (EMAIL-146): a list the Space itself offers, picked before the owner types a word.
   const preset = editing ? null : presetSegmentKey(to, memberSegments.map((m) => m.key))
+  // EMAIL HOME (EMAIL-150): "Or start from" opens the writer with a plain first draft in the Space's name.
+  const started = !editing && start ? emailStartDraft(start, brandName) : null
 
   return (
     <>
@@ -143,14 +147,16 @@ export async function EmailBody({ slug, editId, to }: { slug: string; editId?: s
         <section>
           <SectionHeader title={editing ? 'Edit campaign' : 'New campaign'} />
           <ComposerShell
-            key={editId ?? (preset ? `to-${preset}` : 'new')}
+            key={editId ?? (preset ? `to-${preset}` : start ? `start-${start}` : 'new')}
             unavailable={Boolean(editId) && !editing && !staffViewing}
             initial={
               editing
                 ? { id: editing.id, subject: editing.subject, body: editing.body, topic: editing.topic, filter: editing.filter }
                 : preset
-                  ? { subject: '', body: '', topic: MEMBER_SEGMENT_TOPIC, filter: { tag: null, memberSegment: preset } }
-                  : undefined
+                  ? { subject: started?.subject ?? '', body: started?.body ?? '', topic: MEMBER_SEGMENT_TOPIC, filter: { tag: null, memberSegment: preset } }
+                  : started
+                    ? { subject: started.subject, body: started.body, topic: DEFAULT_EMAIL_TOPIC, filter: { tag: null } }
+                    : undefined
             }
             spaceId={space.id}
             slug={space.slug}
@@ -185,7 +191,7 @@ export async function EmailBody({ slug, editId, to }: { slug: string; editId?: s
           </div>
         </section>
 
-        <section>
+        <section id="campaigns" className="scroll-mt-24">
           <SectionHeader title="Campaigns" />
           <Suspense fallback={<CampaignsSkeleton />}>
             <CampaignList spaceId={space.id} editSlug={!staffViewing && caps.canEditProfile ? space.slug : undefined} showResponses={!staffViewing && caps.canEditProfile &&
