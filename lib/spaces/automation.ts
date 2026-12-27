@@ -212,6 +212,8 @@ const STEP_COLS = 'id, sequence_id, space_id, step_order, delay_hours, subject, 
 // above on a database without them, so the surface never goes empty between merge and apply.
 const SEQ_COLS_PERSONAL = `${SEQ_COLS}, mode, from_name, daily_cap, approval_mode`
 const STEP_COLS_PERSONAL = `${STEP_COLS}, reply_in_thread`
+// EMAIL-167: the condition step columns, read first and dropped on a database without them.
+const STEP_COLS_BRANCH = `${STEP_COLS_PERSONAL}, kind, skip_to`
 
 /** The sequence a rule enrolls into (EMAIL-166), read off its stored action config. */
 function ruleSequenceId(raw: unknown): string | null {
@@ -241,6 +243,8 @@ function mapStep(r: Row): SpaceDripStep {
     body: String(r.body ?? ''),
     enabled: r.enabled !== false,
     replyInThread: r.reply_in_thread === true,
+    kind: r.kind === 'condition' ? 'condition' : 'email',
+    skipTo: typeof r.skip_to === 'number' && r.skip_to >= 1 ? r.skip_to : null,
   }
 }
 
@@ -421,6 +425,7 @@ export async function listSpaceSequences(spaceId: string): Promise<SpaceDripSequ
     // Load ALL steps for this Space in one query (space_id-scoped), then group by sequence. Ordered by
     // step_order so each sequence's steps read top to bottom.
     const stepRows =
+      (await readRows('space_drip_steps', STEP_COLS_BRANCH, 'step_order', true)) ??
       (await readRows('space_drip_steps', STEP_COLS_PERSONAL, 'step_order', true)) ??
       (await readRows('space_drip_steps', STEP_COLS, 'step_order', true)) ??
       []
@@ -541,6 +546,69 @@ export async function setSpaceSequenceApproval(spaceId: string, id: string, mode
     return fail('Could not update the sequence. Try again.')
   }
   return ok()
+}
+
+/**
+ * EMAIL-167: add the one condition step ("If they RSVP to anything") at the end of a sequence. It sends nothing;
+ * the runner branches on it (lib/spaces/drip-condition.ts). `skipTo` is where a yes jumps (a later step order),
+ * null for "they are done". Gated on canEditProfile; space_id + sequence_id scoped. Fail-closed.
+ */
+export async function addSequenceCondition(
+  spaceId: string,
+  sequenceId: string,
+  skipTo: unknown,
+): Promise<ActionResult<{ id: string }>> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  const seq = await readSequence(sequenceId, spaceId)
+  if (!seq) return fail('Sequence not found.')
+  const existing = await new Promise<Row[]>((resolve) => {
+    table('space_drip_steps')
+      .select('step_order')
+      .eq('space_id', spaceId)
+      .eq('sequence_id', sequenceId)
+      .order('step_order', { ascending: false })
+      .then(({ data, error }) => resolve(error || !data ? [] : data), () => resolve([]))
+  })
+  const nextOrder = existing.length > 0 ? (Number(existing[0].step_order) || 0) + 1 : 1
+  const to = typeof skipTo === 'number' && Number.isInteger(skipTo) && skipTo > nextOrder ? skipTo : null
+  try {
+    const { data, error } = await table('space_drip_steps')
+      .insert([
+        { sequence_id: sequenceId, space_id: spaceId, step_order: nextOrder, delay_hours: 0, subject: 'If they RSVP to anything', body: '', kind: 'condition', skip_to: to },
+      ])
+      .select('id')
+      .maybeSingle()
+    if (error || !data) return fail('Could not add the check. Try again.')
+    return ok({ id: String(data.id) })
+  } catch {
+    return fail('Could not add the check. Try again.')
+  }
+}
+
+/** EMAIL-167: where a condition's yes jumps: a later step order, or null for "they are done". Gated on
+ *  canEditProfile; the step is pinned to the Space and must be a condition. Fail-closed. */
+export async function setSequenceConditionSkip(spaceId: string, stepId: string, skipTo: unknown): Promise<ActionResult> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  const step = await new Promise<Row | null>((resolve) => {
+    table('space_drip_steps')
+      .select('step_order, kind')
+      .eq('id', stepId)
+      .eq('space_id', spaceId)
+      .maybeSingle()
+      .then(({ data, error }) => resolve(error ? null : data), () => resolve(null))
+  })
+  if (!step || step.kind !== 'condition') return fail('That check was not found.')
+  const order = Number(step.step_order) || 0
+  if (skipTo !== null && !(typeof skipTo === 'number' && Number.isInteger(skipTo) && skipTo > order)) return fail('Pick an email after the check.')
+  try {
+    const { error } = await table('space_drip_steps').update({ skip_to: skipTo }).eq('id', stepId).eq('space_id', spaceId).eq('kind', 'condition')
+    if (error) return fail('Could not save the check. Try again.')
+    return ok()
+  } catch {
+    return fail('Could not save the check. Try again.')
+  }
 }
 
 /** Add a step to a sequence. Gated on canEditProfile AND the sequence belonging to the Space (re-read

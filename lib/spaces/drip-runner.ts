@@ -94,6 +94,7 @@ import { log, briefError } from '@/lib/log'
 import { SENDING_LEASE_MS } from '@/lib/messaging/status'
 import { spaceEmailBrand } from '@/lib/spaces/email-colors'
 import { renderCampaignHtml, type CampaignHtmlOptions } from '@/lib/spaces/campaign-html'
+import { conditionTarget } from '@/lib/spaces/drip-condition'
 import { previewCardUrl, previewEmailHtml, wantsPreviewCard } from '@/lib/spaces/preview-email'
 import { FOUNDER_FROM_NAME } from '@/lib/crm/founder-outreach-copy'
 
@@ -167,6 +168,10 @@ interface StepRow {
   enabled: boolean
   /** Personal mode: answer in the conversation the first step opened (LIVE-2930). */
   reply_in_thread?: boolean
+  /** EMAIL-167: 'condition' sends nothing and branches on an RSVP. */
+  kind?: string | null
+  /** EMAIL-167: where a condition's yes jumps. */
+  skip_to?: number | null
 }
 
 /** The Space's email brand for a drip step (EMAIL-024): its palette, wordmark and logo. A failed read sends
@@ -298,6 +303,19 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
         // No step left at-or-after the cursor: the sequence is done for this contact.
         await markStatus(db, row.id, 'done')
         completed++
+        continue
+      }
+      // EMAIL-167: a condition step sends nothing. It asks whether they RSVPed since joining, then moves them on.
+      if (step.kind === 'condition') {
+        const yes = await rsvpedSinceEnroll(row.space_id, row.id, row.contact_id)
+        const target = conditionTarget(enabled, step, yes)
+        if (target) {
+          await advance(db, row.id, target.step_order, new Date(Date.now() + normalizeDelayHours(target.delay_hours) * 3_600_000).toISOString())
+        } else {
+          await markStatus(db, row.id, 'done')
+          completed++
+        }
+        log.info('cron.space_drips.condition', { id: row.id, step: step.step_order, yes })
         continue
       }
 
@@ -600,6 +618,9 @@ async function readSteps(
   const read = (cols: string) =>
     q.select(cols).eq('space_id', spaceId).eq('sequence_id', sequenceId).order('step_order', { ascending: true })
   // LIVE-2930: reply_in_thread when the column exists, else the original columns (before the migration).
+  // EMAIL-167: the condition columns when they exist (before the migration the select errors and drops them).
+  const branch = await read('step_order, delay_hours, subject, body, enabled, reply_in_thread, kind, skip_to')
+  if (!branch.error) return branch.data ?? []
   const first = await read('step_order, delay_hours, subject, body, enabled, reply_in_thread')
   if (!first.error) return first.data ?? []
   const { data } = await read('step_order, delay_hours, subject, body, enabled')
@@ -1359,4 +1380,40 @@ async function markStatus(
 /** EMAIL-118: a conversation subject that is our own bookkeeping, never words a person was sent. PURE. */
 function isInternalThreadLabel(subject: string): boolean {
   return /^flowweb lead:/i.test(subject)
+}
+
+type RsvpQ = {
+  select: (c: string) => RsvpQ
+  eq: (c: string, v: string) => RsvpQ
+  gte: (c: string, v: string) => RsvpQ
+  maybeSingle: () => Promise<{ data: Record<string, unknown> | null; error: unknown }>
+  then: Promise<{ data: Record<string, unknown>[] | null; error: unknown }>['then']
+}
+
+/** Did the enrolled person RSVP going to an event this Space hosts since they joined? FAIL-SAFE to false. */
+/** EMAIL-167: the condition step's one question (see lib/spaces/drip-condition.ts). */
+async function rsvpedSinceEnroll(spaceId: string, enrollmentId: string, contactId: string): Promise<boolean> {
+  try {
+    const db = createAdminClient() as unknown as { from: (t: string) => RsvpQ }
+    const [enr, contact] = await Promise.all([
+      db.from('space_drip_enrollments').select('created_at').eq('id', enrollmentId).eq('space_id', spaceId).maybeSingle(),
+      db.from('contacts').select('profile_id').eq('id', contactId).maybeSingle(),
+    ])
+    const since = typeof enr.data?.created_at === 'string' ? enr.data.created_at : null
+    const profileId = typeof contact.data?.profile_id === 'string' ? contact.data.profile_id : null
+    if (!since || !profileId) return false
+    const { data, error } = await db
+      .from('event_rsvps')
+      .select('event_id, events!event_id ( space_id, host_space_id )')
+      .eq('profile_id', profileId)
+      .eq('status', 'going')
+      .gte('created_at', since)
+    if (error || !data) return false
+    return data.some((r) => {
+      const e = r.events as { space_id?: string | null; host_space_id?: string | null } | null
+      return Boolean(e) && (e?.host_space_id ?? e?.space_id) === spaceId
+    })
+  } catch {
+    return false
+  }
 }

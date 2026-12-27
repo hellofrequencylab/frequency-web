@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-167",
+  "title": "Let a Space sequence branch once: if they RSVP, skip ahead; if not, keep going",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/drip-condition.ts",
+    "ref": "Smart email plan 4.5 (one Sequences builder, migration additive: step kind for condition); screens D6, P7"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Every space_drip_steps row was an email, so a sequence sent the same run to someone who had already RSVPed. BUILT: migration 20270404200000 adds space_drip_steps.kind ('email' default | 'condition', checked) and skip_to (>= 1), additive and idempotent; lib/database.types.ts carries both. The runner reads them when present (fallback without), and on a condition step sends nothing: rsvpedSinceEnroll (going RSVP to an event the Space hosts, host_space_id or space_id, since the enrollment's created_at, by the contact's profile; unreadable = no) then conditionTarget (pure, tested) moves the person to the first enabled step at or after skip_to (yes), the next step (no), or done (yes with no target); log cron.space_drips.condition. addSequenceCondition / setSequenceConditionSkip (canEditProfile, Space-pinned). The builder (EMAIL-166) shows the check with 'Yes: skip to Email N. No: keep going.', an If yes picker, and Add a check: if they RSVP; emails are numbered around it. One condition type only (plan: not a flowchart). Stop rules unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-167.mjs",
+    "checked": "2026-12-27",
+    "evidence": "Fails on main (no kind column, no branch). Passes after; vitest drip-condition (3), sequence-flow (4), sequence-builder (2), drip-runner and automation suites pass (151); eslint, subset typecheck, check:admin-client, schema-contract, phantom, authz, client-boundary, migrations pass."
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}
