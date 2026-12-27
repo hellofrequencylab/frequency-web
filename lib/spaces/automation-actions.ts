@@ -33,6 +33,7 @@ import {
   setSpaceSequenceApproval as setSpaceSequenceApprovalImpl,
   setAutopilotRowAction as setAutopilotRowImpl,
   addAutopilotAction as addAutopilotImpl,
+  setAutopilotModeAction as setAutopilotModeImpl,
 } from '@/lib/spaces/automation'
 import type { DealQueue, DealEnrollApproval } from '@/lib/crm/deal-enroll'
 import { veraDealLine } from '@/lib/crm/deal-line'
@@ -314,6 +315,13 @@ export async function setAutopilotRow(spaceId: string, slug: string, sequenceIds
 /** Add the Autopilot follow-ups this Space does not have yet. Gated on canEditProfile (see the implementation). */
 export async function addAutopilot(spaceId: string, slug: string): Promise<ActionResult<{ added: number }>> {
   const res = await addAutopilotImpl(spaceId)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
+}
+
+/** Let Autopilot send on its own, or go back to Ask me first. Gated on canEditProfile (see the implementation). */
+export async function setAutopilotMode(spaceId: string, slug: string, mode: 'auto' | 'ask'): Promise<ActionResult> {
+  const res = await setAutopilotModeImpl(spaceId, mode)
   if (!('error' in res)) revalidateAutomation(slug)
   return res
 }

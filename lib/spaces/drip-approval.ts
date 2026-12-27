@@ -162,7 +162,12 @@ export async function answerDripApproval(
     if (!row || row.status !== 'enrolled' || typeof hold.step !== 'number') return { error: 'That email is no longer waiting.' }
     const rest = { ...asCtx(row.context) }
     delete rest.approval_hold
-    const context = answer === 'send' ? { ...rest, approved_step: hold.step } : { ...rest, skipped_step: hold.step }
+    // EMAIL-140: `answered` outlives the step (withoutApproval keeps it), so the Autopilot page can say how often the
+    // owner said yes before offering Send on its own.
+    const context =
+      answer === 'send'
+        ? { ...rest, approved_step: hold.step, answered: 'yes' }
+        : { ...rest, skipped_step: hold.step, answered: 'skip' }
     const { error } = await db()
       .from('space_drip_enrollments')
       .update({ context, next_run_at: new Date().toISOString(), updated_at: new Date().toISOString() })

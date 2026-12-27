@@ -508,6 +508,7 @@
 # LIVE-2901: lib/pricing/crew-space-sync.ts runs from the Stripe webhook, the checkout return, Space create, claim and owner transfer, after each caller's own check; it reads one profile's billed Crew columns and writes only the reserved entitlements.crew object on the Spaces that profile owns (entitlements are service-role only).
 # BOOK-024: lib/integrations/zoom/store.ts holds each person's sealed Zoom tokens in profile_zoom_connections, a table with no RLS policies (service role only); every caller proves the person first (the settings actions and the OAuth callback read the session, the booking path acts for the booking's host). lib/spaces/booking-meeting.ts runs after a booking is placed or cancelled (callers already authorized) and writes only the meeting columns of that booking.
 # EMAIL-134: lib/spaces/autopilot-provision.ts gives a Space its Autopilot starter sequences, steps and rules from createSpace (lib/spaces/provision.ts), after the Space row is written for the signed-in creator; it takes that new Space's id and binds every read and write to that space_id. The Space automation tables are service-role only (RLS on, no policies).
+# EMAIL-140: lib/spaces/autopilot-own.ts counts and stamps Autopilot sends for the drip runner (cron, a claimed enrollment's space_id) and switches a Space's Autopilot mode for the Automation page, whose action gates on requireAutomationEditor; every read and write binds that space_id. The Space automation tables are service-role only (RLS on, no policies).
 # EMAIL-139: lib/spaces/autopilot-page.ts reads and flips a Space's Autopilot sequences for the Automation page; the page gates render on canManage or staff and every write action on requireAutomationEditor (lib/spaces/automation.ts), and every read and write binds that space_id. The Space automation tables are service-role only (RLS on, no policies).
 # EMAIL-133: lib/spaces/email-outcomes.ts reads a Space's own send ledger, click events, contacts and outcomes (RSVPs on its events, bookings, memberships, paid orders) to credit each outcome to the email that led to it. It returns counts and campaign subjects only, never a person; gated on canReadSpaceEmail (editor+ or staff preview) like the deliverability panel, and every read is bound to that space_id.
 # EMAIL-132: lib/spaces/drip-approval.ts lists and answers a Space's drip enrollments held for the owner's OK (Ask me first), as the drip runner (a cron, no session) writes them; every call takes a Space id its caller gated (requireAutomationEditor, or the automation page's manage gate) and binds every read and write to that space_id. No member session owns these rows.
@@ -1494,6 +1495,7 @@ lib/spaces/ai-usage.ts
 lib/spaces/analytics.ts
 lib/spaces/audience-readiness.ts
 lib/spaces/audiences.ts
+lib/spaces/autopilot-own.ts
 lib/spaces/autopilot-page.ts
 lib/spaces/autopilot-provision.ts
 lib/spaces/automation.ts
