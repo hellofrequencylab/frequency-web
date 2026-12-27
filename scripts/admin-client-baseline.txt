@@ -1246,6 +1246,7 @@ lib/feed/post-origin.ts
 lib/feed/viewer-resonance.ts
 lib/fifth-seat/reservations.ts
 lib/finance/dashboard.ts
+lib/finance/member-dues.ts
 lib/finance/record.ts
 lib/flowweb/claim-io.ts
 lib/flowweb/crm-io.ts
@@ -1346,6 +1347,7 @@ lib/marketplace/visibility.ts
 lib/match/prefs.ts
 lib/match/romance.ts
 lib/meet/store.ts
+lib/member-cards/print-store.ts
 lib/member-cards/rewards.ts
 lib/member-cards/staff-actions.ts
 lib/member-cards/store.ts

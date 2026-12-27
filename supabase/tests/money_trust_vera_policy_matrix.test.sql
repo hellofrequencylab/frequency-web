@@ -55,6 +55,7 @@ insert into _deny_matrix (tbl, denied) values
   ('hunt_sponsor_settlements',    'select,insert,update,delete'),
   ('hunt_sponsor_snapshots',      'select,insert,update,delete'),
   ('listing_offers',              'delete'),
+  ('member_card_prints',          'select,insert,update,delete'),
   ('membership_billing_reviews',   'select,insert,update,delete'),
   ('partner_redemptions',         'insert,update,delete'),
   ('pricing_stripe_prices',       'select,insert,update,delete'),

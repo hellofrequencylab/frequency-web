@@ -38,6 +38,8 @@ create table if not exists public.member_card_prints (
 );
 create index if not exists member_card_prints_profile_idx on public.member_card_prints(profile_id) where profile_id is not null;
 create index if not exists member_card_prints_space_idx on public.member_card_prints(space_id) where space_id is not null;
+create index if not exists member_card_prints_member_card_id_idx on public.member_card_prints(member_card_id) where member_card_id is not null;
+create index if not exists member_card_prints_ordered_by_idx on public.member_card_prints(ordered_by) where ordered_by is not null;
 create index if not exists member_card_prints_status_idx on public.member_card_prints(status, created_at);
 create unique index if not exists member_card_prints_one_first_idx
   on public.member_card_prints(profile_id, design)
