@@ -60,6 +60,8 @@ The people are linked, so bringing the same person in twice will not make a dupl
 
 **Conversations** is your Space's shared inbox. Assign a thread to someone on your team, reply as your Space, and their reply comes back to the same thread.
 
+**Messages** puts everything people send you in one list: email replies, site chat, contact form questions and, under **Bookings**, who is coming up. Each one wears a chip that says where it came from, and **Waiting** shows only the ones that still need an answer. Tap a message to read it and reply in the full inbox. When nothing is waiting, it says you are all caught up.
+
 ## Catch new people
 
 - **Lead capture** lists everyone who came in from a QR scan, an event or a referral, and how each one arrived.

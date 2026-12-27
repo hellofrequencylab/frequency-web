@@ -31,6 +31,9 @@ import {
   type ConversationScope,
 } from '@/lib/comms/workspace'
 import { ConversationWorkspace } from '@/components/admin/crm/conversation-workspace'
+import { MessagesList } from '@/components/spaces/messages/messages-list'
+import { loadSpaceMessages } from '@/lib/comms/space-messages'
+import { envFlag } from '@/lib/env/string'
 import { SpaceConversationCompose } from '@/modules/crm'
 import {
   addSpaceConversationFollowUp,
@@ -64,7 +67,7 @@ export default async function SpaceConversationsPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ scope?: string; status?: string; id?: string; source?: string; find?: string; page?: string }>
+  searchParams: Promise<{ scope?: string; status?: string; id?: string; source?: string; find?: string; page?: string; view?: string }>
 }) {
   const { slug } = await params
   const caller = await getCallerProfile()
@@ -79,6 +82,31 @@ export default async function SpaceConversationsPage({
   if (!staffViewing && (!caps.canEditProfile || !await spaceFunctionAccessLive(space, 'inbox', caps.role, space.plan))) notFound()
 
   const sp = await searchParams
+  // EMAIL-159: behind MESSAGES_UNIFIED_ENABLED a bare visit opens the one Messages list. Any filter, an open
+  // thread or ?view=inbox keeps the full inbox below, so every saved link still lands where it did.
+  const bare = !sp.id && !sp.scope && !sp.status && !sp.source && !sp.find && !sp.page && sp.view !== 'inbox'
+  if (envFlag('MESSAGES_UNIFIED_ENABLED') && bare) {
+    const availabilityDef = spaceFunctionDef('availability')
+    const messages = await loadSpaceMessages(
+      space.id,
+      space.slug,
+      viewerProfileId ?? '',
+      !!availabilityDef && spaceFunctionEnabled(space, availabilityDef),
+    )
+    return (
+      <ConsoleDashboardTemplate
+        eyebrow={space.brandName ?? space.name}
+        title="Messages"
+        width="wide"
+        adminBar={false}
+        description="Every email reply, site chat, contact form and booking, in one place."
+        back={consoleBack(space.slug, 'resonance')}
+        banner={staffViewing ? <StaffPreviewBanner spaceName={space.brandName ?? space.name} /> : undefined}
+      >
+        <MessagesList rows={messages} workspaceHref={`/spaces/${space.slug}/crm/conversations?view=inbox`} />
+      </ConsoleDashboardTemplate>
+    )
+  }
   const scope: ConversationScope = SCOPES.includes(sp.scope as ConversationScope) ? (sp.scope as ConversationScope) : 'all'
   const status = sp.status || undefined
   const source = sp.source === 'concierge' ? ('concierge' as const) : undefined
