@@ -10,6 +10,7 @@ import 'server-only'
 // that space_id. FAIL-SAFE: a read error is an empty page, never a throw.
 
 import { createAdminClient } from '@/lib/supabase/admin'
+import { autopilotBouncing, autopilotYesTally } from '@/lib/spaces/autopilot-own'
 import { log, briefError } from '@/lib/log'
 import { startersFor, type StarterFacts } from '@/lib/spaces/autopilot-starters'
 import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
@@ -37,6 +38,12 @@ export interface AutopilotPage {
   rows: AutopilotRow[]
   /** Starters that fit this Space and that it does not have yet. */
   missing: number
+  /** EMAIL-140: every Autopilot email sends without asking (approval_mode auto on all of them). */
+  sendsOnItsOwn?: boolean
+  /** EMAIL-140: how the owner answered recent Autopilot emails, for "You have said yes to N of the last M". */
+  tally?: { yes: number; answered: number }
+  /** EMAIL-140: back in Ask me first because too many recent Autopilot emails bounced (screen S2d). */
+  pausedItself?: boolean
 }
 
 /** What this Space does, for picking which starters fit: any event it hosts, any booking or bookable service. */
@@ -63,7 +70,7 @@ export async function loadAutopilot(spaceId: string): Promise<AutopilotPage> {
   try {
     const { data: seqs, error } = await db()
       .from('space_drip_sequences')
-      .select('id, autopilot_kind, enabled')
+      .select('id, autopilot_kind, enabled, approval_mode')
       .eq('space_id', spaceId)
       .not('autopilot_kind', 'is', null)
     if (error) return { rows: [], missing: 0 }
@@ -90,7 +97,19 @@ export async function loadAutopilot(spaceId: string): Promise<AutopilotPage> {
     }))
     const have = new Set(sequences.map((s) => s.kind))
     const fits = startersFor(await readStarterFacts(spaceId))
-    return { rows: autopilotRows(sequences), missing: fits.filter((s) => !have.has(s.kind)).length }
+    const sendsOnItsOwn = (seqs ?? []).length > 0 && (seqs ?? []).every((s) => s.approval_mode === 'auto')
+    const any = (seqs ?? []).length > 0
+    const [tally, bouncing] = await Promise.all([
+      any ? autopilotYesTally(spaceId) : Promise.resolve({ yes: 0, answered: 0 }),
+      any && !sendsOnItsOwn ? autopilotBouncing(spaceId) : Promise.resolve(false),
+    ])
+    return {
+      rows: autopilotRows(sequences),
+      missing: fits.filter((s) => !have.has(s.kind)).length,
+      sendsOnItsOwn,
+      tally,
+      pausedItself: bouncing,
+    }
   } catch (err) {
     log.error('spaces.autopilot.page_read_failed', { spaceId, error: briefError(err) })
     return { rows: [], missing: 0 }

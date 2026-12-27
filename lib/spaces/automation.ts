@@ -834,6 +834,22 @@ export async function addAutopilotAction(spaceId: string): Promise<ActionResult<
   return added > 0 ? ok({ added }) : fail('Nothing was added. Try again.')
 }
 
+/** EMAIL-140: let this Space's Autopilot emails send on their own, or go back to Ask me first. Sending on its own
+ *  is behind its own switch (SPACE_AUTOPILOT_SEND_OWN_ENABLED); going back to Ask me first always works. Refused
+ *  while recent Autopilot emails are bouncing, since the runner would switch it straight back. */
+export async function setAutopilotModeAction(spaceId: string, mode: 'auto' | 'ask'): Promise<ActionResult> {
+  if (!envFlag('SPACE_AUTOPILOT_ENABLED')) return fail('Autopilot is not open yet.')
+  const next = mode === 'auto' ? 'auto' : 'ask'
+  if (next === 'auto' && !envFlag('SPACE_AUTOPILOT_SEND_OWN_ENABLED')) return fail('Sending on its own is not open yet.')
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  const { autopilotBouncing, setAutopilotMode } = await import('@/lib/spaces/autopilot-own')
+  if (next === 'auto' && (await autopilotBouncing(spaceId))) {
+    return fail('Too many recent emails bounced. Keep asking for now, and check your list.')
+  }
+  return (await setAutopilotMode(spaceId, next)) ? ok() : fail('Could not change that. Try again.')
+}
+
 /** Stop this one person's sequence instead of sending the held email. */
 export async function skipHeldDripEmailAction(spaceId: string, enrollmentId: string): Promise<ActionResult<{ stopped: true }>> {
   const gate = await requireAutomationEditor(spaceId)

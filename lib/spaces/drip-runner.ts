@@ -44,6 +44,7 @@
 // lib/spaces/drip-enroll.ts stopDripEnrollments; advance and hold below only write a row still held in
 // 'sending', so a stop that lands mid-pass is never undone.
 
+import { autopilotOwnGate, stampAutopilotSend, type OwnCache } from '@/lib/spaces/autopilot-own'
 import { CREATOR_CALL_SPACE_SLUG, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { SITE_URL } from '@/lib/site'
 import { buildSpaceUnsubscribeUrl } from '@/lib/unsubscribe-tokens'
@@ -255,6 +256,7 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
   const modes = new Map<string, SequenceMode>()
   const starterKinds = new Map<string, string | null>()
   const personalToday = new Map<string, number>()
+  const ownCache: OwnCache = new Map()
 
   for (const row of dueRows) {
     if (!row.space_id) {
@@ -400,6 +402,18 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
           kind = await readSequenceStarterKind(db, row.space_id, row.sequence_id)
           starterKinds.set(row.sequence_id, kind)
         }
+        // EMAIL-140: an Autopilot email that sends on its own keeps the switch sheet's promises: 25 a day, never 8 PM
+        // to 7 AM in the Space's zone, and back to Ask me first when too many recent ones bounced.
+        if (kind && seqMode.approvalMode === 'auto') {
+          const own = await autopilotOwnGate(row.space_id, new Date(), ownCache)
+          if (own) {
+            const at = own === 'stopped' ? new Date(Date.now() + SPACE_HOLD_RECHECK_MS) : own
+            await hold(db, row.id, row.current_step, at.toISOString())
+            held++
+            if (own !== 'stopped') deferred++
+            continue
+          }
+        }
         const res = await sendSpaceCampaignSystem(row.space_id, {
           subject,
           html: renderCampaignHtml(fillDripMergeFields(step.body, merge), await dripBrand(row.space_id)),
@@ -423,6 +437,7 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
           continue
         }
         if (res.data.sent > 0) sent++
+        if (kind && res.data.sent > 0) await stampAutopilotSend(row.space_id, row.id, ownCache)
       }
 
       // Advance to the next enabled step after the one we just sent, or complete.

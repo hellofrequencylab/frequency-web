@@ -153,7 +153,16 @@ export async function AutomationBody({ slug }: { slug: string }) {
         {autopilot && (
           <section id="autopilot">
             <SectionHeader title="Autopilot" />
-            <AutopilotPanel spaceId={space.id} slug={space.slug} rows={autopilot.rows} missing={autopilot.missing} readOnly={staffViewing} />
+            <AutopilotPanel spaceId={space.id}
+              slug={space.slug}
+              rows={autopilot.rows}
+              missing={autopilot.missing}
+              readOnly={staffViewing}
+              sendsOnItsOwn={autopilot.sendsOnItsOwn === true}
+              ownOpen={envFlag('SPACE_AUTOPILOT_SEND_OWN_ENABLED')}
+              tally={autopilot.tally ?? { yes: 0, answered: 0 }}
+              pausedItself={autopilot.pausedItself === true}
+            />
           </section>
         )}
 
