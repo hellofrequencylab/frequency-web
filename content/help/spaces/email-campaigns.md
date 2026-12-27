@@ -133,6 +133,10 @@ Every plan includes a monthly send allowance, and paid plans lift it. You'll see
 
 Select a photo spot in the email to open **Choose a photo**. Pick one from your library, select **Upload**, or drag photos from your computer straight onto the window. You can drop several at once; they upload one after another and the window shows how far along it is. Then crop it if you like, add a short description, and select **Use this photo**.
 
+### How do I move a block in an email?
+
+In the list of blocks beside the email, press and hold the grip on a block's left and drag it where you want it. This works with a finger on a phone or tablet as well as with a mouse. You can also tap the up and down arrows on the block, or select the grip and press the up and down arrow keys.
+
 ### Why are some people left out of the count?
 
 People who unsubscribed, muted that kind of email, or whose address bounced are skipped. The count tells you how many were left out for each reason.
