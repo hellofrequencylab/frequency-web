@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-166",
+  "title": "Open one Space sequence top to bottom: what starts it, each wait and email, the stop rules",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/automation/sequence-builder.tsx",
+    "ref": "Smart email plan 4.5 (one Sequences builder); screens D6, P7"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. A Space's sequences lived in one long Drip sequences panel: steps as a list with hour delays, what starts a sequence on a separate Rules list, and the stop rules (reply, booking, claim, unsubscribe, bounce, complaint in drip-enroll.ts stopDripEnrollments) nowhere on screen. BUILT behind SEQUENCES_BUILDER_ENABLED: Automation lists an Open link per sequence; ?sequence=<id> renders SequenceBuilder in place of the list, one column for phone and desktop: header (name, N emails, On or Paused, Pause / Turn on), the trigger in words from the enabled rules that enroll into it (SpaceAutomationRule.sequenceId, new, read from action_config.sequenceId) or Started by you, each wait in plain words and each email (Edit opens it in place: wait in days, subject, words; Send me a test for Personal), Add an email at the end, the stop rule card (applies to every step), and Sends as Broadcast / Personal with what each means. Pure flow in lib/spaces/sequence-flow.ts (tested). Every write is an existing automation action. Not built: the one condition step (if they RSVP: skip to email N), which needs a step kind column (registration first), and per-step results. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-166.mjs",
+    "checked": "2026-12-27",
+    "evidence": "Fails on main (no builder, rules carry no sequence). Passes after; vitest sequence-flow (3), sequence-builder (2) and lib/spaces/automation* (42) pass; eslint, subset typecheck, the repo guards and check-adoption pass; EMAIL-139, LIVE-3238, EMAIL-143, EMAIL-148 probes still pass."
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}
