@@ -6,7 +6,8 @@ import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
 import { isSpaceEmailEnabled } from '@/lib/spaces/email-toggle'
 import { countMonthSends } from '@/lib/spaces/email'
 import { MeterUpsell } from '@/components/pricing/meter-upsell'
-import { getSpaceCampaignLook, loadEditableSpaceCampaign } from '@/lib/spaces/campaigns'
+import { getSpaceCampaignLook, isDesignedCampaign, loadEditableSpaceCampaign } from '@/lib/spaces/campaigns'
+import { redirect } from 'next/navigation'
 import { listAudienceTags, MEMBER_SEGMENT_TOPIC } from '@/lib/spaces/audiences'
 import { listSpaceSegments } from '@/lib/spaces/segments'
 import { loadSpaceBroadcastSegments } from '@/lib/spaces/broadcast-audience'
@@ -121,6 +122,11 @@ export async function EmailBody({ slug, editId, to, start }: { slug: string; edi
     // A draft or failed campaign the owner reopened from the list below. Null when it is not theirs to edit.
     editId && !staffViewing ? loadEditableSpaceCampaign(space.id, editId) : null,
   ])
+
+  // A designed email keeps its words in blocks, so it opens in the email designer, never blank here.
+  if (editing && !editing.body.trim() && (await isDesignedCampaign(editing.id, space.id))) {
+    redirect(`/spaces/${space.slug}/marketing`)
+  }
 
   // EMAIL THESE PEOPLE (EMAIL-146): a list the Space itself offers, picked before the owner types a word.
   // EMAIL-168: Theme or Plain. Read on its own so the page never depends on the column being there.

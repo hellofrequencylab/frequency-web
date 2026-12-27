@@ -3,15 +3,18 @@
 import Link from 'next/link'
 import { useId, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, Clock, Mail, OctagonX, Zap } from 'lucide-react'
+import { ChevronLeft, Clock, GitBranch, Mail, OctagonX, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Textarea } from '@/components/ui/field'
 import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Select } from '@/components/ui/select'
 import { StatusChip } from '@/components/admin/status'
 import { isError, type ActionResult } from '@/lib/action-result'
 import {
+  addSequenceCondition,
   addSequenceStep,
   sendSequenceStepTest,
+  setSequenceConditionSkip,
   setSpaceSequenceEnabled,
   updateSequenceStep,
   updateSpaceSequenceSettings,
@@ -25,7 +28,7 @@ import type { FlowItem } from '@/lib/spaces/sequence-flow'
 // page works on a phone and a computer. Every write is an existing automation action (canEditProfile on the
 // server; the runner's consent, caps, quiet hours and stop rules are unchanged).
 
-const ICON = { trigger: Zap, wait: Clock, email: Mail, stop: OctagonX } as const
+const ICON = { trigger: Zap, wait: Clock, email: Mail, condition: GitBranch, stop: OctagonX } as const
 
 export function SequenceBuilder({
   spaceId,
@@ -48,7 +51,7 @@ export function SequenceBuilder({
   const [open, setOpen] = useState<string | null>(null)
   const [draft, setDraft] = useState({ subject: '', body: '', days: '0' })
   const disabled = readOnly || pending
-  const emails = sequence.steps.length
+  const emails = sequence.steps.filter((s) => s.kind !== 'condition').length
 
   function run(fn: () => Promise<ActionResult<unknown>>, done?: string) {
     setError(null)
@@ -140,6 +143,29 @@ export function SequenceBuilder({
                 <div className="min-w-0 flex-1">
                   {item.kind === 'trigger' && <p className="text-body font-semibold text-text">{item.label}</p>}
                   {item.kind === 'wait' && <p className="text-body-sm text-muted">{item.label}</p>}
+                  {item.kind === 'condition' && (
+                    <>
+                      <p className="text-body font-semibold text-text">{item.label}</p>
+                      <p className="text-body-sm text-muted">{item.yes}</p>
+                      {!readOnly && (
+                        <div className="mt-2 max-w-xs">
+                          <Label htmlFor={`${ids}-skip-${item.stepId}`}>If yes</Label>
+                          <Select
+                            id={`${ids}-skip-${item.stepId}`}
+                            value={item.skipTo ? String(item.skipTo) : ''}
+                            disabled={disabled}
+                            onChange={(e) => run(() => setSequenceConditionSkip(spaceId, slug, item.stepId, e.target.value ? Number(e.target.value) : null), 'Saved.')}
+                            wrapperClassName="mt-1"
+                          >
+                            <option value="">They are done</option>
+                            {item.later.map((l) => (
+                              <option key={l.order} value={String(l.order)}>Skip to {l.label}</option>
+                            ))}
+                          </Select>
+                        </div>
+                      )}
+                    </>
+                  )}
                   {item.kind === 'stop' && (
                     <>
                       <p className="text-body font-semibold text-text">{item.label}</p>
@@ -176,7 +202,12 @@ export function SequenceBuilder({
                 </div>
               </div>
               {item.kind === 'stop' && !readOnly && open !== 'new' && (
-                <Button variant="secondary" onClick={() => openEmail('new')} className="mt-4 min-h-11">Add an email</Button>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Button variant="secondary" onClick={() => openEmail('new')} className="min-h-11">Add an email</Button>
+                  <Button variant="ghost" disabled={disabled} onClick={() => run(() => addSequenceCondition(spaceId, slug, sequence.id, null), 'Check added. Pick where a yes goes once there is an email after it.')} className="min-h-11">
+                    Add a check: if they RSVP
+                  </Button>
+                </div>
               )}
               {item.kind === 'stop' && open === 'new' && editor}
             </li>

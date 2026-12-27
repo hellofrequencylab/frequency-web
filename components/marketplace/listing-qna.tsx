@@ -18,6 +18,7 @@ import { isStaff } from '@/lib/core/roles'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { tellConnectionLost } from '@/components/studio/spark/lost-connection'
+import { useEditBeforeUpload } from '@/components/image-edit/use-edit-before-upload'
 import { useViewer } from '@/components/layout/viewer-chrome'
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024 // 10 MB (post-prep; HEIC is converted and big photos shrink first)
@@ -79,9 +80,18 @@ export function ListingQna({
   const [pending, startTransition] = useTransition()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  async function pickImage(e: React.ChangeEvent<HTMLInputElement>) {
+  const photoEdit = useEditBeforeUpload()
+
+  function pickImage(e: React.ChangeEvent<HTMLInputElement>) {
     const raw = e.target.files?.[0]
     if (!raw) return
+    // Edit and crop first if they like (LIVE-4871), then the same checks and upload as before.
+    photoEdit.open(raw, (f) => uploadPickImage(f))
+
+  }
+
+
+  async function uploadPickImage(raw: File) {
     if (!raw.type.startsWith('image/')) {
       setError('Only image files work here.')
       if (fileInputRef.current) fileInputRef.current.value = ''
@@ -216,7 +226,8 @@ export function ListingQna({
 
           {error && <p className="mt-1.5 text-meta text-danger">{error}</p>}
 
-          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => void pickImage(e)} />
+          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={pickImage} />
+{photoEdit.dialog}
 
           <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2">
             <IconButton

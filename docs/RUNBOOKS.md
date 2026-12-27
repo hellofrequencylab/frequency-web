@@ -800,6 +800,8 @@ The same switch shows the Autopilot section at the top of a Space's Automation p
 
 **One Sequences builder (EMAIL-166).** `SEQUENCES_BUILDER_ENABLED` defaults off. On, a Space's Automation page lists an Open link per sequence, and `?sequence=<id>` renders `SequenceBuilder` (`components/spaces/automation/sequence-builder.tsx`) in place of the list: the trigger read from the rules that enroll into it (`SpaceAutomationRule.sequenceId`, from `action_config.sequenceId`), each wait and email (`buildSequenceFlow`, `lib/spaces/sequence-flow.ts`), the stop rules (the `stopDripEnrollments` seams), and Sends as. Every write is an existing automation action, so the runner's consent, caps, quiet hours and stops are unchanged. An unknown id falls back to the list. To stop it, unset the switch. **Gate:** staff Spaces for a week on phone and desktop, then everyone.
 
+**Sequence check step (EMAIL-167).** Migration `20270404200000_space_drip_condition_step.sql` adds `space_drip_steps.kind` ('email' default, or 'condition') and `skip_to`. Readers try the new columns first and fall back without them, so the code is safe before the apply. A condition sends nothing: the runner (`lib/spaces/drip-runner.ts`) asks `rsvpedSinceEnroll` (going RSVP to an event the Space hosts, since the enrollment's created_at, by the contact's profile) and moves the person with `conditionTarget` (`lib/spaces/drip-condition.ts`) to `skip_to` or the next step; an unreadable answer is no. Log line `cron.space_drips.condition`. Only the builder (SEQUENCES_BUILDER_ENABLED) adds one. To stop it, disable the step or pause the sequence.
+
 **Tell Vera what you want to send (EMAIL-152, ADR-2044).** Needs both `EMAIL_HOME_V2_ENABLED` and `EMAIL_VERA_COMPOSE_ENABLED`. Home shows a one-sentence box; `draftEmailFromAsk` gates on the switch and Space editing, re-reads the Space's name, about and next three hosted events (no address), asks Vera (Haiku, feature `email-ask`, $1/day, per-Space cap, per-person rate limit), and saves the result as a campaign DRAFT via `createSpaceCampaign`; the writer opens it. Nothing sends. **Gate:** ten staff asks read for invented facts, then 5 Spaces, then everyone.
 
 **Email these people (EMAIL-146).** `EMAIL_THESE_PEOPLE_ENABLED` defaults off. On, a Space's Memberships page shows "Email these people: All members, <paid tier>" for a team member who can edit the Space. Each link opens `settings/email?to=<key>`; the composer presets the audience only when the key is one the Space lists (`presetSegmentKey` over `loadSpaceBroadcastSegments`), and a member-segment audience always sends under `marketing` (`topicForAudience`), so the link cannot widen the list or soften consent. The `?to=` preset itself works with the switch off; only the links are gated. **Gate:** Space email live for that Space; one staff Space checks the picked count matches the Members table; then everyone.
@@ -996,14 +998,6 @@ Then set `CALENDAR_HOLDS_ENABLED` to `1`, `true` or `on` and redeploy.
 **Turn it off.** Unset. Nothing already sent is recalled. To bring back dates a release removed, set `removed_at = null` on the `space_calendar_entries` rows for that Plan (the `calendar.holds.released` log line names the Plan) and set the Plan's `stage` back to `pencil`.
 
 **What to read when it looks wrong.** `cron.calendar_holds` carries `released`, `warned`, `nudged`, `quiet` (muted, suppressed or already sent) and `failed`; `calendar.holds.release_failed` names the Plan and the step.
-
-## Sunday digest
-
-`WEEKLY_DIGEST_ENABLED` defaults off. Same `envFlag` contract (`1` / `true` / `on`). The owner retired the Sunday community digest on 2026-12-10 (EMAIL-122): once Thursday's "This week in" email (`/api/cron/this-week`) reached members, the Sunday one either repeated its event list or, under EMAIL-097, went to nobody. Thursday is the one weekly email. The `weekly-digest` cron still runs Sundays at 14:00 UTC; off, it answers `skipped`, logs `cron.weekly_digest.skipped`, claims nothing and sends nothing, and its heartbeat stays green.
-
-**Gate before turning it on.** **owner**: a new decision that members should get a second weekly email, and what it carries that Thursday's does not. Then set `WEEKLY_DIGEST_ENABLED` to `1`, `true` or `on` and redeploy. Nothing missed while off is backfilled.
-
-**Turn it off.** Unset.
 
 ## Morning digest
 
@@ -1250,7 +1244,7 @@ Bing authorization uses wire scope `webmaster.read` (the lowercase form follows 
 
 ## Atomic manual room writes
 
-Keep `ROOM_ATOMIC_WRITES` blank/off until the CLI-registered staging migration20261027033306_atomic_manual_room_writes.sql passes full-schema/API staging, exact app/database readiness verification and separately explicit production rollout authorization. The trusted overnight release handoff authorizes necessary release migrations; only root may proceed after commit-main-first and canonical preflight. This packet keeps the flag off. Independent two-session local PostgreSQL proof is recorded separately. The proposal and no-fallback activation/rollback procedure live in [ROOM-ATOMIC-WRITES.md](ROOM-ATOMIC-WRITES.md), status in HYG-205. No account/profile cascade or system provisioning policy changes are included.
+`ROOM_ATOMIC_WRITES` is ON in production (set to `true` on 2026-10-27, after the migration 20261027033306_atomic_manual_room_writes.sql was applied and its staging acceptance passed; HYG-205 closed 2026-11-09). On, creating a room, changing a member's room role and leaving or removing someone go through the three service-only room RPCs and fail closed, with no fallback to the old separate writes. The activation and rollback steps live in [ROOM-ATOMIC-WRITES.md](ROOM-ATOMIC-WRITES.md). **Turn it off:** blank it and redeploy; the old writes come back. No account/profile cascade or system provisioning policy changes are included.
 
 Post-consent callbacks use fixed stages: `token_exchange_failed`, `property_scope_changed`, `provider_property_unverified`, `provider_auth_failed`, `property_provider_unavailable`, `property_provider_invalid_response`, `property_provider_rate_limited`, or `storage_failed`. The optional `provider_status` is limited to400/401/403/404/408/429/500/502/503/504; it is not a provider body, token or raw message. Token approval is not property verification, and property verification is not a successful save. Check these stages before changing account configuration.
 

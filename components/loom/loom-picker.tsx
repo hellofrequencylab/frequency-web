@@ -15,7 +15,7 @@ import { useLoomPickerActions } from './picker-actions-context'
 import { renditionUrl } from '@/lib/library/rendition-url'
 import { Dialog } from '@/components/ui/dialog'
 import {
-  Upload, Loader2, ImageIcon, Sparkles, Tag as TagIcon, Building2, User, Check, X, Search, Shapes, Lock, Radio,
+  Upload, Loader2, ImageIcon, Pencil, Sparkles, Tag as TagIcon, Building2, User, Check, X, Search, Shapes, Lock, Radio,
 } from 'lucide-react'
 import { loomScopes, loomScope as loomScopeAction, loomImages, uploadLoomImage, type LoomScope, type LoomPickerConfig } from '@/lib/loom/picker-actions'
 // The Icons view fetches from GET /api/site-icons rather than calling a server action. A server
@@ -44,6 +44,9 @@ const FALLBACK_CONFIG: LoomPickerConfig = {
 // never pays for the upload client.
 // React.lazy, not next/dynamic: node probes load this module outside Next (BLD-214E).
 const LoomRecordingsView = lazy(() => import('./loom-recordings-view'))
+// The one image editor (LIVE-4870): every image in the picker can be cropped, turned and adjusted before
+// it is used. Loaded only when someone presses Edit on a tile.
+const ImageEditor = lazy(() => import('@/components/image-edit/image-editor'))
 
 type View = 'images' | 'icons' | 'elements' | 'tags' | 'recordings'
 
@@ -69,6 +72,7 @@ export function LoomPicker({
   title = 'Choose an image',
   scopeKey,
   kinds,
+  aspect,
 }: {
   open: boolean
   onClose: () => void
@@ -94,6 +98,9 @@ export function LoomPicker({
    *  ['audio','video']. Undefined = the full asset manager (every family the config allows). Each browse
    *  view is only offered when the purpose includes its family, so a popup shows only relevant assets. */
   kinds?: string[]
+  /** Lock the editor's crop to this width / height ratio (a 16:9 cover, a square avatar). Unset = the
+   *  person picks a shape. Only the Edit step reads it; picking an unedited image is never forced. */
+  aspect?: number
 }) {
   const scopedActions = useLoomPickerActions()
   const scopeAction = scopedActions?.scope ?? loomScopeAction
@@ -116,11 +123,15 @@ export function LoomPicker({
   const [error, setError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
+  // The tile being edited (LIVE-4870). While set, the editor takes over the main pane.
+  const [editing, setEditing] = useState<{ url: string; title: string } | null>(null)
+  const [editSaving, setEditSaving] = useState(false)
+  const [editError, setEditError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
   // Clear the multi-select basket on every close path, so the next open starts empty (no
   // setState-in-effect: reset here, at the close, instead).
-  const close = () => { setSelected([]); onClose() }
+  const close = () => { setSelected([]); setEditing(null); setEditError(null); onClose() }
 
   // Resolve scope(s) + the role-gated config once per open. setState lands inside the async callback
   // (not synchronously in the effect body), so it honors the no-setState-in-effect rule.
@@ -240,17 +251,18 @@ export function LoomPicker({
   }, [query])
 
   const doUpload = useCallback(
-    async (files: File[]) => {
+    async (files: File[]): Promise<{ url: string; id: string } | null> => {
       // Accept by MIME OR by image extension: iPhone .heic photos often arrive with a blank File.type,
       // and dropping them here made the uploader silently do nothing. If some files are not images, say so.
       const images = files.filter((f) => looksLikeImage(f.type, f.name))
       if (images.length === 0) {
         if (files.length > 0) setError('Choose an image file (JPEG, PNG, GIF, WebP, HEIC, AVIF, or SVG).')
-        return
+        return null
       }
       setError(null)
       setUploading(true)
       let firstUrl: string | null = null
+      let first: { url: string; id: string } | null = null
       let threw = false
       let skipped = 0
       try {
@@ -283,7 +295,10 @@ export function LoomPicker({
             continue
           }
           if ('error' in res) { setError(res.error); continue }
-          if (!firstUrl) firstUrl = res.url
+          if (!firstUrl) {
+            firstUrl = res.url
+            first = { url: res.url, id: res.id }
+          }
           setAssets((prev) => [
             { id: res.id, title: file.name, url: res.url, alt: null, kind: 'image', generated: false, tags: [], category: null, isProtected: false },
             ...prev.filter((a) => a.id !== res.id),
@@ -298,6 +313,7 @@ export function LoomPicker({
       } else if (threw && !firstUrl) {
         setError('That upload did not go through. Try again in a moment.')
       }
+      return first
     },
     [scope, uploadAction],
   )
@@ -315,6 +331,29 @@ export function LoomPicker({
     // arrives reference-less; the caller's assetRefUrl read treats both alike.
     onSelectAsset?.(assetId ? { url, assetId, alt: alt ?? null } : { url, alt: alt ?? null })
     close()
+  }
+  // Save an edit as a NEW image in the current scope (the original stays untouched, so every page that
+  // already uses it keeps it), then use the new one as if it had been clicked.
+  const saveEdit = async (file: File) => {
+    setEditError(null)
+    setEditSaving(true)
+    let made: { url: string; id: string } | null = null
+    try {
+      made = await doUpload([file])
+    } finally {
+      setEditSaving(false)
+    }
+    if (!made) {
+      setEditError('That edit did not save. Try again in a moment.')
+      return
+    }
+    const { url: madeUrl, id: madeId } = made
+    setEditing(null)
+    if (multiple) {
+      setSelected((prev) => (prev.includes(madeUrl) ? prev : [...prev, madeUrl]))
+      return
+    }
+    pick(madeUrl, madeId, null)
   }
   const confirmMany = () => {
     if (selected.length) {
@@ -409,7 +448,24 @@ export function LoomPicker({
             )}
           </aside>
 
-          {activeView === 'recordings' ? (
+          {editing ? (
+            <div data-loom-edit className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4">
+              <Suspense fallback={<div className="h-56 w-full animate-pulse rounded-card bg-surface-elevated" />}>
+                <ImageEditor
+                  key={`${editing.url}|${aspect ?? ''}`}
+                  src={editing.url}
+                  aspect={aspect}
+                  fileName={editing.title}
+                  applyLabel={multiple ? 'Save and select' : 'Save and use'}
+                  footnote="Saves a new copy in this Loom. The original stays as it is, everywhere it is used."
+                  busy={editSaving}
+                  error={editError}
+                  onCancel={() => { setEditing(null); setEditError(null) }}
+                  onApply={({ file }) => saveEdit(file)}
+                />
+              </Suspense>
+            </div>
+          ) : activeView === 'recordings' ? (
             <Suspense fallback={<div className="flex flex-1 items-center justify-center p-6"><Loader2 className="h-4 w-4 animate-spin text-subtle" aria-hidden /></div>}>
               <LoomRecordingsView
                 key={scope}
@@ -536,8 +592,10 @@ export function LoomPicker({
                     <ul className="grid grid-cols-3 gap-2 md:grid-cols-4">
                       {tiles.map((t) => {
                         const on = multiple && selected.includes(t.value)
+                        // Editable = a raster photo the viewer may use (not an icon, not a protected proof).
+                        const editable = !t.locked && !t.contain && !t.value.startsWith('data:') && !/\.svg(\?|$)/i.test(t.value)
                         return (
-                          <li key={t.key}>
+                          <li key={t.key} className="relative">
                             <button
                               type="button"
                               onClick={() => { if (!t.locked) pick(t.value, t.assetId, t.alt) }}
@@ -569,6 +627,19 @@ export function LoomPicker({
                                 </span>
                               )}
                             </button>
+                            {editable && (
+                              <button
+                                type="button"
+                                data-loom-edit-tile
+                                onClick={() => { setEditError(null); setEditing({ url: t.value, title: t.label }) }}
+                                aria-label={`Edit and crop ${t.label}`}
+                                title="Edit and crop"
+                                className="absolute bottom-1 right-1 inline-flex min-h-7 items-center gap-1 rounded-pill bg-canvas/90 px-2 text-2xs font-semibold text-muted lift-1 transition-colors hover:text-text focus-visible:ring-2 focus-visible:ring-primary/50"
+                              >
+                                <Pencil className="h-3 w-3" aria-hidden />
+                                Edit
+                              </button>
+                            )}
                           </li>
                         )
                       })}

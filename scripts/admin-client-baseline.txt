@@ -791,7 +791,6 @@ app/api/cron/onboarding-throughput/route.ts
 app/api/cron/publish-scheduled/route.ts
 app/api/cron/storage-backup/route.ts
 app/api/cron/this-week/route.ts
-app/api/cron/weekly-digest/route.ts
 app/api/events/made-it/route.ts
 app/api/observe/route.ts
 app/api/on-air/ambient/[slug]/route.ts
@@ -1157,7 +1156,6 @@ lib/devices/space-tags.ts
 lib/devices/store.ts
 lib/devices/tag-actions.ts
 lib/devices/tag-targets.ts
-lib/digest.ts
 lib/dispatches.ts
 lib/elements/store.ts
 lib/email-studio/analytics.ts
@@ -1494,13 +1492,13 @@ lib/sites/site-admin.ts
 lib/sites/source-refresh.ts
 lib/spaces/ai-usage.ts
 lib/spaces/analytics.ts
+lib/spaces/approval-notice.ts
 lib/spaces/audience-readiness.ts
 lib/spaces/audiences.ts
-lib/spaces/approval-notice.ts
+lib/spaces/automation.ts
 lib/spaces/autopilot-own.ts
 lib/spaces/autopilot-page.ts
 lib/spaces/autopilot-provision.ts
-lib/spaces/automation.ts
 lib/spaces/benefits-store.ts
 lib/spaces/booking-guest-manage.ts
 lib/spaces/booking-meeting.ts

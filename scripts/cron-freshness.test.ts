@@ -353,7 +353,8 @@ describe('the floor', () => {
     // 47 since 2026-12-09: site-watch (HYG-260).
     // 48 since 2026-12-18: seo-rank (LIVE-4540).
     // 49 since 2026-12-21: journey-reward-recovery.
-    expect(jobs.length).toBe(49)
+    // 48 since 2026-12-27: weekly-digest deleted with the retired Sunday digest (EMAIL-171).
+    expect(jobs.length).toBe(48)
     expect(jobs.length).toBeGreaterThan(MIN_JOBS)
   })
 })
@@ -380,11 +381,11 @@ describe('the live tree', () => {
     expect(out).toContain('Fresh-by')
   })
 
-  it('every scheduled cron is declared monitored or opted out, and the monitored set is the nineteen checks that exist', () => {
+  it('every scheduled cron is declared monitored or opted out, and the monitored set is the eighteen checks that exist', () => {
     const a = assess(readModel(), {})
     expect(a.undeclared.map((j) => j.job)).toEqual([])
     expect(a.declaredNotScheduled).toEqual([])
-    expect(a.monitored).toHaveLength(19)
+    expect(a.monitored).toHaveLength(18) // weekly-digest deleted (EMAIL-171)
     expect(a.monitored.length + a.optedOut.length).toBe(a.jobs.length)
     for (const j of a.optedOut) expect(j.monitoring.reason, j.job).toBeTruthy()
   })

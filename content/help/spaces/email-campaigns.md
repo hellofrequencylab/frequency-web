@@ -111,7 +111,7 @@ The event emails go to that event's own guests as notes from the host, so they r
 
 A sequence is a short run of emails that go out one after another. On **Automation**, select **Open** beside a sequence to see it from top to bottom: what starts it (for example, when someone joins a membership), each email with the wait before it, and the rule that stops it. It stops for a person the moment they reply, book, claim their event, unsubscribe, bounce or mark it as spam, so nobody gets a follow up after they already answered.
 
-Select **Edit** on an email to change its words or how many days it waits. **Add an email** puts a new one at the end. **Sends as** picks **Newsletter** (from your Space, with your footer and unsubscribe link) or **Personal** (one to one, warm contacts first, a few a day). **Pause** stops new sends while you work on it.
+Select **Edit** on an email to change its words or how many days it waits. **Add an email** puts a new one at the end. **Add a check: if they RSVP** adds one question between emails: if the person said they are going to one of your events since they started, they skip ahead to the email you pick (or are done); if not, they keep going. A check sends nothing. **Sends as** picks **Newsletter** (from your Space, with your footer and unsubscribe link) or **Personal** (one to one, warm contacts first, a few a day). **Pause** stops new sends while you work on it.
 
 ## Tell your people about a new event
 
@@ -146,6 +146,8 @@ On a computer the email is the page too. **From**, **To**, **Subject** and the *
 
 **Send me a test** and **Review and send** are at the top. **Review and send** opens a panel on the right that says who gets it, who is left out and why (for example 3 unsubscribed, 1 bounced or marked spam), when it goes and how it looks in an inbox. The last button says what will happen and to how many people, and you have 10 seconds to **Undo**.
 
+**Designed emails.** An email you built with blocks in the email designer always opens back in the designer on your Marketing page, wherever you open it from, so your layout is never shown blank.
+
 ## Common questions
 
 ### How many emails can I send?
@@ -154,7 +156,7 @@ Every plan includes a monthly send allowance, and paid plans lift it. You'll see
 
 ### How do I add a photo to an email?
 
-Select a photo spot in the email to open **Choose a photo**. Pick one from your library, select **Upload**, or drag photos from your computer straight onto the window. You can drop several at once; they upload one after another and the window shows how far along it is. Then crop it if you like, add a short description, and select **Use this photo**.
+Select a photo spot in the email to open **Choose a photo**. Pick one from your library, select **Upload**, or drag photos from your computer straight onto the window. You can drop several at once; they upload one after another and the window shows how far along it is. Then select **Edit and crop** if you like (crop, turn, straighten or brighten it, see [Edit and crop a photo](/help/spaces/edit-and-crop-photos)), add a short description, and select **Use this photo**.
 
 ### How do I move a block in an email?
 

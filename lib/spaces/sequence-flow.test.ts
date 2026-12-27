@@ -26,3 +26,14 @@ describe('sequence flow (EMAIL-166)', () => {
     expect(buildSequenceFlow({ id: 'q', steps: [] }, [])[0]).toMatchObject({ started: 'hand' })
   })
 })
+
+describe('sequence condition step (EMAIL-167)', () => {
+  it('numbers emails around the check and says where a yes goes', () => {
+    const steps: SpaceDripStep[] = [step('a', 1, 0), step('b', 2, 48), { ...step('c', 3, 0), kind: 'condition', skipTo: 5 }, step('d', 4, 24), step('e', 5, 24)]
+    const flow = buildSequenceFlow({ id: 'q', steps }, [])
+    const emails = flow.filter((f) => f.kind === 'email')
+    expect(emails.map((f) => (f.kind === 'email' ? f.n : 0))).toEqual([1, 2, 3, 4])
+    const check = flow.find((f) => f.kind === 'condition')
+    expect(check).toMatchObject({ label: 'If they RSVP to anything', yes: 'Yes: skip to Email 4. No: keep going.' })
+  })
+})

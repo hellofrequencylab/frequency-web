@@ -66,6 +66,7 @@ import { reversePlace, searchPlaces, type PlaceSuggestion } from '@/lib/geocode'
 import { downscaleImageFile } from '@/lib/images/downscale-image'
 import { prepareImageForUpload } from '@/lib/library/image-shrink'
 import { safeUploadPreviewSrc } from '@/lib/safe-image-src'
+import { useEditBeforeUpload } from '@/components/image-edit/use-edit-before-upload'
 import { getInitials } from '@/lib/utils'
 
 /** The key /join/complete's finalizer uploads the parked photo from (complete/finalizer.tsx). */
@@ -386,9 +387,18 @@ export function FrequencyJoin({
     })
   }
 
-  async function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+  const photoEdit = useEditBeforeUpload({ aspect: 1 })
+
+  function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
+    // Edit and crop first if they like (LIVE-4871), then the same checks and upload as before.
+    photoEdit.open(file, (f) => uploadOnPhoto(f))
+
+  }
+
+
+  async function uploadOnPhoto(file: File) {
     setPhotoError('')
     const prepared = await prepareImageForUpload(file)
     if ('error' in prepared) return setPhotoError(prepared.error)
@@ -728,6 +738,7 @@ export function FrequencyJoin({
                           aria-label="Profile photo"
                           onChange={onPhoto}
                         />
+                      {photoEdit.dialog}
                       </div>
                       {photoError && <p className="jx-err">{photoError}</p>}
                     </div>

@@ -74,6 +74,10 @@ export interface SpaceDripStep {
   enabled: boolean
   /** Personal mode: send as a reply in the conversation the first step opened (LIVE-2930). */
   replyInThread: boolean
+  /** EMAIL-167: 'condition' sends nothing and branches on an RSVP; absent or 'email' is an email. */
+  kind?: 'email' | 'condition'
+  /** EMAIL-167: a condition's yes jumps to this step order. */
+  skipTo?: number | null
 }
 
 /** One drip sequence with its ordered steps. */

@@ -16,6 +16,7 @@ import { safeImageSrc, safeUploadPreviewSrc } from '@/lib/safe-image-src'
 import { Input, Textarea } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
+import { useEditBeforeUpload } from '@/components/image-edit/use-edit-before-upload'
 import { chipClasses } from '@/components/ui/chip'
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024 // 10 MB (post-prep; HEIC is converted and big photos shrink first)
@@ -101,6 +102,7 @@ export function EventActivity({
   const [error, setError] = useState('')
   const [pending, startTransition] = useTransition()
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const photoEdit = useEditBeforeUpload()
 
   // Real Boop counts per post (event_post_reactions). Only comment posts carry
   // reactions — Dispatch entries are event_dispatches rows (id `dispatch:…`), not
@@ -141,9 +143,14 @@ export function EventActivity({
     setReactions((prev) => ({ ...prev, [postId]: next }))
   }
 
-  async function pickImage(e: React.ChangeEvent<HTMLInputElement>) {
+  function pickImage(e: React.ChangeEvent<HTMLInputElement>) {
     const raw = e.target.files?.[0]
     if (!raw) return
+    // Edit and crop first if they like (LIVE-4871), then the same checks and upload as before.
+    photoEdit.open(raw, (f) => attachImage(f))
+  }
+
+  async function attachImage(raw: File) {
     if (!raw.type.startsWith('image/')) {
       setError('Only image files work here.')
       if (fileInputRef.current) fileInputRef.current.value = ''
@@ -368,7 +375,8 @@ export function EventActivity({
 
           {error && <p className="mt-1.5 text-meta text-danger">{error}</p>}
 
-          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => void pickImage(e)} />
+          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={pickImage} />
+          {photoEdit.dialog}
 
           <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2">
             <div className="flex items-center gap-1">

@@ -34,6 +34,7 @@ import { Textarea } from '@/components/ui/field'
 import { isError } from '@/lib/action-result'
 import { extractSourceTextAction } from '@/lib/studio/spark-actions'
 import type { SparkAccepts } from '@/lib/studio/kernel/manifest'
+import { useEditBeforeUpload } from '@/components/image-edit/use-edit-before-upload'
 import { capsLabel } from '@/components/ui/caps-label'
 
 const DOC_TYPES = '.pdf,.doc,.docx,.txt,.md,application/pdf,text/plain,text/markdown'
@@ -81,6 +82,7 @@ export function SparkDropzone({
   const docRef = useRef<HTMLInputElement>(null)
   const imageRef = useRef<HTMLInputElement>(null)
   const [pending, start] = useTransition()
+  const photoEdit = useEditBeforeUpload()
   const [error, setError] = useState<string | null>(null)
 
   const takesDoc = accepts.includes('document')
@@ -171,10 +173,13 @@ export function SparkDropzone({
               className="sr-only"
               onChange={(e) => {
                 const picked = Array.from(e.target.files ?? [])
-                if (picked.length) onImages([...images, ...picked])
                 e.target.value = ''
+                // One photo can be edited and cropped first (LIVE-4872); several go in as they are.
+                if (picked.length === 1) photoEdit.open(picked[0], (edited) => onImages([...images, edited]))
+                else if (picked.length) onImages([...images, ...picked])
               }}
             />
+            {photoEdit.dialog}
           </>
         )}
       </div>

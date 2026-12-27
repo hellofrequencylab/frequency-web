@@ -16,6 +16,8 @@ import {
   updateSpaceSequenceSettings as updateSpaceSequenceSettingsImpl,
   instantiateAutomationTemplate as instantiateAutomationTemplateImpl,
   addSequenceStep as addSequenceStepImpl,
+  addSequenceCondition as addSequenceConditionImpl,
+  setSequenceConditionSkip as setSequenceConditionSkipImpl,
   updateSequenceStep as updateSequenceStepImpl,
   deleteSequenceStep as deleteSequenceStepImpl,
   setSpaceSequenceEnabled as setSpaceSequenceEnabledImpl,
@@ -129,6 +131,25 @@ export async function addSequenceStep(
   input: { subject: string; body: string; delayHours: number; replyInThread?: boolean },
 ): Promise<ActionResult<{ id: string }>> {
   const res = await addSequenceStepImpl(spaceId, sequenceId, input)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
+}
+
+/** EMAIL-167: add the "If they RSVP to anything" check at the end of a sequence. Gated on canEditProfile. */
+export async function addSequenceCondition(
+  spaceId: string,
+  slug: string,
+  sequenceId: string,
+  skipTo: number | null,
+): Promise<ActionResult<{ id: string }>> {
+  const res = await addSequenceConditionImpl(spaceId, sequenceId, skipTo)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
+}
+
+/** EMAIL-167: where the check's yes jumps (a later email, or null for done). Gated on canEditProfile. */
+export async function setSequenceConditionSkip(spaceId: string, slug: string, stepId: string, skipTo: number | null): Promise<ActionResult> {
+  const res = await setSequenceConditionSkipImpl(spaceId, stepId, skipTo)
   if (!('error' in res)) revalidateAutomation(slug)
   return res
 }

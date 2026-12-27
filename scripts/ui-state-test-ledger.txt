@@ -41,7 +41,6 @@ components/ui/featured-badge.tsx
 components/ui/gate-notice.tsx
 components/ui/header-image-field.tsx
 components/ui/icon.tsx
-components/ui/image-cropper.tsx
 components/ui/image-focal-picker.tsx
 components/ui/image-upload.tsx
 components/ui/info-tip.tsx

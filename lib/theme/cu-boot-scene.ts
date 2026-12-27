@@ -471,7 +471,9 @@ export function startBootScene(canvas: HTMLCanvasElement, opts: BootSceneOptions
     raf = requestAnimationFrame(frame)
     if (now - last < FRAME_MS) return
     last = now
-    let elapsed = now - start
+    // Chrome stamps a frame with when it began, which can trail the performance.now() read that armed
+    // the loop by hundreds of ms after a long task. A negative elapsed would index the loading lines below 0.
+    let elapsed = Math.max(0, now - start)
     if (elapsed >= duration) {
       if (!done && onDone) onDone()
       if (!loop) {

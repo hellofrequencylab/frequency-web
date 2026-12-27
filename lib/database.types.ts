@@ -20409,7 +20409,9 @@ export type Database = {
           delay_hours: number
           enabled: boolean
           id: string
+          kind: string
           sequence_id: string
+          skip_to: number | null
           space_id: string
           step_order: number
           subject: string
@@ -20421,7 +20423,9 @@ export type Database = {
           delay_hours?: number
           enabled?: boolean
           id?: string
+          kind?: string
           sequence_id: string
+          skip_to?: number | null
           space_id: string
           step_order?: number
           subject: string
@@ -20433,7 +20437,9 @@ export type Database = {
           delay_hours?: number
           enabled?: boolean
           id?: string
+          kind?: string
           sequence_id?: string
+          skip_to?: number | null
           space_id?: string
           step_order?: number
           subject?: string

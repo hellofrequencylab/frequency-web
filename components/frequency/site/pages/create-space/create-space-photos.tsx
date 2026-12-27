@@ -12,6 +12,7 @@ import { FqIcon } from '@/components/frequency/icon'
 import { Input } from '@/components/ui/field'
 import type { BuilderDraft } from '@/lib/create-space/builder'
 import type { KitImagery } from '@/lib/create-space/preview-site'
+import { useEditBeforeUpload } from '@/components/image-edit/use-edit-before-upload'
 import type { UploadKind } from '@/lib/create-space/uploads'
 
 type PhotoTab = 'cover' | 'logo' | 'profile'
@@ -39,11 +40,16 @@ interface PhotosCardProps {
 }
 
 function UploadTile({ kind, label, round, onUpload }: { kind: UploadKind; label: string; round?: boolean; onUpload: PhotosCardProps['onUpload'] }) {
+  // Edit and crop first if they like (LIVE-4871); a round tile is a face, so it crops square.
+  const photoEdit = useEditBeforeUpload(round ? { aspect: 1 } : {})
   return (
-    <label className={round ? 'cs-upload cs-photo-round' : 'cs-upload'}>
-      <Input variant="seamless" type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={(e) => { const f = e.target.files?.[0]; if (f) onUpload(kind, f); e.target.value = '' }} />
-      <FqIcon name="plus" size={18} />{label}
-    </label>
+    <>
+      <label className={round ? 'cs-upload cs-photo-round' : 'cs-upload'}>
+        <Input variant="seamless" type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={(e) => { const f = e.target.files?.[0]; if (f) photoEdit.open(f, (edited) => onUpload(kind, edited)); e.target.value = '' }} />
+        <FqIcon name="plus" size={18} />{label}
+      </label>
+      {photoEdit.dialog}
+    </>
   )
 }
 

@@ -1,0 +1,15 @@
+{
+  "id": "LIVE-2638",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/live-2638-demo-reads-gone-v2.mjs",
+      "evidence": "Same 27 readers as before minus lib/digest.ts, which no longer exists.",
+      "checked": "2026-12-27"
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-27 (EMAIL-171): the owner deleted the retired Sunday digest. lib/digest.ts is deleted, so the probe reads the same list without it in scripts/probes/live-2638-demo-reads-gone-v2.mjs."
+  },
+  "wave": "W7"
+}

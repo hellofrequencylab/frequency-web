@@ -119,3 +119,30 @@ describe('Loom picker registry (LIVE-656)', () => {
     }
   })
 })
+
+// LIVE-4870: every photo in the picker can be edited and cropped before it is used.
+vi.mock('@/components/image-edit/image-editor', () => ({
+  default: ({ src, applyLabel }: { src: string; applyLabel: string }) => (
+    <div data-test-editor data-src={src}>{applyLabel}</div>
+  ),
+}))
+
+describe('LoomPicker edit and crop (LIVE-4870)', () => {
+  it('puts an Edit and crop button on a photo and opens the shared editor on the full image', async () => {
+    await mount({ onSelect: vi.fn() })
+    const edit = document.body.querySelector('[data-loom-edit-tile]') as HTMLButtonElement | null
+    expect(edit).not.toBeNull()
+    expect(edit!.getAttribute('aria-label')).toBe('Edit and crop Sunrise element')
+    await act(async () => edit!.click())
+    await flush()
+    const editor = document.body.querySelector('[data-test-editor]')
+    expect(editor?.getAttribute('data-src')).toBe('https://cdn.example/sunrise.png')
+    expect(editor?.textContent).toBe('Save and use')
+  })
+
+  it('never offers editing on a protected image', async () => {
+    loomImages.mockReset().mockResolvedValue({ assets: [{ ...element, isProtected: true }], tags: [] })
+    await mount({ onSelect: vi.fn() })
+    expect(document.body.querySelector('[data-loom-edit-tile]')).toBeNull()
+  })
+})
