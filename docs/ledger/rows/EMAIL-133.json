@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-133",
+  "title": "A Space's email page says what its emails brought: RSVPs, bookings, joins and purchases",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/email-outcomes.ts",
+    "ref": "Phased email plan 0.3 (outcome attribution); design handoff 12-26: Results lead with what the email brought"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. A Space owner could see sends, opens and clicks, and nothing about whether an email led anyone to RSVP, book, join or buy. BUILT with no new table: lib/spaces/email-outcomes.ts credits each outcome on the Space (going RSVPs on its events, bookings, memberships, paid orders) to the last click on one of the Space's own emails by the same contact (profile id or address) in the 7 days before it, over the last 90 days, read from the send ledger and space_email_events. Gated like the deliverability panel (canReadSpaceEmail, now exported). The Space email page shows a 'What your emails brought' panel (totals, then per email, automatic sequence emails folded into one row) above Deliverability, with a line saying it is last-click and a floor. It renders nothing until the Space has a click. Phase 3 Results (D8/P8) builds on this reader.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-133.mjs",
+    "checked": "2026-12-26",
+    "evidence": "Fails on main (no module, no panel). Passes after; vitest lib/spaces/email-outcomes + email-analytics + components/spaces/email + the Space email page: 9 files, 42 tests passed."
+  },
+  "closed": "2026-12-26",
+  "wave": "W7"
+}
