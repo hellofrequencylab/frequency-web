@@ -103,7 +103,7 @@ export default async function SpaceConversationsPage({
         back={consoleBack(space.slug, 'resonance')}
         banner={staffViewing ? <StaffPreviewBanner spaceName={space.brandName ?? space.name} /> : undefined}
       >
-        <MessagesList rows={messages} workspaceHref={`/spaces/${space.slug}/crm/conversations?view=inbox`} />
+        <MessagesList rows={messages} slug={space.slug} veraReply={envFlag('MESSAGES_VERA_REPLY_ENABLED')} workspaceHref={`/spaces/${space.slug}/crm/conversations?view=inbox`} />
       </ConsoleDashboardTemplate>
     )
   }
