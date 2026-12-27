@@ -56,3 +56,27 @@ describe('email audiences core (EMAIL-154)', () => {
     expect(audienceCountLine(1320)).toBe('1,320 people get it today')
   })
 })
+
+describe('audienceRuleLines (EMAIL-179)', () => {
+  it('reads a saved audience as People, then and', async () => {
+    const { audienceRuleLines } = await import('./email-audiences-core')
+    const lines = audienceRuleLines({ memberSegment: 'circle:abc', tag: 'Course leads', consent: 'subscribed' }, (k) => (k === 'circle:abc' ? 'House circle' : null))
+    expect(lines).toEqual([
+      { lead: 'People in', value: 'House circle' },
+      { lead: 'and tagged', value: 'Course leads' },
+      { lead: 'and who', value: 'said yes to email' },
+    ])
+  })
+  it('has no rules for an empty filter', async () => {
+    const { audienceRuleLines } = await import('./email-audiences-core')
+    expect(audienceRuleLines({}, () => null)).toEqual([])
+  })
+})
+
+describe('personInitials (EMAIL-179)', () => {
+  it('uses first and last name, else the address', async () => {
+    const { personInitials } = await import('./email-audiences-core')
+    expect(personInitials('Sam Lee Park', 's@x.co')).toBe('SP')
+    expect(personInitials(null, 'robin@x.co')).toBe('RO')
+  })
+})

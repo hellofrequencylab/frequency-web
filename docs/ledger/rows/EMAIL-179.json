@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-179",
+  "title": "Email Audiences show the count, the rules and some of the people",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/email/email-audiences.tsx",
+    "ref": "Owner 2026-12-27 22:58Z \"did you even look at any of the redesign?\"; screen D7 Audiences"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. The live Audiences view (EMAIL-154) showed the picked list's count as one small line, a saved audience only as \"An audience you saved\" and no people. Screen D7 leads with the count large (\"57 people get it today\"), reads a saved audience's rules in words (People who went to, and are not in, and live near) and shows some of the people in it. FIX: the count leads large; a saved audience reads its stored rules as People in / and tagged / and who said yes to email (audienceRuleLines, pure, in lib/spaces/email-audiences-core.ts); four people on the list by name (sampleAudiencePeople in lib/spaces/audiences.ts, resolved the way a send resolves, this Space's own contacts only). Counts stay the send's own eligibility read. Read only, no migration, nothing sends. New audience in the header and editing rules here are not built (saving an audience stays in the writer's picker).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-179.mjs",
+    "checked": "2026-12-27",
+    "evidence": "Fails on main (no rules, no people, small count). Passes after."
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}
