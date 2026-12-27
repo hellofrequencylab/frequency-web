@@ -56,6 +56,7 @@ export type NotificationEvent =
   | 'space.membership'
   | 'space.notice'
   | 'hunt.invite'
+  | 'space.approval'
   | 'listing.restored'
 
 /** The typed payload each event's `render` receives. Keyed by event, so a registry row
