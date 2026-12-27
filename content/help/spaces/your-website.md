@@ -5,7 +5,7 @@ category: spaces
 order: 5
 group: Get set up
 published: 2026-10-12
-updated: 2026-12-22
+updated: 2026-12-27
 audience: member
 featureKeys: [website, pages]
 keywords: [site builder, custom domain, themes, publish my site, web address, dns, landing page, fonts]
@@ -192,6 +192,17 @@ A few limits for guests:
 
 - A service that takes payment at booking cannot be booked by a guest yet.
 - A guest cannot reschedule on their own. You can cancel a booking for them from your bookings list.
+
+## Take gifts on your website
+
+If your Space has a fund set up and it can take gifts, your website gets a **Give** page at `/give`,
+and **Give** shows in your website menu. A visitor picks one of your suggested amounts or types
+their own, adds an email and an optional note, and pays right there. No Frequency account needed,
+and they never leave your site. The receipt goes to that email.
+
+Set up the fund under **Money**, then **Donations**. If you hide the fund or it cannot take gifts
+yet, the Give page and its menu link go away on their own. A page of your own named Give always
+stands instead of this one.
 
 ## Related
 
