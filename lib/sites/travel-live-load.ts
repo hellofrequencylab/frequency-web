@@ -46,8 +46,9 @@ async function readTeamPosts(spaceId: string): Promise<TravelPostSource[] | null
   return loaded.kind === 'ok' ? loaded.items.filter((r) => r.post_type === 'announcement') : null
 }
 
-/** `events` are the upcoming events the page already read (the Space content bag's), so the trips are not read twice. */
-export const loadTravelLive = cache(async (spaceId: string, slug: string | null, events?: readonly SpaceEventItem[]): Promise<TravelLive> => {
+/** `events` are the upcoming events the page already read (the Space content bag's), so the trips are not read twice. `focus` is
+ *  the slug of the trip a trip's own page is about (LIVE-4910): its tiers and questions are read in place of the next trip's. */
+export const loadTravelLive = cache(async (spaceId: string, slug: string | null, events?: readonly SpaceEventItem[], focus?: string | null): Promise<TravelLive> => {
   try {
     const space = await getSpaceById(spaceId)
     if (!space) return EMPTY
@@ -58,7 +59,8 @@ export const loadTravelLive = cache(async (spaceId: string, slug: string | null,
     const switches = { memberships: on('memberships'), shop: on('shop'), qr: on('qr') }
     const now = new Date()
     const upcoming = events ?? (await getSpaceUpcomingEvents(spaceId))
-    const next = upcoming.find((e) => !e.isCancelled)
+    const live = upcoming.filter((e) => !e.isCancelled)
+    const next = (focus ? live.find((e) => e.slug === focus) : undefined) ?? live[0]
     const [tiers, questions, past, membershipTiers, products, posts] = await Promise.all([
       next ? listEventTicketTiers(next.id).catch(() => []) : Promise.resolve([]),
       next ? listQuestions(next.id).then((q) => q.length).catch(() => 0) : Promise.resolve(0),
@@ -67,7 +69,7 @@ export const loadTravelLive = cache(async (spaceId: string, slug: string | null,
       switches.shop ? listPublicSpaceCatalog(spaceId).catch(() => []) : Promise.resolve([]),
       readTeamPosts(spaceId).catch(() => null),
     ])
-    return travelLiveFrom({ slug, now, switches, events: upcoming, past, tiers, questions, membershipTiers, products, posts })
+    return travelLiveFrom({ slug, now, switches, events: upcoming, past, tiers, questions, membershipTiers, products, posts, focus: focus ?? null })
   } catch {
     return EMPTY
   }

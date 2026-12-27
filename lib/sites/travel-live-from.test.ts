@@ -116,3 +116,20 @@ describe('the Travel bag', () => {
     expect(docHasTravelBlocks(null)).toBe(false)
   })
 })
+
+// LIVE-4910: a trip's own page reads its own rooms, deposit and counts in place of the next trip's.
+describe('the Travel bag on a trip page', () => {
+  const two = () => [trip(), trip({ id: 'e2', slug: 'desert', title: 'Desert week', startsAt: '2027-06-01T15:00:00Z', priceLabel: 'From $1,950' })]
+  it('names the focused trip and counts it from the tiers it was read with', () => {
+    const bag = travelLiveFrom(input({ events: two(), tiers: [tier({ sold: 6 }), tier({ id: 'b', quantity: 4, sold: 4 })], focus: 'desert' }))
+    expect(bag.focus).toBe('e2')
+    expect(bag.trips?.[1]).toMatchObject({ left: 0, status: 'soldout' })
+    expect(bag.trips?.[0]?.left).toBeUndefined()
+    expect(bag.rooms?.rows.every((r) => r.href === '/events/desert')).toBe(true)
+  })
+  it('ignores a focus that is not an upcoming trip, and sets none without one', () => {
+    expect(travelLiveFrom(input({ events: two(), focus: 'gone' })).focus).toBeUndefined()
+    expect(travelLiveFrom(input({ events: two() })).focus).toBeUndefined()
+    expect(travelLiveFrom(input({ events: [trip({ isCancelled: true })], focus: 'coast-week' })).focus).toBeUndefined()
+  })
+})

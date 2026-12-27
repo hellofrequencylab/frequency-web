@@ -59,6 +59,10 @@ A visitor never gets bounced back to Frequency. Links to your own pages stay on 
 Book or Contact opens your website's own page. The only Frequency links are the ones clearly
 labelled as Frequency, like the On Frequency section and the credit in the footer.
 
+On a Travel website with The trip page, every upcoming trip gets a page of its own. Tap a trip card and
+you land on that trip's page, with its own dates, rooms, deposit and booking button. The trip page in
+your menu still shows your next trip.
+
 ## Pick a theme
 
 A theme is the whole look: colors, type, shapes and photo treatment. Your words and photos stay the

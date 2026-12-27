@@ -136,8 +136,9 @@ import { loadNewWorldLive } from '@/lib/sites/new-world-live-load'
 import { travelChromeOf } from '@/lib/sites/travel-chrome'
 import { docHasTravelBlocks } from '@/lib/sites/travel-live-from'
 import { loadTravelLive } from '@/lib/sites/travel-live-load'
+import { TRAVEL_TRIP_PAGE, travelTripFocus } from '@/lib/sites/travel-trip-page'
 import { websiteThemeVars, WEBSITE_TOKEN_CSS } from '@/lib/sites/editor/theme'
-import { getSpaceContentData, getSpaceSeriesRows } from '@/lib/spaces/content-data'
+import { getSpaceContentData, getSpaceSeriesRows, getSpaceUpcomingEvents } from '@/lib/spaces/content-data'
 import { ShearCollectiveMap } from '@/components/sites/shear-collective-map'
 import { CollectiveAppointments } from '@/components/sites/collective-appointments'
 import { practitioners } from '@/lib/sites/collective-week'
@@ -331,9 +332,9 @@ export async function siteMetadata(slug: string, pageSlug: string = HOME_SLUG): 
 
 export async function SitePage({
   slug,
-  pageSlug = HOME_SLUG,
+  pageSlug: askedPage = HOME_SLUG,
   base,
-  eventSlug,
+  eventSlug: askedEvent,
   productId,
   journalSlug,
   joinTierId,
@@ -363,6 +364,13 @@ export async function SitePage({
   // over them, resolved once (lib/sites/site-brand.ts) for the header, the title and the share card.
   const websiteBrand = resolveSiteHeaderBrand(space, website)
   const brandName = websiteBrand.name
+  // ONE PAGE PER TRIP (LIVE-4910): on a Travel site with the kit's trip page, `/events/<slug>` of one of the Space's upcoming trips
+  // IS that trip page, about this trip (lib/sites/travel-trip-page.ts). Any other event keeps the plain event page below.
+  const tripFocus = askedEvent && readSitePageStyle(space.preferences, TRAVEL_TRIP_PAGE).theme === 'travel' && website?.pages.some((p) => p.slug === TRAVEL_TRIP_PAGE)
+    ? travelTripFocus({ theme: 'travel', pages: website.pages, eventSlug: askedEvent, upcoming: await getSpaceUpcomingEvents(space.id) })
+    : null
+  const pageSlug = tripFocus ? TRAVEL_TRIP_PAGE : askedPage
+  const eventSlug = tripFocus ? undefined : askedEvent
   const savedWebsitePage = eventSlug || journalSlug || joinTierId || productId ? null : website?.pages.find((p) => p.slug === pageSlug) ?? null
   const shearCollective = isShearCollectiveSite(space.slug, website)
   const roster = shearCollective && (pageSlug === HOME_SLUG || pageSlug === 'rooms' || pageSlug === 'practitioners')
@@ -680,7 +688,7 @@ export async function SitePage({
           const withSeries = drawsSeries && content ? { ...content, series: await getSpaceSeriesRows(space.id) } : content
           // The Travel blocks read the trips' rooms, the deposit, gift amounts, plans, the shop and field notes off the travel bag
           // (LIVE-3234); read only when the page draws one, from the events this bag already holds.
-          return withSeries && docHasTravelBlocks(websitePage.doc) ? { ...withSeries, travel: await loadTravelLive(space.id, space.slug, withSeries.events) } : withSeries
+          return withSeries && docHasTravelBlocks(websitePage.doc) ? { ...withSeries, travel: await loadTravelLive(space.id, space.slug, withSeries.events, tripFocus) } : withSeries
         })
       : null,
     websitePage ? loadWebsiteFeatures(space.id, [websitePage.doc]) : {},
