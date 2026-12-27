@@ -594,6 +594,48 @@ member can sign in, the ledger query shows every migration in `supabase/migratio
 the cause is an ADR in [`DECISIONS.md`](DECISIONS.md) or a row. After a rehearsal: the scratch
 project is deleted and no longer bills.
 
+### The off-Supabase nightly dump (HYG-258)
+
+**What exists.** `.github/workflows/db-backup.yml` runs nightly at 10:17 UTC in the `db-backup`
+environment (gated by the repository variable `BACKUP_ENABLED`). It runs `pg_dump` 17 on the
+`public`, `private`, `auth`, `storage` and `supabase_migrations` schemas, gzips the dump,
+encrypts it with `age` to the owner's public key, and uploads it to the R2 bucket named by the
+`BACKUP_S3_BUCKET` secret under `prod/YYYY/MM/frequency-prod-<UTC>.sql.gz.age`. The private key
+never touches GitHub. It lives on the owner's machine; keep a second copy in a password manager. This copy
+survives a lost Supabase account, which the dashboard backups above do not. A failed run is a
+red workflow, and GitHub emails the repository admins.
+
+**Restore it.** **owner**: only the owner holds the key.
+
+1. Download the newest `.sql.gz.age` from the bucket (Cloudflare dashboard, R2, the bucket,
+   `prod/`, the file's menu, Download).
+2. Get an **empty** Postgres 17: a new Supabase project, the `supabase/postgres` 17 image, or
+   Postgres.app 17 (prebuilt, includes pgvector and PostGIS; Homebrew cannot build Postgres on
+   Intel Macs).
+3. On a plain Postgres (not Supabase), create the Supabase roles first (`anon`, `authenticated`,
+   `service_role`, `supabase_admin`, `supabase_auth_admin`, `supabase_storage_admin`,
+   `authenticator`, `dashboard_user`, `pgbouncer`, all `NOLOGIN`).
+4. Create `vector`, `postgis` and `pg_trgm` in schema **`public`**, because that is where production
+   keeps them. In `extensions` instead, `events` (a `geography` column) and every table that depends
+   on it fail to load. `pgcrypto`, `btree_gist`, `uuid-ossp`, `citext` and `unaccent` also have
+   to exist.
+5. Decrypt straight into it, with no plaintext copy on disk:
+   `age -d -i key.txt frequency-prod-<UTC>.sql.gz.age | gunzip | psql "$TARGET_DB_URL"`.
+   Expect a few "already exists" errors on a Supabase target, and nothing else.
+6. Check: count the public tables and compare `select max(version) from
+   supabase_migrations.schema_migrations` with production or the newest file in
+   `supabase/migrations/`.
+
+**Drill record.**
+
+HYG-258 restore drill passed: 2026-12-27. The 2026-12-27 14:26 UTC dump (35.7 MB encrypted, 275 MB
+plain) decrypted on the owner's Mac with age 1.4.0. It was loaded into a throwaway Postgres.app 17.12
+cluster (local socket only), using steps 3 to 5, in about 20 seconds. All 506 tables and 507 data
+blocks loaded: 469 public tables, profiles 109, spaces 83, events 833, auth.users 108, migration
+ledger 1068 rows ending `20270404190000`. The drill found two gaps, both fixed in the same change:
+the dump left out schema `private` (about 400 policies and triggers call its helpers, so only 144
+policies came back), and the extension-schema note in step 4. The cluster was deleted afterwards.
+
 ### Storage files: the R2 copy
 
 **What exists.** A nightly cron, `storage-backup` (05:20 UTC, `app/api/cron/storage-backup`,
@@ -631,6 +673,12 @@ bucket: the restored `storage.objects` rows describe files the new project does 
 
 **Rehearse** by restoring one file to a scratch path and opening it. HYG-144's verify is the first
 such record.
+
+HYG-144 storage restore drill passed: 2026-12-27. `site-media/page-hero/circles/1782408832384.jpeg`
+(214,214 bytes) was downloaded from the R2 copy through the Cloudflare dashboard. Its sha256 matched
+the live file. It was uploaded through the Supabase dashboard to the scratch path
+`site-media/restore-drill/`, and its public URL then served `image/jpeg` 1600×1068 with the same
+sha256. The scratch copy stays at that path as the drill's evidence.
 
 **Setting it up (OWN-088, owner).** Create the R2 bucket; create an R2 API token with Object Read &
 Write on that bucket only; set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and

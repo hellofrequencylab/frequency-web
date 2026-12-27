@@ -3,6 +3,7 @@ import { spaceCardResponse } from '@/lib/og/space-card'
 import { PAGE_CARDS, isPageCardSlug } from '@/lib/og/page-cards'
 import { SITE_NAME, SITE_TAGLINE, SITE_URL } from '@/lib/site'
 import { getTopicalChannelBySlug } from '@/lib/discover'
+import { houseProgramByChannel } from '@/lib/programs/house-programs'
 import { getFunnelConfig } from '@/lib/marketing/funnel-config'
 import { COMPARISONS, comparisonCopy } from '@/lib/marketing/comparisons'
 import { loadCoursePage } from '@/lib/courses/course-page'
@@ -87,8 +88,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ key: st
   if (kind === 'topic' && a && parts.length === 2) {
     const channel = await getTopicalChannelBySlug(a).catch(() => null)
     if (!channel) return generalCard()
+    // A house Program shares as a Program, not a Topic (ADR-2041: Programs stay in Channels, labelled).
     return stageCardResponse({
-      kicker: 'Topic',
+      kicker: houseProgramByChannel(channel.slug) ? 'Program' : 'Topic',
       title: channel.name,
       line: clip(channel.description) ?? `Circles and events on ${SITE_NAME}`,
       cta: 'Explore',

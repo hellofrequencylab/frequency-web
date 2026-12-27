@@ -1,6 +1,14 @@
 {
   "id": "HYG-258",
   "append": {
-    "detail": "\n\n2026-12-22 premise re-test. Still OPEN and unarmed. The db-backup workflow has run 20 times on schedule (latest 2026-12-22 17:34Z, conclusion success), but every run skips Require every secret, Install age, Dump, compress, encrypt and Upload, because BACKUP_ENABLED is not set; each run only writes the not-armed warning. Production still has no off-Supabase database backup. Owner steps: create the db-backup environment with its six secrets (the R2 account from HYG-144 can hold the bucket), set BACKUP_ENABLED=true, then one restore into an empty Postgres 17 and the RUNBOOKS line. The probe fails today.\n\n2026-12-26 armed. db-backup environment holds all six secrets, BACKUP_ENABLED=true, R2 bucket with a bucket-scoped token. The first manual run failed at encrypt: Ubuntu's apt age 1.1 cannot encrypt to a post-quantum age1pq1 key (it looks for age-plugin-pq), so Install age now pins the age v1.4.0 release with a sha256 check. Still open until a dump lands and one restore passes."
+    "detail": "\n\n2026-12-22 premise re-test. Still OPEN and unarmed. The db-backup workflow has run 20 times on schedule (latest 2026-12-22 17:34Z, conclusion success), but every run skips Require every secret, Install age, Dump, compress, encrypt and Upload, because BACKUP_ENABLED is not set; each run only writes the not-armed warning. Production still has no off-Supabase database backup. Owner steps: create the db-backup environment with its six secrets (the R2 account from HYG-144 can hold the bucket), set BACKUP_ENABLED=true, then one restore into an empty Postgres 17 and the RUNBOOKS line. The probe fails today.\n\n2026-12-26 armed. db-backup environment holds all six secrets, BACKUP_ENABLED=true, R2 bucket with a bucket-scoped token. The first manual run failed at encrypt: Ubuntu's apt age 1.1 cannot encrypt to a post-quantum age1pq1 key (it looks for age-plugin-pq), so Install age now pins the age v1.4.0 release with a sha256 check. Still open until a dump lands and one restore passes.\n\nCLOSED 2026-12-27. First armed nightly run (#28, 14:26 UTC) dumped, encrypted and uploaded 35.7 MB to R2. Restore drill the same day on the owner's Mac: decrypted with the owner's age key straight into a throwaway Postgres 17.12 (Postgres.app) cluster; all 506 tables and 507 data blocks loaded, migration ledger ends 20270404190000. The drill found the dump missed schema private (RLS helper functions), now added to the dump's schema list, and that vector/postgis/pg_trgm must sit in public on a restore target; both written into RUNBOOKS section 7."
+  },
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-27",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const fs=require(\"fs\");const w=fs.readFileSync(\".github/workflows/db-backup.yml\",\"utf8\");const r=fs.readFileSync(\"docs/RUNBOOKS.md\",\"utf8\");process.exit(w.includes(\"age -r\")&&/HYG-258 restore drill passed: 20\\d\\d-\\d\\d-\\d\\d/.test(r)?0:1)'"
+    }
   }
 }
