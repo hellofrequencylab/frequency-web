@@ -132,6 +132,12 @@ On a phone, the email is the whole screen. **To** and **Subject** sit at the top
 
 The bar at the bottom has **Templates**, **Checks** and **Review**. **Checks** lists what is ready and what to fix, like a blank you have not filled in or a link that looks unfinished. **Review** shows who gets it, when it goes (now, tomorrow at 8 AM, or a time you pick) and how it looks in an inbox. The last button says what will happen and to how many people. After you tap it you have 10 seconds to **Undo**, and nothing goes out before then.
 
+## Writing an email on a computer
+
+On a computer the email is the page too. **From**, **To** and **Subject** sit at the top of the email, like a mail app; click **To** to pick who gets it, and the number beside it is how many people it reaches. **Checks** run beside the email as you write, so you see a blank you missed or an unfinished link before you send. **Templates** sit under the checks.
+
+**Send me a test** and **Review and send** are at the top. **Review and send** opens a panel on the right that says who gets it, who is left out and why (for example 3 unsubscribed, 1 bounced or marked spam), when it goes and how it looks in an inbox. The last button says what will happen and to how many people, and you have 10 seconds to **Undo**.
+
 ## Common questions
 
 ### How many emails can I send?

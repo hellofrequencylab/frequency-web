@@ -49,6 +49,7 @@ export function AudiencePicker({
   filter,
   onFilterChange,
   onCountChange,
+  onPreviewChange,
   disabled = false,
   pickedTopic = 'marketing',
 }: {
@@ -65,6 +66,8 @@ export function AudiencePicker({
   filter: AudienceFilter
   onFilterChange: (filter: AudienceFilter) => void
   onCountChange?: (count: number) => void
+  /** EMAIL-164: the whole preview (who is left out, by reason), for the writer's Review. */
+  onPreviewChange?: (preview: AudienceEligibilitySummary) => void
   disabled?: boolean
   pickedTopic?: string
 }) {
@@ -95,6 +98,7 @@ export function AudiencePicker({
         const next = await previewSpaceAudience(spaceId, filter, pickedTopic)
         if (cancelled) return
         setPreview(next)
+        onPreviewChange?.(next)
         onCountChange?.(audiencePreviewReady(next) ? next.eligible : 0)
       } catch {
         if (cancelled) return

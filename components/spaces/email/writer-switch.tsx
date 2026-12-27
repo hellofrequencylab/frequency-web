@@ -3,10 +3,12 @@
 import { useSyncExternalStore, type ComponentProps } from 'react'
 import { ComposerShell } from './composer-shell'
 import { PhoneWriter } from './phone-writer'
+import { DesktopWriter } from './desktop-writer'
 
-// EMAIL-163: below 768px, with EMAIL_EDITOR_V2_ENABLED on, the Space email writer is the phone writer. Desktop,
-// and every phone with the switch off, keeps the composer exactly as it was. The server render (and the first
-// client paint) is the desktop composer; the phone writer takes over once the width is known.
+// EMAIL-163 / EMAIL-164: with EMAIL_EDITOR_V2_ENABLED on, the Space email writer is the new writer: the phone
+// writer below 768px, the desktop writer from 768px up (both on use-email-writer.ts). With the switch off,
+// every screen keeps the composer exactly as it was. The server render (and the first client paint) is the
+// desktop shape; the phone writer takes over once the width is known.
 
 const PHONE = '(max-width: 767px)'
 function subscribe(cb: () => void) {
@@ -23,6 +25,7 @@ export function WriterSwitch({
   ...props
 }: ComponentProps<typeof ComposerShell> & { phoneWriter: boolean; brandName: string }) {
   const phone = useSyncExternalStore(subscribe, isPhone, onServer)
-  if (phoneWriter && phone) return <PhoneWriter {...props} brandName={brandName} />
-  return <ComposerShell {...props} />
+  if (!phoneWriter) return <ComposerShell {...props} />
+  if (phone) return <PhoneWriter {...props} brandName={brandName} />
+  return <DesktopWriter {...props} brandName={brandName} />
 }
