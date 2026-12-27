@@ -18,6 +18,7 @@ import { EmailEnableCard } from '@/components/spaces/email/email-enable-card'
 import { ComposerShell } from '@/components/spaces/email/composer-shell'
 import { CampaignList } from '@/components/spaces/email/campaign-list'
 import { AnalyticsPanel } from '@/components/spaces/email/analytics-panel'
+import { OutcomesPanel } from '@/components/spaces/email/outcomes-panel'
 import { SuppressionList } from '@/components/spaces/email/suppression-list'
 import { EmailIdentitySetup } from '@/components/spaces/email/email-identity-setup'
 import { SpaceInboxAddressCard } from '@/components/spaces/email/space-inbox-address-setup'
@@ -163,6 +164,9 @@ export async function EmailBody({ slug, editId }: { slug: string; editId?: strin
 
         <section>
           <div className="space-y-6">
+            <Suspense fallback={null}>
+              <OutcomesPanel spaceId={space.id} />
+            </Suspense>
             <Suspense fallback={null}>
               <AnalyticsPanel spaceId={space.id} />
             </Suspense>
