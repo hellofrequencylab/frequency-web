@@ -568,3 +568,34 @@ export async function recentSpaceSends(spaceId: string, limit?: number): Promise
     return []
   }
 }
+
+/** EMAIL-151: how many DISTINCT sends of each campaign were clicked, for the one Emails list. Gated on
+ *  canReadSpaceEmail and filtered on space_id; FAIL-SAFE to an empty map. */
+export async function campaignClicks(spaceId: string, campaignIds: readonly string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>()
+  const ids = [...new Set(campaignIds)].filter(Boolean).slice(0, 200)
+  if (!spaceId || ids.length === 0 || !(await canReadSpaceEmail(spaceId))) return out
+  try {
+    const { data: sends, error } = (await sendsTable().select('id, campaign_id').eq('space_id', spaceId).in('campaign_id', ids).limit(20_000)) as unknown as {
+      data: { id: string; campaign_id: string | null }[] | null
+      error: unknown
+    }
+    if (error || !sends?.length) return out
+    const campaignOf = new Map(sends.filter((r) => r.campaign_id).map((r) => [r.id, r.campaign_id as string]))
+    const sendIds = [...campaignOf.keys()]
+    const clicked = new Set<string>()
+    for (let i = 0; i < sendIds.length; i += 500) {
+      const { data } = (await eventsTable().select('send_id, kind').eq('space_id', spaceId).in('send_id', sendIds.slice(i, i + 500))) as unknown as {
+        data: EventRow[] | null
+      }
+      for (const e of data ?? []) if (e.kind === 'click' && e.send_id) clicked.add(e.send_id)
+    }
+    for (const sendId of clicked) {
+      const c = campaignOf.get(sendId)
+      if (c) out.set(c, (out.get(c) ?? 0) + 1)
+    }
+    return out
+  } catch {
+    return out
+  }
+}

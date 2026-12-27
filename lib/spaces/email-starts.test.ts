@@ -10,6 +10,8 @@ describe('Email Home (EMAIL-150)', () => {
     expect(emailHomeView(true, { new: '1' })).toBe('write')
     expect(emailHomeView(true, { start: 'news' })).toBe('write')
     expect(emailHomeView(true, { view: 'all' })).toBe('write')
+    expect(emailHomeView(true, { view: 'emails' })).toBe('emails')
+    expect(emailHomeView(false, { view: 'emails' })).toBe('write')
   })
 
   it('offers five starts with plain words and no dashes', () => {

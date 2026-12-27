@@ -107,7 +107,7 @@ export function EmailHome({
           <SectionHeader
             id="email-home-coming"
             title="Coming up"
-            action={<Link href={`${base}?view=all#campaigns`} className={buttonClasses('ghost', 'md')}>All emails</Link>}
+            action={<Link href={`${base}?view=emails`} className={buttonClasses('ghost', 'md')}>All emails</Link>}
           />
           <ul className="divide-y divide-border rounded-card border border-border bg-surface lift-1">
             {home.comingUp.map((c) => (
@@ -153,7 +153,7 @@ export function EmailHome({
 
       {!readOnly && (
         <p className="text-body-sm">
-          <Link href={`${base}?view=all#campaigns`} className="font-medium text-primary-strong underline-offset-2 hover:underline">
+          <Link href={`${base}?view=emails`} className="font-medium text-primary-strong underline-offset-2 hover:underline">
             See every email
           </Link>
         </p>
