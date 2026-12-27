@@ -206,7 +206,7 @@ export const reviews: Record<AppId, Review> = {
     "admin": "Adopt or edit a starter",
     "adminRoute": "/spaces/[slug]/settings/program",
     "second": "/admin/program-library",
-    "check": "Complete chapters and enrollment. Verify that both a Frequency Journey and a creator Journey advance The Quest and award each reward once.",
+    "check": "Verify that both a Frequency Journey and a creator Journey advance The Quest and award each reward once.",
     "checks": 43,
     "files": 7
   },
@@ -289,12 +289,12 @@ export const reviews: Record<AppId, Review> = {
   },
   "network": {
     "stage": "Verify",
-    "member": "Visit a network and its local chapters",
+    "member": "Visit a network and its locations",
     "memberRoute": "/spaces/[slug]/network",
-    "admin": "Manage chapters and local leads",
+    "admin": "Manage locations and local leads",
     "adminRoute": "/spaces/[slug]/settings/chapters",
     "second": "/admin/spaces",
-    "check": "Test parent and local roles in an isolated database. Check that overrides survive parent changes and one chapter cannot edit another.",
+    "check": "Test parent and local roles in an isolated database. Check that overrides survive parent changes and one location cannot edit another.",
     "checks": 66,
     "files": 8
   },
