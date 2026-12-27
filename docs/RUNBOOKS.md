@@ -674,6 +674,12 @@ bucket: the restored `storage.objects` rows describe files the new project does 
 **Rehearse** by restoring one file to a scratch path and opening it. HYG-144's verify is the first
 such record.
 
+HYG-144 storage restore drill passed: 2026-12-27. `site-media/page-hero/circles/1782408832384.jpeg`
+(214,214 bytes) was downloaded from the R2 copy through the Cloudflare dashboard. Its sha256 matched
+the live file. It was uploaded through the Supabase dashboard to the scratch path
+`site-media/restore-drill/`, and its public URL then served `image/jpeg` 1600×1068 with the same
+sha256. The scratch copy stays at that path as the drill's evidence.
+
 **Setting it up (OWN-088, owner).** Create the R2 bucket; create an R2 API token with Object Read &
 Write on that bucket only; set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and
 `R2_BACKUP_BUCKET` in Vercel Production and redeploy. The first nights copy everything that exists
