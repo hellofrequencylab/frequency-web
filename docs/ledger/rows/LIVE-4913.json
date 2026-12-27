@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4913",
+  "title": "A Travel Space's Spotlight shows its real gift card and products, and opens the Gift a trip door",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spotlight/travel-space-page.ts",
+    "ref": "Daniel 2026-12-27: finish every design-direction follow-up; Travel kit follow-up (12-08 travel-theme-kit note) 'Spotlight gift/shop readers'."
+  },
+  "detail": "The Space Travel Spotlight returned gift: null and shop: [] and kept the Gift a trip door shut because nothing read the catalog. components/spotlight/space-spotlight.tsx now reads listPublicSpaceCatalog for a Travel Space while its shop switch is on (fail-safe to none), travelSpaceLive picks the cheapest gift card and the first products with travelShopRows, the same rule the website bag uses (lib/sites/travel-live-from.ts, refactored to share it), and travelSpacePage opens the gift door on that gift card's own page and fills the Shop front. Shop off, or no rows, draws nothing, as before. Posts and plans still have no reader on the Spotlight.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4913.mjs",
+    "evidence": "probe fails on main, passes on this branch",
+    "checked": "2026-12-27"
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}
