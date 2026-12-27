@@ -1,0 +1,21 @@
+{
+    "id": "LIVE-4912",
+    "title": "The Travel Trips page filters its trips by month and by place",
+    "lane": "live",
+    "priority": "P2",
+    "size": "S",
+    "status": "done",
+    "source": {
+        "file": "components/page-editor/blocks/travel-parts.tsx",
+        "ref": "Travel kit follow-up from LIVE-3245 (12-08, 'trips month/place filters'), listed as item 5 in the design-directions scan of 2026-12-27; owner 2026-12-27: finish all of these."
+    },
+    "detail": "Premise: the kit's Trips page drew every coming trip as one timeline with no way to narrow it; a Space with many trips across seasons and places made a visitor scroll the lot.\n\nBuilt: TripFilter (travel-parts.tsx) puts 'When' and 'Where' chips over the TravelTrips timeline, cards, agenda and list layouts. A facet shows only with three or more coming trips and two or more values; months keep date order, places read A to Z. The page is cached HTML, so there is no script: the chips are radio inputs, every trip carries data-fk keys (month, place, and the pair) and an inline sheet scoped to the list (useId) hides what the checked chips rule out. A timeline season carries its trips' keys so an emptied season hides too; a month and place no trip shares shows 'No trips match both.' Chips are the kit's tv-chip with a visible focus ring in --tv-focus-ring. The rail and the short list under the featured trip on Home offer no filter.",
+    "verify": {
+        "kind": "cmd",
+        "cmd": "node scripts/probes/LIVE-4912.mjs",
+        "checked": "2026-12-27",
+        "evidence": "Fails on base (no tripFacets, no TripFilter). Passes after; components/page-editor/blocks/travel.test.tsx 160/160 including four new filter cases."
+    },
+    "closed": "2026-12-27",
+    "wave": "W7"
+}
