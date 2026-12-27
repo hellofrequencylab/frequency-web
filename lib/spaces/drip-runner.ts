@@ -95,6 +95,8 @@ import { SENDING_LEASE_MS } from '@/lib/messaging/status'
 import { spaceEmailBrand } from '@/lib/spaces/email-colors'
 import { renderCampaignHtml, type CampaignHtmlOptions } from '@/lib/spaces/campaign-html'
 import { conditionTarget } from '@/lib/spaces/drip-condition'
+import { hostingSpaceId } from '@/lib/events/belonging'
+import { loadRootSpaceId } from '@/lib/spaces/store'
 import { previewCardUrl, previewEmailHtml, wantsPreviewCard } from '@/lib/spaces/preview-email'
 import { FOUNDER_FROM_NAME } from '@/lib/crm/founder-outreach-copy'
 
@@ -1409,9 +1411,11 @@ async function rsvpedSinceEnroll(spaceId: string, enrollmentId: string, contactI
       .eq('status', 'going')
       .gte('created_at', since)
     if (error || !data) return false
+    const rootId = await loadRootSpaceId()
     return data.some((r) => {
       const e = r.events as { space_id?: string | null; host_space_id?: string | null } | null
-      return Boolean(e) && (e?.host_space_id ?? e?.space_id) === spaceId
+      if (!e) return false
+      return hostingSpaceId({ spaceId: e.space_id, hostSpaceId: e.host_space_id }, rootId) === spaceId
     })
   } catch {
     return false
