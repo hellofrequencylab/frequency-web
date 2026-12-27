@@ -26,6 +26,8 @@ import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { MeterUpsell } from '@/components/pricing/meter-upsell'
 import { GateNotice } from '@/components/ui/gate-notice'
 import { SectionHeader } from '@/components/ui/section-header'
+import { EmailThesePeopleLinks } from '@/components/spaces/email/email-these-people-links'
+import { envFlag } from '@/lib/env/string'
 import type { Space } from '@/lib/spaces/types'
 import type { UpgradeMomentSetup } from '@/components/pricing/upgrade-moment'
 import { billingLive } from '@/lib/pricing/settings'
@@ -86,6 +88,10 @@ export async function MembershipsSection({
   }
 
   const [tiers, billingOn] = await Promise.all([listAllMembershipTiers(space.id), billingLive()])
+  // EMAIL THESE PEOPLE (EMAIL-146): the members, or one tier, straight into a new campaign.
+  const emailLists = envFlag('EMAIL_THESE_PEOPLE_ENABLED') && !staffViewing && caps.canEditProfile
+    ? [{ key: 'members', label: 'All members' }, ...tiers.flatMap((t) => (t.id && t.priceCents > 0 ? [{ key: `tier:${t.id}`, label: t.name }] : []))]
+    : []
 
   // Staff keep their read-only preview of the editor whatever the plan; every write re-gates.
   // ADR-1709 (LIVE-753): CHARGING members is the payments gate (space_payments + the space_memberships
@@ -115,6 +121,7 @@ export async function MembershipsSection({
         <MembershipTierForm spaceId={space.id} slug={space.slug} initialTiers={tiers} upgrade={upgrade} billingOn={billingOn} />
         <section>
           <SectionHeader title="Members" />
+          <EmailThesePeopleLinks slug={space.slug} lists={emailLists} />
           <Suspense fallback={<MembersSkeleton />}>
             <MembershipOwnerList spaceId={space.id} />
           </Suspense>
@@ -153,9 +160,12 @@ export async function MembershipsSection({
   // The Member Admin Memberships page leads (plan cards and the members table), and the tier editor
   // follows it unchanged.
   const plansView = (
-    <FqMembershipsBody spaceId={space.id} tiers={tiers}>
-      {plans}
-    </FqMembershipsBody>
+    <>
+      <EmailThesePeopleLinks slug={space.slug} lists={emailLists} />
+      <FqMembershipsBody spaceId={space.id} tiers={tiers}>
+        {plans}
+      </FqMembershipsBody>
+    </>
   )
 
   return (
