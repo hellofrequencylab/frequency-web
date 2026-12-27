@@ -55,9 +55,9 @@ It's a floor, not the whole story: someone who read your email and came back ano
 
 On **Results**, every email you sent is listed with what it brought first, then how many people clicked and replied. Your automatic emails share one row. Tap a row to open that email. How each email landed (sent, delivered, bounced) and your last ten sends sit folded under **Delivery details**, with times in your own time zone.
 
-On **Audiences**, every list you can email is in one place: everyone in your contacts, all members, each membership tier, your saved audiences, each Circle, each upcoming event's guests and your tags. Pick one to see how many people get it today, then tap **Email these people** to start an email to just them. Anyone who unsubscribed, bounced, marked you as spam or is on the do not contact list is always left out, so the number you see is the number who get it.
+On **Audiences**, every list you can email is in one place: everyone in your contacts, all members, each membership tier, your saved audiences, each Circle, each upcoming event's guests and your tags. Pick one to see how many people get it today, then tap **Email these people** to start an email to just them. Anyone who unsubscribed, bounced, marked you as spam or is on the do not contact list is always left out, so the number you see is the number who get it. A saved audience shows its rules in plain words, and every list shows a few of the people on it.
 
-On **Settings**, you set how your emails look (colors and heading font), who they come from, and see the safety rules that always hold: people who said no are left out, every email can be left with one tap, and Autopilot never sends on its own overnight. At the bottom is the switch for your whole Space. Turning email off asks first, then stops scheduled emails and sequences; nobody loses their place, and you can turn it back on any time.
+On **Settings**, you set how your emails look (colors and heading font), who they come from, and see the safety rules that always hold: people who said no are left out, every email can be left with one tap, and Autopilot never sends on its own overnight. The Look card shows a small email in your colors, and the switch for your whole Space sits at the end of Safety. Turning email off asks first, then stops scheduled emails and sequences; nobody loses their place, and you can turn it back on any time.
 
 Email has six tabs: **Home**, **Emails**, **Sequences**, **Audiences**, **Results** and **Settings**. Your colors and the canvas designer now sit under Settings, and your automatic emails under Sequences, so the old pages still open, inside the same tabs.
 
@@ -111,7 +111,7 @@ The event emails go to that event's own guests as notes from the host, so they r
 
 A sequence is a short run of emails that go out one after another. On **Automation**, select **Open** beside a sequence to see it from top to bottom: what starts it (for example, when someone joins a membership), each email with the wait before it, and the rule that stops it. It stops for a person the moment they reply, book, claim their event, unsubscribe, bounce or mark it as spam, so nobody gets a follow up after they already answered.
 
-Select **Edit** on an email to change its words or how many days it waits. **Add an email** puts a new one at the end. **Add a check: if they RSVP** adds one question between emails: if the person said they are going to one of your events since they started, they skip ahead to the email you pick (or are done); if not, they keep going. A check sends nothing. **Sends as** picks **Newsletter** (from your Space, with your footer and unsubscribe link) or **Personal** (one to one, warm contacts first, a few a day). **Pause** stops new sends while you work on it.
+The top line says how many people are in it right now. Select an email to open it in the panel beside the flow, with how many people are waiting for it, then select **Edit** to change its words or how many days it waits. **Add an email** puts a new one at the end. **Add a check: if they RSVP** adds one question between emails: if the person said they are going to one of your events since they started, they skip ahead to the email you pick (or are done); if not, they keep going. A check sends nothing. **Sends as** picks **Newsletter** (from your Space, with your footer and unsubscribe link) or **Personal** (one to one, warm contacts first, a few a day). **Pause** stops new sends while you work on it.
 
 ## Tell your people about a new event
 
@@ -153,6 +153,8 @@ On a computer the email is the page too. **From**, **To**, **Subject** and the *
 **Designing an email.** Wherever you design an email (Marketing, a message to one member, the CRM), the top works like the writer: Subject and Preview line first, then Checks that say what to fix, and the sender name, email type and replies under More options.
 
 **Getting around Email.** On a laptop or desktop, Email has its own menu on the left: Home, Emails, Sequences, Audiences, Results and Settings. On a phone the same six sit in a row of tabs at the top.
+
+**Email Home.** Home starts with Vera and the quick starts, then Needs you (approvals and anything that did not send, or a note that nothing needs you), what is coming up and who it goes to, what your emails brought, and the sequences that are running.
 
 **The Emails list.** Every email sits in one table: the subject and who it went to, its status, when it was edited, sends or went out, and how many people clicked and replied. The menu at the end of each row duplicates, moves back to drafts, deletes a draft or opens its results. Ask Vera to draft takes you to the box on Home where Vera writes a first draft from one sentence.
 

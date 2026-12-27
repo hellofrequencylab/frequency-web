@@ -37,3 +37,24 @@ describe('sequence condition step (EMAIL-167)', () => {
     expect(check).toMatchObject({ label: 'If they RSVP to anything', yes: 'Yes: skip to Email 4. No: keep going.' })
   })
 })
+
+describe('sequencePeople (EMAIL-181)', () => {
+  it('counts live people and the email each waits for', async () => {
+    const { sequencePeople } = await import('./sequence-flow')
+    const steps = [
+      { id: 'a', order: 1, enabled: true },
+      { id: 'c', order: 2, enabled: true, kind: 'condition' as const },
+      { id: 'b', order: 3, enabled: true },
+      { id: 'x', order: 4, enabled: false },
+    ]
+    const r = sequencePeople(steps, [
+      { status: 'enrolled', current_step: 1 },
+      { status: 'sending', current_step: 2 },
+      { status: 'enrolled', current_step: 3 },
+      { status: 'done', current_step: 4 },
+      { status: 'stopped', current_step: 1 },
+    ])
+    expect(r.inIt).toBe(3)
+    expect(r.waiting).toEqual({ a: 1, b: 2 })
+  })
+})

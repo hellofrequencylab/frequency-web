@@ -93,7 +93,12 @@ export default async function SpaceMarketingPage({
       description={designerVersion() ? undefined : 'Design a branded email on the canvas, block by block. It starts in your space colors.'}
       width="full"
     >
-      <SpaceEmailTabs slug={space.slug} view={envFlag('EMAIL_HOME_V2_ENABLED') ? 'settings' : undefined} />
+      {/* EMAIL-182: a draft opened from the Emails list lights Emails; the bare designer page stays under Settings. */}
+      {openId && envFlag('EMAIL_HOME_V2_ENABLED') ? (
+        <SpaceEmailTabs slug={space.slug} view="emails" />
+      ) : (
+        <SpaceEmailTabs slug={space.slug} view={envFlag('EMAIL_HOME_V2_ENABLED') ? 'settings' : undefined} />
+      )}
       {staffViewing && <StaffPreviewBanner spaceName={brandName} />}
       <SpaceEmailWorkspace
         spaceId={space.id}

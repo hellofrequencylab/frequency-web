@@ -10,7 +10,7 @@ import {
 import { readImpersonation } from '@/lib/impersonation'
 import { listAudienceTags } from '@/lib/spaces/audiences'
 import { listSpaceSegments } from '@/lib/spaces/segments'
-import { listPlatformFlows, listSpaceRules, listSpaceSequences, loadFunnelScorecard, type PlatformFlow } from '@/lib/spaces/automation'
+import { listPlatformFlows, listSequencePositions, listSpaceRules, listSpaceSequences, loadFunnelScorecard, type PlatformFlow } from '@/lib/spaces/automation'
 import { automationWallSentence, resolveAutomationWall, spaceAutomationAllowed } from '@/lib/spaces/automation-access'
 import { SectionHeader } from '@/components/ui/section-header'
 import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
@@ -33,7 +33,7 @@ import { envFlag } from '@/lib/env/string'
 import { loadAutopilot } from '@/lib/spaces/autopilot-page'
 import { AutopilotPanel } from '@/components/spaces/automation/autopilot-panel'
 import { SequenceBuilder } from '@/components/spaces/automation/sequence-builder'
-import { buildSequenceFlow } from '@/lib/spaces/sequence-flow'
+import { buildSequenceFlow, sequencePeople } from '@/lib/spaces/sequence-flow'
 
 // AUTOMATION BODY — the chrome-free automation surface (rules + drip sequences), self-gating so it is
 // safe to mount anywhere. It returns null when the viewer may not manage this Space (the page still 404s
@@ -105,9 +105,15 @@ export async function AutomationBody({ slug, sequence: openSequence }: { slug: s
   const builderOn = envFlag('SEQUENCES_BUILDER_ENABLED')
   const opened = builderOn && openSequence ? sequences.find((s) => s.id === openSequence) ?? null : null
   if (opened) {
-    const rules = await listSpaceRules(space.id)
+    const [rules, positions] = await Promise.all([listSpaceRules(space.id), listSequencePositions(space.id, opened.id)])
     return (
-      <SequenceBuilder spaceId={space.id} slug={space.slug} sequence={opened} flow={buildSequenceFlow(opened, rules)} readOnly={staffViewing} />
+      <SequenceBuilder spaceId={space.id}
+        slug={space.slug}
+        sequence={opened}
+        flow={buildSequenceFlow(opened, rules)}
+        readOnly={staffViewing}
+        people={positions ? sequencePeople(opened.steps, positions) : undefined}
+      />
     )
   }
 
