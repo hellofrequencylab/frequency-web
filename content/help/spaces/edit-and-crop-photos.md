@@ -2,7 +2,7 @@
 title: Edit and crop a photo
 description: Crop, turn, straighten and brighten any photo before you use it, in an email, on your Space or on your website.
 category: spaces
-order: 7
+order: 29
 group: Get set up
 published: 2026-12-27
 updated: 2026-12-27

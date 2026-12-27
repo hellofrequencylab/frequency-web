@@ -325,7 +325,7 @@ export function MultiImageUpload({
               fileName={folder}
               label=""
               disabled={disabled || busy}
-              className="absolute left-1.5 top-1.5 rounded-pill border-0 bg-ink/60 p-1 text-on-ink opacity-0 shadow-sm transition-opacity hover:bg-ink/80 hover:text-on-ink focus:opacity-100 group-hover:opacity-100"
+              className="absolute left-1.5 top-1.5 rounded-pill border-0 bg-ink/60 p-1 text-on-ink opacity-0 lift-1 transition-opacity hover:bg-ink/80 hover:text-on-ink focus:opacity-100 group-hover:opacity-100"
               onEdited={async ({ file }) => {
                 await addFiles([file], i)
               }}

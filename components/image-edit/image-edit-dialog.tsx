@@ -45,7 +45,7 @@ export function ImageEditDialog({
   if (!open || !src) return null
   return (
     <Dialog open={open} onClose={close} ariaLabel="Edit photo" topmost className="max-w-2xl">
-      <div className="rounded-card border border-border bg-surface p-4 shadow-xl">
+      <div className="rounded-card border border-border bg-surface p-4 lift-3">
         <Suspense fallback={<div className="h-56 w-full animate-pulse rounded-card bg-surface-elevated" />}>
           <ImageEditor
             key={`${src}|${aspect ?? ''}`}

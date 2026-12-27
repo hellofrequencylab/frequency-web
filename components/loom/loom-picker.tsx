@@ -634,9 +634,10 @@ export function LoomPicker({
                                 onClick={() => { setEditError(null); setEditing({ url: t.value, title: t.label }) }}
                                 aria-label={`Edit and crop ${t.label}`}
                                 title="Edit and crop"
-                                className="absolute bottom-1 right-1 inline-flex h-7 w-7 items-center justify-center rounded-pill bg-canvas/90 text-muted lift-1 transition-colors hover:text-text focus-visible:ring-2 focus-visible:ring-primary/50"
+                                className="absolute bottom-1 right-1 inline-flex min-h-7 items-center gap-1 rounded-pill bg-canvas/90 px-2 text-2xs font-semibold text-muted lift-1 transition-colors hover:text-text focus-visible:ring-2 focus-visible:ring-primary/50"
                               >
-                                <Pencil className="h-3.5 w-3.5" aria-hidden />
+                                <Pencil className="h-3 w-3" aria-hidden />
+                                Edit
                               </button>
                             )}
                           </li>
