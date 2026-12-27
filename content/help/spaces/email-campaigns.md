@@ -77,6 +77,17 @@ Each one runs again for every new moment: a regular who RSVPs to your next event
 
 The event emails go to that event's own guests as notes from the host, so they reach someone who RSVP'd even if they never signed up for your newsletter. Anyone who turned off event emails from you won't get them.
 
+## Tell your people about a new event
+
+When your Space hosts an event, open the event page and tap **Tell your people** (it also opens on its own the first time). You get:
+
+- **A short note, already written.** Tap it to change the words.
+- **Email.** Goes to everyone who said yes to hearing from you, at 8 in the morning your time. People who unsubscribed, bounced or marked you as spam are always left out.
+- **Post on your page.** The same words, on your Space's page right away.
+- **Link.** Copy it for Instagram, or the front desk.
+
+Tap the button once and it is done. The email waits under **Email** until it goes, so you can change or cancel it there. If nobody has said yes to email yet, share the link: everyone who comes can join your list.
+
 ## Common questions
 
 ### How many emails can I send?
