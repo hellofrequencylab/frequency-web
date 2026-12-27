@@ -21,7 +21,7 @@ vi.mock('@/lib/library/image-shrink', () => ({
   isHeicFile: (f: File) => /\.hei[cf]$/i.test(f.name),
   prepareImageForUpload: async (file: File) => ({ file }),
 }))
-vi.mock('@/components/ui/image-cropper', () => ({ ImageCropper: () => null }))
+vi.mock('@/components/image-edit/image-editor', () => ({ ImageEditor: () => null }))
 
 import { LoomImagePopup } from './loom-image-popup'
 

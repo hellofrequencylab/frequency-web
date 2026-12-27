@@ -5,6 +5,8 @@ import { X } from 'lucide-react'
 import { ImageUpload } from '@/components/ui/image-upload'
 import { ImageFocalPicker } from '@/components/ui/image-focal-picker'
 import { LoomPicker } from '@/components/loom/loom-picker'
+import { ImageEditButton } from '@/components/image-edit/image-edit-dialog'
+import { useLoomEditUpload } from '@/components/image-edit/use-loom-edit-upload'
 import { DEFAULT_OBJECT_POSITION } from '@/lib/images/focal-point'
 import type { ColumnImage } from '@/lib/library/column-image'
 import type { ServerUploadResult } from '@/lib/library/upload-result'
@@ -68,6 +70,7 @@ export function HeaderImageField({
   className?: string
 }) {
   const [pickerOpen, setPickerOpen] = useState(false)
+  const saveEdit = useLoomEditUpload(scopeKey)
 
   function emit(url: string | null, assetId: string | null = null) {
     onChange(url)
@@ -124,6 +127,18 @@ export function HeaderImageField({
           >
             Replace
           </button>
+          {/* Edit and crop (LIVE-4870): saves a new Loom copy and swaps it in; the focal point stays. */}
+          <ImageEditButton
+            src={value}
+            fileName={label}
+            disabled={disabled}
+            className="border-0 bg-canvas/90 px-2.5 py-1 font-medium text-text lift-1 backdrop-blur hover:bg-canvas"
+            onEdited={async ({ file }) => {
+              const res = await saveEdit(file)
+              if ('error' in res) return res.error
+              emit(res.url, res.id)
+            }}
+          />
           <button
             type="button"
             onClick={() => emit(null)}

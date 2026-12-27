@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { capsLabel } from '@/components/ui/caps-label'
 import { Input } from '@/components/ui/field'
 import { LoomPicker } from '@/components/loom/loom-picker'
+import { ImageEditButton } from '@/components/image-edit/image-edit-dialog'
 import { droppedFileProblem, looksLikeImage } from '@/lib/library/upload-kinds'
 import { prepareImageForUpload, SERVER_MAX_BYTES } from '@/lib/library/image-shrink'
 import { valueFromServerUpload, type ServerUploadResult } from '@/lib/library/upload-result'
@@ -51,6 +52,7 @@ export function ImageUpload({
   scopeKey,
   noUrlPaste = false,
   kinds,
+  aspect,
 }: {
   /** A public URL (mode 'url') or a storage path (mode 'path'). */
   value: string | null
@@ -85,6 +87,8 @@ export function ImageUpload({
   /** PURPOSE scoping forwarded to the Loom picker — the asset families relevant here. e.g. a logo passes
    *  ['image','icon'] so the popup offers both Images and Icons; a plain photo passes ['image']. */
   kinds?: string[]
+  /** Lock the Edit step's crop to this width / height ratio (LIVE-4870). Unset = any shape. */
+  aspect?: number
 }) {
   function emit(url: string | null, assetId: string | null = null) {
     onChange(url)
@@ -278,6 +282,18 @@ export function ImageUpload({
             >
               {busy ? 'Uploading…' : 'Replace'}
             </button>
+            {/* Edit and crop the current photo (LIVE-4870): the edit uploads through `pick`, this
+                control's own upload path, so a path-mode and a url-mode field both store it right. */}
+            <ImageEditButton
+              src={previewSrc}
+              aspect={aspect}
+              fileName={folder}
+              disabled={disabled || busy}
+              className="border-0 bg-canvas/90 px-2.5 py-1 font-medium text-text lift-1 backdrop-blur hover:bg-canvas"
+              onEdited={async ({ file }) => {
+                await pick(file)
+              }}
+            />
             <button
               type="button"
               onClick={() => emit(null)}
@@ -316,6 +332,7 @@ export function ImageUpload({
           title={`Choose ${label.toLowerCase()}`}
           scopeKey={scopeKey}
           kinds={kinds}
+          aspect={aspect}
         />
       )}
 

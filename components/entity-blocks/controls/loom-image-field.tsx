@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { ImagePlus, X } from 'lucide-react'
 import { LoomPicker } from '@/components/loom/loom-picker'
+import { ImageEditButton } from '@/components/image-edit/image-edit-dialog'
+import { useLoomEditUpload } from '@/components/image-edit/use-loom-edit-upload'
 import { assetRefUrl, assetValueFromPick, type AssetValue } from '@/lib/library/asset-ref'
 import { safeImageSrc } from '@/lib/safe-image-src'
 import { capsLabel } from '@/components/ui/caps-label'
@@ -54,6 +56,7 @@ export function LoomImageField({
   onChange: (value: AssetValue | undefined) => void
 }) {
   const [open, setOpen] = useState(false)
+  const saveEdit = useLoomEditUpload(scopeKey)
   const lower = label.toLowerCase()
   const safeValue = safeImageSrc(assetRefUrl(value)) ?? ''
 
@@ -79,6 +82,17 @@ export function LoomImageField({
           >
             Change photo
           </button>
+          {/* Edit and crop (LIVE-4870): a new Loom copy, stored as a reference like any pick. */}
+          <ImageEditButton
+            src={safeValue}
+            fileName={lower}
+            className="shrink-0 px-1.5 py-0.5 text-2xs"
+            onEdited={async ({ file }) => {
+              const res = await saveEdit(file)
+              if ('error' in res) return res.error
+              onChange(assetValueFromPick({ url: res.url, assetId: res.id, alt: null }))
+            }}
+          />
           <button
             type="button"
             onClick={() => onChange(undefined)}
