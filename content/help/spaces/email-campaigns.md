@@ -51,14 +51,17 @@ From then on, each email waits under **Waiting for your OK**. Tap **Send** and i
 
 ## Follow-ups your Space starts with
 
-New Spaces come with four follow-up emails, all set to **Ask me first**, so you see each one before it goes:
+New Spaces come with five follow-up emails, all set to **Ask me first**, so you see each one before it goes:
 
 | Email | When it goes |
 |---|---|
+| Welcome | Right after someone follows your Space |
 | You're in | Right after someone RSVPs to your event |
 | Reminder | The day before the event (skipped if they RSVP'd inside that day) |
 | Thanks for coming | 9 AM the morning after the event, in the event's time zone |
 | How did it go | Two days after a booked visit |
+
+When someone taps **Follow**, they first see a short note that you may email them, starting with a welcome, and that they can unsubscribe from any email. Only after they confirm do they appear in your contacts.
 
 You'll find them under **Manage**, then **Automation**. Change the words, untick Ask me first to let one send on its own, or turn one off. People who unsubscribed, bounced or marked you as spam are always left out.
 

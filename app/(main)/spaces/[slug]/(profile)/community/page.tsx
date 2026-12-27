@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { followNote } from '@/lib/spaces/follow-note'
+import { envFlag } from '@/lib/env/string'
 import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import { Suspense } from 'react'
@@ -212,7 +214,7 @@ function ClosedToPost({
           Sign in
         </Link>
       ) : note.action === 'follow' ? (
-        <FollowSpaceButton spaceId={spaceId} spaceName={brandName} refreshAfter className={buttonClasses('secondary', 'sm')} />
+        <FollowSpaceButton spaceId={spaceId} spaceName={brandName} refreshAfter className={buttonClasses('secondary', 'sm')} note={envFlag('SPACE_AUTOPILOT_ENABLED') ? followNote(brandName) : null} />
       ) : note.action === 'join' ? (
         <Link href={`/spaces/${slug}/memberships`} className={buttonClasses('secondary', 'sm')}>
           See how to join

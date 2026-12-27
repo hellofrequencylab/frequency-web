@@ -14,7 +14,7 @@ describe('Autopilot starters (EMAIL-134)', () => {
     const kinds = AUTOPILOT_STARTERS.map((s) => s.kind)
     expect(new Set(kinds).size).toBe(kinds.length)
     for (const s of AUTOPILOT_STARTERS) {
-      expect(['rsvp.created', 'booking.created']).toContain(s.trigger)
+      expect(['space.followed', 'rsvp.created', 'booking.created']).toContain(s.trigger)
       expect(`${s.subject}${s.body}${s.name}`).not.toMatch(/[\u2013\u2014]/)
     }
     expect(autopilotStarter('nope')).toBeNull()
@@ -53,8 +53,8 @@ describe('Autopilot starters (EMAIL-134)', () => {
 
   it('gives a new Space every starter and an existing one only what fits', () => {
     expect(startersFor(null)).toHaveLength(AUTOPILOT_STARTERS.length)
-    expect(startersFor({ hostsEvents: false, takesBookings: true }).map((s) => s.kind)).toEqual(['booking_followup'])
-    expect(startersFor({ hostsEvents: false, takesBookings: false })).toEqual([])
+    expect(startersFor({ hostsEvents: false, takesBookings: true }).map((s) => s.kind)).toEqual(['welcome_follower', 'booking_followup'])
+    expect(startersFor({ hostsEvents: false, takesBookings: false }).map((s) => s.kind)).toEqual(['welcome_follower'])
   })
 
   it('fills its merge fields, dropping the service line when there is no service', () => {
@@ -73,5 +73,13 @@ describe('Autopilot starters (EMAIL-134)', () => {
     expect(starterSendLane(starter('event_confirm'), {})).toEqual({})
     expect(starterSendLane(starter('booking_followup'), { event_id: 'e1' })).toEqual({})
     expect(starterSendLane(null, { event_id: 'e1' })).toEqual({})
+  })
+
+  it('EMAIL-136: welcomes a new follower right away, on the follow trigger', () => {
+    const s = starter('welcome_follower')
+    expect(s.trigger).toBe('space.followed')
+    const now = new Date('2027-01-10T18:00:00Z')
+    expect(starterRunAt(s, {}, now)).toEqual(now)
+    expect(starterSendLane(s, { event_id: 'e1' })).toEqual({})
   })
 })

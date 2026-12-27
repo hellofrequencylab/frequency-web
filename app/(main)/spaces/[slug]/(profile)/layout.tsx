@@ -1,4 +1,6 @@
 import { Suspense } from 'react'
+import { followNote } from '@/lib/spaces/follow-note'
+import { envFlag } from '@/lib/env/string'
 import { notFound, permanentRedirect } from 'next/navigation'
 import Link from 'next/link'
 import { SlidersHorizontal, ArrowUpRight } from 'lucide-react'
@@ -372,6 +374,7 @@ export default async function SpaceProfileChromeLayout({
                     spaceName={brandName}
                     initialFollowing={viewerFollows}
                     className="btn sm"
+                    note={envFlag('SPACE_AUTOPILOT_ENABLED') && !canSeeAsOwner ? followNote(brandName) : null}
                   />
                   {!canSeeAsOwner && <BoostButton kind="space" targetId={space.id} className="btn sm" />}
                 </>

@@ -83,6 +83,12 @@ export async function followSpace(spaceId: string): Promise<ActionResult> {
     }).catch(() => {})
   }
 
+  // EMAIL-136: the follow note was shown (switch on), so the Space may welcome its new follower.
+  if (!alreadyFollowing && space.ownerProfileId !== profileId) {
+    const { signalSpaceFollow } = await import('@/lib/spaces/space-signals')
+    await signalSpaceFollow({ spaceId: space.id, profileId, spaceName: space.name }).catch(() => {})
+  }
+
   revalidatePath(`/spaces/${space.slug}`, 'layout')
   revalidatePath('/spaces/directory')
   return ok()

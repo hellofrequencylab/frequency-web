@@ -10,12 +10,12 @@
 // enrollment's first due time. A moment that has already gone by (an RSVP made an hour before the
 // event, so the day-before reminder is past) returns null and the person is not enrolled at all.
 //
-// The welcome for new followers, the rebook nudge and the win-back need triggers that do not exist yet
-// (a follow, a usual gap, 60 days quiet); they join this list with their emitters. Pure: no I/O.
+// The rebook nudge and the win-back need triggers that do not exist yet (a usual gap, 60 days quiet); they
+// join this list with their emitters. Pure: no I/O.
 
 import { zonedWallClockToInstant } from '@/lib/time/zone'
 
-export type AutopilotKind = 'event_confirm' | 'event_reminder' | 'event_thanks' | 'booking_followup'
+export type AutopilotKind = 'welcome_follower' | 'event_confirm' | 'event_reminder' | 'event_thanks' | 'booking_followup'
 
 type Anchor =
   /** Due as soon as the person is enrolled. */
@@ -31,9 +31,9 @@ export interface AutopilotStarter {
   kind: AutopilotKind
   /** The sequence name the owner sees. */
   name: string
-  trigger: 'rsvp.created' | 'booking.created'
-  /** What the Space needs for this starter to be useful. */
-  needs: 'events' | 'bookings'
+  trigger: 'space.followed' | 'rsvp.created' | 'booking.created'
+  /** What the Space needs for this starter to be useful ('any': every Space). */
+  needs: 'any' | 'events' | 'bookings'
   anchor: Anchor
   subject: string
   body: string
@@ -42,6 +42,22 @@ export interface AutopilotStarter {
 // Merge fields (lib/spaces/drip-merge.ts): a body line whose field is empty is left out, so a line that
 // names the service goes away for a booking with no service name.
 export const AUTOPILOT_STARTERS: readonly AutopilotStarter[] = [
+  {
+    // EMAIL-136: the follower read the follow note (lib/spaces/follow-note.ts) before this could start.
+    kind: 'welcome_follower',
+    name: 'Welcome new followers',
+    trigger: 'space.followed',
+    needs: 'any',
+    anchor: { kind: 'now' },
+    subject: 'Thanks for following',
+    body: [
+      'Hi {{first_name}},',
+      '',
+      'Thanks for following. This is where you will hear about what we have coming up: events, openings and the odd bit of news.',
+      '',
+      'If there is something you would like to see from us, just reply.',
+    ].join('\n'),
+  },
   {
     kind: 'event_confirm',
     name: 'Event: you are in',
@@ -198,5 +214,5 @@ export interface StarterFacts {
  *  doing nothing, until the first RSVP or booking. Pure. */
 export function startersFor(facts: StarterFacts | null): AutopilotStarter[] {
   if (!facts) return [...AUTOPILOT_STARTERS]
-  return AUTOPILOT_STARTERS.filter((s) => (s.needs === 'events' ? facts.hostsEvents : facts.takesBookings))
+  return AUTOPILOT_STARTERS.filter((s) => (s.needs === 'any' ? true : s.needs === 'events' ? facts.hostsEvents : facts.takesBookings))
 }
