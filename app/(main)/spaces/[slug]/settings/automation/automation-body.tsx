@@ -25,7 +25,8 @@ import { loadOutreachInboxPanel } from '@/lib/comms/outreach-mailboxes'
 import { isJanitor } from '@/lib/core/roles'
 import { FunnelScorecard } from '@/components/spaces/automation/funnel-scorecard'
 import { listHeldDripEmails } from '@/lib/spaces/drip-held'
-import { listAwaitingApproval } from '@/lib/spaces/drip-approval'
+import { listAwaitingApproval, recentLetGo } from '@/lib/spaces/drip-approval'
+import { ApprovalNudge } from '@/components/spaces/automation/approval-nudge'
 import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
 import { envFlag } from '@/lib/env/string'
 import { loadAutopilot } from '@/lib/spaces/autopilot-page'
@@ -82,13 +83,14 @@ export async function AutomationBody({ slug }: { slug: string }) {
   const ownSession = !staffViewing && await readImpersonation().then(stash => stash === null, () => false)
   const showFlowWeb = ownSession && !!viewerProfileId && space.status === 'active'
     && viewerProfileId === space.ownerProfileId && caps.canEditProfile
-  const [sequences, tags, segments, held, schedules, awaiting] = await Promise.all([
+  const [sequences, tags, segments, held, schedules, awaiting, letGo] = await Promise.all([
     listSpaceSequences(space.id),
     listAudienceTags(space.id),
     listSpaceSegments(space.id),
     listHeldDripEmails(space.id),
     showFlowWeb && viewerProfileId ? manageOwnerSchedule(space.id, viewerProfileId, { command: 'status' }) : null,
     listAwaitingApproval(space.id),
+    recentLetGo(space.id),
   ])
   // AUTOPILOT (EMAIL-139): behind SPACE_AUTOPILOT_ENABLED, never on the root Space (its mail is founder outreach).
   const autopilot = envFlag('SPACE_AUTOPILOT_ENABLED') && space.type !== 'root' ? await loadAutopilot(space.id) : null
@@ -202,6 +204,15 @@ export async function AutomationBody({ slug }: { slug: string }) {
 
         {/* ASK ME FIRST (EMAIL-132): emails an ask-first sequence is holding for the owner's OK. Shown only when one
             is waiting. */}
+        {/* EMAIL-143 (screen S4): emails nobody answered in 48 hours were let go; say so, kindly, for a week. The
+            one-time phone card follows the owner's first yes. */}
+        {letGo > 0 && !staffViewing && (
+          <p className="rounded-card border border-border bg-surface p-4 text-body-sm text-text" role="status">
+            {letGo === 1 ? '1 email was' : `${letGo} emails were`} let go this week because no one answered within 48
+            hours. Nothing was sent. Turn on notifications to hear about the next one.
+          </p>
+        )}
+        {!staffViewing && <ApprovalNudge />}
         {awaiting.length > 0 && (
           <section id="waiting" className="scroll-mt-24">
             <SectionHeader title={`Waiting for your OK (${awaiting.length})`} />

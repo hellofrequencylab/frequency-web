@@ -86,6 +86,7 @@ import {
   normalizeApprovalMode,
   withApprovalHold,
   withoutApproval,
+  withLetGo,
   type ApprovalMode,
 } from '@/lib/spaces/drip-approval'
 import { isError } from '@/lib/action-result'
@@ -348,7 +349,12 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
         }
         if (gate.kind === 'skip' || gate.kind === 'expire') {
           const after = enabled.find((s) => s.step_order > step.step_order) ?? null
-          await passApprovalStep(db, row, after ? { step: after.step_order, delayHours: after.delay_hours } : null)
+          await passApprovalStep(
+            db,
+            row,
+            after ? { step: after.step_order, delayHours: after.delay_hours } : null,
+            gate.kind === 'expire' ? step.step_order : null,
+          )
           if (!after) completed++
           log.info('cron.space_drips.approval_passed', { id: row.id, step: step.step_order, why: gate.kind })
           continue
@@ -1178,12 +1184,14 @@ async function passApprovalStep(
   db: { from: (t: string) => Record<string, (...a: unknown[]) => unknown> },
   row: DueEnrollmentRow,
   next: { step: number; delayHours: unknown } | null,
+  letGoStep: number | null = null,
 ): Promise<void> {
   try {
     const q = db.from('space_drip_enrollments') as unknown as {
       update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => { eq: (c: string, v: string) => Promise<{ error: unknown }> } }
     }
-    const context = withoutApproval(row.context)
+    // EMAIL-143: an email nobody answered in 48 hours is let go, and the page says so (screen S4).
+    const context = letGoStep === null ? withoutApproval(row.context) : withLetGo(row.context, letGoStep, new Date().toISOString())
     await q
       .update(
         next

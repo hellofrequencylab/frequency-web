@@ -61,6 +61,23 @@ export function withApprovalHold(context: unknown, stepOrder: number, since: str
   return { ...asCtx(context), approval_hold: { step: stepOrder, at: since } }
 }
 
+/** The context once an unanswered step is let go (EMAIL-143): done with, plus a note of what was let go and
+ *  when, which the Automation page reads to say "N emails were let go while you were away". Pure. */
+export function withLetGo(context: unknown, stepOrder: number, at: string): Record<string, unknown> {
+  return { ...withoutApproval(context), let_go: { step: stepOrder, at } }
+}
+
+/** How many emails were let go since `sinceMs`, from enrollment contexts. Pure. */
+export function countLetGo(contexts: readonly unknown[], sinceMs: number): number {
+  let n = 0
+  for (const c of contexts) {
+    const lg = asCtx(asCtx(c).let_go)
+    const at = typeof lg.at === 'string' ? Date.parse(lg.at) : NaN
+    if (Number.isFinite(at) && at >= sinceMs) n++
+  }
+  return n
+}
+
 /** The context once a step is done with (sent, skipped or expired): no hold, no answer left behind. Pure. */
 export function withoutApproval(context: unknown): Record<string, unknown> {
   const rest = { ...asCtx(context) }
@@ -239,5 +256,21 @@ export async function undoDripApproval(spaceId: string, enrollmentId: string): P
   } catch (err) {
     log.error('spaces.drip.approval_undo_failed', { spaceId, enrollmentId, error: briefError(err) })
     return { error: 'Could not undo that. Try again.' }
+  }
+}
+
+/** How many of this Space's emails were let go unanswered in the last 7 days (EMAIL-143). 0 on any error. */
+export async function recentLetGo(spaceId: string): Promise<number> {
+  if (!spaceId) return 0
+  try {
+    const { data } = await db()
+      .from('space_drip_enrollments')
+      .select('context')
+      .eq('space_id', spaceId)
+      .not('context->let_go', 'is', null)
+      .eq('space_id', spaceId)
+    return countLetGo((data ?? []).map((r) => r.context), Date.now() - 7 * 86_400_000)
+  } catch {
+    return 0
   }
 }
