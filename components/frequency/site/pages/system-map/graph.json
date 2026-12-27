@@ -326,7 +326,8 @@
         "circle0",
         "circle1",
         "circle2",
-        "circle3"
+        "circle3",
+        "circle4"
       ],
       "links": [
         "channels",
@@ -459,7 +460,7 @@
     "channels": {
       "id": "channels",
       "name": "Channels",
-      "desc": "A Channel connects people and Circles around one shared topic.",
+      "desc": "A Channel is an online topic. Programs sit in their own labelled group at the top of the list, and a Circle can follow up to three Channels.",
       "source": "groups/channels",
       "children": [
         "channels0",
@@ -478,8 +479,8 @@
     },
     "channels0": {
       "id": "channels0",
-      "name": "Topic directory",
-      "desc": "Browse the things people practice, from breathwork to creativity.",
+      "name": "Programs & topics",
+      "desc": "Browse Frequency's Programs first, then the topics people practice, from breathwork to creativity.",
       "source": "",
       "children": [],
       "links": [],
@@ -1476,7 +1477,7 @@
     "house": {
       "id": "house",
       "name": "Frequency Programs",
-      "desc": "Start from one of Frequency’s six house Programs. Each has a home Circle and a Starter for creating your own local version.",
+      "desc": "Start from one of Frequency’s six house Programs. Each has its own Channel, a home Circle where Frequency teaches it, and a Starter for your own local version.",
       "source": "#lib/programs/house-programs.ts",
       "children": [
         "meld",
@@ -1564,8 +1565,8 @@
     },
     "celestial": {
       "id": "celestial",
-      "name": "The Celestial Table",
-      "desc": "The Celestial Table is Frequency's seasonal feast program. Share a meal around one long table at each turn of the year, answer two or three real questions, and mark the open and the close. No astrology needed.",
+      "name": "Celestial Table",
+      "desc": "Celestial Table is Frequency's seasonal feast program. Share a meal around one long table at each turn of the year, answer two or three real questions, and mark the open and the close. No astrology needed.",
       "source": "",
       "children": [
         "celestialMeet",
@@ -1580,7 +1581,7 @@
       "vision": false,
       "parent": "house",
       "href": "/discover/circles/celestial-table",
-      "destination": "The Celestial Table Circle"
+      "destination": "Celestial Table Circle"
     },
     "mindless": {
       "id": "mindless",
@@ -2133,7 +2134,7 @@
     "program": {
       "id": "program",
       "name": "Programs & Chapters",
-      "desc": "A creator can turn a flagship Circle into a Program blueprint. A Starter creates a Circle. Linking a formal Chapter is a separate step.",
+      "desc": "A creator can turn a flagship Circle into a Program blueprint. A Circle runs a Program when the Program is one of its Channels, and every published Circle that runs it is a Chapter automatically.",
       "source": "groups/run-a-program",
       "children": [
         "program0",
@@ -2177,7 +2178,7 @@
     "program2": {
       "id": "program2",
       "name": "Start a Chapter",
-      "desc": "Prepare a local group from the blueprint. Formal Chapter affiliation is linked separately.",
+      "desc": "Start a Circle from the blueprint. Once it is published it wears the Chapter badge, with nothing to link or approve.",
       "source": "",
       "children": [],
       "links": [],
@@ -3685,7 +3686,7 @@
     "subscriptions2": {
       "id": "subscriptions2",
       "name": "Shared membership",
-      "desc": "Eligible partner groups or chapters can offer a membership across Spaces.",
+      "desc": "Eligible partner groups or locations can offer a membership across Spaces.",
       "source": "",
       "children": [],
       "links": [],
@@ -3778,7 +3779,7 @@
     "partners": {
       "id": "partners",
       "name": "Collective & Network",
-      "desc": "Collective connects independently owned Spaces. Network puts chapters of one organization under a parent Space.",
+      "desc": "Collective connects independently owned Spaces. Network puts the locations of one organization under a parent Space.",
       "source": "spaces/collective",
       "children": [
         "partners0",
@@ -3823,8 +3824,8 @@
     },
     "partners2": {
       "id": "partners2",
-      "name": "Network chapters",
-      "desc": "A parent organization manages the chapter Spaces it owns.",
+      "name": "Network locations",
+      "desc": "A parent organization manages the location Spaces it owns.",
       "source": "",
       "children": [],
       "links": [],
@@ -4048,7 +4049,7 @@
     "meldHome": {
       "id": "meldHome",
       "name": "Home Circle",
-      "desc": "Meet the group that anchors Meld.",
+      "desc": "Where Frequency teaches Meld. The Program page lists it on its own Home Circle line, apart from the Chapters.",
       "source": "",
       "children": [],
       "links": [
@@ -4063,7 +4064,7 @@
     "meldStart": {
       "id": "meldStart",
       "name": "Start locally",
-      "desc": "Use this Starter, choose a place and invite your people. You can connect a formal Chapter separately.",
+      "desc": "Use this Starter, choose a place and invite your people. Once published, your Circle is a Meld Chapter automatically.",
       "source": "",
       "children": [],
       "links": [
@@ -4109,7 +4110,7 @@
     "wildheartHome": {
       "id": "wildheartHome",
       "name": "Home Circle",
-      "desc": "Meet the group that anchors Wildheart.",
+      "desc": "Where Frequency teaches Wildheart. The Program page lists it on its own Home Circle line, apart from the Chapters.",
       "source": "",
       "children": [],
       "links": [
@@ -4124,7 +4125,7 @@
     "wildheartStart": {
       "id": "wildheartStart",
       "name": "Start locally",
-      "desc": "Use this Starter, choose a place and invite your people. You can connect a formal Chapter separately.",
+      "desc": "Use this Starter, choose a place and invite your people. Once published, your Circle is a Wildheart Chapter automatically.",
       "source": "",
       "children": [],
       "links": [
@@ -4170,7 +4171,7 @@
     "heartsHome": {
       "id": "heartsHome",
       "name": "Home Circle",
-      "desc": "Meet the group that anchors Hearts on Fire.",
+      "desc": "Where Frequency teaches Hearts on Fire. The Program page lists it on its own Home Circle line, apart from the Chapters.",
       "source": "",
       "children": [],
       "links": [
@@ -4185,7 +4186,7 @@
     "heartsStart": {
       "id": "heartsStart",
       "name": "Start locally",
-      "desc": "Use this Starter, choose a place and invite your people. You can connect a formal Chapter separately.",
+      "desc": "Use this Starter, choose a place and invite your people. Once published, your Circle is a Hearts on Fire Chapter automatically.",
       "source": "",
       "children": [],
       "links": [
@@ -4231,7 +4232,7 @@
     "celestialHome": {
       "id": "celestialHome",
       "name": "Home Circle",
-      "desc": "Meet the group that anchors The Celestial Table.",
+      "desc": "Where Frequency teaches Celestial Table. The Program page lists it on its own Home Circle line, apart from the Chapters.",
       "source": "",
       "children": [],
       "links": [
@@ -4240,13 +4241,13 @@
       "vision": false,
       "parent": "celestial",
       "href": "/discover/circles/celestial-table",
-      "destination": "The Celestial Table Circle",
+      "destination": "Celestial Table Circle",
       "addedIn": 2
     },
     "celestialStart": {
       "id": "celestialStart",
       "name": "Start locally",
-      "desc": "Use this Starter, choose a place and invite your people. You can connect a formal Chapter separately.",
+      "desc": "Use this Starter, choose a place and invite your people. Once published, your Circle is a Celestial Table Chapter automatically.",
       "source": "",
       "children": [],
       "links": [
@@ -4256,7 +4257,7 @@
       "vision": false,
       "parent": "celestial",
       "href": "/circles/starter/celestial-table",
-      "destination": "The Celestial Table Starter",
+      "destination": "Celestial Table Starter",
       "addedIn": 2
     },
     "mindlessMeet": {
@@ -4292,7 +4293,7 @@
     "mindlessHome": {
       "id": "mindlessHome",
       "name": "Home Circle",
-      "desc": "Meet the group that anchors Mindless.",
+      "desc": "Where Frequency teaches Mindless. The Program page lists it on its own Home Circle line, apart from the Chapters.",
       "source": "",
       "children": [],
       "links": [
@@ -4307,7 +4308,7 @@
     "mindlessStart": {
       "id": "mindlessStart",
       "name": "Start locally",
-      "desc": "Use this Starter, choose a place and invite your people. You can connect a formal Chapter separately.",
+      "desc": "Use this Starter, choose a place and invite your people. Once published, your Circle is a Mindless Chapter automatically.",
       "source": "",
       "children": [],
       "links": [
@@ -4353,7 +4354,7 @@
     "moflowHome": {
       "id": "moflowHome",
       "name": "Home Circle",
-      "desc": "Meet the group that anchors MoFlow.",
+      "desc": "Where Frequency teaches MoFlow. The Program page lists it on its own Home Circle line, apart from the Chapters.",
       "source": "",
       "children": [],
       "links": [
@@ -4368,7 +4369,7 @@
     "moflowStart": {
       "id": "moflowStart",
       "name": "Start locally",
-      "desc": "Use this Starter, choose a place and invite your people. You can connect a formal Chapter separately.",
+      "desc": "Use this Starter, choose a place and invite your people. Once published, your Circle is a MoFlow Chapter automatically.",
       "source": "",
       "children": [],
       "links": [
@@ -6412,8 +6413,8 @@
     },
     "chapterConnect": {
       "id": "chapterConnect",
-      "name": "Link a Chapter",
-      "desc": "Connect a local group to the parent Program through its Chapter process.",
+      "name": "Chapter badge",
+      "desc": "A published Circle running the Program wears its Chapter badge on its own. The home Circle is listed on its own line and is not counted as a Chapter.",
       "source": "",
       "children": [],
       "links": [
@@ -6421,8 +6422,8 @@
       ],
       "vision": false,
       "parent": "remix",
-      "href": "/help/groups/run-a-program",
-      "destination": "Chapter guide",
+      "href": "/help/groups/programs-and-chapters",
+      "destination": "Programs and Chapters",
       "addedIn": 2
     },
     "cityChoose": {
@@ -7496,6 +7497,22 @@
       "parent": "insights3",
       "href": "/features",
       "destination": "Platform features",
+      "addedIn": 2
+    },
+    "circle4": {
+      "id": "circle4",
+      "name": "What it does",
+      "desc": "A Circle page shows the Program it runs, the Channels it follows, the Journeys it is doing and its Practice.",
+      "source": "",
+      "children": [],
+      "links": [
+        "channels",
+        "program"
+      ],
+      "vision": false,
+      "parent": "circle",
+      "href": "/discover/circles",
+      "destination": "Find a Circle",
       "addedIn": 2
     }
   },

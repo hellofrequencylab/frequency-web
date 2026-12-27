@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-159",
+  "title": "One inbox: every message a Space gets in one list, with where it came from",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/comms/messages-core.ts",
+    "ref": "Smart email plan 5.1; design screens S5 / S5b / S5c"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. A Space's Conversations page is a full ticket workspace (scopes, statuses, assignees) with no plain answer to 'who is waiting on me', and bookings live on a different page. BUILT behind MESSAGES_UNIFIED_ENABLED: a bare visit opens Messages, one list of email replies, site chat (channel in_app), contact form and event questions (metadata.relay_source, now on ConversationListRow.source) and, under Bookings, upcoming bookings. Filters All, Waiting, Email, Chat, Bookings; opens on Waiting when anything waits; 'You are all caught up' when nothing does. A row opens the thread in the full inbox (?id=), so reply, Vera draft and follow-ups are the existing ones; ?view=inbox or any filter keeps the full inbox. Read only, no migration. Next: 5.2 drafted replies on the row (Reply ready, This one is yours).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-159.mjs",
+    "checked": "2026-12-27",
+    "evidence": "Fails on main (no Messages list). Passes after; vitest messages-core (3) passed; eslint, subset typecheck and the repo guards pass."
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}

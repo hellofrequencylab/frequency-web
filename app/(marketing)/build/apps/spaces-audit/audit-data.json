@@ -44,9 +44,9 @@
     ],
     [
       "Network",
-      "Partners + Chapters",
+      "Partners + Locations",
       "Keep shared work in scope",
-      "Eligible owners can respond to listing invitations. Partners handles joint distribution. Chapters and client websites depend on the Space and your role."
+      "Eligible owners can respond to listing invitations. Partners handles joint distribution. Locations and client websites depend on the Space and your role."
     ]
   ],
   "info": [
@@ -401,14 +401,14 @@
       "Open from Plan & billing"
     ],
     [
-      "Chapters",
-      "Chapters",
+      "Locations",
+      "Locations",
       "App",
-      "Restrict chapter controls to eligible network owners.",
+      "Restrict location controls to eligible network owners.",
       "space.chapters",
       "Standard menu",
       "/spaces/[slug]/settings/chapters",
-      "Open from Chapters"
+      "Open from Locations"
     ],
     [
       "Danger zone",
@@ -756,7 +756,7 @@
     ],
     [
       "settings/chapters",
-      "Chapters",
+      "Locations",
       "Console"
     ],
     [
