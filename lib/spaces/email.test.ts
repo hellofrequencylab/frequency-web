@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 // PER-SPACE EMAIL send backbone (ENTITY-SPACES-BUILD Phase 3). What is locked here, all network-free
 // (auth + store + capability seam + the Resend sender + suppression + token + admin client are mocked,
@@ -338,6 +338,7 @@ import {
   normalizeRecipients,
   normalizeEmail,
   spaceFromLine,
+  spaceCampaignFallbackFrom,
   consentPurposeForLane,
   isSpaceEmailEnabled,
   setSpaceEmailEnabled,
@@ -401,6 +402,28 @@ describe('normalizeEmail / normalizeRecipients (pure, fail-closed)', () => {
   })
   it('returns [] for a non-array', () => {
     expect(normalizeRecipients(null)).toEqual([])
+  })
+})
+
+describe('spaceCampaignFallbackFrom (EMAIL-170)', () => {
+  const saved = { m: process.env.EMAIL_MARKETING_FROM, f: process.env.EMAIL_FROM }
+  afterEach(() => {
+    if (saved.m === undefined) delete process.env.EMAIL_MARKETING_FROM
+    else process.env.EMAIL_MARKETING_FROM = saved.m
+    if (saved.f === undefined) delete process.env.EMAIL_FROM
+    else process.env.EMAIL_FROM = saved.f
+  })
+  it('uses the marketing sender when set, so campaigns never ride the sign-in domain', () => {
+    process.env.EMAIL_FROM = 'Frequency <noreply@send.x.com>'
+    process.env.EMAIL_MARKETING_FROM = 'Frequency <hello@news.x.com>'
+    expect(spaceCampaignFallbackFrom()).toBe('Frequency <hello@news.x.com>')
+  })
+  it('falls back to EMAIL_FROM when the marketing sender is unset or blank', () => {
+    process.env.EMAIL_FROM = 'Frequency <noreply@send.x.com>'
+    process.env.EMAIL_MARKETING_FROM = '  '
+    expect(spaceCampaignFallbackFrom()).toBe('Frequency <noreply@send.x.com>')
+    delete process.env.EMAIL_MARKETING_FROM
+    expect(spaceCampaignFallbackFrom()).toBe('Frequency <noreply@send.x.com>')
   })
 })
 
