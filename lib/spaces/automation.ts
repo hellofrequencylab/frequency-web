@@ -221,12 +221,6 @@ function ruleSequenceId(raw: unknown): string | null {
   return typeof id === 'string' && id ? id : null
 }
 
-/** The sequence a rule enrolls into (EMAIL-166), read off its stored action config. */
-function ruleSequenceId(raw: unknown): string | null {
-  const id = raw && typeof raw === 'object' ? (raw as Record<string, unknown>).sequenceId : null
-  return typeof id === 'string' && id ? id : null
-}
-
 function mapRule(r: Row): SpaceAutomationRule {
   return {
     id: String(r.id),
