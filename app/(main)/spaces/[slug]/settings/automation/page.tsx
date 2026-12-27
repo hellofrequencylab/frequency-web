@@ -9,6 +9,8 @@ import {
 import { AutomationBody } from './automation-body'
 import { spaceAutomationAllowed } from '@/lib/spaces/automation-access'
 import { consoleBack } from '@/lib/spaces/console-back'
+import { SpaceEmailTabs } from '@/components/spaces/email/space-email-tabs'
+import { envFlag } from '@/lib/env/string'
 
 // OWNER AUTOMATION SURFACE (R5, business-accounts Automation). A centered, no-rail-less Focus surface at
 // /spaces/<slug>/settings/automation, registered like the other owner settings sub-pages (it matches the
@@ -76,6 +78,8 @@ export default async function SpaceAutomationPage({
       description="Set up rules that fire on a trigger, and drip sequences that email your own contacts on a schedule."
       width="wide"
     >
+      {/* EMAIL-156 (plan 3.7): behind the Email Home switch, Sequences is one of the six Email tabs. */}
+      {envFlag('EMAIL_HOME_V2_ENABLED') && <SpaceEmailTabs slug={slug} view="sequences" />}
       <AutomationBody slug={slug} />
     </ConsoleFocusTemplate>
   )
