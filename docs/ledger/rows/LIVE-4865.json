@@ -1,0 +1,24 @@
+{
+  "id": "LIVE-4865",
+  "title": "Device Studio threw an error on every load while the board animation started",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/theme/cu-boot-scene.ts",
+    "ref": "Path B live walk-through in Chrome, 2026-12-27: /admin/cyberunicorn logged TypeError: Cannot read properties of undefined (reading 'length') on every load."
+  },
+  "detail": "The boot animation on Device Studio arms its loop with performance.now(), then reads each frame's own timestamp. Chrome stamps a frame with when it began, which trails that read by hundreds of ms after a long task (the admin page is heavy). The first frame then had a negative elapsed time, so the loading line index went below zero, drawText got undefined, and the scene threw instead of drawing. Elapsed is now clamped at zero. A test replays a frame stamped 500 ms early.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "let elapsed = Math.max(0, now - start)",
+    "paths": [
+      "lib/theme/cu-boot-scene.ts"
+    ],
+    "evidence": "lib/theme/cu-boot-scene.test.ts fails before the fix with the same TypeError, passes after",
+    "checked": "2026-12-27"
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}

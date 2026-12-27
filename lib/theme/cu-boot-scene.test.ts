@@ -123,4 +123,17 @@ describe('startBootScene', () => {
     expect(calls.some((c) => c.name === 'fillText' && c.args[0] === '%')).toBe(true) // "64%"
     stop()
   })
+
+  it('survives a first frame stamped before the loop was armed (busy page, late font load)', async () => {
+    now = 1000
+    const canvas = document.createElement('canvas')
+    const stop = startBootScene(canvas, { finale: false })
+    await settle()
+    const queued = [...rafQueue.values()]
+    rafQueue.clear()
+    // Chrome stamps a frame with when it began, which trails performance.now() by hundreds of ms after a
+    // long task. A negative elapsed must not index the loading lines below zero (live TypeError 2026-12-27).
+    expect(() => queued.forEach((cb) => cb(500))).not.toThrow()
+    stop()
+  })
 })
