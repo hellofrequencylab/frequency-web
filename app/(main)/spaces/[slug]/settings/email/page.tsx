@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation'
 import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
-import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/entitlements'
+import { resolveSpaceManageAccess, getSpaceCapabilities, spaceHasEntitlement } from '@/lib/spaces/entitlements'
+import { asSpacePlan, SPACE_EMAIL_CUSTOM_IDENTITY_KEY } from '@/lib/pricing/plans'
 import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
 import { EmailBody } from './email-body'
 import { SpaceEmailTabs } from '@/components/spaces/email/space-email-tabs'
@@ -19,6 +20,8 @@ import { loadEmailResults } from '@/lib/spaces/email-results'
 import { EmailResults } from '@/components/spaces/email/email-results'
 import { loadEmailAudiences } from '@/lib/spaces/email-audiences'
 import { EmailAudiences } from '@/components/spaces/email/email-audiences'
+import { loadEmailSettings } from '@/lib/spaces/email-settings'
+import { EmailSettings } from '@/components/spaces/email/email-settings'
 
 // OWNER EMAIL SURFACE (ENTITY-SPACES-BUILD §C Phase 3, "campaign authoring"). A centered, no-rail Focus
 // surface (registered 'none' for /spaces/<slug>/settings/email in page-chrome.ts, alongside the other
@@ -115,6 +118,25 @@ export default async function SpaceEmailPage({
       <ConsoleFocusTemplate back={consoleBack(slug, 'marketing')} eyebrow={brandName} title="Audiences" description="Who you can email, and how many get it today." width="wide">
         <SpaceEmailTabs slug={slug} view="audiences" />
         <EmailAudiences slug={slug} view={audiences} readOnly={staffViewing || !caps.canEditProfile} />
+      </ConsoleFocusTemplate>
+    )
+  }
+  // EMAIL SETTINGS (EMAIL-155, plan 3.6): `?view=settings` behind the same switch. Look, sender, safety and
+  // the Space's email switch. The sender setup stays the owner's, exactly as on the writer.
+  if (view === 'settings') {
+    const settings = await loadEmailSettings(space.id)
+    const isOwner = !staffViewing && space.ownerProfileId === viewerProfileId
+    const paidPlan = asSpacePlan(space.plan) !== 'free'
+    return (
+      <ConsoleFocusTemplate back={consoleBack(slug, 'marketing')} eyebrow={brandName} title="Email settings" width="wide">
+        <SpaceEmailTabs slug={slug} view="settings" />
+        <EmailSettings
+          slug={slug}
+          spaceId={space.id}
+          settings={settings}
+          sender={isOwner ? { domain: space.domain, paidPlan, paid: paidPlan && spaceHasEntitlement(space, SPACE_EMAIL_CUSTOM_IDENTITY_KEY) } : null}
+          readOnly={staffViewing || !caps.canEditProfile}
+        />
       </ConsoleFocusTemplate>
     )
   }
