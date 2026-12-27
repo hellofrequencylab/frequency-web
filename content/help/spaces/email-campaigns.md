@@ -5,7 +5,7 @@ category: spaces
 order: 23
 group: Grow it
 published: 2026-11-30
-updated: 2026-12-16
+updated: 2026-12-27
 audience: host
 featureKeys: [space-email]
 keywords: [email, newsletter, campaign, broadcast, announcement, mailing list, schedule email, send to members, segment, template]
@@ -32,9 +32,69 @@ We add an unsubscribe link to every email, and anyone who unsubscribed or whose 
 
 **Deliverability** shows how many were sent, delivered, bounced and marked as spam, plus your recent sends and the addresses that can't be emailed. **Campaigns** lists what you've sent and what's scheduled.
 
+
+### What your emails brought
+
+Above the delivery numbers, **What your emails brought** counts the RSVPs, bookings, joins and purchases that came after someone clicked one of your emails, within 7 days, over the last 90 days. Each one is credited to the email they clicked last. Automatic emails from your sequences share one row.
+
+It's a floor, not the whole story: someone who read your email and came back another way isn't counted. The panel shows up once someone has clicked one of your emails.
+
 ## Make it look like you
 
 Email has three tabs: **Campaigns** to write and send, **Design** to build a branded email block by block, and **Style** to set the brand colors every campaign picks up. To send from your own address, like `hello@yourname.com`, see [Send Space email from your own domain](/help/spaces/email-domain).
+
+## Look at each automatic email first
+
+Sequences send on their own once someone joins, RSVPs or books. If you want to see each one before it goes, open **Manage**, then **Automation**, and tick **Ask me first** on that sequence.
+
+From then on, each email waits under **Waiting for your OK**. Tap **Send** and it goes out on its next run, or **Skip this one** to let that email go by. If you don't answer within 48 hours, that one email is skipped and the sequence moves on.
+
+## Follow-ups your Space starts with
+
+New Spaces come with seven follow-up emails, all set to **Ask me first**, so you see each one before it goes:
+
+| Email | When it goes |
+|---|---|
+| Welcome | Right after someone follows your Space |
+| You're in | Right after someone RSVPs to your event |
+| Reminder | The day before the event (skipped if they RSVP'd inside that day) |
+| Thanks for coming | 9 AM the morning after the event, in the event's time zone |
+| How did it go | Two days after a booked visit |
+| Time for your next visit? | When someone who has booked at least twice reaches their usual time between visits |
+| It's been a while | 60 days after someone's last visit, if they haven't booked again |
+
+When someone taps **Follow**, they first see a short note that you may email them, starting with a welcome, and that they can unsubscribe from any email. Only after they confirm do they appear in your contacts.
+
+You'll find them in **Autopilot**, at the top of **Manage**, then **Automation**. Each row has a switch to turn it on or off and an eye to read the email. To change the words, open it under **Drip sequences** on the same page.
+
+If your Space was made before Autopilot, you'll see **Turn on Autopilot** there instead. It adds only the follow-ups that fit what your Space does (event ones if you host events, booking ones if you take bookings), every one set to ask you first. When new follow-ups come out, an **Add more** button offers them. People who unsubscribed, bounced or marked you as spam are always left out.
+
+When an email is waiting for your OK, you get one notification on your phone (if you turned on notifications) and in your bell. Tap it to land on **Waiting for your OK**, where you send or skip each one. When just one email is waiting, the notification has its own **Send** and **Review** buttons. After you send or skip, you have 10 seconds to tap **Undo**, on your phone or on the page. If no one answers within 48 hours, that email is let go (nothing is sent), and the page tells you how many were let go that week. The first time you send one from the page, you'll be offered a quick way to add Frequency to your phone's Home Screen and turn on notifications, so the next one reaches you.
+
+At first every follow-up asks you before it sends, and lets go after 48 hours with no answer. Once you trust them, pick **Send on its own** above the list. You'll see how often you said yes, then confirm once. They still keep to a few limits: people who opted out never get one, your Space sends up to 25 a day, nothing goes between 8 PM and 7 AM in your Space's time zone (those wait for the morning), and if several recent emails bounce, Autopilot goes back to asking you first and tells you why. Pick **Ask me first** any time to go back.
+
+Each one runs again for every new moment: a regular who RSVPs to your next event gets that event's reminder and thanks too, and someone who books again hears from you after each visit. One that is still waiting to go keeps its date, except the last two: a new booking moves them to count from the new visit, so nobody hears "it's been a while" right after coming in.
+
+The event emails go to that event's own guests as notes from the host, so they reach someone who RSVP'd even if they never signed up for your newsletter. Anyone who turned off event emails from you won't get them.
+
+## Tell your people about a new event
+
+When your Space hosts an event, open the event page and tap **Tell your people** (it also opens on its own the first time). You get:
+
+- **A short note, already written.** Tap it to change the words.
+- **Email.** Goes to everyone who said yes to hearing from you, at 8 in the morning your time. People who unsubscribed, bounced or marked you as spam are always left out.
+- **Post on your page.** The same words, on your Space's page right away.
+- **Link.** Copy it for Instagram, or the front desk.
+
+Tap the button once and it is done. The email waits under **Email** until it goes, so you can change or cancel it there. If nobody has said yes to email yet, share the link: everyone who comes can join your list.
+
+### After you add a product
+
+The same sheet opens right after you add a live item to your Shop, with "Something new on the shelf" already written. You can open it again from **Tell your people** on the item's page. The email goes the next morning at 8.
+
+## Email a list you are looking at
+
+On your Space's **Memberships** page, tap **All members** or a membership under **Email these people**. A new email opens with those people already picked, so you only write the words. People who unsubscribed, bounced or marked you as spam are still left out.
 
 ## Common questions
 

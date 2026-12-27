@@ -7,9 +7,10 @@ import { isSpaceEmailEnabled } from '@/lib/spaces/email-toggle'
 import { countMonthSends } from '@/lib/spaces/email'
 import { MeterUpsell } from '@/components/pricing/meter-upsell'
 import { loadEditableSpaceCampaign } from '@/lib/spaces/campaigns'
-import { listAudienceTags } from '@/lib/spaces/audiences'
+import { listAudienceTags, MEMBER_SEGMENT_TOPIC } from '@/lib/spaces/audiences'
 import { listSpaceSegments } from '@/lib/spaces/segments'
 import { loadSpaceBroadcastSegments } from '@/lib/spaces/broadcast-audience'
+import { presetSegmentKey } from '@/lib/spaces/email-these-people'
 import { listSpaceEmailTemplates } from '@/lib/spaces/email-templates'
 import { SectionHeader } from '@/components/ui/section-header'
 import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
@@ -18,6 +19,7 @@ import { EmailEnableCard } from '@/components/spaces/email/email-enable-card'
 import { ComposerShell } from '@/components/spaces/email/composer-shell'
 import { CampaignList } from '@/components/spaces/email/campaign-list'
 import { AnalyticsPanel } from '@/components/spaces/email/analytics-panel'
+import { OutcomesPanel } from '@/components/spaces/email/outcomes-panel'
 import { SuppressionList } from '@/components/spaces/email/suppression-list'
 import { EmailIdentitySetup } from '@/components/spaces/email/email-identity-setup'
 import { SpaceInboxAddressCard } from '@/components/spaces/email/space-inbox-address-setup'
@@ -47,7 +49,7 @@ import { RecentSends } from '@/components/spaces/email/recent-sends'
 // composer / enable card render read-only. Every WRITE action stays gated on canEditProfile server-side.
 // VOICE (CONTENT-VOICE §10): plain labels, no narrated feelings, no em/en dashes.
 
-export async function EmailBody({ slug, editId }: { slug: string; editId?: string }) {
+export async function EmailBody({ slug, editId, to }: { slug: string; editId?: string; to?: string }) {
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -116,6 +118,9 @@ export async function EmailBody({ slug, editId }: { slug: string; editId?: strin
     editId && !staffViewing ? loadEditableSpaceCampaign(space.id, editId) : null,
   ])
 
+  // EMAIL THESE PEOPLE (EMAIL-146): a list the Space itself offers, picked before the owner types a word.
+  const preset = editing ? null : presetSegmentKey(to, memberSegments.map((m) => m.key))
+
   return (
     <>
       {staffViewing && <StaffPreviewBanner spaceName={brandName} />}
@@ -138,12 +143,14 @@ export async function EmailBody({ slug, editId }: { slug: string; editId?: strin
         <section>
           <SectionHeader title={editing ? 'Edit campaign' : 'New campaign'} />
           <ComposerShell
-            key={editId ?? 'new'}
+            key={editId ?? (preset ? `to-${preset}` : 'new')}
             unavailable={Boolean(editId) && !editing && !staffViewing}
             initial={
               editing
                 ? { id: editing.id, subject: editing.subject, body: editing.body, topic: editing.topic, filter: editing.filter }
-                : undefined
+                : preset
+                  ? { subject: '', body: '', topic: MEMBER_SEGMENT_TOPIC, filter: { tag: null, memberSegment: preset } }
+                  : undefined
             }
             spaceId={space.id}
             slug={space.slug}
@@ -163,6 +170,9 @@ export async function EmailBody({ slug, editId }: { slug: string; editId?: strin
 
         <section>
           <div className="space-y-6">
+            <Suspense fallback={null}>
+              <OutcomesPanel spaceId={space.id} />
+            </Suspense>
             <Suspense fallback={null}>
               <AnalyticsPanel spaceId={space.id} />
             </Suspense>

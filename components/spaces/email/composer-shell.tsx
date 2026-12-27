@@ -70,7 +70,8 @@ export function ComposerShell({
   /** A staff preview renders the whole composer read-only. */
   readOnly?: boolean
   /** A saved draft or failed campaign to reopen, with the audience it was saved with. */
-  initial?: { id: string; subject: string; body: string; topic: NotificationTopic; filter: AudienceFilter }
+  /** A campaign to edit (with `id`), or a new one with its audience already picked (EMAIL-146, no `id`). */
+  initial?: { id?: string; subject: string; body: string; topic: NotificationTopic; filter: AudienceFilter }
   /** The owner asked to reopen a campaign that can no longer be edited. Said once, on opening. */
   unavailable?: boolean
 }) {

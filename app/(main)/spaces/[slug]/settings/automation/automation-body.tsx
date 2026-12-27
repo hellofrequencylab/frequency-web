@@ -18,13 +18,19 @@ import { SequencesPanel } from '@/components/spaces/automation/sequences-panel'
 import { TemplatesPanel } from '@/components/spaces/automation/templates-panel'
 import { DealEnrollQueue } from '@/components/spaces/automation/deal-enroll-queue'
 import { HeldDripEmails } from '@/components/spaces/automation/held-drip-emails'
+import { AwaitingApproval } from '@/components/spaces/automation/awaiting-approval'
 import { PlatformFlows } from '@/components/spaces/automation/platform-flows'
 import { OutreachInboxes } from '@/components/spaces/automation/outreach-inboxes'
 import { loadOutreachInboxPanel } from '@/lib/comms/outreach-mailboxes'
 import { isJanitor } from '@/lib/core/roles'
 import { FunnelScorecard } from '@/components/spaces/automation/funnel-scorecard'
 import { listHeldDripEmails } from '@/lib/spaces/drip-held'
+import { listAwaitingApproval, recentLetGo } from '@/lib/spaces/drip-approval'
+import { ApprovalNudge } from '@/components/spaces/automation/approval-nudge'
 import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
+import { envFlag } from '@/lib/env/string'
+import { loadAutopilot } from '@/lib/spaces/autopilot-page'
+import { AutopilotPanel } from '@/components/spaces/automation/autopilot-panel'
 
 // AUTOMATION BODY — the chrome-free automation surface (rules + drip sequences), self-gating so it is
 // safe to mount anywhere. It returns null when the viewer may not manage this Space (the page still 404s
@@ -77,13 +83,17 @@ export async function AutomationBody({ slug }: { slug: string }) {
   const ownSession = !staffViewing && await readImpersonation().then(stash => stash === null, () => false)
   const showFlowWeb = ownSession && !!viewerProfileId && space.status === 'active'
     && viewerProfileId === space.ownerProfileId && caps.canEditProfile
-  const [sequences, tags, segments, held, schedules] = await Promise.all([
+  const [sequences, tags, segments, held, schedules, awaiting, letGo] = await Promise.all([
     listSpaceSequences(space.id),
     listAudienceTags(space.id),
     listSpaceSegments(space.id),
     listHeldDripEmails(space.id),
     showFlowWeb && viewerProfileId ? manageOwnerSchedule(space.id, viewerProfileId, { command: 'status' }) : null,
+    listAwaitingApproval(space.id),
+    recentLetGo(space.id),
   ])
+  // AUTOPILOT (EMAIL-139): behind SPACE_AUTOPILOT_ENABLED, never on the root Space (its mail is founder outreach).
+  const autopilot = envFlag('SPACE_AUTOPILOT_ENABLED') && space.type !== 'root' ? await loadAutopilot(space.id) : null
 
   const segmentOptions = segments.map((s) => ({ id: s.id, name: s.name }))
 
@@ -142,6 +152,22 @@ export async function AutomationBody({ slug }: { slug: string }) {
           </section>
         )}
 
+        {autopilot && (
+          <section id="autopilot">
+            <SectionHeader title="Autopilot" />
+            <AutopilotPanel spaceId={space.id}
+              slug={space.slug}
+              rows={autopilot.rows}
+              missing={autopilot.missing}
+              readOnly={staffViewing}
+              sendsOnItsOwn={autopilot.sendsOnItsOwn === true}
+              ownOpen={envFlag('SPACE_AUTOPILOT_SEND_OWN_ENABLED')}
+              tally={autopilot.tally ?? { yes: 0, answered: 0 }}
+              pausedItself={autopilot.pausedItself === true}
+            />
+          </section>
+        )}
+
         {/* TEMPLATES (ADR-796, Decision 3): the blank-canvas "Rules" builder was removed (open-canvas
             automation is the named adoption killer). These ready-made sequences are the on-ramp: add one,
             review its steps, turn it on. A triggered template also wires the rule that auto-enrolls the
@@ -175,6 +201,27 @@ export async function AutomationBody({ slug }: { slug: string }) {
             readOnly={staffViewing}
           />
         </section>
+
+        {/* ASK ME FIRST (EMAIL-132): emails an ask-first sequence is holding for the owner's OK. Shown only when one
+            is waiting. */}
+        {/* EMAIL-143 (screen S4): emails nobody answered in 48 hours were let go; say so, kindly, for a week. The
+            one-time phone card follows the owner's first yes. */}
+        {letGo > 0 && !staffViewing && (
+          <p className="rounded-card border border-border bg-surface p-4 text-body-sm text-text" role="status">
+            {letGo === 1 ? '1 email was' : `${letGo} emails were`} let go this week because no one answered within 48
+            hours. Nothing was sent. Turn on notifications to hear about the next one.
+          </p>
+        )}
+        {!staffViewing && <ApprovalNudge />}
+        {awaiting.length > 0 && (
+          <section id="waiting" className="scroll-mt-24">
+            <SectionHeader title={`Waiting for your OK (${awaiting.length})`} />
+            <p className="mb-3 text-body-sm text-muted">
+              These sequences ask before each email. Send it, or skip it. After 48 hours with no answer, that email is skipped.
+            </p>
+            <AwaitingApproval spaceId={space.id} slug={space.slug} rows={awaiting} readOnly={staffViewing} />
+          </section>
+        )}
 
         {/* HELD BY THE EMAIL CHECK (LIVE-3052): steps the runner refused to send, each fixable inline. Shown only
             when something is held. */}

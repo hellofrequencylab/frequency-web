@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-134",
+  "title": "A new Space starts with its event and booking follow-ups, each in Ask me first and timed to the moment",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/autopilot-starters.ts",
+    "ref": "Owner 2026-12-26 17:58Z: Autopilot on for new Spaces, in Ask me first; 23:12Z \"Build it all out\" (smart email plan, phase 1, screens S2)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. A new Space had no follow-up of any kind: 3 of 82 Spaces had ever made a sequence, and nothing could time an email to an event or a booking (every step ran from the moment of enrollment). BUILT: lib/spaces/autopilot-starters.ts, four starters on the EMAIL-131 triggers: you're in (on the RSVP), a reminder 24 hours before the event (skipped when the RSVP came inside that day), thanks at 9 AM the morning after in the event's zone, and how did it go 48 hours after a booked time. enrollContactInSequence reads the sequence's autopilot_kind (EMAIL-132) and times the first step to the event (read by id, wall clock through its zone) or the booked time; a moment that is unknown or past enrolls nobody, and a whole-list Start never enrolls into a timed starter. lib/spaces/autopilot-provision.ts creates each starter's sequence (approval_mode 'ask'), step and enabled rule, idempotent per kind, from createSpace, behind SPACE_AUTOPILOT_ENABLED (off; gate in RUNBOOKS). New service_name merge field. Still to come with their triggers: welcome new followers (owner 23:38Z: yes, with a note at follow), time to rebook, win back after 60 days, and the opt-in offer for existing Spaces. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-134.mjs",
+    "checked": "2026-12-26",
+    "evidence": "Fails on the Ask me first branch (no starters). Passes after; vitest autopilot-starters + drip-merge + drip-enroll + drip-check + provision passed (60), crm merge users passed (51)."
+  },
+  "closed": "2026-12-26",
+  "wave": "W7"
+}

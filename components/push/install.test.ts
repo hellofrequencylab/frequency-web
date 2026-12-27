@@ -93,6 +93,8 @@ describe('nudgeOffer', () => {
   it('never offers install on a first visit, in a Circle, twice, or where it cannot happen', () => {
     expect(nudgeOffer({ ...base, firstVisit: true })).toBeNull()
     expect(nudgeOffer({ ...base, context: 'circle' })).toBeNull()
+    // EMAIL-143: a Space owner's first yes to a waiting email may offer the install card.
+    expect(nudgeOffer({ ...base, context: 'approval' })?.install).toBe(nudgeOffer({ ...base, context: 'rsvp' })?.install)
     expect(nudgeOffer({ ...base, installSeen: true })).toBeNull()
     expect(nudgeOffer({ ...base, install: 'none' })).toBeNull()
     expect(nudgeOffer({ ...base, install: 'installed' })).toBeNull()

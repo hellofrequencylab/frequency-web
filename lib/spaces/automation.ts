@@ -30,6 +30,7 @@ import { storedAudience } from './stored-audience'
 import { definitionToFilter, resolveAudience } from '@/lib/spaces/audiences'
 import { enrollContactsInSequence } from '@/lib/spaces/drip-enroll'
 import { fixHeldDripEmail, skipHeldDripEmail, type HeldDripEmail } from '@/lib/spaces/drip-held'
+import { answerDripApproval, normalizeApprovalMode, undoDripApproval } from '@/lib/spaces/drip-approval'
 import { LIFECYCLE_EMAILS } from '@/lib/lifecycle/registry'
 import { BUILTIN_SEGMENTS } from '@/lib/studio/campaigns'
 import { isQuietSegment, quietReengageEnabled, QUIET_SEGMENT_DAYS } from '@/lib/email-studio/quiet'
@@ -209,7 +210,7 @@ const SEQ_COLS = 'id, name, audience, enabled, created_at, space_id'
 const STEP_COLS = 'id, sequence_id, space_id, step_order, delay_hours, subject, body, enabled'
 // LIVE-2930: the personal-mode columns. Lists read them when they exist and fall back to the columns
 // above on a database without them, so the surface never goes empty between merge and apply.
-const SEQ_COLS_PERSONAL = `${SEQ_COLS}, mode, from_name, daily_cap`
+const SEQ_COLS_PERSONAL = `${SEQ_COLS}, mode, from_name, daily_cap, approval_mode`
 const STEP_COLS_PERSONAL = `${STEP_COLS}, reply_in_thread`
 
 function mapRule(r: Row): SpaceAutomationRule {
@@ -434,6 +435,7 @@ export async function listSpaceSequences(spaceId: string): Promise<SpaceDripSequ
       mode: normalizeDripMode(r.mode),
       fromName: normalizeFromName(r.from_name),
       dailyCap: typeof r.daily_cap === 'number' ? r.daily_cap : null,
+      approvalMode: normalizeApprovalMode(r.approval_mode),
     }))
   } catch {
     return []
@@ -506,6 +508,24 @@ export async function updateSpaceSequenceSettings(
   try {
     const { error } = await table('space_drip_sequences')
       .update({ mode: settings.mode, from_name: settings.fromName, daily_cap: settings.dailyCap })
+      .eq('id', id)
+      .eq('space_id', spaceId)
+      .maybeSingle()
+    if (error) return fail('Could not update the sequence. Try again.')
+  } catch {
+    return fail('Could not update the sequence. Try again.')
+  }
+  return ok()
+}
+
+/** Ask me first (EMAIL-132): 'ask' holds each email of this sequence for the owner's OK, 'auto' sends on
+ *  schedule. Gated on canEditProfile AND the sequence belonging to the Space (the write binds id AND space_id). */
+export async function setSpaceSequenceApproval(spaceId: string, id: string, mode: unknown): Promise<ActionResult> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  try {
+    const { error } = await table('space_drip_sequences')
+      .update({ approval_mode: normalizeApprovalMode(mode) })
       .eq('id', id)
       .eq('space_id', spaceId)
       .maybeSingle()
@@ -774,6 +794,68 @@ export async function fixHeldDripEmailAction(spaceId: string, enrollmentId: stri
   if ('error' in gate) return gate
   const res = await fixHeldDripEmail(spaceId, String(enrollmentId ?? ''), edit)
   return 'error' in res ? fail(res.error) : ok({ fixed: true })
+}
+
+/** Answer one email an ask-first sequence is holding (EMAIL-132): send it on the next look, or let it pass by. */
+export async function answerDripApprovalAction(
+  spaceId: string,
+  enrollmentId: string,
+  answer: 'send' | 'skip',
+): Promise<ActionResult<{ answered: 'send' | 'skip' }>> {
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  const choice = answer === 'skip' ? 'skip' : 'send'
+  const res = await answerDripApproval(spaceId, String(enrollmentId ?? ''), choice)
+  return 'error' in res ? fail(res.error) : ok({ answered: choice })
+}
+
+/** EMAIL-142: take back a Send or Skip within its 10 seconds. Gated like the answer. */
+export async function undoDripApprovalAction(spaceId: string, enrollmentId: string): Promise<ActionResult<{ undone: true }>> {
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  const res = await undoDripApproval(spaceId, String(enrollmentId ?? ''))
+  return 'error' in res ? fail(res.error) : ok({ undone: true })
+}
+
+/** EMAIL-139: turn one Autopilot row (its sequences) on or off. Behind SPACE_AUTOPILOT_ENABLED. */
+export async function setAutopilotRowAction(spaceId: string, sequenceIds: string[], on: boolean): Promise<ActionResult> {
+  if (!envFlag('SPACE_AUTOPILOT_ENABLED')) return fail('Autopilot is not open yet.')
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  const { setAutopilotSequences } = await import('@/lib/spaces/autopilot-page')
+  const done = await setAutopilotSequences(spaceId, Array.isArray(sequenceIds) ? sequenceIds : [], on === true)
+  return done ? ok() : fail('Could not change that. Try again.')
+}
+
+/** EMAIL-139: give this Space the Autopilot follow-ups that fit it and it does not have yet, each in Ask me first.
+ *  How an existing Space opts in (owner 2026-12-26: offer it to existing Spaces too). */
+export async function addAutopilotAction(spaceId: string): Promise<ActionResult<{ added: number }>> {
+  if (!envFlag('SPACE_AUTOPILOT_ENABLED')) return fail('Autopilot is not open yet.')
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  const profileId = await getMyProfileId()
+  const [{ readStarterFacts }, { provisionAutopilotStarters }] = await Promise.all([
+    import('@/lib/spaces/autopilot-page'),
+    import('@/lib/spaces/autopilot-provision'),
+  ])
+  const added = await provisionAutopilotStarters(spaceId, { createdBy: profileId, facts: await readStarterFacts(spaceId) })
+  return added > 0 ? ok({ added }) : fail('Nothing was added. Try again.')
+}
+
+/** EMAIL-140: let this Space's Autopilot emails send on their own, or go back to Ask me first. Sending on its own
+ *  is behind its own switch (SPACE_AUTOPILOT_SEND_OWN_ENABLED); going back to Ask me first always works. Refused
+ *  while recent Autopilot emails are bouncing, since the runner would switch it straight back. */
+export async function setAutopilotModeAction(spaceId: string, mode: 'auto' | 'ask'): Promise<ActionResult> {
+  if (!envFlag('SPACE_AUTOPILOT_ENABLED')) return fail('Autopilot is not open yet.')
+  const next = mode === 'auto' ? 'auto' : 'ask'
+  if (next === 'auto' && !envFlag('SPACE_AUTOPILOT_SEND_OWN_ENABLED')) return fail('Sending on its own is not open yet.')
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  const { autopilotBouncing, setAutopilotMode } = await import('@/lib/spaces/autopilot-own')
+  if (next === 'auto' && (await autopilotBouncing(spaceId))) {
+    return fail('Too many recent emails bounced. Keep asking for now, and check your list.')
+  }
+  return (await setAutopilotMode(spaceId, next)) ? ok() : fail('Could not change that. Try again.')
 }
 
 /** Stop this one person's sequence instead of sending the held email. */

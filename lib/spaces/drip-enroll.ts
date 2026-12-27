@@ -24,6 +24,16 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { log, briefError } from '@/lib/log'
 import { escapeLike } from '@/lib/search-sanitize'
 import { normalizeDelayHours, type SpaceAutomationTrigger } from '@/lib/spaces/automation'
+import {
+  autopilotStarter,
+  starterMoves,
+  starterRearms,
+  starterRunAt,
+  usualGapDays,
+  type AutopilotStarter,
+  type StarterMoment,
+} from '@/lib/spaces/autopilot-starters'
+import { eventInstant } from '@/lib/time/zone'
 
 // ── Types ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -37,6 +47,73 @@ interface EnrollResult {
 type Row = Record<string, unknown>
 
 // ── ENROLLMENT PRIMITIVE ────────────────────────────────────────────────────────────────────────
+
+/** EMAIL-134: the moment an Autopilot starter is timed against, read from what the trigger carried: the
+ *  event (by id; its stored start is a wall clock in its own zone, ADR-1211) or the booked time. FAIL-SAFE:
+ *  an unreadable moment is an empty one, and an empty one enrolls nobody. */
+async function readStarterMoment(
+  context: Record<string, string> | null,
+  rhythm: { spaceId: string; email: string; profileId: string | null } | null = null,
+): Promise<StarterMoment> {
+  const moment: StarterMoment = {}
+  if (rhythm) moment.usualGapDays = usualGapDays(await readVisits(rhythm.spaceId, rhythm.email, rhythm.profileId))
+  const booked = context?.booking_starts_at ? new Date(context.booking_starts_at) : null
+  if (booked && !Number.isNaN(booked.getTime())) moment.bookingStartsAt = booked
+  const eventId = context?.event_id?.trim()
+  if (!eventId) return moment
+  try {
+    const db = createAdminClient() as unknown as {
+      from: (t: string) => {
+        select: (c: string) => {
+          eq: (col: string, val: string) => { maybeSingle: () => Promise<{ data: Row | null; error: unknown }> }
+        }
+      }
+    }
+    const { data } = await db.from('events').select('starts_at, ends_at, time_zone').eq('id', eventId).maybeSingle()
+    if (!data) return moment
+    const zone = typeof data.time_zone === 'string' ? data.time_zone : null
+    moment.eventTimeZone = zone
+    moment.eventStartsAt = eventInstant(typeof data.starts_at === 'string' ? data.starts_at : null, zone)
+    moment.eventEndsAt = eventInstant(typeof data.ends_at === 'string' ? data.ends_at : null, zone)
+  } catch {
+    // An unread event leaves the moment without a start, so the starter waits for nobody.
+  }
+  return moment
+}
+
+/** EMAIL-138: when this person's confirmed bookings here start, by their account or the address they booked
+ *  with. FAIL-SAFE: an unreadable history is an empty one, and an empty one has no rhythm (no rebook nudge). */
+async function readVisits(spaceId: string, email: string, profileId: string | null): Promise<Date[]> {
+  try {
+    const db = createAdminClient() as unknown as {
+      from: (t: 'space_bookings') => {
+        select: (c: string) => {
+          eq: (c: string, v: string) => {
+            eq: (c: string, v: string) => {
+              or: (f: string) => { order: (c: string, o: { ascending: boolean }) => { limit: (n: number) => Promise<{ data: Row[] | null; error: unknown }> } }
+            }
+          }
+        }
+      }
+    }
+    // An address with a filter character is matched by account only, never spliced into the filter.
+    const byEmail = /^[^\s,()"\\]+$/.test(email) ? [`guest_email.eq.${email}`] : []
+    const who = [...byEmail, ...(profileId ? [`member_profile_id.eq.${profileId}`] : [])].join(',')
+    if (!who) return []
+    const { data, error } = await db
+      .from('space_bookings')
+      .select('starts_at')
+      .eq('space_id', spaceId)
+      .eq('status', 'confirmed')
+      .or(who)
+      .order('starts_at', { ascending: false })
+      .limit(24)
+    if (error) return []
+    return (data ?? []).map((r) => new Date(String(r.starts_at)))
+  } catch {
+    return []
+  }
+}
 
 /**
  * Enroll ONE Space contact into ONE of the Space's drip sequences. Inserts a space_drip_enrollments
@@ -77,7 +154,7 @@ export async function enrollContactInSequence(
     // The sequence must belong to THIS Space and be ENABLED (a disabled sequence enrolls nobody).
     const { data: seq } = await db
       .from('space_drip_sequences')
-      .select('id, enabled')
+      .select('id, enabled, autopilot_kind')
       .eq('id', sequenceId)
       .eq('space_id', spaceId)
       .maybeSingle()
@@ -86,7 +163,7 @@ export async function enrollContactInSequence(
     // The contact must belong to THIS Space and have an email (the send address, denormalized at enroll).
     const { data: contact } = await db
       .from('contacts')
-      .select('id, email')
+      .select('id, email, profile_id')
       .eq('id', contactId)
       .eq('space_id', spaceId)
       .maybeSingle()
@@ -107,7 +184,25 @@ export async function enrollContactInSequence(
 
     const stepOrder = Number(first.step_order) || 1
     const delayHours = normalizeDelayHours(first.delay_hours)
-    const nextRunAt = new Date(Date.now() + delayHours * 3_600_000).toISOString()
+    let nextRunAt = new Date(Date.now() + delayHours * 3_600_000).toISOString()
+
+    // EMAIL-134: an Autopilot starter is timed to the moment (the day before the event, the morning after,
+    // two days after the visit), not to the yes. A moment that is unknown or already past enrolls nobody.
+    const starter = autopilotStarter(seq.autopilot_kind)
+    if (starter && starter.anchor.kind !== 'now') {
+      // EMAIL-138: the rebook nudge follows the person's own rhythm here, read from their bookings.
+      const rhythm =
+        starter.anchor.kind === 'after_usual_gap'
+          ? { spaceId, email, profileId: typeof contact.profile_id === 'string' ? contact.profile_id : null }
+          : null
+      const due = starterRunAt(starter, await readStarterMoment(context ?? null, rhythm), new Date())
+      if (!due) {
+        // EMAIL-138: a new visit with no rhythm to follow lets an older, still waiting nudge go.
+        if (starterMoves(starter, 'enrolled')) await moveWaitingStarter(starter, spaceId, sequenceId, contactId, { nextRunAt: null })
+        return { enrolled: false }
+      }
+      nextRunAt = due.toISOString()
+    }
 
     // Idempotent enroll: the unique (sequence_id, contact_id) index folds a re-enroll to a no-op.
     // SCAN-707: `enrolled` is true only when a row came back, so a contact already in the sequence
@@ -134,11 +229,98 @@ export async function enrollContactInSequence(
       log.error('spaces.drip.enroll_failed', { spaceId, sequenceId, contactId, error: briefError(error) })
       return { enrolled: false }
     }
-    return { enrolled: (rows ?? []).length > 0 }
+    if ((rows ?? []).length > 0) return { enrolled: true }
+    // EMAIL-137: an Autopilot starter that already ran for this person starts again for the new moment (the
+    // next RSVP, the next visit). Only a finished run; the WHERE re-asserts 'done', so a run still waiting,
+    // a stopped one, or a second pass racing this one is left alone. A fresh context drops the old answer.
+    if (starter && (await moveWaitingStarter(starter, spaceId, sequenceId, contactId, { nextRunAt, context }))) return { enrolled: true }
+    if (starter) return { enrolled: await rearmFinishedStarter(starter, spaceId, sequenceId, contactId, { email, stepOrder, nextRunAt, context }) }
+    return { enrolled: false }
   } catch (err) {
     log.error('spaces.drip.enroll_threw', { spaceId, sequenceId, contactId, error: briefError(err) })
     return { enrolled: false }
   }
+}
+
+/** EMAIL-138: move a rebook or win-back run that is still waiting to the new visit's date. True when it moved. */
+async function moveWaitingStarter(
+  starter: AutopilotStarter,
+  spaceId: string,
+  sequenceId: string,
+  contactId: string,
+  /** A null date lets the waiting run go (it finishes without sending). */
+  next: { nextRunAt: string | null; context?: Record<string, string> | null },
+): Promise<boolean> {
+  if (!starterMoves(starter, 'enrolled')) return false
+  const patch = next.nextRunAt
+    ? { next_run_at: next.nextRunAt, context: next.context && Object.keys(next.context).length ? next.context : {} }
+    : { status: 'done' }
+  type Q = { eq: (c: string, v: string) => Q; select: (c: string) => Promise<{ data: Row[] | null; error: unknown }> }
+  const db = createAdminClient() as unknown as {
+    from: (t: 'space_drip_enrollments') => { update: (patch: Record<string, unknown>) => Q }
+  }
+  // Re-asserts 'enrolled': a run mid-send, finished or stopped is not moved here.
+  const { data, error } = await db
+    .from('space_drip_enrollments')
+    .update(patch)
+    .eq('space_id', spaceId)
+    .eq('sequence_id', sequenceId)
+    .eq('contact_id', contactId)
+    .eq('status', 'enrolled')
+    .select('contact_id')
+  if (error) {
+    log.error('spaces.drip.move_failed', { spaceId, sequenceId, contactId, error: briefError(error) })
+    return false
+  }
+  return (data ?? []).length > 0
+}
+
+/** EMAIL-137: start a finished Autopilot run again at its first step. True when a row moved. */
+async function rearmFinishedStarter(
+  starter: AutopilotStarter,
+  spaceId: string,
+  sequenceId: string,
+  contactId: string,
+  next: { email: string; stepOrder: number; nextRunAt: string; context?: Record<string, string> | null },
+): Promise<boolean> {
+  type Q = {
+    eq: (c: string, v: string) => Q
+    select: (c: string) => Promise<{ data: Row[] | null; error: unknown }>
+  }
+  const db = createAdminClient() as unknown as {
+    from: (t: 'space_drip_enrollments') => {
+      select: (c: string) => { eq: (c: string, v: string) => { eq: (c: string, v: string) => { eq: (c: string, v: string) => { maybeSingle: () => Promise<{ data: Row | null }> } } } }
+      update: (patch: Record<string, unknown>) => Q
+    }
+  }
+  const { data: existing } = await db
+    .from('space_drip_enrollments')
+    .select('status')
+    .eq('space_id', spaceId)
+    .eq('sequence_id', sequenceId)
+    .eq('contact_id', contactId)
+    .maybeSingle()
+  if (!starterRearms(starter, existing?.status)) return false
+  const { data, error } = await db
+    .from('space_drip_enrollments')
+    .update({
+      email: next.email,
+      current_step: next.stepOrder,
+      next_run_at: next.nextRunAt,
+      status: 'enrolled',
+      context: next.context && Object.keys(next.context).length ? next.context : {},
+    })
+    .eq('space_id', spaceId)
+    .eq('sequence_id', sequenceId)
+    .eq('contact_id', contactId)
+    .eq('status', 'done')
+    .select('contact_id')
+  if (error) {
+    log.error('spaces.drip.rearm_failed', { spaceId, sequenceId, contactId, error: briefError(error) })
+    return false
+  }
+  if ((data ?? []).length > 0) log.info('spaces.drip.rearmed', { spaceId, sequenceId })
+  return (data ?? []).length > 0
 }
 
 // SCAN-707: the upsert batch. 5,000 contacts is the audience resolver's ceiling; ten batches of 500
@@ -186,11 +368,15 @@ export async function enrollContactsInSequence(
 
     const { data: seq } = await db
       .from('space_drip_sequences')
-      .select('id, enabled')
+      .select('id, enabled, autopilot_kind')
       .eq('id', sequenceId)
       .eq('space_id', spaceId)
       .maybeSingle()
     if (!seq || seq.enabled === false) return { enrolled: 0 }
+    // EMAIL-134: a timed Autopilot starter follows one RSVP or booking; started on a whole list it would
+    // have no moment to time against, so it only ever enrolls through its trigger.
+    const timed = autopilotStarter(seq.autopilot_kind)
+    if (timed && timed.anchor.kind !== 'now') return { enrolled: 0 }
 
     const { data: stepRows } = await db
       .from('space_drip_steps')

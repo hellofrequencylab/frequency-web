@@ -44,6 +44,9 @@
 // lib/spaces/drip-enroll.ts stopDripEnrollments; advance and hold below only write a row still held in
 // 'sending', so a stop that lands mid-pass is never undone.
 
+import { notifyApprovalsWaiting } from '@/lib/spaces/approval-notice'
+import type { WaitingEmail } from '@/lib/spaces/approval-notice-copy'
+import { autopilotOwnGate, stampAutopilotSend, type OwnCache } from '@/lib/spaces/autopilot-own'
 import { CREATOR_CALL_SPACE_SLUG, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { SITE_URL } from '@/lib/site'
 import { buildSpaceUnsubscribeUrl } from '@/lib/unsubscribe-tokens'
@@ -70,12 +73,22 @@ import {
   type DripMode,
 } from '@/lib/spaces/drip-personal'
 import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
+import { autopilotStarter, starterSendLane } from '@/lib/spaces/autopilot-starters'
 import { checkDripDraft, dripStepDraft, dripStepTemplate } from '@/lib/spaces/drip-check'
 import { checkOutgoingEmail } from '@/lib/email-studio/send-check'
 import { checkFounderRecipient } from '@/lib/crm/recipient-check'
 import { claimEventVerdict, claimTokenFromLink, type ClaimEventFacts } from '@/lib/crm/claim-event-check'
 import { envFlag, envStringOrNull } from '@/lib/env/string'
 import { normalizeDelayHours } from '@/lib/spaces/automation'
+import {
+  APPROVAL_RECHECK_MS,
+  approvalGate,
+  normalizeApprovalMode,
+  withApprovalHold,
+  withoutApproval,
+  withLetGo,
+  type ApprovalMode,
+} from '@/lib/spaces/drip-approval'
 import { isError } from '@/lib/action-result'
 import { log, briefError } from '@/lib/log'
 import { SENDING_LEASE_MS } from '@/lib/messaging/status'
@@ -141,6 +154,8 @@ interface SequenceMode {
   dailyCap: number | null
   /** The sequence's on/off switch. A personal sequence that is off holds its people (LIVE-2936). */
   enabled: boolean
+  /** EMAIL-132: 'ask' holds each email for the owner's OK; 'auto' (the default) sends on schedule. */
+  approvalMode: ApprovalMode
 }
 
 /** One drip step, as read for a send. */
@@ -242,7 +257,11 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
   // Per-pass caches (LIVE-2930): each sequence's mode is read once, and each Space's personal sends today
   // are counted once and then kept current as this pass sends.
   const modes = new Map<string, SequenceMode>()
+  const starterKinds = new Map<string, string | null>()
   const personalToday = new Map<string, number>()
+  const ownCache: OwnCache = new Map()
+  // EMAIL-141: emails this pass started holding for an OK, by Space, so each owner hears once per pass.
+  const newlyWaiting = new Map<string, WaitingEmail[]>()
 
   for (const row of dueRows) {
     if (!row.space_id) {
@@ -313,6 +332,34 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
         paused++
         continue
       }
+      // ASK ME FIRST (EMAIL-132): a sequence set to wait for the owner's OK holds each email until they answer
+      // in the automation console. Skipped or unanswered for 48 hours, that one email passes by.
+      if (!alreadySent) {
+        const gate = approvalGate(seqMode.approvalMode, row.context, step.step_order, Date.now())
+        if (gate.kind === 'hold') {
+          await holdForApproval(db, row, step.step_order, gate.since)
+          held++
+          if (gate.fresh) {
+            log.info('cron.space_drips.awaiting_approval', { id: row.id, step: step.step_order })
+            const list = newlyWaiting.get(row.space_id) ?? []
+            list.push({ subject: String(step.subject ?? ''), to: row.email, enrollmentId: row.id })
+            newlyWaiting.set(row.space_id, list)
+          }
+          continue
+        }
+        if (gate.kind === 'skip' || gate.kind === 'expire') {
+          const after = enabled.find((s) => s.step_order > step.step_order) ?? null
+          await passApprovalStep(
+            db,
+            row,
+            after ? { step: after.step_order, delayHours: after.delay_hours } : null,
+            gate.kind === 'expire' ? step.step_order : null,
+          )
+          if (!after) completed++
+          log.info('cron.space_drips.approval_passed', { id: row.id, step: step.step_order, why: gate.kind })
+          continue
+        }
+      }
       if (seqMode.mode === 'personal') {
         const ctx = row.context && typeof row.context === 'object' ? row.context : {}
         // RESUME: the dead sender stamps context.last_step_sent the moment its send is accepted.
@@ -364,10 +411,29 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
           held++
           continue
         }
+        // EMAIL-135: an Autopilot event starter goes as the event's host to its own guest (ADR-1040).
+        let kind = starterKinds.get(row.sequence_id)
+        if (kind === undefined) {
+          kind = await readSequenceStarterKind(db, row.space_id, row.sequence_id)
+          starterKinds.set(row.sequence_id, kind)
+        }
+        // EMAIL-140: an Autopilot email that sends on its own keeps the switch sheet's promises: 25 a day, never 8 PM
+        // to 7 AM in the Space's zone, and back to Ask me first when too many recent ones bounced.
+        if (kind && seqMode.approvalMode === 'auto') {
+          const own = await autopilotOwnGate(row.space_id, new Date(), ownCache)
+          if (own) {
+            const at = own === 'stopped' ? new Date(Date.now() + SPACE_HOLD_RECHECK_MS) : own
+            await hold(db, row.id, row.current_step, at.toISOString())
+            held++
+            if (own !== 'stopped') deferred++
+            continue
+          }
+        }
         const res = await sendSpaceCampaignSystem(row.space_id, {
           subject,
           html: renderCampaignHtml(fillDripMergeFields(step.body, merge), await dripBrand(row.space_id)),
           recipients: [{ contactId: row.contact_id, email: row.email }],
+          ...starterSendLane(autopilotStarter(kind), row.context),
         })
         if (isError(res) && res.error === SPACE_NOT_ACTIVE_EMAIL_ERROR) {
           // (LIVE-727) The Space is suspended or archived. HOLD, never stop: release the claim at the
@@ -386,6 +452,7 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
           continue
         }
         if (res.data.sent > 0) sent++
+        if (kind && res.data.sent > 0) await stampAutopilotSend(row.space_id, row.id, ownCache)
       }
 
       // Advance to the next enabled step after the one we just sent, or complete.
@@ -406,6 +473,8 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
     }
   }
 
+  // Rides the Autopilot switch (phase 1); off, the console still lists every waiting email.
+  if (newlyWaiting.size > 0 && envFlag('SPACE_AUTOPILOT_ENABLED')) await notifyApprovalsWaiting(newlyWaiting)
   return { due: dueRows.length, claimed, sent, completed, stopped, held, paused, deferred }
 }
 
@@ -537,6 +606,30 @@ async function readSteps(
   return data ?? []
 }
 
+/** EMAIL-135: the Autopilot starter a sequence stands for (its autopilot_kind), SPACE-scoped. FAIL-SAFE to
+ *  null: an unreadable row sends as marketing, exactly as before. */
+async function readSequenceStarterKind(
+  db: { from: (t: string) => Record<string, (...a: unknown[]) => unknown> },
+  spaceId: string,
+  sequenceId: string,
+): Promise<string | null> {
+  try {
+    const q = db.from('space_drip_sequences') as unknown as {
+      select: (c: string) => {
+        eq: (c: string, v: string) => {
+          eq: (c: string, v: string) => {
+            maybeSingle: () => Promise<{ data: Record<string, unknown> | null; error: unknown }>
+          }
+        }
+      }
+    }
+    const { data, error } = await q.select('autopilot_kind').eq('id', sequenceId).eq('space_id', spaceId).maybeSingle()
+    return !error && typeof data?.autopilot_kind === 'string' ? data.autopilot_kind : null
+  } catch {
+    return null
+  }
+}
+
 /** A sequence's send settings, SPACE-scoped (LIVE-2930). FAIL-SAFE to marketing: an unreadable row, or a
  *  database without the columns yet, sends exactly as every sequence did before. */
 async function readSequenceMode(
@@ -544,7 +637,7 @@ async function readSequenceMode(
   spaceId: string,
   sequenceId: string,
 ): Promise<SequenceMode> {
-  const marketing: SequenceMode = { mode: 'marketing', fromName: null, dailyCap: null, enabled: true }
+  const marketing: SequenceMode = { mode: 'marketing', fromName: null, dailyCap: null, enabled: true, approvalMode: 'auto' }
   try {
     const q = db.from('space_drip_sequences') as unknown as {
       select: (c: string) => {
@@ -556,7 +649,7 @@ async function readSequenceMode(
       }
     }
     const { data, error } = await q
-      .select('mode, from_name, daily_cap, enabled')
+      .select('mode, from_name, daily_cap, enabled, approval_mode')
       .eq('id', sequenceId)
       .eq('space_id', spaceId)
       .maybeSingle()
@@ -566,6 +659,7 @@ async function readSequenceMode(
       fromName: normalizeFromName(data.from_name),
       dailyCap: typeof data.daily_cap === 'number' ? data.daily_cap : null,
       enabled: data.enabled !== false,
+      approvalMode: normalizeApprovalMode(data.approval_mode),
     }
   } catch {
     return marketing
@@ -1056,6 +1150,64 @@ async function holdForCheck(
     // best-effort: the hold itself still happens; the next look records it again.
   }
   return { kind: 'wait', at: new Date(Date.now() + SPACE_HOLD_RECHECK_MS) }
+}
+
+/** HOLD one step for the owner's OK (EMAIL-132): record the hold on the enrollment (the console lists it) and look
+ *  again within the hour, so an answer is picked up quickly. Only a row this pass still holds is written. */
+async function holdForApproval(
+  db: { from: (t: string) => Record<string, (...a: unknown[]) => unknown> },
+  row: DueEnrollmentRow,
+  stepOrder: number,
+  since: string,
+): Promise<void> {
+  try {
+    const q = db.from('space_drip_enrollments') as unknown as {
+      update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => { eq: (c: string, v: string) => Promise<{ error: unknown }> } }
+    }
+    await q
+      .update({
+        status: 'enrolled',
+        current_step: row.current_step,
+        next_run_at: new Date(Date.now() + APPROVAL_RECHECK_MS).toISOString(),
+        context: withApprovalHold(row.context, stepOrder, since),
+      })
+      .eq('id', row.id)
+      .eq('status', 'sending')
+  } catch {
+    // best-effort: the lease re-claims a row whose hold write was lost, and the gate holds it again.
+  }
+}
+
+/** Let one held step pass by without sending (skipped, or unanswered for 48 hours): move to the next step after
+ *  its delay, or finish. last_sent_at is untouched, since nothing went out. */
+async function passApprovalStep(
+  db: { from: (t: string) => Record<string, (...a: unknown[]) => unknown> },
+  row: DueEnrollmentRow,
+  next: { step: number; delayHours: unknown } | null,
+  letGoStep: number | null = null,
+): Promise<void> {
+  try {
+    const q = db.from('space_drip_enrollments') as unknown as {
+      update: (p: Record<string, unknown>) => { eq: (c: string, v: string) => { eq: (c: string, v: string) => Promise<{ error: unknown }> } }
+    }
+    // EMAIL-143: an email nobody answered in 48 hours is let go, and the page says so (screen S4).
+    const context = letGoStep === null ? withoutApproval(row.context) : withLetGo(row.context, letGoStep, new Date().toISOString())
+    await q
+      .update(
+        next
+          ? {
+              status: 'enrolled',
+              current_step: next.step,
+              next_run_at: new Date(Date.now() + normalizeDelayHours(next.delayHours) * 3_600_000).toISOString(),
+              context,
+            }
+          : { status: 'done', context },
+      )
+      .eq('id', row.id)
+      .eq('status', 'sending')
+  } catch {
+    // best-effort: a lost write leaves the row under its lease; the next pass sees the same answer again.
+  }
 }
 
 /** The context without a stale check hold, once the step has gone out. */

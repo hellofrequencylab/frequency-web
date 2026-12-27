@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-140",
+  "title": "Space owners can let Autopilot send on its own, within 25 a day, quiet hours and a bounce stop",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/autopilot-own.ts",
+    "ref": "Owner design handoff 2026-12-26 (screens S2a, S2b, S2d: Send on its own, the switch sheet, stops itself); smart email plan phase 1.4"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Every Autopilot email asked first and there was no way to let them send on their own, and nothing would have held such sends to the limits the design promises. BUILT behind its own switch SPACE_AUTOPILOT_SEND_OWN_ENABLED (off), inside SPACE_AUTOPILOT_ENABLED: an Ask me first / Send on its own picker on the Autopilot section; choosing the second opens a sheet (how often the owner said yes, from an `answered` mark the approval answer now keeps, plus the three limits) and sets approval_mode auto on that Space's Autopilot sequences only. The drip runner gates every Autopilot email that skips the ask (autopilotOwnGate): up to 25 a day per Space counted from last_sent_at (now stamped on every Autopilot send) since local midnight, never 8 PM to 7 AM in spaces.time_zone (held to 7 AM, spread over 45 minutes), and when 4 of the last 20 Autopilot recipients bounced or reported spam it switches the Space back to Ask me first, logs it, and the page says why. Fail closed: an unreadable count waits an hour. Suppression, consent, caps and the kill switch are untouched. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-140.mjs",
+    "checked": "2026-12-27",
+    "evidence": "Fails on main (no gate, no stamp, no switch, no sheet, no tally mark). Passes after; vitest autopilot-own-rules, drip-approval and drip-runner (35) passed; eslint, check:admin-client, check:schema-contract, check:phantom, check:authz, check:client-boundary and the adoption ratchet pass; probes EMAIL-131 to 139 still pass."
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}

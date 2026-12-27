@@ -52,6 +52,11 @@ export type PushPayload = {
   body:  string
   url:   string
   tag?:  string
+  /** Buttons on the notification (web push only; public/sw.js handles them). EMAIL-142: Send / Review on an email
+   *  waiting for the owner's OK. */
+  actions?: { action: string; title: string }[]
+  /** What a Send button answers (EMAIL-142): the service worker posts it to /api/spaces/approval. */
+  answer?: { spaceId: string; enrollmentId: string }
 }
 
 // Fan out to all push subscriptions for a single profile. Runs the full

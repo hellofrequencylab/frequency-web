@@ -30,10 +30,13 @@ export default async function SpaceEmailPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams?: Promise<{ edit?: string | string[] }>
+  searchParams?: Promise<{ edit?: string | string[]; to?: string | string[] }>
 }) {
   const { slug } = await params
-  const edit = (await searchParams)?.edit
+  const sp = await searchParams
+  const edit = sp?.edit
+  // EMAIL THESE PEOPLE (EMAIL-146): `?to=<list key>` opens a new campaign with that list picked.
+  const to = typeof sp?.to === 'string' ? sp.to : undefined
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -78,7 +81,7 @@ export default async function SpaceEmailPage({
       width="wide"
     >
       <SpaceEmailTabs slug={slug} />
-      <EmailBody slug={slug} editId={typeof edit === 'string' ? edit : undefined} />
+      <EmailBody slug={slug} editId={typeof edit === 'string' ? edit : undefined} to={to} />
     </ConsoleFocusTemplate>
   )
 }

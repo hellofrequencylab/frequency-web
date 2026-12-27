@@ -1096,6 +1096,77 @@ export async function keepInTouchFromProgram(input: {
 }
 
 /**
+ * A FOLLOW with the welcome note (EMAIL-136, owner ruling 2026-12-26 23:38Z: following a Space lets its
+ * Autopilot send a welcome, with a note at the follow). The follower saw "{Space} can see that you follow
+ * and may email you. Unsubscribe from any email." before confirming, so the follow is an opt-in to that
+ * Space's own emails, like a join (ADR-797), with the exact words kept as the permission record (EMAIL-085).
+ *
+ * Same tenancy as ensureSpaceMemberContact: the root contact is read only for identity; THIS Space's row is
+ * resolved or created by (space_id, email) with profile_id NULL. A hard 'unsubscribed' or a suppressed
+ * address is never re-subscribed and gets no contact work at all. A NEW row is metered (ADR-917). Never the
+ * root Space. Idempotent + fail-safe: returns the contactId, or null.
+ */
+export async function contactFromFollow(input: {
+  spaceId: string
+  profileId: string
+  /** The exact note the follower confirmed. */
+  wording: string
+}): Promise<string | null> {
+  try {
+    const sid = (input.spaceId ?? '').trim()
+    const pid = (input.profileId ?? '').trim()
+    if (!sid || !pid) return null
+    if (sid === (await rootSpaceId())) return null
+
+    const member = await findContactByProfile(pid)
+    const email = member?.email ? normalizeEmail(member.email) : null
+    if (!member || !email) return null
+    if (await isSuppressed(email, sid)) return null
+
+    const nowIso = new Date().toISOString()
+    let contact = await findContactByEmail(email, sid)
+    if (contact) {
+      const current = (contact.consent_state as ConsentState) ?? 'unknown'
+      if (current === 'unsubscribed') return null
+      const patch: Record<string, unknown> = { last_seen_at: nowIso, updated_at: nowIso }
+      if (current !== 'subscribed') patch.consent_state = 'subscribed'
+      if (!contact.display_name && member.display_name) patch.display_name = member.display_name
+      const { error } = (await table('contacts').update(patch).eq('id', contact.id)) as { error: unknown }
+      if (error) return null
+    } else {
+      if (!(await canAddSpaceContact(sid))) return null
+      const { data: inserted } = (await table('contacts')
+        .insert([
+          {
+            email,
+            space_id: sid,
+            display_name: member.display_name ?? null,
+            consent_state: 'subscribed',
+            source: 'space_follow',
+            last_seen_at: nowIso,
+          },
+        ])
+        .select(CONTACT_COLS)
+        .maybeSingle()) as { data: ContactRow | null }
+      contact = inserted ?? null
+      if (!contact) return null
+    }
+
+    await recordContactConsent({
+      contactId: contact.id,
+      spaceId: sid,
+      source: 'space_follow',
+      pagePath: null,
+      formKey: 'follow',
+      wording: input.wording,
+    })
+    return contact.id
+  } catch {
+    return null
+  }
+}
+
+/**
  * CLAIM the anonymous pending grab at signup: the scanner joined, so the profiles_sync_contact trigger
  * has already created their contacts row by email. Redeem the fq_lead_grab cookie into a real Space link
  * (down-spill) + a 'claim' touchpoint, keeping the ORIGINAL door. Fail-safe. Returns the contactId.

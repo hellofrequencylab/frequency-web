@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-137",
+  "title": "Autopilot follow-ups run again for each new RSVP, visit or follow, not only the first",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/drip-enroll.ts",
+    "ref": "Smart email plan phase 1 (Autopilot starters, EMAIL-134); found while building the rebook and win-back starters"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. space_drip_enrollments holds one row per (sequence, contact) and the enroll upserts with ignoreDuplicates, so a person who finished an Autopilot starter once was never enrolled again: a regular got one event reminder, one thank-you and one booking follow-up in their life. FIX: for an Autopilot starter only, a duplicate enroll re-arms a FINISHED run (status done) at its first step with the new moment's context (which also clears the old Ask me first answer); the update re-asserts status done so a waiting run keeps its moment and a stopped run (unsubscribe, bounce, consent stop) never returns. Hand-made sequences are unchanged. Every send gate still applies. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-137.mjs",
+    "checked": "2026-12-27",
+    "evidence": "Fails on main (no re-arm). Passes after; vitest drip-enroll, autopilot-starters and drip-runner suites passed (38)."
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}
