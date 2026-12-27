@@ -21,6 +21,8 @@ import {
   updateSpaceCampaign as updateSpaceCampaignImpl,
   scheduleSpaceCampaign as scheduleSpaceCampaignImpl,
   cancelScheduledSpaceCampaign as cancelScheduledSpaceCampaignImpl,
+  duplicateSpaceCampaign as duplicateSpaceCampaignImpl,
+  deleteSpaceDraftCampaign as deleteSpaceDraftCampaignImpl,
   sendSpaceCampaign as sendSpaceCampaignImpl,
   sendSpaceCampaignTest as sendSpaceCampaignTestImpl,
   type CampaignInput,
@@ -83,6 +85,20 @@ export async function scheduleSpaceCampaign(
 export async function cancelScheduledSpaceCampaign(spaceId: string, slug: string, id: string): Promise<ActionResult> {
   const res = await cancelScheduledSpaceCampaignImpl(spaceId, id)
   revalidateEmail(slug)
+  return res
+}
+
+/** Copy a campaign as a new draft (EMAIL-157). Gated on canEditProfile (see the implementation). */
+export async function duplicateSpaceCampaign(spaceId: string, slug: string, id: string): Promise<ActionResult<{ id: string }>> {
+  const res = await duplicateSpaceCampaignImpl(spaceId, id)
+  if (!('error' in res)) revalidateEmail(slug)
+  return res
+}
+
+/** Delete a draft (EMAIL-157). Only a draft or failed campaign; gated on canEditProfile. */
+export async function deleteSpaceDraftCampaign(spaceId: string, slug: string, id: string): Promise<ActionResult> {
+  const res = await deleteSpaceDraftCampaignImpl(spaceId, id)
+  if (!('error' in res)) revalidateEmail(slug)
   return res
 }
 

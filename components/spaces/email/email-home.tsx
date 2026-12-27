@@ -31,6 +31,7 @@ export function EmailHome({
   timeZone,
   readOnly,
   vera = false,
+  moments,
 }: {
   spaceId: string
   slug: string
@@ -39,6 +40,8 @@ export function EmailHome({
   readOnly: boolean
   /** EMAIL-152: "Tell Vera what you want to send", behind EMAIL_VERA_COMPOSE_ENABLED. */
   vera?: boolean
+  /** EMAIL-158: "Good moments to write", rendered under the start, behind EMAIL_MOMENTS_ENABLED. */
+  moments?: React.ReactNode
 }) {
   const base = `/spaces/${slug}/settings/email`
   const automation = `/spaces/${slug}/settings/automation`
@@ -97,6 +100,8 @@ export function EmailHome({
           </p>
         )}
       </section>
+
+      {moments}
 
       {home.waiting > 0 && (
         <section aria-labelledby="email-home-needs">
