@@ -1,20 +1,20 @@
 {
   "id": "EMAIL-154",
-  "title": "Space campaigns send from a marketing sender, so a bad blast can never push sign-in links into spam",
+  "title": "Email Audiences: every list a Space can email, with who gets it today",
   "lane": "live",
-  "priority": "P1",
+  "priority": "P2",
   "size": "S",
   "status": "done",
   "source": {
-    "file": "lib/spaces/email.ts",
-    "ref": "Owner 2026-12-27 14:55Z card \"Full split (news. + people.)\" after the email deliverability audit"
+    "file": "components/spaces/email/email-audiences.tsx",
+    "ref": "Smart email plan 3.4; design screens D7, D7a, D7f, P10"
   },
-  "detail": "Premise re-tested (ADR-1082): true. In prod (30 days to 12-27) sign-up/sign-in (Supabase SMTP), receipts, Email Studio campaigns, Space campaigns and 1:1 relays all sent from send.frequencylocal.com; people.frequencylocal.com was verified but had sent 0. Sign-in is passwordless, so one complained-about blast could lock members out. BUILT: Space campaigns fall back to EMAIL_MARKETING_FROM (new, blank in .env.example) before EMAIL_FROM via spaceCampaignFallbackFrom(); an owner's own verified sender still wins. Email Studio campaigns read EMAIL_BROADCAST_FROM, and conversation-mode campaigns (most of the founder's blasts, which rode EMAIL_CONVERSATION_FROM) now keep that marketing address too via campaignConversationFrom(); replies still route by the signed Reply-To. Ops (env, not code): EMAIL_BROADCAST_FROM + EMAIL_MARKETING_FROM on news.frequencylocal.com, EMAIL_CONVERSATION_FROM = people@people.frequencylocal.com. No migration.",
+  "detail": "Premise re-tested (ADR-1082): true. A Space's lists (members, tiers, Circles, event guests, saved segments, tags) only showed inside the writer's Send to picker, with no count of who would actually get an email. BUILT behind EMAIL_HOME_V2_ENABLED: ?view=audiences (an Audiences tab) lists everyone in contacts, all members, tiers, saved audiences, Circles, upcoming events and tags, each counted with readAudienceEligibility on the marketing bar (unsubscribed, bounced, spam and do-not-contact already out), the picked list's about line, the always left out note, and Email these people, which presets the writer; ?to= now also takes seg:<id>, tag:<name> and all, only when the Space lists them. Read only; saving audiences stays in the picker. No migration.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/EMAIL-154.mjs",
     "checked": "2026-12-27",
-    "evidence": "Fails on main (campaign fallback reads EMAIL_FROM, no switch, no test). Passes after."
+    "evidence": "Fails on main (no Audiences view). Passes after; vitest email-audiences-core (5) and email-starts passed; eslint, subset typecheck and the repo guards pass."
   },
   "closed": "2026-12-27",
   "wave": "W7"

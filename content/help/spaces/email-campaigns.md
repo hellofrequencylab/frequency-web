@@ -54,6 +54,10 @@ It's a floor, not the whole story: someone who read your email and came back ano
 
 On **Results**, every email you sent is listed with what it brought first, then how many people clicked and replied. Your automatic emails share one row. Tap a row to open that email.
 
+On **Audiences**, every list you can email is in one place: everyone in your contacts, all members, each membership tier, your saved audiences, each Circle, each upcoming event's guests and your tags. Pick one to see how many people get it today, then tap **Email these people** to start an email to just them. Anyone who unsubscribed, bounced, marked you as spam or is on the do not contact list is always left out, so the number you see is the number who get it.
+
+On **Settings**, you set how your emails look (colors and heading font), who they come from, and see the safety rules that always hold: people who said no are left out, every email can be left with one tap, and Autopilot never sends on its own overnight. At the bottom is the switch for your whole Space. Turning email off asks first, then stops scheduled emails and sequences; nobody loses their place, and you can turn it back on any time.
+
 ## Make it look like you
 
 Email has three tabs: **Campaigns** to write and send, **Design** to build a branded email block by block, and **Style** to set the brand colors every campaign picks up. To send from your own address, like `hello@yourname.com`, see [Send Space email from your own domain](/help/spaces/email-domain).

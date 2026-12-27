@@ -205,7 +205,7 @@ export function consentPurposeForLane(
  *  configured EMAIL_FROM when no brand name is set. */
 /** The platform sender a Space campaign falls back to when the owner has no own verified sender:
  *  EMAIL_MARKETING_FROM (a marketing-only subdomain) when set, else EMAIL_FROM, else the default. Kept
- *  apart from EMAIL_FROM so bulk complaints can never push sign-in and receipt mail into spam (EMAIL-154).
+ *  apart from EMAIL_FROM so bulk complaints can never push sign-in and receipt mail into spam (EMAIL-156).
  *  Blank counts as unset. Reads process.env at call time; no IO. */
 export function spaceCampaignFallbackFrom(): string {
   return envStringOrNull('EMAIL_MARKETING_FROM') ?? envString('EMAIL_FROM', 'Frequency <noreply@send.frequencylocal.com>')
@@ -572,7 +572,7 @@ async function deliverSpaceCampaign(
   }
 
   // Campaigns ride the marketing sender (EMAIL_MARKETING_FROM, its own subdomain) so a Space's bulk mail
-  // never shares reputation with sign-in links and receipts on EMAIL_FROM (EMAIL-154). Unset: EMAIL_FROM.
+  // never shares reputation with sign-in links and receipts on EMAIL_FROM (EMAIL-156). Unset: EMAIL_FROM.
   const fallbackFrom = spaceCampaignFallbackFrom()
   // The owner's chosen Campaigns sender on their own verified domain (EMAIL-011/012), resolved fresh
   // against plan and provider verification. A held sender stops the send rather than quietly falling

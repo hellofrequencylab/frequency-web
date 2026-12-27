@@ -11,6 +11,7 @@ import { listAudienceTags, MEMBER_SEGMENT_TOPIC } from '@/lib/spaces/audiences'
 import { listSpaceSegments } from '@/lib/spaces/segments'
 import { loadSpaceBroadcastSegments } from '@/lib/spaces/broadcast-audience'
 import { presetSegmentKey } from '@/lib/spaces/email-these-people'
+import { presetSavedAudience } from '@/lib/spaces/email-audiences-core'
 import { emailStartDraft, type EmailStartKind } from '@/lib/spaces/email-starts'
 import { DEFAULT_EMAIL_TOPIC } from '@/lib/spaces/email-topics'
 import { listSpaceEmailTemplates } from '@/lib/spaces/email-templates'
@@ -122,6 +123,9 @@ export async function EmailBody({ slug, editId, to, start }: { slug: string; edi
 
   // EMAIL THESE PEOPLE (EMAIL-146): a list the Space itself offers, picked before the owner types a word.
   const preset = editing ? null : presetSegmentKey(to, memberSegments.map((m) => m.key))
+  // EMAIL AUDIENCES (EMAIL-154): "Email these people" on a saved audience, a tag or everyone, again only a
+  // list this Space has. It also starts on the marketing consent bar; the owner may pick another topic.
+  const savedPreset = editing || preset ? null : presetSavedAudience(to, segments, tags)
   // EMAIL HOME (EMAIL-150): "Or start from" opens the writer with a plain first draft in the Space's name.
   const started = !editing && start ? emailStartDraft(start, brandName) : null
 
@@ -147,13 +151,15 @@ export async function EmailBody({ slug, editId, to, start }: { slug: string; edi
         <section>
           <SectionHeader title={editing ? 'Edit campaign' : 'New campaign'} />
           <ComposerShell
-            key={editId ?? (preset ? `to-${preset}` : start ? `start-${start}` : 'new')}
+            key={editId ?? (preset ? `to-${preset}` : savedPreset ? `to-${to}` : start ? `start-${start}` : 'new')}
             unavailable={Boolean(editId) && !editing && !staffViewing}
             initial={
               editing
                 ? { id: editing.id, subject: editing.subject, body: editing.body, topic: editing.topic, filter: editing.filter }
                 : preset
                   ? { subject: started?.subject ?? '', body: started?.body ?? '', topic: MEMBER_SEGMENT_TOPIC, filter: { tag: null, memberSegment: preset } }
+                  : savedPreset
+                    ? { subject: started?.subject ?? '', body: started?.body ?? '', topic: MEMBER_SEGMENT_TOPIC, filter: savedPreset }
                   : started
                     ? { subject: started.subject, body: started.body, topic: DEFAULT_EMAIL_TOPIC, filter: { tag: null } }
                     : undefined

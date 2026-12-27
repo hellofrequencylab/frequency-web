@@ -405,7 +405,7 @@ describe('normalizeEmail / normalizeRecipients (pure, fail-closed)', () => {
   })
 })
 
-describe('spaceCampaignFallbackFrom (EMAIL-154)', () => {
+describe('spaceCampaignFallbackFrom (EMAIL-156)', () => {
   const saved = { m: process.env.EMAIL_MARKETING_FROM, f: process.env.EMAIL_FROM }
   afterEach(() => {
     if (saved.m === undefined) delete process.env.EMAIL_MARKETING_FROM

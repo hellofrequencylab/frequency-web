@@ -107,7 +107,7 @@ export function sanitizeFromName(raw: unknown): string {
 const BROADCAST_FROM = process.env.EMAIL_BROADCAST_FROM?.trim() || DEFAULT_FROM
 
 /**
- * The From header for a conversation-mode campaign (EMAIL-154). With EMAIL_BROADCAST_FROM set, the address is
+ * The From header for a conversation-mode campaign (EMAIL-156). With EMAIL_BROADCAST_FROM set, the address is
  * that marketing sender's and the display name is the campaign's (falling back to the configured name), so a
  * blast never rides the 1:1 conversational subdomain. Unset, it is the shared conversational From as before.
  * Reads process.env at call time. Pure otherwise.
@@ -849,7 +849,7 @@ export async function sendCampaignNow(
   // 2026-09-05 (scan2 L3-01 + L3-02): the conversational From comes from the shared helper, which takes
   // the ADDRESS out of EMAIL_CONVERSATION_FROM / EMAIL_FROM (either form, blank = unset) and puts the
   // campaign's display name in front of it, quoted when RFC 5322 needs it. Brand form (no "via").
-  // EMAIL-154: a campaign is bulk mail even when replies come back as conversations, so when the
+  // EMAIL-156: a campaign is bulk mail even when replies come back as conversations, so when the
   // marketing sender (EMAIL_BROADCAST_FROM) is configured the From ADDRESS stays on it and only the
   // display name is the campaign's. Replies still route by the signed Reply-To, never by the From.
   const conversationFromHeader = conversationMode

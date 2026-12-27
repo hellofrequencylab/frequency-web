@@ -594,6 +594,48 @@ member can sign in, the ledger query shows every migration in `supabase/migratio
 the cause is an ADR in [`DECISIONS.md`](DECISIONS.md) or a row. After a rehearsal: the scratch
 project is deleted and no longer bills.
 
+### The off-Supabase nightly dump (HYG-258)
+
+**What exists.** `.github/workflows/db-backup.yml` runs nightly at 10:17 UTC in the `db-backup`
+environment (gated by the repository variable `BACKUP_ENABLED`). It runs `pg_dump` 17 on the
+`public`, `private`, `auth`, `storage` and `supabase_migrations` schemas, gzips the dump,
+encrypts it with `age` to the owner's public key, and uploads it to the R2 bucket named by the
+`BACKUP_S3_BUCKET` secret under `prod/YYYY/MM/frequency-prod-<UTC>.sql.gz.age`. The private key
+never touches GitHub. It lives on the owner's machine; keep a second copy in a password manager. This copy
+survives a lost Supabase account, which the dashboard backups above do not. A failed run is a
+red workflow, and GitHub emails the repository admins.
+
+**Restore it.** **owner**: only the owner holds the key.
+
+1. Download the newest `.sql.gz.age` from the bucket (Cloudflare dashboard, R2, the bucket,
+   `prod/`, the file's menu, Download).
+2. Get an **empty** Postgres 17: a new Supabase project, the `supabase/postgres` 17 image, or
+   Postgres.app 17 (prebuilt, includes pgvector and PostGIS; Homebrew cannot build Postgres on
+   Intel Macs).
+3. On a plain Postgres (not Supabase), create the Supabase roles first (`anon`, `authenticated`,
+   `service_role`, `supabase_admin`, `supabase_auth_admin`, `supabase_storage_admin`,
+   `authenticator`, `dashboard_user`, `pgbouncer`, all `NOLOGIN`).
+4. Create `vector`, `postgis` and `pg_trgm` in schema **`public`**, because that is where production
+   keeps them. In `extensions` instead, `events` (a `geography` column) and every table that depends
+   on it fail to load. `pgcrypto`, `btree_gist`, `uuid-ossp`, `citext` and `unaccent` also have
+   to exist.
+5. Decrypt straight into it, with no plaintext copy on disk:
+   `age -d -i key.txt frequency-prod-<UTC>.sql.gz.age | gunzip | psql "$TARGET_DB_URL"`.
+   Expect a few "already exists" errors on a Supabase target, and nothing else.
+6. Check: count the public tables and compare `select max(version) from
+   supabase_migrations.schema_migrations` with production or the newest file in
+   `supabase/migrations/`.
+
+**Drill record.**
+
+HYG-258 restore drill passed: 2026-12-27. The 2026-12-27 14:26 UTC dump (35.7 MB encrypted, 275 MB
+plain) decrypted on the owner's Mac with age 1.4.0. It was loaded into a throwaway Postgres.app 17.12
+cluster (local socket only), using steps 3 to 5, in about 20 seconds. All 506 tables and 507 data
+blocks loaded: 469 public tables, profiles 109, spaces 83, events 833, auth.users 108, migration
+ledger 1068 rows ending `20270404190000`. The drill found two gaps, both fixed in the same change:
+the dump left out schema `private` (about 400 policies and triggers call its helpers, so only 144
+policies came back), and the extension-schema note in step 4. The cluster was deleted afterwards.
+
 ### Storage files: the R2 copy
 
 **What exists.** A nightly cron, `storage-backup` (05:20 UTC, `app/api/cron/storage-backup`,
@@ -726,6 +768,10 @@ The same switch shows the Autopilot section at the top of a Space's Automation p
 **One Emails list (EMAIL-151).** Same switch. `?view=emails` lists campaigns and every sequence email together (`lib/spaces/email-list.ts`: campaigns, sequences, linked replies, and `campaignClicks` in `lib/spaces/email-analytics.ts`, distinct clicked sends per campaign, gated and fail-safe). Filters and search run in the browser over that one read. Rows only link to where each email lives; nothing writes from the list.
 
 **Email Results (EMAIL-153).** Same switch. `?view=results` reads sent campaigns, outcomes (90 days, last click within 7 days), `campaignClicks` and linked replies (`lib/spaces/email-results.ts`), and leads with what emails brought. Read only.
+
+**Email Audiences (EMAIL-154).** Same switch. `?view=audiences&aud=<key>` lists every list a Space can email (`lib/spaces/email-audiences(-core).ts`: `all`, `members`, `tier:`, `seg:`, `circle:`, `event:`, `tag:`) and counts each with the composer's own eligibility read (`readAudienceEligibility`, marketing bar), so suppressed, unsubscribed and do-not-contact people are already out. "Email these people" opens the writer with `?to=<key>`; saved audiences and tags preset only when the Space lists them. Read only.
+
+**Email Settings (EMAIL-155).** Same switch. `?view=settings` shows Look (links to Style and Design), Sender (the owner's `EmailIdentitySetup`), the safety rules (`lib/spaces/email-settings-core.ts`, facts only, no toggles) and the per-Space kill switch. Turning email off asks first (`EmailOffSwitch`, `setSpaceEmailEnabled(..., false, false)`), naming the scheduled emails and switched-on sequences it stops; turning it back on goes through `EmailEnableCard` with the anti-spam promise.
 
 **Tell Vera what you want to send (EMAIL-152, ADR-2044).** Needs both `EMAIL_HOME_V2_ENABLED` and `EMAIL_VERA_COMPOSE_ENABLED`. Home shows a one-sentence box; `draftEmailFromAsk` gates on the switch and Space editing, re-reads the Space's name, about and next three hosted events (no address), asks Vera (Haiku, feature `email-ask`, $1/day, per-Space cap, per-person rate limit), and saves the result as a campaign DRAFT via `createSpaceCampaign`; the writer opens it. Nothing sends. **Gate:** ten staff asks read for invented facts, then 5 Spaces, then everyone.
 
