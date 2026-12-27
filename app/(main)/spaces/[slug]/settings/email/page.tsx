@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
-import { getCallerProfile } from '@/lib/auth'
+import { getCallerProfile, isPlatformStaff } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { resolveSpaceManageAccess, getSpaceCapabilities, spaceHasEntitlement } from '@/lib/spaces/entitlements'
 import { asSpacePlan, SPACE_EMAIL_CUSTOM_IDENTITY_KEY } from '@/lib/pricing/plans'
@@ -29,6 +29,10 @@ import { loadEmailAudiences } from '@/lib/spaces/email-audiences'
 import { EmailAudiences } from '@/components/spaces/email/email-audiences'
 import { loadEmailSettings } from '@/lib/spaces/email-settings'
 import { EmailSettings } from '@/components/spaces/email/email-settings'
+import { spaceEmailColors } from '@/lib/spaces/email-colors'
+import { loadOutreachInboxPanel } from '@/lib/comms/outreach-mailboxes'
+import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
+import { isJanitor } from '@/lib/core/roles'
 
 // OWNER EMAIL SURFACE (ENTITY-SPACES-BUILD §C Phase 3, "campaign authoring"). A centered, no-rail Focus
 // surface (registered 'none' for /spaces/<slug>/settings/email in page-chrome.ts, alongside the other
@@ -104,7 +108,7 @@ export default async function SpaceEmailPage({
     return (
       <ConsoleFocusTemplate back={consoleBack(slug, 'marketing')} eyebrow={brandName} title="Emails" width="wide">
         <SpaceEmailTabs slug={slug} view="emails" />
-        <EmailsList spaceId={space.id} slug={slug} rows={rows} readOnly={staffViewing || !caps.canEditProfile} />
+        <EmailsList spaceId={space.id} slug={slug} rows={rows} readOnly={staffViewing || !caps.canEditProfile} veraOn={envFlag('EMAIL_VERA_COMPOSE_ENABLED')} />
       </ConsoleFocusTemplate>
     )
   }
@@ -116,10 +120,14 @@ export default async function SpaceEmailPage({
         <SpaceEmailTabs slug={slug} view="results" />
         <EmailResults rows={rows} />
         {/* EMAIL-172: delivery numbers and recent sends moved here from the writer page. */}
-        <div className="mt-8 space-y-6">
-          <Suspense fallback={null}><AnalyticsPanel spaceId={space.id} /></Suspense>
-          <Suspense fallback={null}><RecentSends spaceId={space.id} /></Suspense>
-        </div>
+        {/* EMAIL-178 (D8h): Results lead with what emails brought; delivery sits folded below. */}
+        <details className="group mt-8 rounded-card border border-border bg-surface">
+          <summary className="cursor-pointer px-4 py-3 text-body-sm font-semibold text-text">Delivery details</summary>
+          <div className="space-y-6 border-t border-border p-4">
+            <Suspense fallback={null}><AnalyticsPanel spaceId={space.id} /></Suspense>
+            <Suspense fallback={null}><RecentSends spaceId={space.id} limit={10} /></Suspense>
+          </div>
+        </details>
       </ConsoleFocusTemplate>
     )
   }
@@ -137,6 +145,9 @@ export default async function SpaceEmailPage({
   // the Space's email switch. The sender setup stays the owner's, exactly as on the writer.
   if (view === 'settings') {
     const settings = await loadEmailSettings(space.id)
+    // EMAIL-180 (D9): the outreach inboxes card, staff on the root Space only (the Automation page's gate).
+    const showInboxes = space.slug === CREATOR_CALL_SPACE_SLUG && space.type === 'root' && (await isPlatformStaff())
+    const inboxes = showInboxes ? await loadOutreachInboxPanel().catch(() => null) : null
     const isOwner = !staffViewing && space.ownerProfileId === viewerProfileId
     const paidPlan = asSpacePlan(space.plan) !== 'free'
     return (
@@ -148,6 +159,8 @@ export default async function SpaceEmailPage({
           settings={settings}
           sender={isOwner ? { domain: space.domain, paidPlan, paid: paidPlan && spaceHasEntitlement(space, SPACE_EMAIL_CUSTOM_IDENTITY_KEY) } : null}
           readOnly={staffViewing || !caps.canEditProfile}
+          colors={spaceEmailColors(space)}
+          inboxes={inboxes ? { list: inboxes, canResume: isJanitor(caller?.webRole) } : null}
         />
         {/* EMAIL-172: the Space address and the opted-out list moved here from the writer page. */}
         <div className="mt-8 space-y-6">
