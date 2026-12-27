@@ -9,6 +9,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { StatusChip } from '@/components/admin/status'
 import { LocalTime } from '@/components/ui/local-time'
 import { buttonClasses } from '@/components/ui/button'
+import { VeraReply } from './vera-reply'
 import {
   MESSAGE_FILTERS,
   MESSAGE_KIND_LABEL,
@@ -22,7 +23,18 @@ import {
 // questions in one list with a source chip, plus upcoming bookings under Bookings. A row opens the thread in the
 // full inbox, where the reply, Vera's draft and the follow-ups already live, so this list adds no new send path.
 
-export function MessagesList({ rows, workspaceHref }: { rows: MessageRow[]; workspaceHref: string }) {
+export function MessagesList({
+  rows,
+  workspaceHref,
+  slug,
+  veraReply = false,
+}: {
+  rows: MessageRow[]
+  workspaceHref: string
+  slug: string
+  /** EMAIL-160: Vera may write a reply on a waiting email thread (MESSAGES_VERA_REPLY_ENABLED). */
+  veraReply?: boolean
+}) {
   const [filter, setFilter] = useState<MessageFilter>(() => (rows.some((r) => r.waiting) ? 'waiting' : 'all'))
   const shown = useMemo(() => filterMessages(rows, filter), [rows, filter])
 
@@ -66,6 +78,7 @@ export function MessagesList({ rows, workspaceHref }: { rows: MessageRow[]; work
                   <span className="mt-1 block truncate text-body-sm text-muted">{r.line}</span>
                 </span>
               </Link>
+              {veraReply && r.waiting && r.replyThreadId && <VeraReply slug={slug} threadId={r.replyThreadId} href={r.href} />}
             </li>
           ))}
         </ul>
