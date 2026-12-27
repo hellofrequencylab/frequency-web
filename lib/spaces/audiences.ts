@@ -736,3 +736,37 @@ export async function listAudienceTags(spaceId: string): Promise<string[]> {
     return []
   }
 }
+
+/**
+ * EMAIL-179 (screen D7): a few people on an audience, by name, for the Audiences page. Resolves the list the
+ * same way a send does (resolveAudience, this Space's own contacts only), then reads the first few names.
+ * The caller gates on managing the Space. FAIL-SAFE to [].
+ */
+export async function sampleAudiencePeople(
+  spaceId: string,
+  filter: AudienceFilter,
+  limit = 4,
+): Promise<{ contactId: string; name: string | null; email: string }[]> {
+  try {
+    const picked = (await resolveAudience(spaceId, filter)).slice(0, Math.max(0, Math.min(limit, 12)))
+    if (picked.length === 0) return []
+    const db = createAdminClient() as unknown as {
+      from: (t: string) => {
+        select: (c: string) => {
+          eq: (col: string, val: string) => {
+            in: (col: string, vals: string[]) => Promise<{ data: { id: string; display_name: string | null }[] | null }>
+          }
+        }
+      }
+    }
+    const { data } = await db
+      .from('contacts')
+      .select('id, display_name')
+      .eq('space_id', spaceId)
+      .in('id', picked.map((p) => p.contactId))
+    const names = new Map((data ?? []).map((r) => [r.id, r.display_name?.trim() || null]))
+    return picked.map((p) => ({ contactId: p.contactId, name: names.get(p.contactId) ?? null, email: p.email }))
+  } catch {
+    return []
+  }
+}

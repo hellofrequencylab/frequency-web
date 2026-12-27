@@ -121,3 +121,41 @@ export function audienceCountLine(eligible: number): string {
   if (eligible <= 0) return 'Nobody gets it today'
   return eligible === 1 ? '1 person gets it today' : `${eligible.toLocaleString('en-US')} people get it today`
 }
+
+/** One rule of a saved audience in words (screen D7): "People tagged" + "Course leads". */
+export interface AudienceRule {
+  lead: string
+  value: string
+}
+
+const BAND_WORDS: Record<string, string> = {
+  high: 'often',
+  medium: 'now and then',
+  low: 'rarely',
+  resonant: 'close to you',
+  cooling: 'cooling off',
+  at_risk: 'drifting away',
+}
+
+/** A saved audience's stored rules, in the order a person reads them, first "People", then "and". Pure.
+ *  `labelFor` names a member segment key (a Circle, tier or event). Unknown facets are left out. */
+export function audienceRuleLines(filter: AudienceFilter, labelFor: (key: string) => string | null): AudienceRule[] {
+  const raw: AudienceRule[] = []
+  const seg = filter.memberSegment?.trim()
+  if (seg) raw.push({ lead: 'in', value: seg === 'members' ? 'All members' : labelFor(seg) ?? 'a list that is gone' })
+  const tag = filter.tag?.trim()
+  if (tag) raw.push({ lead: 'tagged', value: tag })
+  if (filter.engagementDepth) raw.push({ lead: 'who show up', value: BAND_WORDS[filter.engagementDepth] ?? filter.engagementDepth })
+  if (filter.resonanceTier) raw.push({ lead: 'who are', value: BAND_WORDS[filter.resonanceTier] ?? filter.resonanceTier })
+  if (filter.churnRisk) raw.push({ lead: 'with a chance of going quiet that is', value: filter.churnRisk })
+  if (filter.consent === 'subscribed') raw.push({ lead: 'who', value: 'said yes to email' })
+  return raw.map((r, i) => ({ lead: `${i === 0 ? 'People' : 'and'} ${r.lead}`, value: r.value }))
+}
+
+/** Initials for a sample person: two letters from the name, else the address. Pure. */
+export function personInitials(name: string | null, email: string): string {
+  const words = (name ?? '').trim().split(/\s+/).filter(Boolean)
+  if (words.length >= 2) return (words[0][0] + words[words.length - 1][0]).toUpperCase()
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase()
+  return email.slice(0, 2).toUpperCase()
+}
