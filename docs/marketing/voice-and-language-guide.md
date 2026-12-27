@@ -29,7 +29,7 @@ Lead every page with the reader's pain point, in their words. Then show the way 
 | Event host | People come once and you never see them again. Starting over each time. |
 | Venue | Many groups use the space; nobody knows who they are. |
 | Non Profit | Supporters care but go quiet between campaigns. |
-| Network leader | Chapters scattered, each doing its own thing. |
+| Network leader | Locations scattered, each doing its own thing. |
 
 ## 3. The voice
 
@@ -89,7 +89,7 @@ Formula: **name the difficulty or the person, then the way through, in one line.
 | Event hosts | (retired: room imagery, §9a) | People come once and you never see them again. Keep in touch after the event. |
 | Venues | (retired: room imagery, §9a) | A home for every group that meets in your space. |
 | Non Profits | Raise more. We take no cut. | The people who believe in your work deserve to be known. We take no cut. |
-| Networks | (current) | Every chapter is its own circle. Keep them connected. |
+| Networks | (current) | Every location meets on its own. Keep them connected. |
 
 ("We take no cut" is a plain product fact and stays.)
 
