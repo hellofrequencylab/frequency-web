@@ -14,6 +14,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { EmptyState } from '@/components/ui/empty-state'
 import { EntityCard } from '@/components/cards/entity-card'
 import { RowCard } from '@/components/cards/row-card'
+import { PARTNER_PITCH } from '@/lib/partners/pitch'
 import type { Metadata } from 'next'
 
 export const dynamic = 'force-dynamic'
@@ -85,9 +86,18 @@ export default async function PartnersPage() {
         />
         {partners.length === 0 ? (
           <EmptyState
+            variant="first-use"
             icon={Store}
-            title="No partners yet"
-            description="Aligned local businesses will show up here as they join. Check back soon."
+            title={PARTNER_PITCH.title}
+            description={PARTNER_PITCH.body}
+            action={
+              <Link
+                href={PARTNER_PITCH.ctaHref}
+                className="inline-flex items-center gap-1.5 rounded-control bg-primary px-3 py-2 text-body-sm font-semibold text-on-primary transition-colors hover:bg-primary/90"
+              >
+                {PARTNER_PITCH.ctaLabel}
+              </Link>
+            }
           />
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

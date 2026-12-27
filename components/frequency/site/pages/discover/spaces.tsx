@@ -24,6 +24,7 @@ import { BETA_CTA_HREF, BETA_CTA_LABEL, SITE_NAME } from '@/lib/site'
 import { KeepGoing } from '@/components/frequency/site/shell/keep-going'
 import { FqIcon } from '@/components/frequency/icon'
 import { FounderMark } from '@/components/frequency/members/space/founder-mark'
+import { PARTNER_PITCH } from '@/lib/partners/pitch'
 import { count, DirCard, DirChips, DirEmpty, DirGrid, DirHero, DirPage, DirSection, photo } from './dir-parts'
 
 const BASE = '/discover/spaces'
@@ -247,7 +248,7 @@ export function FrequencySpacesDirectory({
         )}
       </DirSection>
 
-      {partners.length > 0 && !filtering && (
+      {!filtering && (partners.length > 0 ? (
         <DirSection
           id="partners"
           label="Partners"
@@ -271,7 +272,16 @@ export function FrequencySpacesDirectory({
             ))}
           </DirGrid>
         </DirSection>
-      )}
+      ) : (
+        // No partners yet: the section stays, as a short ask to become one (Daniel 2026-12-27).
+        <DirSection id="partners" label="Partners" title="Local partners are on the way.">
+          <DirEmpty title={PARTNER_PITCH.title} body={PARTNER_PITCH.body}>
+            <Link className="btn fq-iri-btn" href={PARTNER_PITCH.ctaHref} rel="nofollow">
+              {PARTNER_PITCH.ctaLabel}
+            </Link>
+          </DirEmpty>
+        </DirSection>
+      ))}
 
       <DirSection label="By type" title="Browse a whole kind at once.">
         <DirChips
