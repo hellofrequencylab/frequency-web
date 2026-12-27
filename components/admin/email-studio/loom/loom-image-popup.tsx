@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition, type DragEvent } from 'react'
 import { Check, Crop, ImagePlus, Loader2, Search, Trash2, Upload } from 'lucide-react'
 import { Dialog } from '@/components/ui/dialog'
-import { ImageCropper } from '@/components/ui/image-cropper'
+import { ImageEditor } from '@/components/image-edit/image-editor'
 import type { LoomImagePick } from '@/lib/email-studio/loom-actions'
 import { useEmailImageSource } from './email-image-source'
 import { isHeicFile, prepareImageForUpload } from '@/lib/library/image-shrink'
@@ -208,7 +208,7 @@ export function LoomImagePopup({
   }
 
   const onCropped = useCallback(
-    (file: File) => {
+    ({ file }: { file: File }) => {
       setCropSrc(null)
       setUploading(true)
       startTransition(async () => {
@@ -268,11 +268,14 @@ export function LoomImagePopup({
         {cropSrc ? (
           // CROP mode — the cropper takes over the body; applying uploads the baked crop as a new Loom asset.
           <div className="p-5">
-            <ImageCropper
+            {/* The one shared editor (LIVE-4870): crop, turn, straighten and colour, baked to real pixels. */}
+            <ImageEditor
+              key={cropSrc}
               src={cropSrc}
               fileName="email-photo"
+              footnote="Email apps cannot crop, so this saves a new copy of the photo and puts it in the email."
               onCancel={() => setCropSrc(null)}
-              onCropped={onCropped}
+              onApply={onCropped}
             />
           </div>
         ) : (
@@ -388,7 +391,7 @@ export function LoomImagePopup({
                     onClick={() => setCropSrc(selectedUrl)}
                     className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-2 text-body-sm font-semibold text-muted transition-colors hover:border-primary hover:text-text"
                   >
-                    <Crop className="h-4 w-4" aria-hidden /> Crop
+                    <Crop className="h-4 w-4" aria-hidden /> Edit and crop
                   </button>
                   <label className="block">
                     <span className="mb-1 block text-2xs font-semibold uppercase tracking-wide text-muted">

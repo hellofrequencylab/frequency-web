@@ -5,6 +5,8 @@ import Image from 'next/image'
 import { ImagePlus, X, Loader2 } from 'lucide-react'
 import { useEditMode } from '@/lib/admin/use-edit-mode'
 import { LoomPicker } from '@/components/loom/loom-picker'
+import { ImageEditButton } from '@/components/image-edit/image-edit-dialog'
+import { useLoomEditUpload } from '@/components/image-edit/use-loom-edit-upload'
 import type { ColumnImage } from '@/lib/library/column-image'
 
 // Inline cover-image editor for the tuning layer (ADR-138). Out of Edit Mode it
@@ -48,6 +50,7 @@ export function InlineCover({
   const [err, setErr] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const [pickerOpen, setPickerOpen] = useState(false)
+  const saveEdit = useLoomEditUpload()
 
   // ONE way in: the Loom picker.
   const openSource = () => setPickerOpen(true)
@@ -121,6 +124,20 @@ export function InlineCover({
             {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImagePlus className="h-3.5 w-3.5" />}
             Change
           </button>
+          {/* Edit and crop (LIVE-4870): a new Loom copy, saved through the same writer as a pick. */}
+          {(setUrl || setAsset) && (
+            <ImageEditButton
+              src={url}
+              fileName="cover"
+              disabled={pending}
+              className="border-0 bg-surface/90 px-2.5 py-1 font-medium text-text lift-1 backdrop-blur hover:bg-surface"
+              onEdited={async ({ file }) => {
+                const res = await saveEdit(file)
+                if ('error' in res) return res.error
+                onPick(res.url, res.id)
+              }}
+            />
+          )}
           <button
             type="button"
             onClick={onRemove}

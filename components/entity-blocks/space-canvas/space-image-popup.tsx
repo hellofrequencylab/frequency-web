@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { ImagePlus, Trash2 } from 'lucide-react'
 import { Dialog } from '@/components/ui/dialog'
 import { LoomPicker } from '@/components/loom/loom-picker'
+import { ImageEditButton } from '@/components/image-edit/image-edit-dialog'
+import { useLoomEditUpload } from '@/components/image-edit/use-loom-edit-upload'
 import { Textarea } from '@/components/ui/field'
 import { assetRefUrl, assetValueFromPick, isAssetRef, type AssetValue } from '@/lib/library/asset-ref'
 import { capsLabel } from '@/components/ui/caps-label'
@@ -57,6 +59,7 @@ export function SpaceImagePopup({
   const [alt, setAlt] = useState(currentAlt)
   const [error, setError] = useState<string | null>(null)
   const [prevOpen, setPrevOpen] = useState(open)
+  const saveEdit = useLoomEditUpload(loomScope)
 
   // Reset the working state the moment the dialog opens onto a slot (adjust-state-on-prop-change, done during
   // render so there is no cascading re-render).
@@ -125,13 +128,26 @@ export function SpaceImagePopup({
             )}
           </div>
 
-          <Button
-            type="button"
-            onClick={() => setLoomOpen(true)}
-            variant="secondary" size="sm" className="w-full"
-          >
-            <ImagePlus className="h-4 w-4" aria-hidden /> Choose from your Loom
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              onClick={() => setLoomOpen(true)}
+              variant="secondary" size="sm" className="flex-1"
+            >
+              <ImagePlus className="h-4 w-4" aria-hidden /> Choose from your Loom
+            </Button>
+            {/* Edit and crop (LIVE-4870): a new Loom copy replaces the preview; Use this photo commits it. */}
+            <ImageEditButton
+              src={SAFE_IMAGE_URL.test(url.trim()) ? url.trim() : null}
+              label="Edit and crop"
+              className="px-3 py-1.5 text-body-sm"
+              onEdited={async ({ file }) => {
+                const res = await saveEdit(file)
+                if ('error' in res) return res.error
+                onPickFromLoom(assetValueFromPick({ url: res.url, assetId: res.id, alt: null }))
+              }}
+            />
+          </div>
           <LoomPicker
             open={loomOpen}
             onClose={() => setLoomOpen(false)}

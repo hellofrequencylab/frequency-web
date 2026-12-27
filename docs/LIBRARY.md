@@ -23,6 +23,11 @@ gets its own Loom**. It grows for years without a code deploy per asset.
   "Native is enough."** Filerobot is not added; this supersedes the 2026-07-01 Filerobot pick and
   its 2026-09-22 re-confirmation ([ADR-1496](DECISIONS.md)). [HYG-132](BUILD-BACKLOG.json), which
   asked native vs Filerobot, closed on that ruling.
+  **Since [LIVE-4870](ledger/rows/LIVE-4870.json) it is the ONE editor everywhere:**
+  `components/image-edit/image-editor.tsx` (adds brightness / contrast / colour) only edits and hands
+  back a File. The drawer replaces in place; every other surface (Loom picker tiles, the email photo
+  popup, `ImageUpload`, `HeaderImageField`, `LoomImageField`, `MultiImageUpload`, the Space canvas
+  popup, `InlineCover`) saves a NEW Loom copy through `useLoomEditUpload`. Do not add a second cropper.
 - **Privacy:** build a **full** protection system, but **develop it later** — the schema hooks
   landed first (`is_protected`, `download_policy`, `expires_at`, private-bucket-ready), and since
   [LIVE-576](BUILD-BACKLOG.json) ([ADR-1577](DECISIONS.md)) the product reads and sets them: the

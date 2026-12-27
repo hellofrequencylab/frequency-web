@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4870",
+  "title": "Edit and crop any photo, everywhere, with one editor",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/image-edit/image-editor.tsx",
+    "ref": "Daniel 2026-12-27: \"We also need image edit and crop controls in email, and everywhere else for that matter. Figure out how to create universal controls.\""
+  },
+  "detail": "There were three separate croppers (the email popup's crop-only ImageCropper, the Loom drawer's crop/rotate editor and the focal picker) and most image fields had no edit at all. Now one editor (components/image-edit/image-editor.tsx) does shape, crop, quarter turns, straighten and brightness / contrast / colour, and hands back a File; each caller saves it its own way. It is wired into the Loom picker (a pencil on every photo tile, so the ~40 Loom-backed fields get it), the email photo popup (Edit and crop, replaces ImageCropper, now deleted), ImageUpload, HeaderImageField, LoomImageField, MultiImageUpload tiles, the Space canvas photo popup, InlineCover and the Loom library drawer. An edit saves a NEW Loom copy (useLoomEditUpload), so pages already using the original never change; the drawer still replaces in place with a version. The editor loads lazily (React.lazy) only when Edit is pressed.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4870.mjs",
+    "evidence": "probe fails on main (no shared editor, ImageCropper still in the email popup, no edit tile in the Loom picker); passes on this branch",
+    "checked": "2026-12-27"
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}

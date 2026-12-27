@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, ImageIcon, Loader2, Plus, X } from 'lucide-r
 import { createClient } from '@/lib/supabase/client'
 import { capsLabel } from '@/components/ui/caps-label'
 import { LoomPicker } from '@/components/loom/loom-picker'
+import { ImageEditButton } from '@/components/image-edit/image-edit-dialog'
 import { looksLikeImage } from '@/lib/library/upload-kinds'
 import { prepareImageForUpload, SERVER_MAX_BYTES } from '@/lib/library/image-shrink'
 
@@ -128,11 +129,13 @@ export function MultiImageUpload({
     onChange(next)
   }
 
-  async function addFiles(files: File[]) {
+  // `replaceIndex` swaps one tile for an edited copy (LIVE-4870) through the same upload path as an add.
+  async function addFiles(files: File[], replaceIndex?: number) {
     setError(null)
     if (!files.length) return
 
-    const room = max - value.length
+    const replacing = typeof replaceIndex === 'number'
+    const room = replacing ? 1 : max - value.length
     if (room <= 0) {
       setError(`You can add up to ${max} images.`)
       return
@@ -228,7 +231,8 @@ export function MultiImageUpload({
         added.push(path)
       }
 
-      if (added.length) onChange([...value, ...added])
+      if (added.length && replacing) onChange(value.map((v, idx) => (idx === replaceIndex ? added[0] : v)))
+      else if (added.length) onChange([...value, ...added])
     } finally {
       // ALWAYS clear the spinner, whatever happened above (including a thrown server action).
       setBusy(false)
@@ -315,6 +319,17 @@ export function MultiImageUpload({
             >
               <X className="h-3.5 w-3.5" />
             </button>
+            {/* Edit and crop this photo (LIVE-4870): the edit uploads as a new file in the same slot. */}
+            <ImageEditButton
+              src={publicUrl(path)}
+              fileName={folder}
+              label=""
+              disabled={disabled || busy}
+              className="absolute left-1.5 top-1.5 rounded-pill border-0 bg-ink/60 p-1 text-on-ink opacity-0 lift-1 transition-opacity hover:bg-ink/80 hover:text-on-ink focus:opacity-100 group-hover:opacity-100"
+              onEdited={async ({ file }) => {
+                await addFiles([file], i)
+              }}
+            />
             {/* Keyboard + click fallback for reordering (drag needs a pointer). */}
             {reorderable && value.length > 1 && (
               <div className="absolute bottom-1 right-1 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">

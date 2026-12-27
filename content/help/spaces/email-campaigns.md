@@ -154,7 +154,7 @@ Every plan includes a monthly send allowance, and paid plans lift it. You'll see
 
 ### How do I add a photo to an email?
 
-Select a photo spot in the email to open **Choose a photo**. Pick one from your library, select **Upload**, or drag photos from your computer straight onto the window. You can drop several at once; they upload one after another and the window shows how far along it is. Then crop it if you like, add a short description, and select **Use this photo**.
+Select a photo spot in the email to open **Choose a photo**. Pick one from your library, select **Upload**, or drag photos from your computer straight onto the window. You can drop several at once; they upload one after another and the window shows how far along it is. Then select **Edit and crop** if you like (crop, turn, straighten or brighten it, see [Edit and crop a photo](/help/spaces/edit-and-crop-photos)), add a short description, and select **Use this photo**.
 
 ### How do I move a block in an email?
 
