@@ -16,6 +16,8 @@ import { isSpaceEmailEnabled } from '@/lib/spaces/email-toggle'
 import { EmailEnableCard } from '@/components/spaces/email/email-enable-card'
 import { loadEmailList } from '@/lib/spaces/email-list'
 import { EmailsList } from '@/components/spaces/email/emails-list'
+import { EmailMoments } from '@/components/spaces/email/email-moments'
+import { loadEmailMoments } from '@/lib/spaces/email-moments'
 import { loadEmailResults } from '@/lib/spaces/email-results'
 import { EmailResults } from '@/components/spaces/email/email-results'
 import { loadEmailAudiences } from '@/lib/spaces/email-audiences'
@@ -141,12 +143,29 @@ export default async function SpaceEmailPage({
     )
   }
   if (view === 'home') {
-    const [home, emailOn] = await Promise.all([loadEmailHome(space.id), isSpaceEmailEnabled(space.id)])
+    const [home, emailOn, moments] = await Promise.all([
+      loadEmailHome(space.id),
+      isSpaceEmailEnabled(space.id),
+      loadEmailMoments(space.id, space.preferences),
+    ])
     return (
       <ConsoleFocusTemplate back={consoleBack(slug, 'marketing')} eyebrow={brandName} title="Email" width="wide">
         <SpaceEmailTabs slug={slug} view="home" />
         {!emailOn && <EmailEnableCard spaceId={space.id} slug={space.slug} readOnly={staffViewing} />}
-        <EmailHome spaceId={space.id} vera={envFlag('EMAIL_VERA_COMPOSE_ENABLED')} slug={slug} home={home} timeZone={space.timeZone ?? null} readOnly={staffViewing || !caps.canEditProfile} />
+        <EmailHome
+          spaceId={space.id}
+          vera={envFlag('EMAIL_VERA_COMPOSE_ENABLED')}
+          voice={envFlag('EMAIL_VOICE_DRAFT_ENABLED')}
+          slug={slug}
+          home={home}
+          timeZone={space.timeZone ?? null}
+          readOnly={staffViewing || !caps.canEditProfile}
+          moments={
+            moments ? (
+              <EmailMoments spaceId={space.id} slug={slug} moments={moments} vera={envFlag('EMAIL_VERA_COMPOSE_ENABLED')} readOnly={staffViewing || !caps.canEditProfile} />
+            ) : undefined
+          }
+        />
       </ConsoleFocusTemplate>
     )
   }

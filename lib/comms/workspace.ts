@@ -88,6 +88,8 @@ export interface ConversationListRow {
   /** The owning Space's name, when the thread belongs to one (null = platform-global). Lets the platform
    *  operator inbox show which tenant a thread is from. */
   spaceName?: string | null
+  /** EMAIL-159: where a Relay question came in (metadata.relay_source: contact_form, concierge, event, ...). */
+  source?: string | null
 }
 
 /** One attributed message in the thread reader. */
@@ -392,6 +394,7 @@ export async function listWorkspaceConversations(filter: ConversationListFilter)
         awaitingReply: isAwaitingReply(r),
         snippet: snippets.get(String(r.id)) ?? null,
         spaceName: r.space_id ? (spaceNames.get(r.space_id) ?? null) : null,
+        source: typeof r.metadata?.relay_source === 'string' ? r.metadata.relay_source : null,
       }
     })
   } catch {

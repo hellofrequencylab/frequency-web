@@ -5,6 +5,7 @@ import { StatCard } from '@/components/ui/stat-card'
 import { EMAIL_STARTS } from '@/lib/spaces/email-starts'
 import type { EmailHome as EmailHomeData } from '@/lib/spaces/email-home'
 import { VeraAskBox } from './vera-ask-box'
+import { VoiceDraft } from './voice-input'
 
 // EMAIL HOME (EMAIL-150, plan 3.1, screens D1 / P1 / D1b / D1c). The Space owner's first view of Email:
 // start an email, then what needs you, what is coming up, what your emails brought and Autopilot. Every
@@ -31,6 +32,8 @@ export function EmailHome({
   timeZone,
   readOnly,
   vera = false,
+  voice = false,
+  moments,
 }: {
   spaceId: string
   slug: string
@@ -39,6 +42,10 @@ export function EmailHome({
   readOnly: boolean
   /** EMAIL-152: "Tell Vera what you want to send", behind EMAIL_VERA_COMPOSE_ENABLED. */
   vera?: boolean
+  /** EMAIL-161: speak into the Vera box, behind EMAIL_VOICE_DRAFT_ENABLED. */
+  voice?: boolean
+  /** EMAIL-158: "Good moments to write", rendered under the start, behind EMAIL_MOMENTS_ENABLED. */
+  moments?: React.ReactNode
 }) {
   const base = `/spaces/${slug}/settings/email`
   const automation = `/spaces/${slug}/settings/automation`
@@ -76,7 +83,9 @@ export function EmailHome({
         )}
         {vera && !readOnly && (
           <div className="mt-4 rounded-card border border-border bg-surface p-4 lift-1">
-            <VeraAskBox spaceId={spaceId} slug={slug} />
+            <VoiceDraft on={voice}>
+              <VeraAskBox spaceId={spaceId} slug={slug} />
+            </VoiceDraft>
           </div>
         )}
         <p className="mt-3 text-meta text-muted">Or start from</p>
@@ -97,6 +106,8 @@ export function EmailHome({
           </p>
         )}
       </section>
+
+      {moments}
 
       {home.waiting > 0 && (
         <section aria-labelledby="email-home-needs">

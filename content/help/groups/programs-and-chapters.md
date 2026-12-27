@@ -29,7 +29,7 @@ Your **Circle** is the hub. It is your small group: the same people, meeting aga
 
 **A Program is listed on the Channels page**, in its own group with a Program label, because people find it the same way they find a topic. It is still a format, not a topic: you do not just follow it, your Circle runs it.
 
-**A Chapter is a badge, not a separate group.** Every published Circle running a Program wears its Chapter badge on the Circle page (for example, **Mindless Chapter**). Nobody hands it out: your Circle runs a Program when the Program is one of its Channels, and starting from the Program gives your Circle that Channel. Take the Program off your Circle's Channels and the badge comes off too. The Program's own home Circle, where it is taught, does not wear the badge.
+**A Chapter is a badge, not a separate group.** Every published Circle running a Program wears its Chapter badge on the Circle page (for example, **Mindless Chapter**). Nobody hands it out: your Circle runs a Program when the Program is one of its Channels, and starting from the Program gives your Circle that Channel. Take the Program off your Circle's Channels and the badge comes off too. The Program's own home Circle, where it is taught, does not wear the badge. On the Program's page it is named on its own **Home Circle** line and is not counted among the Chapters.
 
 **A Chapter is a Circle.** That is the only thing the word means. In every other way it is an ordinary [Circle](/help/getting-started/what-is-a-circle):
 
