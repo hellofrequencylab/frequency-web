@@ -64,19 +64,20 @@ function Doors({ doors, lead }: { doors: TravelSpotlightDoor[]; lead: boolean })
   )
 }
 
-/** The export's `soon`: what stands where the trips would, before the first date is set. */
-function Soon() {
+/** The export's `soon`: what stands where the trips would, before the first date is set. The letter line shows only where
+ *  the page offers the letter (a member Spotlight has none, LIVE-4911). */
+function Soon({ c }: { c: C }) {
   return (
     <div className="tv-empty" style={{ padding: '22px' }}>
       <h3>Next dates coming soon</h3>
-      <p className="tv-small">Hop on the letter and you will hear first.</p>
+      {c.doors.some((d) => d.id === 'letter') && <p className="tv-small">Hop on the letter and you will hear first.</p>}
     </div>
   )
 }
 
 /** The export's cal(): the next two trips, each a date stamp, its name and how many spots are left. */
 function Cal({ c }: { c: C }) {
-  if (!c.trips.length) return <Soon />
+  if (!c.trips.length) return <Soon c={c} />
   return (
     <div className="sp-cal">
       {c.trips.slice(0, 2).map((t) => (
@@ -222,7 +223,7 @@ function body(look: string, c: C): ReactNode {
       return (
         <>
           <Id c={c} />
-          {empty && <Soon />}
+          {empty && <Soon c={c} />}
           <Doors doors={c.doors} lead={!empty} />
           <Tail c={c} />
         </>

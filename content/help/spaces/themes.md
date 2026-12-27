@@ -5,7 +5,7 @@ category: spaces
 order: 3
 group: Get set up
 published: 2026-11-18
-updated: 2026-12-17
+updated: 2026-12-27
 audience: member
 featureKeys: [themes]
 keywords: [change the look, fonts, colors, website design, theme kits, branding, try it on, space style]
@@ -29,6 +29,7 @@ These are the themes in the picker, in the order it shows them:
 - **Services**: night-first and glossy, for people who book, sell and show up for clients.
 - **CyberWitch**: concrete and chain-link under blackletter type, with one neon accent. Dark only.
 - **Craftsman**: workshop leather under redwood shade, stitched by hand, for makers who sell what they make. Day and Night.
+- **Travel**: paper and sea by day, dusk at the water by night, for trip leaders and small travel groups. Your own Spotlight can wear it too: it shows the trips you host, with their dates. Day and Night.
 - **Alloy**: a workshop at night, with black iron, candlelight and one precious metal (gold, silver, black gold or rose gold, one per site), for people who make things by hand. Dark only.
 
 You can browse them with pictures on the [public theme gallery](/themes).
