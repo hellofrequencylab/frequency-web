@@ -46,6 +46,7 @@ import { scheduleSpaceEvent } from '@/lib/spaces/space-events'
 // Space's brand, the per-Space unsubscribe placeholder the send seam swaps per recipient, the CAN-SPAM postal
 // line. Re-exported for the event broadcast action, which rides this same render + send seam.
 export { renderCampaignHtml } from '@/lib/spaces/campaign-html'
+import { normalizeCampaignLook, type CampaignLook } from '@/lib/spaces/campaign-look'
 
 // ── Types ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -206,6 +207,44 @@ async function readCampaign(id: string, spaceId: string): Promise<CampaignRow | 
     return data
   } catch {
     return null
+  }
+}
+
+/** EMAIL-168: a campaign's look, read ON ITS OWN (not in CAMPAIGN_COLS) so a database that does not have the
+ *  column yet reads as Theme instead of failing every campaign read. FAIL-SAFE to 'theme'. */
+async function readCampaignLook(id: string, spaceId: string): Promise<CampaignLook> {
+  try {
+    const { data, error } = await campaignsTable().select('look').eq('id', id).eq('space_id', spaceId).maybeSingle()
+    if (error || !data) return 'theme'
+    return normalizeCampaignLook(data.look)
+  } catch {
+    return 'theme'
+  }
+}
+
+/** The look of one of this Space's campaigns, for the writer (EMAIL-168). Editor gated; 'theme' otherwise. */
+export async function getSpaceCampaignLook(spaceId: string, id: string): Promise<CampaignLook> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return 'theme'
+  return readCampaignLook(id, spaceId)
+}
+
+/** Set a draft's look, Theme or Plain (EMAIL-168). Editor gated, pinned to the Space, and only while the
+ *  campaign can still be edited, so a send in flight never changes look underneath it. Fail-closed. */
+export async function setSpaceCampaignLook(spaceId: string, id: string, look: CampaignLook): Promise<ActionResult> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  try {
+    const { data, error } = await campaignsTable()
+      .update({ look: normalizeCampaignLook(look) })
+      .eq('id', id)
+      .eq('space_id', spaceId)
+      .in('status', SENDABLE_STATUSES)
+      .select('id')
+    if (error || !data || data.length === 0) return fail('Could not change the look. Try again.')
+    return ok()
+  } catch {
+    return fail('Could not change the look. Try again.')
   }
 }
 
@@ -538,7 +577,7 @@ export async function loadEditableSpaceCampaign(
  */
 export async function sendSpaceCampaignTest(
   spaceId: string,
-  input: Pick<CampaignInput, 'subject' | 'body' | 'preheader'>,
+  input: Pick<CampaignInput, 'subject' | 'body' | 'preheader'> & { look?: CampaignLook },
 ): Promise<ActionResult<{ to: string }>> {
   const gate = await requireSpaceEditor(spaceId)
   if ('error' in gate) return gate
@@ -556,6 +595,7 @@ export async function sendSpaceCampaignTest(
     brand: space ? spaceEmailBrand(space) : undefined,
     sentWithFrequency: campaignCarriesFrequencyFooter(space?.plan),
     preheader: normalizePreheader(input.preheader),
+    look: normalizeCampaignLook(input.look),
   })
     .split(SPACE_UNSUBSCRIBE_PLACEHOLDER)
     .join(`${SITE_URL}/spaces/${encodeURIComponent(space?.slug ?? '')}`)
@@ -615,6 +655,7 @@ export async function sendSpaceCampaign(
   // The body wears the Space's brand (its palette, wordmark and logo) and, on a free plan, the quiet
   // "Sent with Frequency" line (EMAIL-024).
   const sender = await getSpaceById(spaceId)
+  const look = await readCampaignLook(id, spaceId)
 
   // LIVE-2329: CLAIM the row before a single email goes out. The status read above is not a lock: two
   // tabs, a double press, or Send now racing the scheduled-send cron all pass it. This conditional
@@ -641,6 +682,7 @@ export async function sendSpaceCampaign(
         brand: sender ? spaceEmailBrand(sender) : undefined,
         sentWithFrequency: campaignCarriesFrequencyFooter(sender?.plan),
         preheader: existing.preheader ?? '',
+        look,
       }),
       topic,
       recipients,

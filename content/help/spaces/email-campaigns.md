@@ -142,6 +142,8 @@ The bar at the bottom has **Templates**, **Checks** and **Review**. **Checks** l
 
 On a computer the email is the page too. **From**, **To**, **Subject** and the **Preview line** sit at the top of the email, like a mail app. The Preview line is the short sentence an inbox shows after the subject; leave it empty and the inbox shows your first words instead. Click **To** to pick who gets it, and the number beside it is how many people it reaches. **Checks** run beside the email as you write, so you see a blank you missed or an unfinished link before you send. **Templates** sit under the checks.
 
+**Plain or Theme.** On **Review and send**, **Look** picks how the email looks. **Theme** wears your Space's colours and logo. **Plain** reads like a personal note from you, with no frame, which suits a short personal message. The words are the same, and the footer with the unsubscribe link is on both. **Send me a test** shows the look you picked.
+
 **Send me a test** and **Review and send** are at the top. **Review and send** opens a panel on the right that says who gets it, who is left out and why (for example 3 unsubscribed, 1 bounced or marked spam), when it goes and how it looks in an inbox. The last button says what will happen and to how many people, and you have 10 seconds to **Undo**.
 
 **Designed emails.** An email you built with blocks in the email designer always opens back in the designer on your Marketing page, wherever you open it from, so your layout is never shown blank.

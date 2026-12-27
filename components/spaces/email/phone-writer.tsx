@@ -1,5 +1,6 @@
 'use client'
 
+import type { CampaignLook } from '@/lib/spaces/campaign-look'
 import Link from 'next/link'
 import { useId, useState } from 'react'
 import { ChevronDown, ChevronLeft, LayoutTemplate, ListChecks, Send } from 'lucide-react'
@@ -40,9 +41,11 @@ export interface PhoneWriterProps {
   templates?: { id: string; name: string; subject: string; body: string }[]
   canSend: boolean
   readOnly?: boolean
-  initial?: { id?: string; subject: string; body: string; topic: NotificationTopic; filter: AudienceFilter; preheader?: string }
+  initial?: { id?: string; subject: string; body: string; topic: NotificationTopic; filter: AudienceFilter; preheader?: string; look?: CampaignLook }
   /** The owner asked to reopen an email that can no longer be edited. */
   unavailable?: boolean
+  /** EMAIL-168: offer Theme or Plain on Review (EMAIL_PLAIN_LOOK_ENABLED). */
+  lookSwitch?: boolean
 }
 
 export function PhoneWriter({
@@ -57,9 +60,10 @@ export function PhoneWriter({
   readOnly = false,
   initial,
   unavailable = false,
+  lookSwitch = false,
 }: PhoneWriterProps) {
   const ids = useId()
-  const w = useEmailWriter({ spaceId, slug, canSend, readOnly, segments, memberSegments, initial, unavailable })
+  const w = useEmailWriter({ spaceId, slug, canSend, readOnly, segments, memberSegments, initial, unavailable, lookOn: lookSwitch })
   const [toOpen, setToOpen] = useState(false)
   const [sheet, setSheet] = useState<'templates' | 'checks' | 'review' | null>(null)
   const { subject, body, disabled, checks, summary, error, note, undo, count, save } = w

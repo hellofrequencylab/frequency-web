@@ -23,6 +23,7 @@
 // is resolved from the campaign's stored audience_filter (persisted by scheduleSpaceCampaign) over the
 // Space's OWN contacts (resolveAudience), so tenancy holds end to end.
 
+import { normalizeCampaignLook, type CampaignLook } from '@/lib/spaces/campaign-look'
 import { inheritedSpacePlan } from '@/lib/collective/member-spaces-store'
 import { createAdminClient } from '@/lib/supabase/admin'
 import type { TablesUpdate } from '@/lib/database.types'
@@ -267,7 +268,11 @@ export async function sendDueCampaigns(
       const res = await sendSpaceCampaignSystem(row.space_id, {
         campaignId: row.id,
         subject: row.subject,
-        html: renderCampaignHtml(row.body ?? '', { ...(await spaceSendBrand(row.space_id)), preheader: row.preheader ?? '' }),
+        html: renderCampaignHtml(row.body ?? '', {
+          ...(await spaceSendBrand(row.space_id)),
+          preheader: row.preheader ?? '',
+          look: await campaignLook(db, row.id),
+        }),
         topic: plan.topic,
         recipients,
       })
@@ -349,4 +354,16 @@ export async function readLedgerRecipients(
     if (page.length < LEDGER_PAGE) break
   }
   return { contactIds, emails }
+}
+
+/** EMAIL-168: a campaign's look, read on its own so a database without campaigns.look sends the Theme look
+ *  instead of failing the due read. FAIL-SAFE to 'theme'. */
+async function campaignLook(db: ReturnType<typeof createAdminClient>, id: string): Promise<CampaignLook> {
+  try {
+    const { data, error } = await db.from('campaigns').select('look').eq('id', id).maybeSingle()
+    if (error || !data) return 'theme'
+    return normalizeCampaignLook(data.look)
+  } catch {
+    return 'theme'
+  }
 }

@@ -10,8 +10,10 @@ import {
   scheduleSpaceCampaign,
   sendSpaceCampaign,
   sendSpaceCampaignTest,
+  setSpaceCampaignLook,
   updateSpaceCampaign,
 } from '@/lib/spaces/campaigns-actions'
+import type { CampaignLook } from '@/lib/spaces/campaign-look'
 import type { AudienceFilter } from '@/lib/spaces/audiences'
 import type { AudienceEligibilitySummary } from '@/lib/spaces/audience-eligibility'
 import { DEFAULT_EMAIL_TOPIC } from '@/lib/spaces/email-topics'
@@ -42,8 +44,10 @@ export interface EmailWriterInput {
   readOnly?: boolean
   segments?: { id: string; name: string }[]
   memberSegments?: { key: string; label: string }[]
-  initial?: { id?: string; subject: string; body: string; topic: NotificationTopic; filter: AudienceFilter; preheader?: string }
+  initial?: { id?: string; subject: string; body: string; topic: NotificationTopic; filter: AudienceFilter; preheader?: string; look?: CampaignLook }
   unavailable?: boolean
+  /** EMAIL-168: the Theme or Plain choice shows on Review (EMAIL_PLAIN_LOOK_ENABLED). */
+  lookOn?: boolean
 }
 
 export function useEmailWriter({
@@ -55,11 +59,14 @@ export function useEmailWriter({
   memberSegments = [],
   initial,
   unavailable = false,
+  lookOn = false,
 }: EmailWriterInput) {
   const router = useRouter()
   const [subject, setSubjectRaw] = useState(initial?.subject ?? '')
   const [body, setBodyRaw] = useState(initial?.body ?? '')
   const [preheader, setPreheaderRaw] = useState(initial?.preheader ?? '')
+  const [look, setLookRaw] = useState<CampaignLook>(initial?.look ?? 'theme')
+  const lookRef = useRef<CampaignLook>(initial?.look ?? 'theme')
   const [topic, setTopicRaw] = useState<NotificationTopic>(initial?.topic ?? DEFAULT_EMAIL_TOPIC)
   const [filter, setFilterRaw] = useState<AudienceFilter>(initial?.filter ?? { tag: null })
   const [count, setCount] = useState<number | null>(null)
@@ -112,6 +119,11 @@ export function useEmailWriter({
           return null
         }
         draftRef.current = made.data.id
+        // A Plain look picked before the first save lands on the row as soon as it exists (EMAIL-168).
+        if (lookRef.current === 'plain') {
+          const set = await setSpaceCampaignLook(spaceId, slug, made.data.id, 'plain')
+          if (isError(set)) setError(set.error)
+        }
       }
       setSave('saved')
       setError(null)
@@ -159,6 +171,18 @@ export function useEmailWriter({
   const setFilter = (f: AudienceFilter) => {
     edited.current = true
     setFilterRaw(f)
+  }
+  // Theme or Plain (EMAIL-168). Saved on its own action: the draft is saved first if it has a subject.
+  const setLook = (next: CampaignLook) => {
+    setLookRaw(next)
+    lookRef.current = next
+    edited.current = true
+    start(async () => {
+      const id = draftRef.current ?? (await persist())
+      if (!id) return
+      const res = await setSpaceCampaignLook(spaceId, slug, id, next)
+      if (isError(res)) setError(res.error)
+    })
   }
   const loadTemplate = (s: string, b: string) => {
     edited.current = true
@@ -260,7 +284,7 @@ export function useEmailWriter({
   function test() {
     setError(null)
     start(async () => {
-      const res = await sendSpaceCampaignTest(spaceId, { subject, body, preheader })
+      const res = await sendSpaceCampaignTest(spaceId, { subject, body, preheader, look })
       if (isError(res)) setError(res.error)
       else setNote(`Test sent to ${res.data.to}. Look in a minute.`)
     })
@@ -281,6 +305,9 @@ export function useEmailWriter({
     setBody,
     preheader,
     setPreheader,
+    look,
+    setLook,
+    lookOn,
     topic: effectiveTopic,
     setTopic,
     memberAudience,
