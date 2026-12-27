@@ -406,6 +406,12 @@ shell has no opinion about. It is **not** an eighth shell; the count above stays
 Compose it inside a shell. A page whose only layout import is `RailGrid` fails
 the template gate.
 
+**Entity back navigation (ADR-2047).** An entity detail page (an Event, Space, Circle, Practice,
+Channel or Journey) gets its way back from the **breadcrumb** with the entity's real name: `Practices ›
+Daily Walk`. It is passed as `DetailTemplate`'s `breadcrumb` prop, or as `<Breadcrumbs trail>` in a
+body that is not on Detail (`FqCircleShell`, `JourneyBody`). It sits above the cover. `back` stays
+for nested sub-pages (settings, an edit screen, a Vault ledger) whose parent is not an index.
+
 | Composition | Import | Wraps | Locks |
 |---|---|---|---|
 | **EventDetail** | `EventDetailTemplate` | `DetailTemplate` | ✅ the standard block layout for every page-like **event** surface (owner directive 2026-07-28) |

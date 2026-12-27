@@ -1,5 +1,5 @@
-import { ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
+import { Breadcrumbs } from '@/components/layout/breadcrumbs'
 import { SMALL_COUNT_FLOOR } from '@/lib/circles/index-order'
 import { richParagraphs } from '@/lib/page-editor/richtext'
 import type { CSSProperties, ReactNode } from 'react'
@@ -60,6 +60,7 @@ export function FqCircleShell({
   spaceLink = null,
   coverLogo = null,
   libraryLink = false,
+  href,
   runs = null,
   doing = null,
   practice = null,
@@ -112,6 +113,8 @@ export function FqCircleShell({
   spaceLink?: { href: string; name: string } | null
   /** Signed-in viewers get a second way back, to their app library. A visitor has no library. */
   libraryLink?: boolean
+  /** The Circle's own page, the breadcrumb's last step. */
+  href?: string
   /** The Circle as a hub (ADR-2041): the Program it runs, the Journey it is doing, its shared Practice. */
   runs?: { name: string; href: string } | null
   doing?: { title: string; href: string } | null
@@ -124,18 +127,16 @@ export function FqCircleShell({
   const hasTools = !!tabTools
   return (
     <div className="fqc">
-      <div className="row wrap">
-        <Link className="mu-back fqm-back" href="/circles">
-          <ChevronLeft aria-hidden />
-          Circles
-        </Link>
-        {libraryLink && (
-          <Link className="mu-back fqm-back" href="/apps">
-            <ChevronLeft aria-hidden />
-            My apps
-          </Link>
-        )}
-      </div>
+      {/* One back pattern on every entity page: the breadcrumb with the real name, like Events and Spaces
+          (ADR-2047). It replaced the two back links: a signed-in member's trail starts at My apps, where
+          Circles lives, so the Round 5 way back to the library stays. */}
+      <Breadcrumbs
+        trail={[
+          ...(libraryLink ? [{ href: '/apps', label: 'My apps' }] : []),
+          { href: '/circles', label: 'Circles' },
+          { href: href ?? '', label: name },
+        ]}
+      />
       <div className="fqm-notices">{notices}</div>
 
       {/* The cover: the art (the Circle's photo, or its Space's header) sits behind the text on a wide

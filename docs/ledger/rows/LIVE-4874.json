@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4874",
+  "title": "Practices, Channels, Circles and Journeys get the breadcrumb that Events and Spaces already draw",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/circle/circle-shell.tsx",
+    "ref": "12-23 consistency walk note; design-directions scan 2026-12-27; ADR-2047"
+  },
+  "detail": "BEFORE: Events and Spaces showed a breadcrumb with the real name, Circles showed back links (Circles, plus My apps when signed in), Channels and Practices a back link drawn under the cover, and the Journey page nothing. FIX: Practices and Channels pass DetailTemplate's breadcrumb (Practices › title, Channels › name) instead of back; FqCircleShell draws <Breadcrumbs> (My apps › Circles › name signed in, Circles › name for a visitor); JourneyBody draws Journeys › title. Kept: the Journey v3 About page's own Library crumb (redesign lane), and back on nested sub-pages.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4874.mjs",
+    "note": "The four pages draw the breadcrumb, and none of them still uses the back link."
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}

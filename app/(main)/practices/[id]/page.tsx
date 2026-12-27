@@ -152,7 +152,7 @@ export default async function PracticeDetailPage({ params }: Params) {
   return (
     <DetailTemplate
       {...hero}
-      back={{ href: '/practices', label: 'Practices' }}
+      breadcrumb={[{ href: '/practices', label: 'Practices' }, { href: `/practices/${practice.id}`, label: practice.title }]}
       title={practice.title}
       subtitle={
         summary || authorLine ? (

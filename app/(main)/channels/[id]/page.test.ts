@@ -46,7 +46,8 @@ describe('channel page (source shape): a Channel renders as a focus-area home', 
     expect(src).toContain('HERO_ACTION_CLASS')
     // The retired parallel cover band stays gone.
     expect(src).not.toContain('<ChannelCover')
-    expect(src).toMatch(/back=\{\{ href: '\/channels', label: 'Channels' \}\}/)
+    // One back pattern on entity pages (ADR-2047): the breadcrumb, Channels > the Channel's real name.
+    expect(src).toContain("breadcrumb={[{ href: '/channels', label: 'Channels' }, { href: `/channels/${channel.slug}`, label: channel.name }]}")
   })
 
   it('ships the segmented body: Home / Feed / Chapters-or-Circles / About tabs via ?tab=', () => {
