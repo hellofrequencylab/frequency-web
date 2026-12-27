@@ -60,6 +60,10 @@ On **Settings**, you set how your emails look (colors and heading font), who the
 
 Email has six tabs: **Home**, **Emails**, **Sequences**, **Audiences**, **Results** and **Settings**. Your colors and the canvas designer now sit under Settings, and your automatic emails under Sequences, so the old pages still open, inside the same tabs.
 
+Each email on the **Emails** tab has a **···** menu. A sent email offers **See results** and **Duplicate**. A scheduled one can **Move to drafts**, so it waits until you send or schedule it again. A draft, or one that did not send, can be **Duplicated** or **Deleted**. Duplicate makes a new draft with the same words and audience, and nothing sends until you say so.
+
+**Good moments to write** sits under New email on Email Home. When an event you host is coming up in the next two weeks and still has room, it shows here with the seats left. **Review and send** opens a short invite you can change (Vera writes it when she is on), and nothing goes out until you send it. **Not now** sets it aside so we do not ask about it again, and **Undo** brings it back.
+
 ## Make it look like you
 
 Email has three tabs: **Campaigns** to write and send, **Design** to build a branded email block by block, and **Style** to set the brand colors every campaign picks up. To send from your own address, like `hello@yourname.com`, see [Send Space email from your own domain](/help/spaces/email-domain).

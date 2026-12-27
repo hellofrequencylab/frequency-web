@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { buttonClasses } from '@/components/ui/button'
 import { StatusChip, type StatusTone } from '@/components/admin/status'
 import { LocalTime } from './local-time'
+import { EmailRowMenu } from './email-menu'
 import {
   EMAIL_LIST_TABS,
   EMAIL_ROW_LABEL,
@@ -30,7 +31,17 @@ function tone(s: EmailRowStatus): StatusTone {
   return 'neutral'
 }
 
-export function EmailsList({ slug, rows, readOnly }: { slug: string; rows: EmailListRow[]; readOnly: boolean }) {
+export function EmailsList({
+  spaceId,
+  slug,
+  rows,
+  readOnly,
+}: {
+  spaceId: string
+  slug: string
+  rows: EmailListRow[]
+  readOnly: boolean
+}) {
   const [tab, setTab] = useState<EmailListTab>('all')
   const [query, setQuery] = useState('')
   const shown = useMemo(() => filterEmailRows(rows, tab, query), [rows, tab, query])
@@ -79,8 +90,8 @@ export function EmailsList({ slug, rows, readOnly }: { slug: string; rows: Email
       ) : (
         <ul className="divide-y divide-border rounded-card border border-border bg-surface lift-1" aria-live="polite">
           {shown.map((r) => (
-            <li key={r.key}>
-              <Link href={r.href} className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-surface-elevated">
+            <li key={r.key} className="flex items-center gap-2 pr-3">
+              <Link href={r.href} className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-surface-elevated">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-body-sm font-semibold text-text">{r.subject}</span>
                   <span className="block text-meta text-muted">
@@ -103,6 +114,7 @@ export function EmailsList({ slug, rows, readOnly }: { slug: string; rows: Email
                 )}
                 <StatusChip tone={tone(r.status)}>{EMAIL_ROW_LABEL[r.status]}</StatusChip>
               </Link>
+              {!readOnly && <EmailRowMenu spaceId={spaceId} slug={slug} row={r} />}
             </li>
           ))}
         </ul>

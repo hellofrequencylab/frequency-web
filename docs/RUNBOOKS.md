@@ -674,6 +674,12 @@ bucket: the restored `storage.objects` rows describe files the new project does 
 **Rehearse** by restoring one file to a scratch path and opening it. HYG-144's verify is the first
 such record.
 
+HYG-144 storage restore drill passed: 2026-12-27. `site-media/page-hero/circles/1782408832384.jpeg`
+(214,214 bytes) was downloaded from the R2 copy through the Cloudflare dashboard. Its sha256 matched
+the live file. It was uploaded through the Supabase dashboard to the scratch path
+`site-media/restore-drill/`, and its public URL then served `image/jpeg` 1600×1068 with the same
+sha256. The scratch copy stays at that path as the drill's evidence.
+
 **Setting it up (OWN-088, owner).** Create the R2 bucket; create an R2 API token with Object Read &
 Write on that bucket only; set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and
 `R2_BACKUP_BUCKET` in Vercel Production and redeploy. The first nights copy everything that exists
@@ -774,6 +780,10 @@ The same switch shows the Autopilot section at the top of a Space's Automation p
 **Email Settings (EMAIL-155).** Same switch. `?view=settings` shows Look (links to Style and Design), Sender (the owner's `EmailIdentitySetup`), the safety rules (`lib/spaces/email-settings-core.ts`, facts only, no toggles) and the per-Space kill switch. Turning email off asks first (`EmailOffSwitch`, `setSpaceEmailEnabled(..., false, false)`), naming the scheduled emails and switched-on sequences it stops; turning it back on goes through `EmailEnableCard` with the anti-spam promise.
 
 **Email tabs (EMAIL-156).** Same switch. The strip is six tabs (Home, Emails, Sequences, Audiences, Results, Settings). The old addresses keep working and light the tab they live under: `/marketing` (Design) and `/settings/email-style` (Style) light Settings, `/settings/automation` lights Sequences. Switch off, the old Campaigns / Design / Style strip returns. The Space console menu rows are unchanged (no menu debt).
+
+**Emails row menu (EMAIL-157).** Same switch. Each campaign row on `?view=emails` has a ··· menu (`components/spaces/email/email-menu.tsx`, choices from `emailRowActions` in `lib/spaces/email-list-core.ts`): See results (sent), Duplicate (`duplicateSpaceCampaign`, a new draft with the same words, kind and saved audience), Move to drafts (scheduled, the existing `cancelScheduledSpaceCampaign`), Delete (`deleteSpaceDraftCampaign`, the write matches only `draft` / `failed`). All behind the campaign editor gate; nothing sends. Resend to people who did not click is not built (no audience rule names them yet).
+
+**Moments (EMAIL-158).** Needs `EMAIL_HOME_V2_ENABLED` and `EMAIL_MOMENTS_ENABLED`. Home reads the Space's hosted events in the next 14 days as the caller (`lib/spaces/email-moments.ts`), counts going with `goingCountsByEvent`, and offers up to three with room left (`buildEventMoments`, pure). Review and send calls `draftEmailFromAsk` with the moment's facts when `EMAIL_VERA_COMPOSE_ENABLED` is on (a campaign DRAFT, ADR-2044), else opens `?start=event`. Not now is stored on `spaces.preferences.emailMomentsNotNow` (last 60, `setMomentNotNow`, editor gate), so no table and no daily job: moments are read live on each Home visit. Nothing sends. **Gate:** a week on staff Spaces with Home loading clean, then 5 Spaces, then everyone.
 
 **One inbox (EMAIL-159).** `MESSAGES_UNIFIED_ENABLED` defaults off. On, a bare visit to `/spaces/<slug>/crm/conversations` renders Messages (`lib/comms/space-messages.ts`: `listWorkspaceConversations` pinned to the Space, plus `listSpaceBookings` when the Space takes bookings; chips from `threadKind` in `lib/comms/messages-core.ts`, using `metadata.relay_source` for contact form and questions). Rows open the thread in the full inbox (`?id=`), so replies, Vera drafts and follow-ups are unchanged; `?view=inbox` or any filter shows the full inbox. Read only. **Gate:** staff Spaces for a week, then 5 Spaces, then everyone.
 
