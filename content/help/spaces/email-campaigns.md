@@ -51,7 +51,7 @@ From then on, each email waits under **Waiting for your OK**. Tap **Send** and i
 
 ## Follow-ups your Space starts with
 
-New Spaces come with five follow-up emails, all set to **Ask me first**, so you see each one before it goes:
+New Spaces come with seven follow-up emails, all set to **Ask me first**, so you see each one before it goes:
 
 | Email | When it goes |
 |---|---|
@@ -60,12 +60,14 @@ New Spaces come with five follow-up emails, all set to **Ask me first**, so you 
 | Reminder | The day before the event (skipped if they RSVP'd inside that day) |
 | Thanks for coming | 9 AM the morning after the event, in the event's time zone |
 | How did it go | Two days after a booked visit |
+| Time for your next visit? | When someone who has booked at least twice reaches their usual time between visits |
+| It's been a while | 60 days after someone's last visit, if they haven't booked again |
 
 When someone taps **Follow**, they first see a short note that you may email them, starting with a welcome, and that they can unsubscribe from any email. Only after they confirm do they appear in your contacts.
 
 You'll find them under **Manage**, then **Automation**. Change the words, untick Ask me first to let one send on its own, or turn one off. People who unsubscribed, bounced or marked you as spam are always left out.
 
-Each one runs again for every new moment: a regular who RSVPs to your next event gets that event's reminder and thanks too, and someone who books again hears from you after each visit. One that is still waiting to go keeps its date.
+Each one runs again for every new moment: a regular who RSVPs to your next event gets that event's reminder and thanks too, and someone who books again hears from you after each visit. One that is still waiting to go keeps its date, except the last two: a new booking moves them to count from the new visit, so nobody hears "it's been a while" right after coming in.
 
 The event emails go to that event's own guests as notes from the host, so they reach someone who RSVP'd even if they never signed up for your newsletter. Anyone who turned off event emails from you won't get them.
 

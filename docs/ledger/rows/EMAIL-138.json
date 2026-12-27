@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-138",
+  "title": "A Space nudges a regular when it is time to rebook, and wins back someone quiet for 60 days",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/autopilot-starters.ts",
+    "ref": "Owner design handoff 2026-12-26 (screen S2 Autopilot: Time to rebook when the usual gap passed; Win back after 60 days), smart email plan phase 1.3"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Autopilot had no rebook or win-back email and no way to know a person's rhythm. BUILT behind SPACE_AUTOPILOT_ENABLED (off), no new cron and no migration: two new starters on booking.created for Spaces that take bookings, in Ask me first. booking_rebook is due the person's usual gap after this visit (usualGapDays: median days between their confirmed bookings here, matched by account or booking address; needs two visits; only for a gap of 7 to 59 days). booking_winback is due 60 days after this visit (QUIET_DAYS). Each new booking moves a waiting run of either to count from the new visit (moveWaitingStarter re-asserts status enrolled), so nobody is nudged right after coming in; a new visit that leaves no rhythm lets an older waiting rebook go. Marketing lane: only subscribed contacts; every runner gate still applies. Known edge: a cancelled visit is not read at send time (follow-up row if it matters).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-138.mjs",
+    "checked": "2026-12-27",
+    "evidence": "Fails on main (no starters, no rhythm). Passes after; vitest drip-enroll, autopilot-starters, autopilot-provision, space-signals and drip-runner passed (53); EMAIL-131/132/134/135/136/137 probes still pass."
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}

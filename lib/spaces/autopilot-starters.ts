@@ -15,7 +15,14 @@
 
 import { zonedWallClockToInstant } from '@/lib/time/zone'
 
-export type AutopilotKind = 'welcome_follower' | 'event_confirm' | 'event_reminder' | 'event_thanks' | 'booking_followup'
+export type AutopilotKind =
+  | 'welcome_follower'
+  | 'event_confirm'
+  | 'event_reminder'
+  | 'event_thanks'
+  | 'booking_followup'
+  | 'booking_rebook'
+  | 'booking_winback'
 
 type Anchor =
   /** Due as soon as the person is enrolled. */
@@ -26,6 +33,10 @@ type Anchor =
   | { kind: 'morning_after_event'; hour: number }
   /** Due `hours` after the booked time. */
   | { kind: 'after_booking'; hours: number }
+  /** EMAIL-138: due when the person's usual gap between visits has passed since this one. */
+  | { kind: 'after_usual_gap' }
+  /** EMAIL-138: due `days` after this visit with no visit since. */
+  | { kind: 'after_quiet'; days: number }
 
 export interface AutopilotStarter {
   kind: AutopilotKind
@@ -38,6 +49,11 @@ export interface AutopilotStarter {
   subject: string
   body: string
 }
+
+/** EMAIL-138: days with no visit before the win-back goes. */
+export const QUIET_DAYS = 60
+/** EMAIL-138: the shortest usual gap a rebook nudge follows (a weekly regular needs no reminder). */
+export const MIN_REBOOK_GAP_DAYS = 7
 
 // Merge fields (lib/spaces/drip-merge.ts): a body line whose field is empty is left out, so a line that
 // names the service goes away for a booking with no service name.
@@ -121,6 +137,39 @@ export const AUTOPILOT_STARTERS: readonly AutopilotStarter[] = [
       'If anything comes up, just reply. When you want your next visit, you can book it on our page.',
     ].join('\n'),
   },
+  {
+    // EMAIL-138: only for someone with a rhythm (two visits or more). Each new booking moves it to the new date.
+    kind: 'booking_rebook',
+    name: 'Booking: time to rebook',
+    trigger: 'booking.created',
+    needs: 'bookings',
+    anchor: { kind: 'after_usual_gap' },
+    subject: 'Time for your next visit?',
+    body: [
+      'Hi {{first_name}},',
+      '',
+      "It's been about as long as you usually go between visits.",
+      'Want to book your next {{service_name}}?',
+      '',
+      "You can pick a time on our page, or just reply and we'll find one.",
+    ].join('\n'),
+  },
+  {
+    // EMAIL-138: each new booking moves it to 60 days after that visit, so it only goes to someone who stopped.
+    kind: 'booking_winback',
+    name: 'Booking: we miss you',
+    trigger: 'booking.created',
+    needs: 'bookings',
+    anchor: { kind: 'after_quiet', days: QUIET_DAYS },
+    subject: "It's been a while",
+    body: [
+      'Hi {{first_name}},',
+      '',
+      "It's been a couple of months since your last visit, and we'd love to see you again.",
+      '',
+      "When you're ready, you can book on our page. Or just reply and tell us how you've been.",
+    ].join('\n'),
+  },
 ] as const
 
 const BY_KIND = new Map<string, AutopilotStarter>(AUTOPILOT_STARTERS.map((s) => [s.kind, s]))
@@ -136,6 +185,8 @@ export interface StarterMoment {
   eventEndsAt?: Date | null
   eventTimeZone?: string | null
   bookingStartsAt?: Date | null
+  /** EMAIL-138: the person's usual days between visits here (usualGapDays), when they have a rhythm. */
+  usualGapDays?: number | null
 }
 
 const HOUR = 3_600_000
@@ -163,6 +214,15 @@ function zonedDate(at: Date, timeZone: string): { y: number; m: number; d: numbe
 export function starterRunAt(starter: AutopilotStarter, moment: StarterMoment, now: Date): Date | null {
   const a = starter.anchor
   if (a.kind === 'now') return now
+  if (a.kind === 'after_usual_gap' || a.kind === 'after_quiet') {
+    const at = moment.bookingStartsAt
+    if (!at || Number.isNaN(at.getTime())) return null
+    const days = a.kind === 'after_quiet' ? a.days : moment.usualGapDays
+    // No rhythm yet, or one so long that the win-back would come first: no rebook nudge.
+    if (a.kind === 'after_usual_gap' && (!days || days < MIN_REBOOK_GAP_DAYS || days >= QUIET_DAYS)) return null
+    const due = new Date(at.getTime() + (days as number) * 24 * HOUR)
+    return due.getTime() > now.getTime() ? due : null
+  }
   if (a.kind === 'after_booking') {
     const at = moment.bookingStartsAt
     if (!at || Number.isNaN(at.getTime())) return null
@@ -213,6 +273,31 @@ export function starterSendLane(
  */
 export function starterRearms(starter: AutopilotStarter | null, status: unknown): boolean {
   return Boolean(starter) && status === 'done'
+}
+
+/**
+ * Whether a starter's run that is still WAITING moves to the new moment (EMAIL-138). The rebook nudge and the
+ * win-back are timed from the latest visit, so a new booking moves them to the new date instead of letting
+ * an old date nudge someone who just came in. Every other starter keeps its first moment. Pure.
+ */
+export function starterMoves(starter: AutopilotStarter | null, status: unknown): boolean {
+  const k = starter?.anchor.kind
+  return (k === 'after_usual_gap' || k === 'after_quiet') && status === 'enrolled'
+}
+
+/**
+ * The person's usual days between visits, from the start times of their bookings here (EMAIL-138): the median
+ * gap between one visit and the next, in whole days. Null with fewer than two visits. Visits on the same day
+ * count once. Pure.
+ */
+export function usualGapDays(visits: readonly Date[]): number | null {
+  const days = [...new Set(visits.filter((d) => !Number.isNaN(d.getTime())).map((d) => Math.floor(d.getTime() / (24 * HOUR))))].sort(
+    (a, b) => a - b,
+  )
+  if (days.length < 2) return null
+  const gaps = days.slice(1).map((d, i) => d - days[i]).sort((a, b) => a - b)
+  const mid = Math.floor(gaps.length / 2)
+  return gaps.length % 2 ? gaps[mid] : Math.round((gaps[mid - 1] + gaps[mid]) / 2)
 }
 
 /** What a Space has, for picking which starters it gets. */
