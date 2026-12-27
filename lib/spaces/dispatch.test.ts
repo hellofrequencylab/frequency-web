@@ -126,8 +126,4 @@ describe("the 'space' scope exists end-to-end (source shape)", () => {
   it('the rail read (lib/dispatches.ts) carries a space branch', () => {
     expect(read('lib/dispatches.ts')).toContain(".eq('audience_scope', 'space')")
   })
-
-  it('the weekly digest (lib/digest.ts) carries a space branch', () => {
-    expect(read('lib/digest.ts')).toContain('audience_scope.eq.space')
-  })
 })

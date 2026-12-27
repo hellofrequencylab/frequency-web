@@ -92,10 +92,6 @@
       "schedule": "20 * * * *"
     },
     {
-      "path": "/api/cron/weekly-digest",
-      "schedule": "0 14 * * 0"
-    },
-    {
       "path": "/api/cron/this-week",
       "schedule": "0 15 * * 4"
     },
