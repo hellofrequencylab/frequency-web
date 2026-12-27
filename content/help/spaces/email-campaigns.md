@@ -88,6 +88,10 @@ When your Space hosts an event, open the event page and tap **Tell your people**
 
 Tap the button once and it is done. The email waits under **Email** until it goes, so you can change or cancel it there. If nobody has said yes to email yet, share the link: everyone who comes can join your list.
 
+### After you add a product
+
+The same sheet opens right after you add a live item to your Shop, with "Something new on the shelf" already written. You can open it again from **Tell your people** on the item's page. The email goes the next morning at 8.
+
 ## Common questions
 
 ### How many emails can I send?

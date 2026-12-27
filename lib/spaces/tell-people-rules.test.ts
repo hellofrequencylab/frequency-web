@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { tellPeopleButtonWhen, tellPeopleDraft, tellPeopleSendAt } from '@/lib/spaces/tell-people-rules'
+import { tellPeopleButtonWhen, tellPeopleDraft, tellPeopleProductDraft, tellPeopleSendAt } from '@/lib/spaces/tell-people-rules'
 
 const LA = 'America/Los_Angeles'
 
@@ -37,5 +37,22 @@ describe('tellPeopleDraft', () => {
     expect(d.body).toContain('Sunday circle is on, Sunday, Jan 3, 10:00 AM at Cedar Studio. 6 seats left.')
     expect(d.body).toContain('https://x.test/e')
     expect(d.body).not.toContain('\u2014')
+  })
+})
+
+// EMAIL-145: the same sheet after a product (screen S3c).
+describe('EMAIL-145 product', () => {
+  it('picks the next good morning with no event to beat', () => {
+    // Mon Dec 28 3 PM in LA: Tuesday 8 AM.
+    const at = tellPeopleSendAt(new Date('2026-12-28T23:00:00Z'), null, LA)
+    expect(at?.toISOString()).toBe('2026-12-29T16:00:00.000Z')
+  })
+  it('writes the shelf note with the price and link', () => {
+    const d = tellPeopleProductDraft({ title: 'Clay mug', price: '$28.00', url: 'https://x.test/m' })
+    expect(d.subject).toBe('Something new on the shelf')
+    expect(d.body).toBe('Clay mug is here, and it is $28.00.\n\nTake a look: https://x.test/m')
+  })
+  it('leaves the price out of a free item', () => {
+    expect(tellPeopleProductDraft({ title: 'Guide', price: null, url: 'https://x.test/g' }).body.startsWith('Guide is here.')).toBe(true)
   })
 })

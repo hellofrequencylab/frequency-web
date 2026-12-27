@@ -9,7 +9,8 @@ import 'server-only'
 
 import { audienceCount } from '@/lib/spaces/audiences'
 import { getSpaceById } from '@/lib/spaces/store'
-import { tellPeopleButtonWhen, tellPeopleDraft, tellPeopleSendAt, tellPeopleSendLabel, type TellPeoplePlan } from '@/lib/spaces/tell-people-rules'
+import { formatPriceCents } from '@/lib/commerce/types'
+import { tellPeopleButtonWhen, tellPeopleDraft, tellPeopleProductDraft, tellPeopleSendAt, tellPeopleSendLabel, type TellPeoplePlan } from '@/lib/spaces/tell-people-rules'
 
 
 export async function loadTellPeople(input: {
@@ -34,12 +35,49 @@ export async function loadTellPeople(input: {
     return {
       spaceId: input.spaceId,
       spaceSlug: space.slug,
-      eventId: input.eventId,
+      kind: 'event',
+      itemId: input.eventId,
       url: input.url,
       count,
       sendAt: at.toISOString(),
       sendLabel: tellPeopleSendLabel(at, now, tz),
       buttonWhen: tellPeopleButtonWhen(at, now, tz),
+      subject: draft.subject,
+      body: draft.body,
+    }
+  } catch {
+    return null
+  }
+}
+
+/** The same plan for a product that just went live (EMAIL-145, screen S3c). No event, so the email goes the
+ *  next good morning. authz-delegated: the item editor calls this only for a Space team member (not read-only)
+ *  on the Space's own public product; the sheet's writes gate on the Space. */
+export async function loadTellPeopleProduct(input: {
+  spaceId: string
+  productId: string
+  title: string
+  priceCents: number
+  url: string
+}): Promise<TellPeoplePlan | null> {
+  try {
+    const space = await getSpaceById(input.spaceId)
+    if (!space) return null
+    const now = new Date()
+    const at = tellPeopleSendAt(now, null, space.timeZone)
+    if (!at) return null
+    const count = await audienceCount(input.spaceId, {})
+    const draft = tellPeopleProductDraft({ title: input.title, price: input.priceCents > 0 ? formatPriceCents(input.priceCents) : null, url: input.url })
+    return {
+      spaceId: input.spaceId,
+      spaceSlug: space.slug,
+      kind: 'product',
+      itemId: input.productId,
+      url: input.url,
+      count,
+      sendAt: at.toISOString(),
+      sendLabel: tellPeopleSendLabel(at, now, space.timeZone),
+      buttonWhen: tellPeopleButtonWhen(at, now, space.timeZone),
       subject: draft.subject,
       body: draft.body,
     }

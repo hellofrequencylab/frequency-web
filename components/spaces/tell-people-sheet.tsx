@@ -11,31 +11,32 @@ import { createSpaceCampaign, scheduleSpaceCampaign } from '@/lib/spaces/campaig
 import { createWallPost } from '@/app/(main)/spaces/[slug]/(profile)/community/actions'
 import type { TellPeoplePlan } from '@/lib/spaces/tell-people-rules'
 
-// TELL YOUR PEOPLE (EMAIL-144, design screens S3, S3a, S3b, S3e). When a Space's event is live, its host gets one
+// TELL YOUR PEOPLE (EMAIL-144, EMAIL-145; design screens S3, S3a, S3b, S3c, S3e). When a Space's event or product is live, its host gets one
 // sheet: a short note already written, an email to everyone who said yes to hearing from them (scheduled for a
 // good morning), the same words as a post on their page, and the link to copy. One button does it. "Not now" closes
-// it for this event on this device. People who unsubscribed, bounced or marked the Space as spam are never counted
+// it for this item on this device. People who unsubscribed, bounced or marked the Space as spam are never counted
 // or emailed (the count is the campaign's own audience). 44px targets, 16px inputs on phone, no hex, no em dashes.
 
-const seenKey = (eventId: string) => `frequency.tellPeople.${eventId}`
+const seenKey = (itemId: string) => `frequency.tellPeople.${itemId}`
 
-function readSeen(eventId: string): boolean {
+function readSeen(itemId: string): boolean {
   try {
-    return window.localStorage.getItem(seenKey(eventId)) !== null
+    return window.localStorage.getItem(seenKey(itemId)) !== null
   } catch {
     return false
   }
 }
 
-function markSeen(eventId: string, value: 'done' | 'dismissed') {
+function markSeen(itemId: string, value: 'done' | 'dismissed') {
   try {
-    window.localStorage.setItem(seenKey(eventId), value)
+    window.localStorage.setItem(seenKey(itemId), value)
   } catch {
     // Blocked storage: the sheet may open once more on a later visit. Harmless.
   }
 }
 
-export function TellPeopleSheet({ plan }: { plan: TellPeoplePlan }) {
+/** `autoOpen` false keeps the sheet behind its button (a product opens on its own only right after it is added). */
+export function TellPeopleSheet({ plan, autoOpen = true }: { plan: TellPeoplePlan; autoOpen?: boolean }) {
   const titleId = useId()
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -48,15 +49,15 @@ export function TellPeopleSheet({ plan }: { plan: TellPeoplePlan }) {
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
 
-  // Opens on its own once per event per device; the button beside Manage opens it any time.
+  // Opens on its own once per item per device; the button opens it any time.
   useEffect(() => {
-    if (readSeen(plan.eventId)) return
+    if (!autoOpen || readSeen(plan.itemId)) return
     const t = window.setTimeout(() => setOpen(true), 400)
     return () => window.clearTimeout(t)
-  }, [plan.eventId])
+  }, [autoOpen, plan.itemId])
 
   function close() {
-    if (!done) markSeen(plan.eventId, 'dismissed')
+    if (!done) markSeen(plan.itemId, 'dismissed')
     setOpen(false)
   }
 
@@ -85,7 +86,7 @@ export function TellPeopleSheet({ plan }: { plan: TellPeoplePlan }) {
         if (isError(posted)) return setError(parts.length ? `${parts.join(' ')} The post did not go up: ${posted.error}` : posted.error)
         parts.push('Posted on your page.')
       }
-      markSeen(plan.eventId, 'done')
+      markSeen(plan.itemId, 'done')
       setDone(parts.join(' ') || 'Nothing to send yet.')
     })
   }
@@ -106,7 +107,7 @@ export function TellPeopleSheet({ plan }: { plan: TellPeoplePlan }) {
       <Dialog open={open} onClose={close} ariaLabelledBy={titleId} className="max-w-lg" align="bottom">
         <div className="w-full rounded-card border border-border bg-surface p-6 lift-3">
           <h2 id={titleId} className="text-card-title font-semibold text-text">
-            {done ? 'Done' : 'Your event is live. Tell your people?'}
+            {done ? 'Done' : `Your ${plan.kind} is live. Tell your people?`}
           </h2>
 
           {done ? (
