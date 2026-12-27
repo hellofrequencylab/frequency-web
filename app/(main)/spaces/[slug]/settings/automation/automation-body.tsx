@@ -27,6 +27,9 @@ import { FunnelScorecard } from '@/components/spaces/automation/funnel-scorecard
 import { listHeldDripEmails } from '@/lib/spaces/drip-held'
 import { listAwaitingApproval } from '@/lib/spaces/drip-approval'
 import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
+import { envFlag } from '@/lib/env/string'
+import { loadAutopilot } from '@/lib/spaces/autopilot-page'
+import { AutopilotPanel } from '@/components/spaces/automation/autopilot-panel'
 
 // AUTOMATION BODY — the chrome-free automation surface (rules + drip sequences), self-gating so it is
 // safe to mount anywhere. It returns null when the viewer may not manage this Space (the page still 404s
@@ -87,6 +90,8 @@ export async function AutomationBody({ slug }: { slug: string }) {
     showFlowWeb && viewerProfileId ? manageOwnerSchedule(space.id, viewerProfileId, { command: 'status' }) : null,
     listAwaitingApproval(space.id),
   ])
+  // AUTOPILOT (EMAIL-139): behind SPACE_AUTOPILOT_ENABLED, never on the root Space (its mail is founder outreach).
+  const autopilot = envFlag('SPACE_AUTOPILOT_ENABLED') && space.type !== 'root' ? await loadAutopilot(space.id) : null
 
   const segmentOptions = segments.map((s) => ({ id: s.id, name: s.name }))
 
@@ -142,6 +147,13 @@ export async function AutomationBody({ slug }: { slug: string }) {
               draft. Broken means a send failed or is stuck. Staff only, read only.
             </p>
             <PlatformFlows flows={platformFlows} />
+          </section>
+        )}
+
+        {autopilot && (
+          <section id="autopilot">
+            <SectionHeader title="Autopilot" />
+            <AutopilotPanel spaceId={space.id} slug={space.slug} rows={autopilot.rows} missing={autopilot.missing} readOnly={staffViewing} />
           </section>
         )}
 
