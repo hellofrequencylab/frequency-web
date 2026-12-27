@@ -405,6 +405,11 @@ export async function createSpace(input: CreateSpaceInput): Promise<ActionResult
   // above, so their read-modify-write of the entitlements blob cannot drop it. A no-op while
   // CREW_SPACE_TOOLS is off; never throws.
   await syncCrewSpaceEntitlements(profileId)
+  // AUTOPILOT (EMAIL-134, owner 2026-12-26): a new Space starts with its event and booking follow-ups, every
+  // one in Ask me first, so nothing goes out until the owner says yes. A no-op while SPACE_AUTOPILOT_ENABLED
+  // is off; never throws.
+  const { provisionAutopilotStarters } = await import('@/lib/spaces/autopilot-provision')
+  await provisionAutopilotStarters(spaceId, { createdBy: profileId })
   // The theme the owner chose on /themes dresses the new Space (LIVE-SYS-7). Best-effort and logged: a failed
   // theme write never blocks the Space, and the owner can pick the theme again from the editor.
   // No pick ("Pick later", a door with no theme) starts the Space in New World (LIVE-2058): website, email, Spotlight
