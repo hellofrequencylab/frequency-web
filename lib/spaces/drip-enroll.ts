@@ -24,7 +24,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { log, briefError } from '@/lib/log'
 import { escapeLike } from '@/lib/search-sanitize'
 import { normalizeDelayHours, type SpaceAutomationTrigger } from '@/lib/spaces/automation'
-import { autopilotStarter, starterRunAt, type StarterMoment } from '@/lib/spaces/autopilot-starters'
+import { autopilotStarter, starterRearms, starterRunAt, type AutopilotStarter, type StarterMoment } from '@/lib/spaces/autopilot-starters'
 import { eventInstant } from '@/lib/time/zone'
 
 // ── Types ─────────────────────────────────────────────────────────────────────────────────────────
@@ -174,11 +174,64 @@ export async function enrollContactInSequence(
       log.error('spaces.drip.enroll_failed', { spaceId, sequenceId, contactId, error: briefError(error) })
       return { enrolled: false }
     }
-    return { enrolled: (rows ?? []).length > 0 }
+    if ((rows ?? []).length > 0) return { enrolled: true }
+    // EMAIL-137: an Autopilot starter that already ran for this person starts again for the new moment (the
+    // next RSVP, the next visit). Only a finished run; the WHERE re-asserts 'done', so a run still waiting,
+    // a stopped one, or a second pass racing this one is left alone. A fresh context drops the old answer.
+    if (starter) return { enrolled: await rearmFinishedStarter(starter, spaceId, sequenceId, contactId, { email, stepOrder, nextRunAt, context }) }
+    return { enrolled: false }
   } catch (err) {
     log.error('spaces.drip.enroll_threw', { spaceId, sequenceId, contactId, error: briefError(err) })
     return { enrolled: false }
   }
+}
+
+/** EMAIL-137: start a finished Autopilot run again at its first step. True when a row moved. */
+async function rearmFinishedStarter(
+  starter: AutopilotStarter,
+  spaceId: string,
+  sequenceId: string,
+  contactId: string,
+  next: { email: string; stepOrder: number; nextRunAt: string; context?: Record<string, string> | null },
+): Promise<boolean> {
+  type Q = {
+    eq: (c: string, v: string) => Q
+    select: (c: string) => Promise<{ data: Row[] | null; error: unknown }>
+  }
+  const db = createAdminClient() as unknown as {
+    from: (t: 'space_drip_enrollments') => {
+      select: (c: string) => { eq: (c: string, v: string) => { eq: (c: string, v: string) => { eq: (c: string, v: string) => { maybeSingle: () => Promise<{ data: Row | null }> } } } }
+      update: (patch: Record<string, unknown>) => Q
+    }
+  }
+  const { data: existing } = await db
+    .from('space_drip_enrollments')
+    .select('status')
+    .eq('space_id', spaceId)
+    .eq('sequence_id', sequenceId)
+    .eq('contact_id', contactId)
+    .maybeSingle()
+  if (!starterRearms(starter, existing?.status)) return false
+  const { data, error } = await db
+    .from('space_drip_enrollments')
+    .update({
+      email: next.email,
+      current_step: next.stepOrder,
+      next_run_at: next.nextRunAt,
+      status: 'enrolled',
+      context: next.context && Object.keys(next.context).length ? next.context : {},
+    })
+    .eq('space_id', spaceId)
+    .eq('sequence_id', sequenceId)
+    .eq('contact_id', contactId)
+    .eq('status', 'done')
+    .select('contact_id')
+  if (error) {
+    log.error('spaces.drip.rearm_failed', { spaceId, sequenceId, contactId, error: briefError(error) })
+    return false
+  }
+  if ((data ?? []).length > 0) log.info('spaces.drip.rearmed', { spaceId, sequenceId })
+  return (data ?? []).length > 0
 }
 
 // SCAN-707: the upsert batch. 5,000 contacts is the audience resolver's ceiling; ten batches of 500

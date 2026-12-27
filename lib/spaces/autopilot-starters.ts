@@ -204,6 +204,17 @@ export function starterSendLane(
   return starter?.needs === 'events' && eventId ? { topic: 'events', lane: 'event_host' } : {}
 }
 
+/**
+ * Whether a starter's earlier, finished run may start again for a new moment (EMAIL-137). A person keeps one
+ * enrollment per sequence, so without this a second RSVP, the next booking or a later follow back found the
+ * first, finished row and nobody heard a thing: a regular got one reminder in their life. Only a FINISHED run
+ * ('done') starts again. A run still waiting keeps its moment, and a stopped run (an unsubscribe, a bounce, a
+ * consent stop) never comes back. A hand-made sequence never re-arms. Pure.
+ */
+export function starterRearms(starter: AutopilotStarter | null, status: unknown): boolean {
+  return Boolean(starter) && status === 'done'
+}
+
 /** What a Space has, for picking which starters it gets. */
 export interface StarterFacts {
   hostsEvents: boolean

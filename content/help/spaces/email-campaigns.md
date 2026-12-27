@@ -65,6 +65,8 @@ When someone taps **Follow**, they first see a short note that you may email the
 
 You'll find them under **Manage**, then **Automation**. Change the words, untick Ask me first to let one send on its own, or turn one off. People who unsubscribed, bounced or marked you as spam are always left out.
 
+Each one runs again for every new moment: a regular who RSVPs to your next event gets that event's reminder and thanks too, and someone who books again hears from you after each visit. One that is still waiting to go keeps its date.
+
 The event emails go to that event's own guests as notes from the host, so they reach someone who RSVP'd even if they never signed up for your newsletter. Anyone who turned off event emails from you won't get them.
 
 ## Common questions

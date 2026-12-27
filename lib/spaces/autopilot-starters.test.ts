@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AUTOPILOT_STARTERS, autopilotStarter, starterRunAt, starterSendLane, startersFor } from './autopilot-starters'
+import { AUTOPILOT_STARTERS, autopilotStarter, starterRearms, starterRunAt, starterSendLane, startersFor } from './autopilot-starters'
 import { dripMergeValues, fillDripMergeFields } from './drip-merge'
 
 const starter = (kind: string) => {
@@ -81,5 +81,16 @@ describe('Autopilot starters (EMAIL-134)', () => {
     const now = new Date('2027-01-10T18:00:00Z')
     expect(starterRunAt(s, {}, now)).toEqual(now)
     expect(starterSendLane(s, { event_id: 'e1' })).toEqual({})
+  })
+})
+
+describe('starterRearms (EMAIL-137)', () => {
+  it('only a finished Autopilot run starts again', () => {
+    const welcome = autopilotStarter('welcome_follower')
+    expect(starterRearms(welcome, 'done')).toBe(true)
+    expect(starterRearms(welcome, 'enrolled')).toBe(false)
+    expect(starterRearms(welcome, 'sending')).toBe(false)
+    expect(starterRearms(welcome, 'stopped')).toBe(false)
+    expect(starterRearms(null, 'done')).toBe(false)
   })
 })
