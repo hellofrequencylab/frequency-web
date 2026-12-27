@@ -13,6 +13,8 @@ import { loadEmailHome } from '@/lib/spaces/email-home'
 import { EmailHome } from '@/components/spaces/email/email-home'
 import { isSpaceEmailEnabled } from '@/lib/spaces/email-toggle'
 import { EmailEnableCard } from '@/components/spaces/email/email-enable-card'
+import { loadEmailList } from '@/lib/spaces/email-list'
+import { EmailsList } from '@/components/spaces/email/emails-list'
 
 // OWNER EMAIL SURFACE (ENTITY-SPACES-BUILD §C Phase 3, "campaign authoring"). A centered, no-rail Focus
 // surface (registered 'none' for /spaces/<slug>/settings/email in page-chrome.ts, alongside the other
@@ -80,11 +82,23 @@ export default async function SpaceEmailPage({
 
   // EMAIL HOME (EMAIL-150, plan 3.1): behind its switch, a bare visit opens Home; any link that names an
   // email, a list, a start or the full list opens the writer below exactly as before.
-  if (emailHomeView(envFlag('EMAIL_HOME_V2_ENABLED'), sp ?? {}) === 'home') {
+  const view = emailHomeView(envFlag('EMAIL_HOME_V2_ENABLED'), sp ?? {})
+  const homeOn = view !== 'write' || envFlag('EMAIL_HOME_V2_ENABLED')
+  // THE ONE EMAILS LIST (EMAIL-151, plan 3.3): `?view=emails` behind the same switch.
+  if (view === 'emails') {
+    const rows = await loadEmailList(space.id, space.slug, caps.canEditProfile && !staffViewing)
+    return (
+      <ConsoleFocusTemplate back={consoleBack(slug, 'marketing')} eyebrow={brandName} title="Emails" width="wide">
+        <SpaceEmailTabs slug={slug} view="emails" />
+        <EmailsList slug={slug} rows={rows} readOnly={staffViewing || !caps.canEditProfile} />
+      </ConsoleFocusTemplate>
+    )
+  }
+  if (view === 'home') {
     const [home, emailOn] = await Promise.all([loadEmailHome(space.id), isSpaceEmailEnabled(space.id)])
     return (
       <ConsoleFocusTemplate back={consoleBack(slug, 'marketing')} eyebrow={brandName} title="Email" width="wide">
-        <SpaceEmailTabs slug={slug} />
+        <SpaceEmailTabs slug={slug} view="home" />
         {!emailOn && <EmailEnableCard spaceId={space.id} slug={space.slug} readOnly={staffViewing} />}
         <EmailHome slug={slug} home={home} timeZone={space.timeZone ?? null} readOnly={staffViewing || !caps.canEditProfile} />
       </ConsoleFocusTemplate>
@@ -100,7 +114,7 @@ export default async function SpaceEmailPage({
       description="Write a campaign, pick who gets it from your own contacts, and send or schedule it."
       width="wide"
     >
-      <SpaceEmailTabs slug={slug} />
+      <SpaceEmailTabs slug={slug} view={homeOn ? 'write' : undefined} />
       <EmailBody slug={slug} editId={typeof edit === 'string' ? edit : undefined} to={to} start={start ?? undefined} />
     </ConsoleFocusTemplate>
   )

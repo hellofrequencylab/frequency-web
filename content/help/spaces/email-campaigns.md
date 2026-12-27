@@ -30,7 +30,7 @@ When you open **Email**, you may land on **Home** first. It shows what to do nex
 - **What your emails brought.** RSVPs, bookings and joins from people who clicked an email.
 - **Autopilot.** How many follow-ups are on, and whether each one asks you first.
 
-Tap **See every email** for the full list and the writer. The first time you visit, Home tells you how many people can get your email.
+Tap **Emails** (or **See every email**) for every email in one list: the ones you wrote and the ones in your sequences. Pick **Drafts**, **Scheduled**, **Sent** or **In a sequence**, or search by subject. Sent emails show how many people clicked and replied. Tap a row to open it. The first time you visit, Home tells you how many people can get your email.
 
 ## Write and send a campaign
 
