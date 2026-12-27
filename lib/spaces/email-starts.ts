@@ -49,11 +49,12 @@ export function emailStartDraft(kind: EmailStartKind, spaceName: string): { subj
 export function emailHomeView(
   homeOn: boolean,
   params: { edit?: unknown; to?: unknown; new?: unknown; start?: unknown; view?: unknown },
-): 'home' | 'emails' | 'results' | 'audiences' | 'write' {
+): 'home' | 'emails' | 'results' | 'audiences' | 'settings' | 'write' {
   if (!homeOn) return 'write'
   if (params.view === 'emails') return 'emails'
   if (params.view === 'results') return 'results'
   if (params.view === 'audiences') return 'audiences'
+  if (params.view === 'settings') return 'settings'
   const named = [params.edit, params.to, params.new, params.start, params.view].some((v) => typeof v === 'string' && v.length > 0)
   return named ? 'write' : 'home'
 }
