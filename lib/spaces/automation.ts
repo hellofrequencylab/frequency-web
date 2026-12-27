@@ -1479,6 +1479,15 @@ async function campaignFlows(rootSpaceId: string): Promise<PlatformFlow[]> {
   })
 }
 
+/** EMAIL-181 (D6): one sequence's enrollments (status and current step only, no addresses), for the builder's
+ *  "people in it" and "waiting for this email". Filters space_id and sequence_id. The page that calls it is gated
+ *  on managing the Space. FAIL-SAFE to null. */
+export async function listSequencePositions(spaceId: string, sequenceId: string): Promise<{ status: string | null; current_step: number | null }[] | null> {
+  if (!spaceId || !sequenceId) return null
+  const found = await allRows(() => table('space_drip_enrollments').select('id, status, current_step').eq('space_id', spaceId).eq('sequence_id', sequenceId))
+  return found ? found.map((r) => ({ status: str(r.status), current_step: typeof r.current_step === 'number' ? r.current_step : null })) : null
+}
+
 /** The root Space's own drip sequences, from the list the page already read, plus their enrollments (one paged
  *  read for the whole Space, grouped by sequence in memory). */
 async function dripFlows(
