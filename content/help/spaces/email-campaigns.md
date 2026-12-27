@@ -63,6 +63,8 @@ New Spaces come with seven follow-up emails, all set to **Ask me first**, so you
 | Time for your next visit? | When someone who has booked at least twice reaches their usual time between visits |
 | It's been a while | 60 days after someone's last visit, if they haven't booked again |
 
+**They don't use up your plan.** Autopilot's follow-ups never count toward the automations your plan includes, so a free Space can still turn on one of its own.
+
 When someone taps **Follow**, they first see a short note that you may email them, starting with a welcome, and that they can unsubscribe from any email. Only after they confirm do they appear in your contacts.
 
 You'll find them in **Autopilot**, at the top of **Manage**, then **Automation**. Each row has a switch to turn it on or off and an eye to read the email. To change the words, open it under **Drip sequences** on the same page.

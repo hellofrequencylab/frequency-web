@@ -412,14 +412,17 @@ async function activeReviewCount(spaceId: string, excludeReviewId?: string) {
   })
 }
 
-/** May this Space switch one more automation (an enabled sequence or owner review) on? */
+/** May this Space switch one more automation (an enabled sequence or owner review) on? Autopilot's follow-ups
+ *  are not counted (EMAIL-148). */
 export async function checkActiveAutomationMeter(spaceId: string, options: { excludeReviewId?: string } = {}): Promise<MeterCheck> {
   return oneMore(
     spaceId,
     'space_automations_active',
     async () => {
       const [sequences, reviews] = await Promise.all([
-        headCount('space_drip_sequences', (q) => q.eq('space_id', spaceId).eq('enabled', true)),
+        // EMAIL-148 (owner card 2026-12-27, "Don't count them"): Autopilot's own follow-ups (autopilot_kind set)
+        // never use a slot, so a free Space keeps its one automation for something it writes itself.
+        headCount('space_drip_sequences', (q) => q.eq('space_id', spaceId).eq('enabled', true).is('autopilot_kind', null)),
         // A review lookup failure must not discard a known sequence count.
         activeReviewCount(spaceId, options.excludeReviewId).catch(() => 0),
       ])

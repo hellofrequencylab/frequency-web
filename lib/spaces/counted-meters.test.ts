@@ -247,6 +247,12 @@ describe('the marketing meters (LIVE-751)', () => {
     expect(verdict).toHaveBeenLastCalledWith('s1', 'space_automations_active', 0)
     expect(queries[1]!.filters).toContainEqual(['eq', 'enabled', true])
   })
+  it('EMAIL-148: Autopilot follow-ups never use an automation slot', async () => {
+    const { checkActiveAutomationMeter } = await import('./counted-meters')
+    await checkActiveAutomationMeter('s1')
+    const seq = queries.find((item) => item.table === 'space_drip_sequences')
+    expect(seq?.filters).toContainEqual(['is', 'autopilot_kind', null])
+  })
   it('retains known sequence usage if the review owner lookup is unavailable', async () => {
     const { checkActiveAutomationMeter } = await import('./counted-meters')
     nextCount = 3
