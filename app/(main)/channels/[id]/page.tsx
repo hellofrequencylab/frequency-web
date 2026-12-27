@@ -708,7 +708,7 @@ export default async function ChannelPage({
               badge={groupCount > 0 ? String(groupCount) : undefined}
             >
               {house && homeChapter ? (
-                <p className="mb-3 text-body-sm text-muted-foreground">
+                <p className="mb-3 text-body-sm text-muted">
                   Home Circle:{' '}
                   <Link href={homeCircleHref(house, 'member')} className="font-medium text-primary-strong hover:underline">
                     {homeChapter.name}
