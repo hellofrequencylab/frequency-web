@@ -112,8 +112,13 @@ export interface SpaceRecipient {
  *  `unsubscribed`, the per-topic 'events' mute, the kill switch, the daily cap, and the plan allowance
  *  all still block it, and every send still carries a one-click unsubscribe. The relaxation applies
  *  ONLY in combination with topic 'events' (consentPurposeForLane enforces the pairing), and the
- *  interactive owner-composer entry strips the lane, so the generic campaign composer cannot reach it. */
-type SpaceSendLane = 'marketing' | 'event_host'
+ *  interactive owner-composer entry strips the lane, so the generic campaign composer cannot reach it.
+ *
+ *  `booking_host` (EMAIL-147, owner card 2026-12-27 "Yes, like event guests"): Autopilot's one "How did it
+ *  go" email to the person who just booked with this Space. Booking is the affirmative act, the same
+ *  reasoning as attending, so it clears at `transactional` ONLY with topic 'lifecycle'. Every guard above
+ *  still applies, and the owner composer cannot reach it. */
+type SpaceSendLane = 'marketing' | 'event_host' | 'booking_host'
 
 /** The input to sendSpaceCampaign. `campaignId` links the sends to a saved campaign (optional for a
  *  one-off). subject + html are the rendered email; recipients is the resolved audience. `topic` tags
@@ -189,7 +194,10 @@ export function consentPurposeForLane(
   lane: SpaceSendLane | undefined,
   topic: NotificationTopic,
 ): ContactPurpose {
-  return lane === 'event_host' && topic === 'events' ? 'transactional' : 'marketing'
+  if (lane === 'event_host' && topic === 'events') return 'transactional'
+  // EMAIL-147: the host following up one booking with the person who made it (owner card 2026-12-27).
+  if (lane === 'booking_host' && topic === 'lifecycle') return 'transactional'
+  return 'marketing'
 }
 
 /** The per-Space From line. v1 reuses the shared verified sender domain (no per-Space DKIM yet), but
@@ -905,7 +913,7 @@ export const runSpaceCampaignEmail: JobHandler = async (p, context) => {
   // even for a practice Space. A provider receipt is replayed without another send.
   if (!accepted && spaceId) {
     const topic = normalizeEmailTopic(p.topic)
-    const purpose = consentPurposeForLane(p.lane === 'event_host' ? 'event_host' : undefined, topic)
+    const purpose = consentPurposeForLane(p.lane === 'event_host' || p.lane === 'booking_host' ? p.lane : undefined, topic)
     const email = p.to as string
     const consent = await canEmailContact(email, purpose, spaceId)
     if (!consent.allowed || await isContactTopicMuted({ email, spaceId, topic })) {

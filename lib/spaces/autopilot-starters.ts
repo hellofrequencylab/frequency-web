@@ -259,9 +259,15 @@ export function starterRunAt(starter: AutopilotStarter, moment: StarterMoment, n
 export function starterSendLane(
   starter: AutopilotStarter | null,
   context: Record<string, unknown> | null | undefined,
-): { topic: 'events'; lane: 'event_host' } | Record<string, never> {
+): { topic: 'events'; lane: 'event_host' } | { topic: 'lifecycle'; lane: 'booking_host' } | Record<string, never> {
   const eventId = typeof context?.event_id === 'string' ? context.event_id.trim() : ''
-  return starter?.needs === 'events' && eventId ? { topic: 'events', lane: 'event_host' } : {}
+  if (starter?.needs === 'events' && eventId) return { topic: 'events', lane: 'event_host' }
+  // EMAIL-147 (owner card 2026-12-27, "Yes, like event guests"): the "How did it go" note after a booking
+  // reaches the person who booked even if they never subscribed. Only that one starter, and only for an
+  // enrollment a real booking started. Rebook and win-back stay marketing.
+  const booked = typeof context?.booking_starts_at === 'string' ? context.booking_starts_at.trim() : ''
+  if (starter?.kind === 'booking_followup' && booked) return { topic: 'lifecycle', lane: 'booking_host' }
+  return {}
 }
 
 /**

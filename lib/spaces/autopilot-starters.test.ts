@@ -75,6 +75,13 @@ describe('Autopilot starters (EMAIL-134)', () => {
     expect(starterSendLane(null, { event_id: 'e1' })).toEqual({})
   })
 
+  it('EMAIL-147: the booking follow-up goes as the host to the person who booked; rebook and win-back stay marketing', () => {
+    expect(starterSendLane(starter('booking_followup'), { booking_starts_at: '2027-01-08T18:00:00Z' })).toEqual({ topic: 'lifecycle', lane: 'booking_host' })
+    expect(starterSendLane(starter('booking_followup'), {})).toEqual({})
+    expect(starterSendLane(starter('booking_rebook'), { booking_starts_at: '2027-01-08T18:00:00Z' })).toEqual({})
+    expect(starterSendLane(starter('booking_winback'), { booking_starts_at: '2027-01-08T18:00:00Z' })).toEqual({})
+  })
+
   it('EMAIL-136: welcomes a new follower right away, on the follow trigger', () => {
     const s = starter('welcome_follower')
     expect(s.trigger).toBe('space.followed')
