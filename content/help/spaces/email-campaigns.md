@@ -154,6 +154,8 @@ On a computer the email is the page too. **From**, **To**, **Subject** and the *
 
 **Getting around Email.** On a laptop or desktop, Email has its own menu on the left: Home, Emails, Sequences, Audiences, Results and Settings. On a phone the same six sit in a row of tabs at the top.
 
+**The email, as it lands.** The designer shows your email the way people will get it. Type the subject and preview line right inside it, click any block to move it or change it, and use Add a block at the end to put in words, photos, a live event and more. Checks and a test send sit on the right, with Design for the block you picked. Opening a draft from Emails opens that exact draft.
+
 ## Common questions
 
 ### How many emails can I send?

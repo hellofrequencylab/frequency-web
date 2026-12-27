@@ -20,6 +20,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { EmailEnableCard } from '@/components/spaces/email/email-enable-card'
+import { designerVersion } from '@/lib/email-studio/designer-flag'
 import { envFlag } from '@/lib/env/string'
 import { WriterSwitch } from '@/components/spaces/email/writer-switch'
 import { CampaignList } from '@/components/spaces/email/campaign-list'
@@ -125,6 +126,8 @@ export async function EmailBody({ slug, editId, to, start }: { slug: string; edi
 
   // A designed email keeps its words in blocks, so it opens in the email designer, never blank here.
   if (editing && !editing.body.trim() && (await isDesignedCampaign(editing.id, space.id))) {
+    // EMAIL-174: the redesigned designer opens that exact draft, not the newest one.
+    if (designerVersion()) redirect(`/spaces/${space.slug}/marketing?open=${editing.id}`)
     redirect(`/spaces/${space.slug}/marketing`)
   }
 

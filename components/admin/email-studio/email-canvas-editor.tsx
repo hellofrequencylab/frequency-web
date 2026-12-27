@@ -51,15 +51,15 @@ const CORE_TYPES: ReadonlySet<FieldDef['type']> = new Set([
   'embedUrl',
 ])
 
-function isCoreField(f: FieldDef): boolean {
+export function isCoreField(f: FieldDef): boolean {
   if (f.type === 'url' && f.upload) return false // a photo slot — edited on the canvas via the Loom popup
   if (f.key === 'alt') return false // photo alt is set inside the Loom popup
   return CORE_TYPES.has(f.type)
 }
 
-const label = (id: string) => entityBlockById(id)?.label ?? id
+export const label = (id: string) => entityBlockById(id)?.label ?? id
 
-function browserStorage(): Storage | null {
+export function browserStorage(): Storage | null {
   try {
     return typeof window === 'undefined' ? null : window.localStorage
   } catch {
@@ -69,7 +69,7 @@ function browserStorage(): Storage | null {
 
 // A stand-in unsubscribe target for the EDIT canvas only. The real one-click token is injected at send; here it
 // just makes the shared footer's unsubscribe read as a live link so the operator sees the compliant control.
-const EDITOR_UNSUBSCRIBE_PLACEHOLDER = 'https://frequencylocal.com/unsubscribe'
+export const EDITOR_UNSUBSCRIBE_PLACEHOLDER = 'https://frequencylocal.com/unsubscribe'
 
 /** The legacy (type-keyed) email canvas editor. */
 export function EmailCanvasEditor({ colors, library }: { colors?: EmailColors; library?: SavedLibrary } = {}) {
@@ -243,7 +243,6 @@ function EmailCanvasView({ model, colors, library }: { model: EmailCanvasModel |
               const id = block.key
               const type = block.type
               const active = id === selectedId
-              const fields = fieldsForBlock(type).filter(isCoreField)
               return (
                 <li
                   key={id}
@@ -310,40 +309,12 @@ function EmailCanvasView({ model, colors, library }: { model: EmailCanvasModel |
                       which is edited on the canvas). Issue #1 + #2: the same `selectedId` a canvas click sets. */}
                   {active && (
                     <div className="space-y-3 border-t border-border px-2.5 pb-3 pt-2">
-                      {type === 'productCard' ? (
-                        // The data-bound Product card has its own search-by-owner picker (Phase 4), not the
-                        // generic field list.
-                        <ProductCardEditor
-                          content={block.content}
-                          onField={(k, v) => setField(id, k, v)}
-                        />
-                      ) : type === 'eventCard' ? (
-                        <EventCardEditor content={block.content} onField={(k, v) => setField(id, k, v)} />
-                      ) : type === 'circleCard' ? (
-                        <CircleCardEditor content={block.content} onField={(k, v) => setField(id, k, v)} />
-                      ) : fields.length === 0 ? (
-                        <p className="text-2xs text-muted">
-                          This block has no structural settings. Edit its text on the canvas.
-                        </p>
-                      ) : (
-                        fields.map((f) => (
-                          <FieldEditor
-                            key={f.key}
-                            field={f}
-                            value={block.content[f.key]}
-                            textOnCanvas
-                            onChange={(v) => setField(id, f.key, v)}
-                          />
-                        ))
-                      )}
-                      <SaveSectionControl onSave={(name) => keepSection(block, name)} />
-                      <button
-                        type="button"
-                        onClick={() => remove(id)}
-                        className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-2xs font-semibold text-danger transition-colors hover:bg-danger-bg"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden /> Remove block
-                      </button>
+                      <BlockSettings
+                        block={block}
+                        onField={(k, v) => setField(id, k, v)}
+                        onSave={(name) => keepSection(block, name)}
+                        onRemove={() => remove(id)}
+                      />
                     </div>
                   )}
                 </li>
@@ -525,5 +496,48 @@ function SaveSectionControl({ onSave }: { onSave: (name: string) => void }) {
         Save
       </button>
     </form>
+  )
+}
+
+/** One block's settings (its non-text fields, or the live card's own picker), plus keep-for-later and remove.
+ *  Shared by the block tile here and the Design tab of the redesigned designer (EMAIL-174). */
+export function BlockSettings({
+  block,
+  onField,
+  onSave,
+  onRemove,
+}: {
+  block: { type: string; content: Record<string, unknown> }
+  onField: (key: string, value: unknown) => void
+  onSave: (name: string) => void
+  onRemove: () => void
+}) {
+  const { type } = block
+  const fields = fieldsForBlock(type).filter(isCoreField)
+  return (
+    <>
+      {type === 'productCard' ? (
+        // The data-bound Product card has its own search-by-owner picker (Phase 4), not the generic field list.
+        <ProductCardEditor content={block.content} onField={onField} />
+      ) : type === 'eventCard' ? (
+        <EventCardEditor content={block.content} onField={onField} />
+      ) : type === 'circleCard' ? (
+        <CircleCardEditor content={block.content} onField={onField} />
+      ) : fields.length === 0 ? (
+        <p className="text-2xs text-muted">This block has no settings. Edit its words in the email.</p>
+      ) : (
+        fields.map((f) => (
+          <FieldEditor key={f.key} field={f} value={block.content[f.key]} textOnCanvas onChange={(v) => onField(f.key, v)} />
+        ))
+      )}
+      <SaveSectionControl onSave={onSave} />
+      <button
+        type="button"
+        onClick={onRemove}
+        className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-2xs font-semibold text-danger transition-colors hover:bg-danger-bg"
+      >
+        <Trash2 className="h-3.5 w-3.5" aria-hidden /> Remove block
+      </button>
+    </>
   )
 }
