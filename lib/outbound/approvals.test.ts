@@ -106,6 +106,7 @@ const CAMPAIGN_COLUMNS = [
   'from_address',
   'from_name',
   'id',
+  'look', // 2026-12-27 (EMAIL-168): Plain or Theme, read on its own, never in CAMPAIGN_COLS
   'phase_id',
   'preheader',
   'recipient_count',
