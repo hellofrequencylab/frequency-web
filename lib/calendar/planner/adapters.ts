@@ -182,7 +182,9 @@ export function adaptCalendar(input: AdapterInput): AdaptedCalendar {
       whenLabel: ev.whenLabel,
       location: ev.location,
       notes: ev.notes ?? null,
-      eventHref: kind === 'event' && (ev.layer ?? 'events') === 'events' ? `/events/${ev.slug}` : null,
+      // Every real event row gets its door, a draft too (LIVE-4866): a draft read as a Pencil with no
+      // link, so the team had no way from the calendar into the event's editor.
+      eventHref: (ev.layer ?? 'events') === 'events' && !ev.entryId && kind !== 'cancelled' ? `/events/${ev.slug}` : null,
       note: ev.statusLabel ?? '',
       hostLabel: ev.sourceLabel === CO_HOSTED_LABEL ? 'Another Space' : null,
       entryId: ev.entryId ?? null,

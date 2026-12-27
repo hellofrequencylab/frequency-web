@@ -105,6 +105,17 @@ describe('adaptCalendar', () => {
     expect(items[0]).toMatchObject({ kind: 'event', date: '2026-10-30', startMin: 1140, durMin: 150, end: null })
     expect(items[0].eventHref).toBe('/events/e1')
   })
+  it('gives a draft event its door into the editor (LIVE-4866)', () => {
+    const { items } = adaptCalendar({
+      ownSpaceId: OWN,
+      events: [ev({ layer: 'events', statusLabel: 'Draft' }), ev({ slug: 'gone', layer: 'events', isCancelled: true })],
+      plans: [],
+      todos: [],
+    })
+    expect(items[0].kind).not.toBe('event')
+    expect(items[0].eventHref).toBe('/events/e1')
+    expect(items[1].eventHref).toBeNull()
+  })
   it('gives an untimed or open-ended date an all-day band or an hour', () => {
     const { items } = adaptCalendar({
       ownSpaceId: OWN,
