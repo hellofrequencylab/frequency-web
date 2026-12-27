@@ -12,6 +12,7 @@ import { Radio } from '@/components/ui/radio'
 import type { MenuEditorData, MenuEditorOption } from '@/lib/spaces/site-menu-core'
 import { NOT_SENT } from '@/lib/ui/not-sent'
 import { useSiteMenuActions } from './site-menu-actions'
+import { useEditBeforeUpload } from '@/components/image-edit/use-edit-before-upload'
 import {
   isMenuHref,
   MAX_MENU_CHILDREN,
@@ -420,6 +421,7 @@ function TargetPicker({
 }
 
 function LogoSection({ slug, data, onSaved }: { slug: string; data: MenuEditorData; onSaved: (logo: MenuEditorData['logo']) => void }) {
+  const photoEdit = useEditBeforeUpload()
   const [mode, setMode] = useState<HeaderLogoMode>(data.logo.mode)
   const [logoUrl, setLogoUrl] = useState<string | null>(data.logo.logoUrl)
   const [note, setNote] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
@@ -496,11 +498,13 @@ function LogoSection({ slug, data, onSaved }: { slug: string; data: MenuEditorDa
           {logoUrl ? 'Upload a different logo' : 'Upload a logo'}
           <input type="file" accept="image/*" className="sr-only" onChange={(e) => {
               const f = e.target.files?.[0]
-              if (f) upload(f)
+              // Edit and crop first if they like (LIVE-4872); an SVG logo skips the step.
+              if (f) photoEdit.open(f, (edited) => upload(edited))
               e.target.value = ''
             }}
           />
         </label>
+        {photoEdit.dialog}
         {note && (
           <span role="status" className={cn('text-meta', note.tone === 'ok' ? 'text-success' : 'text-danger')}>
             {note.text}
