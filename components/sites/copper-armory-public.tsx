@@ -12,6 +12,7 @@ import { COPPER_ARMORY_FONT_CLASS } from './copper-armory-fonts'
 import { COPPER_ARMORY_KIT_CSS } from './copper-armory-css'
 import { CopperArmorySite, type CcaEvent, type CcaGroup, type CcaLibraryItem, type CcaLink, type CcaPlan, type CcaProduct, type CcaService } from './copper-armory-site'
 import { CCA_PLACE, COPPER_ARMORY_FEATURE_PAGES, COPPER_ARMORY_PAGES, copperArmoryHref, type CopperArmoryPage } from './copper-armory-pages'
+import { KitPlacements } from './kit-placements'
 
 // THE PUBLIC CONSCIOUS COPPER ARMORY SITE, SERVER HALF (LIVE-3171). SitePage hands a page here when the Space wears the
 // private `copper-armory` theme and may (mayWearTheme), and the address is one of the kit's pages. A feature page
@@ -96,6 +97,7 @@ export async function CopperArmoryPublicPage({ space, page, siteBase, siteStyle,
   const register = siteStyle.dials?.register === 'day' ? 'day' : 'night'
   return <div className={COPPER_ARMORY_FONT_CLASS}>
     <style>{COPPER_ARMORY_KIT_CSS}</style>
+    <KitPlacements preferences={space.preferences} />
     <CopperArmorySite
       page={page}
       slug={space.slug}

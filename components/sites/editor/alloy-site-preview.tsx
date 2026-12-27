@@ -12,7 +12,7 @@ import { siteHref } from '../site-chrome'
 
 const KIT_PAGES: readonly string[] = ALLOY_PAGES
 
-export function AlloySitePreview({ siteBase, pageSlug }: { siteBase: string; pageSlug: string }) {
+export function AlloySitePreview({ siteBase, pageSlug, onDocument }: { siteBase: string; pageSlug: string; /** The framed page's document once it loads (same origin), so the editor can pick and move its kit sections (LIVE-4638). */ onDocument?: (doc: Document | null) => void }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const [height, setHeight] = useState(1600)
   const observer = useRef<ResizeObserver | null>(null)
@@ -32,12 +32,14 @@ export function AlloySitePreview({ siteBase, pageSlug }: { siteBase: string; pag
       measure()
       observer.current = new ResizeObserver(measure)
       observer.current.observe(doc.body)
+      onDocument?.(doc)
     } catch {
       observer.current = null
+      onDocument?.(null)
     }
-  }, [measure])
+  }, [measure, onDocument])
 
-  useEffect(() => () => observer.current?.disconnect(), [])
+  useEffect(() => () => { observer.current?.disconnect(); onDocument?.(null) }, [onDocument])
 
   return (
     <iframe

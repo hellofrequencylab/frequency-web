@@ -40,6 +40,8 @@ import { DanielTyackSitePreview } from './daniel-tyack-site-preview'
 import { CopperArmorySitePreview } from './copper-armory-site-preview'
 import { alloyMetal } from '@/lib/theme/alloy'
 import { AlloySitePreview } from './alloy-site-preview'
+import { useKitEditing } from './kit-editing'
+import { isKitSectionKey } from '@/lib/sites/theme-sections'
 
 const CANVAS_CSS = `
 html,body{margin:0;min-height:100%;}body{background:var(--th-bg)}
@@ -100,7 +102,7 @@ function inlineMarkdown(node: Node): string {
   return text
 }
 
-export function WebsiteCanvas({ doc, theme, device, config, metadata, live, links, nav, origin, title, brandName, logo, brandAccent, selectedId, preview, comments, onSelect, onEdit, onAction, onInsert, onDisplay, onVisibility, onReorder, onCommentPin, people = [], pageSlug = 'home', onCursor, chrome: chromeDraft, onChromeSelect, onTextSelect, focusField = null, look = {}, fullFooter = true, zoom = 100, themeVars, spaceTheme, trySkin, register = 'night', parts = false, onImage, dials, tags, selectedEl = null, revealEl = 0, onElementSelect, onElements, danielTyackPreview = false, copperArmoryPreview = false, alloyPreview = false }: {
+export function WebsiteCanvas({ doc, theme, device, config, metadata, live, links, nav, origin, title, brandName, logo, brandAccent, selectedId, preview, comments, onSelect, onEdit, onAction, onInsert, onDisplay, onVisibility, onReorder, onCommentPin, people = [], pageSlug = 'home', onCursor, chrome: chromeDraft, onChromeSelect, onTextSelect, focusField = null, look = {}, fullFooter = true, zoom = 100, themeVars, spaceTheme, trySkin, register = 'night', parts = false, onImage, dials, tags, selectedEl = null, revealEl = 0, onElementSelect, onElements, danielTyackPreview = false, copperArmoryPreview = false, alloyPreview = false, kitDoc, onKitDisplay }: {
   /** The stage zoom, 50 to 100 percent (Site Editor handoff). */
   zoom?: number
   /** Allows the unfinished private theme in this editor canvas for its owner's Space only. */
@@ -109,6 +111,10 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
   copperArmoryPreview?: boolean
   /** The published site wears Alloy: frame its real kit pages (LIVE-4290). */
   alloyPreview?: boolean
+  /** The home page's document, which holds the placements on a private theme kit's sections (LIVE-4638); the page's own doc when absent. */
+  kitDoc?: Data
+  /** Writes a kit section's per-device layout to the home page's document (LIVE-4638). */
+  onKitDisplay?: (key: string, value: SectionDisplay) => void
   doc: Data; theme: WebsiteTheme; device: Device; config: Config; metadata?: Metadata; live: MwLive; links: SiteLinkMap; origin: string
   title: string; brandName: string; logo?: string | null; brandAccent?: string | null
   /** The page's resolved website tokens (lib/sites/site-render-style.ts siteCanvasVars), the faces and accent the
@@ -174,6 +180,12 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
   const latest = useRef({ doc, selectedEl, onElements })
   useEffect(() => { latest.current = { doc, selectedEl, onElements } })
   const beginSelectedEdit = useRef<(() => void) | null>(null)
+  // Private theme kits (LIVE-4638): the Daniel Tyack preview draws into the canvas root; Copper Armory and Alloy frame their real
+  // public page, whose document arrives once it loads.
+  const [kitFrame, setKitFrame] = useState<Document | null>(null)
+  const kitFramed = (copperArmoryPreview && theme === 'CopperArmory') || (alloyPreview && theme === 'Alloy')
+  const kitHost = danielTyackPreview && theme === 'DanielTyack' && !kitFramed ? mount : kitFramed ? kitFrame : null
+  useKitEditing({ host: kitHost, kitDoc: kitDoc ?? doc, device, selectedId, selectedEl, active: !preview && !!onKitDisplay, onSelect, onElementSelect, onElements, onDisplay: onKitDisplay })
   useEffect(() => {
     if (!mount || mount.ownerDocument !== frame.current?.contentDocument || !mount.ownerDocument.defaultView || !selectedId || preview || textTarget?.editing || !onDisplay) return
     const section = Array.from(mount.querySelectorAll<HTMLElement>('.we-section')).find((node) => node.dataset.blockId === selectedId)
@@ -464,7 +476,7 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
   // Canvas → rail: the selected section reports the elements it draws, so the rail lists them under its row.
   useEffect(() => {
     const report = latest.current.onElements
-    if (!mount || !report || !selectedId) return
+    if (!mount || !report || !selectedId || isKitSectionKey(selectedId)) return
     const section = mount.querySelector<HTMLElement>(`.we-section[data-block-id="${CSS.escape(selectedId)}"]`)
     const block = doc.content.find((item) => item.props.id === selectedId)
     const fields = (block ? config.components[block.type]?.fields : undefined) as Record<string, { label?: string }> | undefined
@@ -635,7 +647,7 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
   return <iframe ref={frame} className={k('we-frame')} title={`${title}, ${device} website canvas`} srcDoc="<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head><body></body></html>" sandbox="allow-same-origin" onLoad={attach}>
     {mount && createPortal(<div data-website-theme={theme} data-space-theme={spaceTheme} style={themeVars ?? websiteThemeVars(theme, brandAccent)} className="we-canvas-root" data-ca-metal={theme === 'Alloy' && alloyMetal(brandAccent) !== 'gold' ? alloyMetal(brandAccent) : undefined} data-parts={parts && !preview ? true : undefined} onDragStartCapture={(e) => { if (!preview && !(e.target as HTMLElement).closest?.('.we-section-label,[contenteditable=true]')) e.preventDefault() }} onClickCapture={(e) => { const anchor = (e.target as HTMLElement).closest('a'); if (!preview && onChromeSelect && (e.target as HTMLElement).closest('.hs-header,.hs-footer,.hs-footer-top')) { onChromeSelect((e.target as HTMLElement).closest('.hs-header') ? 'header' : 'footer'); onTextSelect?.(null) } if (!anchor) return; e.preventDefault(); if (preview) { const href = safeUrl(anchor.getAttribute('href')); if (href) window.open(new URL(href, origin).href, '_blank', 'noopener,noreferrer') } }}>
       <style>{WEBSITE_TOKEN_CSS + CANVAS_CSS + (theme === 'Menswork' || theme === 'Wildheart' || theme === 'Network' || theme === 'Temple' ? '' : FREQUENCY_PAGE_CSS) + (theme !== 'Network' && docHasNetworkBlocks(doc) ? NETWORK_BLOCK_CSS : '') + (FQ_EDITOR ? FQ_CANVAS_CSS : '') + (parts ? PARTS_CSS : '') + (tags ? TAG_CSS : '')}</style>
-      {copperArmoryPreview && theme === 'CopperArmory' ? <CopperArmorySitePreview siteBase={links.siteBase} pageSlug={pageSlug} /> : alloyPreview && theme === 'Alloy' ? <AlloySitePreview siteBase={links.siteBase} pageSlug={pageSlug} /> : danielTyackPreview && theme === 'DanielTyack' ? <>
+      {copperArmoryPreview && theme === 'CopperArmory' ? <CopperArmorySitePreview siteBase={links.siteBase} pageSlug={pageSlug} onDocument={setKitFrame} /> : alloyPreview && theme === 'Alloy' ? <AlloySitePreview siteBase={links.siteBase} pageSlug={pageSlug} onDocument={setKitFrame} /> : danielTyackPreview && theme === 'DanielTyack' ? <>
         <style>{skinSheet}</style>
         <DanielTyackSitePreview pageSlug={pageSlug} />
       </> : <>

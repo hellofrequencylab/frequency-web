@@ -15,6 +15,7 @@ import { ALLOY_FONT_CLASS } from './alloy-fonts'
 import { ALLOY_KIT_CSS } from './alloy-css'
 import { AlloySite, type AlloyEvent, type AlloyGroup, type AlloyLibraryItem, type AlloyLink, type AlloyPlan, type AlloyProduct, type AlloyService } from './alloy-site'
 import { ALLOY_FEATURE_PAGES, ALLOY_PAGES, alloyHref, type AlloyPage } from './alloy-pages'
+import { KitPlacements } from './kit-placements'
 
 // THE PUBLIC ALLOY SITE, SERVER HALF. SitePage hands a page here when the Space wears the public `alloy` theme and the
 // address is one of the kit's pages. A feature page (Book, Membership, Groups, Library) draws only while the Space has that
@@ -100,6 +101,7 @@ export async function AlloyPublicPage({ space, page, siteBase, siteStyle, cta }:
   const name = space.brandName?.trim() || space.name
   return <div className={ALLOY_FONT_CLASS}>
     <style>{ALLOY_KIT_CSS}</style>
+    <KitPlacements preferences={space.preferences} />
     <AlloySite
       page={page}
       slug={space.slug}

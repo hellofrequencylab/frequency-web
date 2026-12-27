@@ -524,7 +524,7 @@ export async function SitePage({
   // The private Daniel Tyack kit (LIVE-3162): its seven pages are a self-styled kit with live events and working
   // forms; any other address falls through to the normal render below.
   const danielPage = danielTyackPageOf(siteStyle.theme, space.slug, pageSlug)
-  if (danielPage) return <DanielTyackPublicPage spaceId={space.id} slug={space.slug} page={danielPage} siteBase={siteBase} />
+  if (danielPage) return <DanielTyackPublicPage spaceId={space.id} slug={space.slug} page={danielPage} siteBase={siteBase} preferences={space.preferences} />
 
   // The private Conscious Copper Armory kit (LIVE-3171): its pages draw from the live shop, events and contact door. A
   // feature page whose feature is off answers null, and the normal render below takes the address.
