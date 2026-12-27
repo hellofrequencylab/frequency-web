@@ -152,6 +152,8 @@ On a computer the email is the page too. **From**, **To**, **Subject** and the *
 
 **Designing an email.** Wherever you design an email (Marketing, a message to one member, the CRM), the top works like the writer: Subject and Preview line first, then Checks that say what to fix, and the sender name, email type and replies under More options.
 
+**The Emails list.** Every email sits in one table: the subject and who it went to, its status, when it was edited, sends or went out, and how many people clicked and replied. The menu at the end of each row duplicates, moves back to drafts, deletes a draft or opens its results. Ask Vera to draft takes you to the box on Home where Vera writes a first draft from one sentence.
+
 ## Common questions
 
 ### How many emails can I send?
