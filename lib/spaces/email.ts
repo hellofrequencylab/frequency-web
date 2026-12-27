@@ -50,7 +50,7 @@ import { encodeSendToken, injectTracking } from './email-tracking'
 import { personalizeFor } from '@/lib/email-studio/personalize'
 import { createHash, randomUUID } from 'crypto'
 import { briefError, log } from '@/lib/log'
-import { envString } from '@/lib/env/string'
+import { envString, envStringOrNull } from '@/lib/env/string'
 import { resolveSpaceEmailDefaultIdentity } from './email-domain-onboarding'
 import { resolveSpaceEmailIdentity } from './email-identity-registry'
 import { sandboxDeliveryAddress } from './sandbox-guard'
@@ -203,6 +203,14 @@ export function consentPurposeForLane(
 /** The per-Space From line. v1 reuses the shared verified sender domain (no per-Space DKIM yet), but
  *  shows the Space's brand NAME so the inbox reads as the Space, not "Frequency". Falls back to the
  *  configured EMAIL_FROM when no brand name is set. */
+/** The platform sender a Space campaign falls back to when the owner has no own verified sender:
+ *  EMAIL_MARKETING_FROM (a marketing-only subdomain) when set, else EMAIL_FROM, else the default. Kept
+ *  apart from EMAIL_FROM so bulk complaints can never push sign-in and receipt mail into spam (EMAIL-154).
+ *  Blank counts as unset. Reads process.env at call time; no IO. */
+export function spaceCampaignFallbackFrom(): string {
+  return envStringOrNull('EMAIL_MARKETING_FROM') ?? envString('EMAIL_FROM', 'Frequency <noreply@send.frequencylocal.com>')
+}
+
 export function spaceFromLine(brandName: string | null | undefined, fallbackFrom: string): string {
   const name = (brandName ?? '').trim()
   if (!name) return fallbackFrom
@@ -563,7 +571,9 @@ async function deliverSpaceCampaign(
     return fail('This space has used its email allowance for this month. It resets on the 1st, and moving up a plan raises it.')
   }
 
-  const fallbackFrom = envString('EMAIL_FROM', 'Frequency <noreply@send.frequencylocal.com>')
+  // Campaigns ride the marketing sender (EMAIL_MARKETING_FROM, its own subdomain) so a Space's bulk mail
+  // never shares reputation with sign-in links and receipts on EMAIL_FROM (EMAIL-154). Unset: EMAIL_FROM.
+  const fallbackFrom = spaceCampaignFallbackFrom()
   // The owner's chosen Campaigns sender on their own verified domain (EMAIL-011/012), resolved fresh
   // against plan and provider verification. A held sender stops the send rather than quietly falling
   // back to Frequency (email-identity-policy.ts); no choice means the Frequency sender, as before.

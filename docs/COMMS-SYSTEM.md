@@ -153,12 +153,15 @@ seam is the `conversations.ai` jsonb (+ an optional `conversation_ai` history ta
 
 | Purpose | Identity | Notes |
 |---|---|---|
-| Bulk / no-reply | `noreply@send.frequencylocal.com` | unchanged reputation; RFC 8058 one-click unsubscribe |
+| Sign-in, receipts, notices | `noreply@send.frequencylocal.com` (`EMAIL_FROM`, Supabase Auth SMTP) | never carries campaigns: passwordless sign-in depends on this reputation |
+| Campaigns (Email Studio + Space) | `news.frequencylocal.com` (`EMAIL_BROADCAST_FROM`, `EMAIL_MARKETING_FROM`, EMAIL-154) | RFC 8058 one-click unsubscribe; a bad blast lands here, not on sign-in |
 | Conversational send | `people@people.frequencylocal.com` (`EMAIL_CONVERSATION_FROM`) | separate subdomain → bulk complaints never taint 1:1 |
-| Inbound reply capture | MX `reply.frequencylocal.com` → Resend inbound | receive-only |
+| Founder outreach | `hello@hi.frequencylocal.com` (`OUTREACH_FROM_DOMAIN`); scraped lists only via the Gmail inboxes on frequencylocals.com / gofrequencylocal.com | cold mail never touches the subdomains above |
+| Inbound reply capture | MX `send.frequencylocal.com` → Resend inbound (`reply+…@send`) | Reply-To on every lane |
 | Brand fallback inbox | `hello@frequencylocal.com` | token-less replies |
 
 Per-subdomain SPF + DKIM; DMARC relaxed-alignment at the apex (`p=quarantine`, `rua` reporting).
+Audit 2026-12-27 found every lane on `send.` (EMAIL_CONVERSATION_FROM pointed back at it, `people.` had sent 0); the table above is the split since then.
 One-click unsubscribe on `broadcast` (and `leader` bulk) only — **never** on true 1:1.
 
 ## Quiet-time coalescing — batch + digest (ADR-813, `lib/comms/outbound-batch.ts`)
