@@ -112,7 +112,7 @@ const RULES: { test: (p: string) => boolean; panels: PanelKey[] }[] = [
   },
   // Home (/feed) — the community board LEADS the rail (ADR-1362). The practice board is back at
   // the top of the PAGE on every viewport, because this column is `hidden lg:flex` and the board
-  // carries the one-tap Start Practice button; the community board took its place here, where a
+  // carries the one-tap Start practice button; the community board took its place here, where a
   // desktop-only panel costs a phone nothing. `events` stays out of this rule: the community
   // board names the member's next gathering, and a rail panel never repeats the function the
   // panel above it already shows (the rail's own rule, right-sidebar.tsx). The rest self-fall-back

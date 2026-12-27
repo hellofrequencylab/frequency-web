@@ -62,6 +62,8 @@ Versioning follows the release tags (`vMAJOR.MINOR.PATCH`). Add changes under
 
 ### Changed
 
+- **The timer button reads "Start practice" and "Continue practice"**, in sentence case like every other button.
+
 - **The networks page and Network billing say locations.** The For networks page now talks about your locations from the headline down, and an extra Space on the Network plan is billed as a Network location.
 
 - **Network welcome emails, the features page and the app catalog say locations too.** The Network operator emails ask you to add and review your locations, the features page and the Network app story say Locations, the For networks menu says "Many locations, one home", and the contact email asks how many locations you run.

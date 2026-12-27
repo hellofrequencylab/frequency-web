@@ -337,7 +337,7 @@ export default async function FeedPage({
           🔴 THIS SLOT IS THE PRACTICE BOARD ON EVERY VIEWPORT, AND THAT IS THE POINT (ADR-1362).
           LIVE-248 moved it to the right rail and led this page with the community board instead.
           The rail is `hidden lg:flex`, so the move did not demote the board on a phone — it
-          deleted it, and with it the one-tap Start Practice / Continue Practice button that is
+          deleted it, and with it the one-tap Start practice / Continue practice button that is
           the whole timer entry point. The community board is good and it kept its code; it is a
           rail panel now (`community`, components/sidebar/community-panel.tsx), which is the
           column that can afford to be desktop-only. */}

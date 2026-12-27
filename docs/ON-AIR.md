@@ -100,7 +100,7 @@ a session (airtime). The reveal shows "already counted" honestly, streak intact.
 
 **There is no manual "Select practice" step.** The door **auto-resolves ONE thing to
 run** and the primary button starts it (ADR-566, owner directive 2026-07-06). Across
-every entry path (the header/Zap-menu button, a "Continue Practice" button, a
+every entry path (the header/Zap-menu button, a "Continue practice" button, a
 `/on-air?practice` link, a Journey **Practice** button), the timer lands on the setup
 with the resolved practice pre-selected and the mode + minutes seeded, then waits for
 the member to tap the primary button. **Start auto-begins** with the single warm-up
@@ -116,10 +116,10 @@ countdown (below).
   3. Once **every** adopted practice is done for the day (or the member has none), the
      door defaults to **Free Practice** so they can keep practicing beyond the daily
      requirement. This is the "adopted → then free" rule.
-- **Primary button label.** `Start Practice` normally; **`Continue Practice`** when the
+- **Primary button label.** `Start practice` normally; **`Continue practice`** when the
   resolved practice has a resumable partial today (Just Log keeps `Log it`). The setup
-  surfaces the remaining time on a partial ("N min left. Continue Practice picks up
-  where you stopped."), and Get Moving shows "Continue Practice, N min left." A "Logs
+  surfaces the remaining time on a partial ("N min left. Continue practice picks up
+  where you stopped."), and Get Moving shows "Continue practice, N min left." A "Logs
   as {title}" read-out always shows which log Start banks. **No chooser / Change
   affordance** (both removed).
 - **Auto-resume from the resolved practice's `partialToday`.** `lib/on-air/session-data.ts`
@@ -129,14 +129,14 @@ countdown (below).
   a started, banked-but-unfinished log today (`completed = false`, banked seconds with a
   larger target ahead). `getPracticeMemberState` (detail surfaces) and `getPartialMapToday`
   (index surfaces) both derive it through one `partialFromLogRow` helper in `lib/practices.ts`.
-- **The "Continue Practice" affordance.** A practice with a partial today reads
-  **Continue Practice** wherever a Log/Practice button appears (practice pages, the
+- **The "Continue practice" affordance.** A practice with a partial today reads
+  **Continue practice** wherever a Log/Practice button appears (practice pages, the
   JourneyBoard, the learn player, the "Your practices" rows):
   `components/practice/log-practice-button.tsx`, `practice-timer-button.tsx`,
   `practice-row-actions.tsx`, `practice-prompt.tsx`, `components/feed/journey-board.tsx`,
   `components/journey/v2/learn/practice-actions.tsx`. It resumes the remaining time, then
   tops the partial up to complete and pays the rest of the Zaps (ADR-353's "Finish
-  Practice" top-up; the member-facing label is now "Continue Practice").
+  Practice" top-up; the member-facing label is now "Continue practice").
 - **One countdown (ADR-566, ADR-567).** Every timer (Be Still AND Get Moving) uses the
   **same single warm-up countdown**, default **5 seconds**, before the session. It is not a
   separate competing timer: the live timer arms **paused** at zero, and during the warm-up the
@@ -363,10 +363,10 @@ archive page's Today/Yesterday labels — so the key is minted in exactly one pl
 - ~~P15: the unified door + auto-resume + crash-recovery~~ ✅ shipped: the two
   timers became ONE Mindless with **Be Still** / **Get Moving** modes (ADR-360,
   "The unified timer" above); the setup **selects** a practice instead of
-  auto-starting, and the primary button reads **Start Practice** (or **Continue
+  auto-starting, and the primary button reads **Start practice** (or **Continue
   Practice** for a partial). Resume is no longer gated to an explicit link: the
   timer **auto-resumes from the selected practice's `partialToday`** across every
-  entry path, running only the remaining time, and a **Continue Practice**
+  entry path, running only the remaining time, and a **Continue practice**
   affordance appears wherever a Log/Practice button does. Crash-safe persistence
   (`lib/on-air/live-session.ts`) mirrors a running sit/run to `localStorage` so a
   reload after a mobile tab discard offers a **Resume** prompt that restores the
@@ -394,7 +394,7 @@ archive page's Today/Yesterday labels — so the key is minted in exactly one pl
   open lands on the member's **adopted practice due today that isn't done yet** (the
   current Journey leg when enrolled, else the adopted list; a partial pre-selects to
   resume), and once every adopted practice is done for the day it defaults to **Free
-  Practice**. The primary button (**Start Practice** / **Continue Practice**)
+  Practice**. The primary button (**Start practice** / **Continue practice**)
   **auto-starts** with the **single warm-up countdown** shared by both engines (default
   5s): the live timer IS the countdown (armed paused → ticks the lead-in → runs the
   session), and the full target ("Settling into N min") shows below the timer through the

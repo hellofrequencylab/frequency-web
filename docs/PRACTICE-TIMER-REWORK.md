@@ -4,7 +4,7 @@
 > timer (**Mindless**, internal **On Air**, `/on-air`; modes **Be Still** / **Get Moving**)
 > is already practice-linked through `practices.timer_kind`. This rework closes the
 > **authoring** gaps (a creator-set warm-up + message, and a full workout preset that ships
-> ready to run), reworks the **launch affordance** (a timed practice says **Start Practice**
+> ready to run), reworks the **launch affordance** (a timed practice says **Start practice**
 > with a timer icon; a logged one shows a check-off), and adds three deeper integrations
 > (timer preview on cards, Journey/Run choreography, and sequenced practices).
 >
@@ -27,7 +27,7 @@
   `movement_config`, so the timer opens preset and ready. No migration (the fields exist).
 - **All three extra integrations are in scope**: timer preview on cards, Journey/Run
   choreography, and sequenced practices.
-- **The launch affordance splits by `timer_kind`**: timed (≠ `none`) → **Start Practice** +
+- **The launch affordance splits by `timer_kind`**: timed (≠ `none`) → **Start practice** +
   timer icon; logged (`none`) → a **check-off** ("Log it").
 
 ---
@@ -56,7 +56,7 @@ touch **both**. This is why the engine rework (P6) is fenced off last.
 | # | Phase | Ships | Schema | Risk | Status |
 |---|---|---|---|---|---|
 | **P0** | Foundation | Warm-up migration; ADR-592; this doc; type foundation. | 1 migration | 🟢 | ✅ |
-| **P1** | Affordance rework | Timed → **Start Practice** + timer icon; logged → **check-off**. | none | 🟢 | ✅ |
+| **P1** | Affordance rework | Timed → **Start practice** + timer icon; logged → **check-off**. | none | 🟢 | ✅ |
 | **P2** | Full workout authoring | Preset chips + Work/Rest/Rounds steppers (all modes) in the builder → full `movement_config`, seeded into the launched session. + time-ladder polish + server sanitize. | none | 🟡 | ✅ |
 | **P3** | Creator warm-up + message | Builder warm-up block; render inside the pre-roll (both engines). | uses P0 | 🟡 | ✅ |
 | **P4** | Timer preview on cards | Shape string from `movement_config` + `buildPlan()` on card + detail. | none | 🟢 | ✅ (detail + builder earlier; "Your practices" cards with ADR-920 Phase 5) |
@@ -80,7 +80,7 @@ ranked view still resolves (columns excluded), and the plan + ADR are committed.
 ### Phase P1 — Affordance rework · *fast, visible; ship first*
 | ID | Task | Files |
 |---|---|---|
-| P1-1 | Timed practice launch reads **"Start Practice"** + a timer icon (keep "Continue Practice" on resume). | `components/practice/practice-timer-button.tsx` |
+| P1-1 | Timed practice launch reads **"Start practice"** + a timer icon (keep "Continue practice" on resume). | `components/practice/practice-timer-button.tsx` |
 | P1-2 | Logged practice (`timer_kind = 'none'`) reads a **check-off** ("Log it" + check icon). | `components/practice/log-practice-button.tsx` |
 | P1-3 | Propagate the split to every surface that renders these (practice detail, library/mine cards, circle row, Journey lesson step). | `app/(main)/practices/[id]/page.tsx`, `components/widgets/practices/*`, `components/journey/v2/learn/practice-actions.tsx` |
 
@@ -136,7 +136,7 @@ ranked view still resolves (columns excluded), and the plan + ADR are committed.
 
 ## 5. Naming + voice
 
-- Member copy stays **Mindless · Be Still / Get Moving · Strength · Start Practice**. Never
+- Member copy stays **Mindless · Be Still / Get Moving · Strength · Start practice**. Never
   surface **"Workout"** as a member noun (retired, ADR-360) — it is the internal Strength mode.
 - **Warm-up term is an OPEN QUESTION** (§6): "warm-up" is not in the locked NAMING canon. It is
   used today as an internal pre-roll label; a member-facing warm-up *noun* needs owner sign-off +

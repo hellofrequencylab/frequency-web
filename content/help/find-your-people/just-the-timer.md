@@ -23,7 +23,7 @@ Then:
 
 1. Pick **Be Still** for a sit or a breathing round, or **Get Moving** for a walk or a run.
 2. Set the minutes.
-3. Tap **Start Practice**.
+3. Tap **Start practice**.
 
 Not signed in? The [5-minute breathing timer](/mindless) works without an account and saves nothing.
 

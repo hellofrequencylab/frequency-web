@@ -481,7 +481,7 @@ export function PracticeTimerSetup(props: PracticeTimerSetupProps) {
         <p className="mt-1.5 text-meta text-subtle">
           {timerKind === 'none'
             ? 'On the practice page and on a Journey, this shows a Log it check-off.'
-            : 'On the practice page and on a Journey, this shows a Start Practice button.'}
+            : 'On the practice page and on a Journey, this shows a Start practice button.'}
         </p>
       </div>
     </section>

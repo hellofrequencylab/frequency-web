@@ -66,7 +66,7 @@ interface Props {
    *  until the practice is done (run the timer, or Log it). */
   loggedPracticeIds?: string[]
   /** A banked-but-unfinished log today, keyed by practice id — a timer practice step then offers
-   *  "Continue Practice" to resume the sit for the remaining time. */
+   *  "Continue practice" to resume the sit for the remaining time. */
   partialByPractice?: Record<string, PartialToday>
   /** Show a printable certificate on Journey completion (plan opt-in). */
   certificateEnabled?: boolean

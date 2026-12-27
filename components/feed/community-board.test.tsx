@@ -162,7 +162,7 @@ describe('the practice board leads the page, and the community board leads the r
   // 🔴 THE REGRESSION GUARD (ADR-1362). The right rail is `hidden lg:flex` in app-shell, so
   // ANYTHING whose only home is a rail panel does not exist below the `lg` breakpoint — which is
   // most of the members, most of the time. The practice board carries LogPracticeButton, the
-  // one-tap Start Practice / Continue Practice control that is the timer's entry point, so a
+  // one-tap Start practice / Continue practice control that is the timer's entry point, so a
   // rail-only practice board is a deleted timer on a phone. That is what LIVE-248 shipped for a
   // day. This measures the consequence: the board's two faces must be rendered by a PAGE, and no
   // rail panel may be their only host.

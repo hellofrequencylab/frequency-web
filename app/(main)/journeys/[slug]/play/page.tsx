@@ -53,7 +53,7 @@ export default async function JourneyPlayPage({
 
   const [loggedToday, partialMap, caller] = await Promise.all([
     getLoggedTodayPracticeIds(r.profileId),
-    // Banked-but-unfinished sits today, keyed by practice id: a timer step offers "Continue Practice".
+    // Banked-but-unfinished sits today, keyed by practice id: a timer step offers "Continue practice".
     getPartialMapToday(r.profileId),
     getCachedViewerProfile(),
   ])

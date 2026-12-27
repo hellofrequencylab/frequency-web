@@ -32,7 +32,7 @@ import type { MovementConfig } from '@/lib/movement'
 //     longer log the wrong practice (the old Free-Practice mislog this button once guarded
 //     against by one-tapping instead).
 //     Pass `resumeFromSec` + `secondsTarget` (from a partial log today) to resume:
-//     the row reads "Continue Practice" and the timer opens where the member left off.
+//     the row reads "Continue practice" and the timer opens where the member left off.
 //
 // Seed `initialLogged` from the server (getPracticeMemberState().loggedToday /
 // getPracticesToLogToday) so a practice already logged today paints in the logged
@@ -66,7 +66,7 @@ export function LogPracticeButton({
   /** The Movement config, for a timer_kind = 'movement' practice; its `mode` opens the timer. */
   movementConfig?: MovementConfig | null
   /** Resume a PARTIAL log started today: open the timer where the member left off.
-   *  When set (with secondsTarget), the label becomes "Continue Practice". */
+   *  When set (with secondsTarget), the label becomes "Continue practice". */
   resumeFromSec?: number
   /** The target length of the partial sit, in seconds (paired with resumeFromSec). */
   secondsTarget?: number
@@ -82,9 +82,9 @@ export function LogPracticeButton({
   const isTimer = timerKind != null
   const isLogOnly = timerKind === 'none'
   const isResume = resumeFromSec != null && resumeFromSec > 0
-  // A timed practice leads with "Start Practice" (a partial reads "Continue Practice"); a
+  // A timed practice leads with "Start practice" (a partial reads "Continue practice"); a
   // no-timer practice is a one-tap check-off ("Log it"). An explicit `label` overrides both.
-  const timedLabel = label ?? (isResume ? 'Continue Practice' : 'Start Practice')
+  const timedLabel = label ?? (isResume ? 'Continue practice' : 'Start practice')
   const logLabel = label ?? 'Log it'
 
   // A partial today IS technically logged, but the affordance the member wants is "Continue
@@ -124,7 +124,7 @@ export function LogPracticeButton({
         ;(mindless.open as TimerOpen)(opts)
       }
     }
-    // A timed practice shows the timer icon + "Start Practice" (a resume reads "Continue
+    // A timed practice shows the timer icon + "Start practice" (a resume reads "Continue
     // Practice"), matching PracticeTimerButton so the two never diverge. A log-only practice
     // keeps the check + "Log it" affordance — the tap opens the note screen, not a countdown.
     return (
