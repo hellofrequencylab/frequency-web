@@ -7,6 +7,7 @@ import { listSpaceCampaigns } from '@/lib/spaces/campaigns'
 import { listAwaitingApproval } from '@/lib/spaces/drip-approval'
 import { loadSpaceEmailOutcomes } from '@/lib/spaces/email-outcomes'
 import { loadAutopilot } from '@/lib/spaces/autopilot-page'
+import { listSpaceSequences } from '@/lib/spaces/automation'
 import { audienceCount } from '@/lib/spaces/audiences'
 import { envFlag } from '@/lib/env/string'
 
@@ -22,7 +23,9 @@ export interface EmailHome {
   /** Autopilot emails waiting for the owner's yes. */
   waiting: number
   /** Scheduled campaigns, soonest first, at most three. */
-  comingUp: { id: string; subject: string; at: string }[]
+  comingUp: { id: string; subject: string; at: string; people: number }[]
+  /** EMAIL-177 (D1): sequences that are on, newest first, at most three. */
+  sequences: { id: string; name: string; emails: number; personal: boolean }[]
   /** What emails brought (last 90 days, last click within 7 days), or null before any click. */
   brought: { rsvps: number; bookings: number; joins: number; purchases: number; clicks: number } | null
   /** Autopilot: how many follow-ups are on and whether every one asks first. Null when Autopilot is off. */
@@ -31,11 +34,12 @@ export interface EmailHome {
 
 export async function loadEmailHome(spaceId: string, nowMs: number = Date.now()): Promise<EmailHome> {
   const autopilotLive = envFlag('SPACE_AUTOPILOT_ENABLED')
-  const [campaigns, awaiting, outcomes, autopilot] = await Promise.all([
+  const [campaigns, awaiting, outcomes, autopilot, sequenceRows] = await Promise.all([
     listSpaceCampaigns(spaceId),
     listAwaitingApproval(spaceId),
     loadSpaceEmailOutcomes(spaceId),
     autopilotLive ? loadAutopilot(spaceId) : Promise.resolve(null),
+    listSpaceSequences(spaceId).catch(() => []),
   ])
   const firstVisit = campaigns.length === 0
   const reach = firstVisit ? await audienceCount(spaceId, {}).catch(() => null) : null
@@ -47,7 +51,7 @@ export async function loadEmailHome(spaceId: string, nowMs: number = Date.now())
     .filter((c) => c.status === 'scheduled' && c.scheduledFor)
     .sort((a, b) => Date.parse(a.scheduledFor!) - Date.parse(b.scheduledFor!))
     .slice(0, 3)
-    .map((c) => ({ id: c.id, subject: c.subject, at: c.scheduledFor! }))
+    .map((c) => ({ id: c.id, subject: c.subject, at: c.scheduledFor!, people: c.recipientCount }))
 
   const sum = (k: 'rsvps' | 'bookings' | 'joins' | 'purchases') => outcomes.rows.reduce((n, r) => n + r[k], 0)
   const brought = outcomes.clicks > 0
@@ -61,6 +65,10 @@ export async function loadEmailHome(spaceId: string, nowMs: number = Date.now())
     failed: failedRow ? { id: failedRow.id, subject: failedRow.subject, reason: failedRow.sendError } : null,
     waiting: awaiting.length,
     comingUp,
+    sequences: sequenceRows
+      .filter((q) => q.enabled)
+      .slice(0, 3)
+      .map((q) => ({ id: q.id, name: q.name, emails: q.steps.length, personal: q.mode === 'personal' })),
     brought,
     autopilot: autopilot && autopilot.rows.length > 0 ? { on: onRows.length, asksFirst: !autopilot.sendsOnItsOwn } : null,
   }

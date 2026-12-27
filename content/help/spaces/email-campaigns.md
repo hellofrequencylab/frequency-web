@@ -152,6 +152,8 @@ On a computer the email is the page too. **From**, **To**, **Subject** and the *
 
 **Designing an email.** Wherever you design an email (Marketing, a message to one member, the CRM), the top works like the writer: Subject and Preview line first, then Checks that say what to fix, and the sender name, email type and replies under More options.
 
+**Email Home.** Home starts with Vera and the quick starts, then Needs you (approvals and anything that did not send, or a note that nothing needs you), what is coming up and who it goes to, what your emails brought, and the sequences that are running.
+
 **The Emails list.** Every email sits in one table: the subject and who it went to, its status, when it was edited, sends or went out, and how many people clicked and replied. The menu at the end of each row duplicates, moves back to drafts, deletes a draft or opens its results. Ask Vera to draft takes you to the box on Home where Vera writes a first draft from one sentence.
 
 **The email, as it lands.** The designer shows your email the way people will get it. Type the subject and preview line right inside it, click any block to move it or change it, and use Add a block at the end to put in words, photos, a live event and more. Checks and a test send sit on the right, with Design for the block you picked. Opening a draft from Emails opens that exact draft.
