@@ -69,7 +69,7 @@ You'll find them in **Autopilot**, at the top of **Manage**, then **Automation**
 
 If your Space was made before Autopilot, you'll see **Turn on Autopilot** there instead. It adds only the follow-ups that fit what your Space does (event ones if you host events, booking ones if you take bookings), every one set to ask you first. When new follow-ups come out, an **Add more** button offers them. People who unsubscribed, bounced or marked you as spam are always left out.
 
-When an email is waiting for your OK, you get one notification on your phone (if you turned on notifications) and in your bell. Tap it to land on **Waiting for your OK**, where you send or skip each one.
+When an email is waiting for your OK, you get one notification on your phone (if you turned on notifications) and in your bell. Tap it to land on **Waiting for your OK**, where you send or skip each one. When just one email is waiting, the notification has its own **Send** and **Review** buttons. After you send or skip, you have 10 seconds to tap **Undo**, on your phone or on the page.
 
 At first every follow-up asks you before it sends, and lets go after 48 hours with no answer. Once you trust them, pick **Send on its own** above the list. You'll see how often you said yes, then confirm once. They still keep to a few limits: people who opted out never get one, your Space sends up to 25 a day, nothing goes between 8 PM and 7 AM in your Space's time zone (those wait for the morning), and if several recent emails bounce, Autopilot goes back to asking you first and tells you why. Pick **Ask me first** any time to go back.
 

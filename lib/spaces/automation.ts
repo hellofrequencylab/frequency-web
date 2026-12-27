@@ -30,7 +30,7 @@ import { storedAudience } from './stored-audience'
 import { definitionToFilter, resolveAudience } from '@/lib/spaces/audiences'
 import { enrollContactsInSequence } from '@/lib/spaces/drip-enroll'
 import { fixHeldDripEmail, skipHeldDripEmail, type HeldDripEmail } from '@/lib/spaces/drip-held'
-import { answerDripApproval, normalizeApprovalMode } from '@/lib/spaces/drip-approval'
+import { answerDripApproval, normalizeApprovalMode, undoDripApproval } from '@/lib/spaces/drip-approval'
 import { LIFECYCLE_EMAILS } from '@/lib/lifecycle/registry'
 import { BUILTIN_SEGMENTS } from '@/lib/studio/campaigns'
 import { isQuietSegment, quietReengageEnabled, QUIET_SEGMENT_DAYS } from '@/lib/email-studio/quiet'
@@ -807,6 +807,14 @@ export async function answerDripApprovalAction(
   const choice = answer === 'skip' ? 'skip' : 'send'
   const res = await answerDripApproval(spaceId, String(enrollmentId ?? ''), choice)
   return 'error' in res ? fail(res.error) : ok({ answered: choice })
+}
+
+/** EMAIL-142: take back a Send or Skip within its 10 seconds. Gated like the answer. */
+export async function undoDripApprovalAction(spaceId: string, enrollmentId: string): Promise<ActionResult<{ undone: true }>> {
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  const res = await undoDripApproval(spaceId, String(enrollmentId ?? ''))
+  return 'error' in res ? fail(res.error) : ok({ undone: true })
 }
 
 /** EMAIL-139: turn one Autopilot row (its sequences) on or off. Behind SPACE_AUTOPILOT_ENABLED. */

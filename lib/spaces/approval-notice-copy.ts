@@ -6,6 +6,8 @@
 export interface WaitingEmail {
   subject: string
   to: string
+  /** The held enrollment, so a single-email notice can carry Send (EMAIL-142). */
+  enrollmentId?: string
 }
 
 /** A step subject without its merge fields ({{first_name}} and the like), trimmed and kept short. Pure. */

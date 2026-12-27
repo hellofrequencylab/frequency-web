@@ -16,6 +16,9 @@ import { log, briefError } from '@/lib/log'
 export const APPROVAL_WAIT_MS = 48 * 3_600_000
 /** How often the runner looks at a held email again (so an answer is picked up within the hour). */
 export const APPROVAL_RECHECK_MS = 3_600_000
+/** How long an answer can be taken back (EMAIL-142, screen S4): the runner does not look again before then. The
+ *  screen counts 10 seconds; the extra 5 cover the round trip, so an Undo tapped at the last second still lands. */
+export const APPROVAL_UNDO_MS = 15_000
 
 export type ApprovalMode = 'auto' | 'ask'
 
@@ -94,7 +97,13 @@ type Loose = {
       }
     }
     update: (p: Row) => {
-      eq: (k: string, v: string) => { eq: (k: string, v: string) => { eq: (k: string, v: string) => Promise<{ error: unknown }> } }
+      eq: (k: string, v: string) => {
+        eq: (k: string, v: string) => {
+          eq: (k: string, v: string) => Promise<{ error: unknown }> & {
+            select: (c: string) => Promise<{ data: Row[] | null; error: unknown }>
+          }
+        }
+      }
     }
   }
 }
@@ -164,13 +173,20 @@ export async function answerDripApproval(
     delete rest.approval_hold
     // EMAIL-140: `answered` outlives the step (withoutApproval keeps it), so the Autopilot page can say how often the
     // owner said yes before offering Send on its own.
+    // EMAIL-142: the answer keeps when the email was first held (held_at), so Undo can put it back exactly, and the
+    // runner does not look again for APPROVAL_UNDO_MS, so Undo always lands before anything goes out.
+    const held = typeof hold.at === 'string' ? { held_at: hold.at } : {}
     const context =
       answer === 'send'
-        ? { ...rest, approved_step: hold.step, answered: 'yes' }
-        : { ...rest, skipped_step: hold.step, answered: 'skip' }
+        ? { ...rest, ...held, approved_step: hold.step, answered: 'yes' }
+        : { ...rest, ...held, skipped_step: hold.step, answered: 'skip' }
     const { error } = await db()
       .from('space_drip_enrollments')
-      .update({ context, next_run_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .update({
+        context,
+        next_run_at: new Date(Date.now() + APPROVAL_UNDO_MS).toISOString(),
+        updated_at: new Date().toISOString(),
+      })
       .eq('id', enrollmentId)
       .eq('space_id', spaceId)
       .eq('status', 'enrolled')
@@ -179,5 +195,49 @@ export async function answerDripApproval(
   } catch (err) {
     log.error('spaces.drip.approval_answer_failed', { spaceId, enrollmentId, error: briefError(err) })
     return { error: 'Could not save that. Try again.' }
+  }
+}
+
+/** The context with an answer taken back: held again from when it was first held, no answer left. Null when there
+ *  is no answer to take back. Pure. */
+export function withAnswerUndone(context: unknown, nowMs: number): Record<string, unknown> | null {
+  const ctx = asCtx(context)
+  const step = typeof ctx.approved_step === 'number' ? ctx.approved_step : typeof ctx.skipped_step === 'number' ? ctx.skipped_step : null
+  if (step === null) return null
+  const rest = { ...ctx }
+  const at = typeof rest.held_at === 'string' ? rest.held_at : new Date(nowMs).toISOString()
+  delete rest.approved_step
+  delete rest.skipped_step
+  delete rest.answered
+  delete rest.held_at
+  return { ...rest, approval_hold: { step, at } }
+}
+
+/** Take back a Send or a Skip (EMAIL-142). Works while the runner has not picked the email up yet, which the
+ *  answer guarantees for APPROVAL_UNDO_MS; after that it says the email already moved on. */
+export async function undoDripApproval(spaceId: string, enrollmentId: string): Promise<{ ok: true } | { error: string }> {
+  const tooLate = { error: 'Too late to undo. That email already moved on.' }
+  if (!spaceId || !enrollmentId) return tooLate
+  try {
+    const { data: row } = await db()
+      .from('space_drip_enrollments')
+      .select('id, status, context')
+      .eq('id', enrollmentId)
+      .eq('space_id', spaceId)
+      .maybeSingle()
+    const context = row && row.status === 'enrolled' ? withAnswerUndone(row.context, Date.now()) : null
+    if (!context) return tooLate
+    const { data, error } = await db()
+      .from('space_drip_enrollments')
+      .update({ context, next_run_at: new Date(Date.now() + APPROVAL_RECHECK_MS).toISOString(), updated_at: new Date().toISOString() })
+      .eq('id', enrollmentId)
+      .eq('space_id', spaceId)
+      .eq('status', 'enrolled')
+      .select('id')
+    if (error) return { error: 'Could not undo that. Try again.' }
+    return Array.isArray(data) && data.length > 0 ? { ok: true } : tooLate
+  } catch (err) {
+    log.error('spaces.drip.approval_undo_failed', { spaceId, enrollmentId, error: briefError(err) })
+    return { error: 'Could not undo that. Try again.' }
   }
 }

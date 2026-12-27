@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { APPROVAL_WAIT_MS, approvalGate, normalizeApprovalMode, withApprovalHold, withoutApproval } from './drip-approval'
+import { APPROVAL_UNDO_MS, APPROVAL_WAIT_MS, approvalGate, normalizeApprovalMode, withAnswerUndone, withApprovalHold, withoutApproval } from './drip-approval'
 
 // EMAIL-132: Ask me first. The gate the drip runner asks before each email of a sequence.
 
@@ -51,5 +51,26 @@ describe('approval context helpers', () => {
     expect(normalizeApprovalMode('ask')).toBe('ask')
     expect(normalizeApprovalMode('ASK')).toBe('auto')
     expect(normalizeApprovalMode(null)).toBe('auto')
+  })
+})
+
+describe('withAnswerUndone (EMAIL-142)', () => {
+  it('puts a Send back on hold from when it was first held', () => {
+    const ctx = { approved_step: 2, answered: 'yes', held_at: '2027-01-10T10:00:00.000Z', keep: 1 }
+    expect(withAnswerUndone(ctx, Date.parse('2027-01-10T12:00:00Z'))).toEqual({
+      keep: 1,
+      approval_hold: { step: 2, at: '2027-01-10T10:00:00.000Z' },
+    })
+  })
+  it('puts a Skip back too, and the gate holds it again', () => {
+    const now = Date.parse('2027-01-10T12:00:00Z')
+    const back = withAnswerUndone({ skipped_step: 1, answered: 'skip' }, now)
+    expect(approvalGate('ask', back, 1, now)).toEqual({ kind: 'hold', since: new Date(now).toISOString(), fresh: false })
+  })
+  it('has nothing to take back without an answer', () => {
+    expect(withAnswerUndone({ approval_hold: { step: 1, at: 'x' } }, 0)).toBeNull()
+  })
+  it('gives at least the 10 seconds the screen counts', () => {
+    expect(APPROVAL_UNDO_MS).toBeGreaterThanOrEqual(10_000)
   })
 })
