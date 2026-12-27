@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-168",
+  "title": "Let a Space email be Plain (a personal note) or Theme (the brand frame)",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/campaign-look.ts",
+    "ref": "Smart email plan Phase 4 (one editor, two looks); screens D3, P4, Settings 'Plain emails skip the frame'"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Every Space campaign rendered inside the brand frame (wash, header or hero, card), so a short personal note read like a newsletter. BUILT: migration 20270404210000 adds campaigns.look ('theme' default | 'plain', checked), additive and idempotent; lib/database.types.ts carries it. emailDocumentShell gains plain (no wash, header, hero or card; the same footer builder, so the legal footer and one-click unsubscribe are identical, pinned by lib/spaces/campaign-look.test.ts). renderCampaignHtml takes look; the test send, Send now (readCampaignLook) and the scheduled cron (campaignLook) honour it. The look is read on its own, never in CAMPAIGN_COLS, so a database without the column sends Theme. setSpaceCampaignLook (editor gated, Space pinned, only while sendable) and getSpaceCampaignLook. The new writers' Review shows Look: Theme / Plain behind EMAIL_PLAIN_LOOK_ENABLED (off). Duplicate starts as Theme.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-168.mjs",
+    "checked": "2026-12-27",
+    "evidence": "Fails on main (no look column, no plain shell). Passes after; vitest campaign-look (2) plus lib/spaces/campaign, lib/email-studio and components/spaces/email (419) pass; eslint, subset typecheck, check:admin-client, schema-contract, phantom, authz, client-boundary, migrations, menu, adoption pass; EMAIL-163/164/165 probes still pass."
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}

@@ -1191,6 +1191,7 @@ export type Database = {
           from_address: string | null
           from_name: string | null
           id: string
+          look: string
           phase_id: string | null
           preheader: string | null
           recipient_count: number
@@ -1219,6 +1220,7 @@ export type Database = {
           from_address?: string | null
           from_name?: string | null
           id?: string
+          look?: string
           phase_id?: string | null
           preheader?: string | null
           recipient_count?: number
@@ -1247,6 +1249,7 @@ export type Database = {
           from_address?: string | null
           from_name?: string | null
           id?: string
+          look?: string
           phase_id?: string | null
           preheader?: string | null
           recipient_count?: number

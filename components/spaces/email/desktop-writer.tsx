@@ -37,9 +37,10 @@ export function DesktopWriter({
   readOnly = false,
   initial,
   unavailable = false,
+  lookSwitch = false,
 }: PhoneWriterProps) {
   const ids = useId()
-  const w = useEmailWriter({ spaceId, slug, canSend, readOnly, segments, memberSegments, initial, unavailable })
+  const w = useEmailWriter({ spaceId, slug, canSend, readOnly, segments, memberSegments, initial, unavailable, lookOn: lookSwitch })
   const [toOpen, setToOpen] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
   const [templatesOpen, setTemplatesOpen] = useState(false)

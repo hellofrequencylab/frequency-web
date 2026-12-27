@@ -25,6 +25,7 @@ import {
   deleteSpaceDraftCampaign as deleteSpaceDraftCampaignImpl,
   sendSpaceCampaign as sendSpaceCampaignImpl,
   sendSpaceCampaignTest as sendSpaceCampaignTestImpl,
+  setSpaceCampaignLook as setSpaceCampaignLookImpl,
   type CampaignInput,
 } from '@/lib/spaces/campaigns'
 import { setSpaceEmailEnabled as setSpaceEmailEnabledImpl } from '@/lib/spaces/email-toggle'
@@ -36,6 +37,7 @@ import { getSpaceById } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { isJanitor } from '@/lib/core/roles'
 import { type ActionResult } from '@/lib/action-result'
+import type { CampaignLook } from '@/lib/spaces/campaign-look'
 
 // The Space email surface lives at /spaces/<slug>/settings/email. We revalidate the layout path so the
 // campaign list + status reflect a create / update / schedule / send (mirrors the global composer's
@@ -105,9 +107,21 @@ export async function deleteSpaceDraftCampaign(spaceId: string, slug: string, id
 /** Send the editor one copy at their own address. Gated on canEditProfile (see the implementation). */
 export async function sendSpaceCampaignTest(
   spaceId: string,
-  input: Pick<CampaignInput, 'subject' | 'body' | 'preheader'>,
+  input: Pick<CampaignInput, 'subject' | 'body' | 'preheader'> & { look?: CampaignLook },
 ): Promise<ActionResult<{ to: string }>> {
   return sendSpaceCampaignTestImpl(spaceId, input)
+}
+
+/** Set a draft's look, Theme or Plain (EMAIL-168). Gated in the implementation. */
+export async function setSpaceCampaignLook(
+  spaceId: string,
+  slug: string,
+  id: string,
+  look: CampaignLook,
+): Promise<ActionResult> {
+  const res = await setSpaceCampaignLookImpl(spaceId, id, look)
+  if (!('error' in res)) revalidateEmail(slug)
+  return res
 }
 
 /** Send a campaign now to a resolved audience. Gated on canEditProfile; the implementation resolves

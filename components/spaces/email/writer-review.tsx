@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/field'
+import { CAMPAIGN_LOOKS } from '@/lib/spaces/campaign-look'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { audiencePreviewReady } from '@/lib/spaces/audience-eligibility'
 import { UNDO_SECONDS, finalButtonLabel, leftOutLine } from '@/lib/spaces/email-writer-core'
@@ -44,6 +45,18 @@ export function WriterReview({
         </p>
         {left && <p className="text-body-sm text-muted">{left}</p>}
       </section>
+
+      {w.lookOn && (
+        <section className="mt-5 space-y-2">
+          <h3 className="text-body-sm font-semibold text-muted">Look</h3>
+          <SegmentedControl label="How it looks" value={w.look} onChange={w.setLook} size="md" segments={[...CAMPAIGN_LOOKS]} />
+          <p className="text-body-sm text-muted">
+            {w.look === 'plain'
+              ? 'Plain reads like a personal note, with no brand frame. The footer and unsubscribe link stay.'
+              : 'Theme wears your Space brand. Plain reads like a personal note.'}
+          </p>
+        </section>
+      )}
 
       <section className="mt-5 space-y-2">
         <h3 className="text-body-sm font-semibold text-muted">When</h3>

@@ -22,10 +22,11 @@ const onServer = () => false
 export function WriterSwitch({
   phoneWriter,
   brandName,
+  lookSwitch = false,
   ...props
-}: ComponentProps<typeof ComposerShell> & { phoneWriter: boolean; brandName: string }) {
+}: ComponentProps<typeof ComposerShell> & { phoneWriter: boolean; brandName: string; lookSwitch?: boolean }) {
   const phone = useSyncExternalStore(subscribe, isPhone, onServer)
   if (!phoneWriter) return <ComposerShell {...props} />
-  if (phone) return <PhoneWriter {...props} brandName={brandName} />
-  return <DesktopWriter {...props} brandName={brandName} />
+  if (phone) return <PhoneWriter {...props} brandName={brandName} lookSwitch={lookSwitch} />
+  return <DesktopWriter {...props} brandName={brandName} lookSwitch={lookSwitch} />
 }

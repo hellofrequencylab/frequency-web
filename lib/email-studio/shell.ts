@@ -69,6 +69,9 @@ interface EmailDocumentShellInput extends EmailFooterInput {
   preheader?: string
   /** Which stock hero crowns the platform card; unset picks one at random per dispatch. */
   hero?: number
+  /** The Plain look (EMAIL-168): a personal note with no brand frame (no wash, header, hero or card). The
+   *  legal footer and unsubscribe stay exactly as they are. */
+  plain?: boolean
 }
 
 /** A hidden preheader: the inbox preview text, then whitespace to stop the client pulling body copy in. */
@@ -194,8 +197,13 @@ export function emailDocumentShell(input: EmailDocumentShellInput): string {
     ? `<!--[if !mso]><!--><link rel="stylesheet" href="${emailType.stylesheet}"><!--<![endif]-->`
     : ''
   // The pastel wash belongs to the platform page; a Space with its own palette gets its plain canvas.
-  const platformWash = colors.canvas === DEFAULT_EMAIL_COLORS.canvas ? emailType.wash : ''
-  const hero = heroRow(brand, baseUrl, input.hero)
+  const plain = input.plain === true
+  const canvas = plain ? colors.surface : colors.canvas
+  const platformWash = !plain && colors.canvas === DEFAULT_EMAIL_COLORS.canvas ? emailType.wash : ''
+  const hero = plain ? '' : heroRow(brand, baseUrl, input.hero)
+  const cardStyle = plain
+    ? `padding:0;font-family:${FONT_STACK};`
+    : `background:${colors.surface};border:1px solid ${colors.border};border-radius:${brand.square ? '0' : brand.serif ? '24px 24px 6px 24px' : '24px'};padding:0;overflow:hidden;font-family:${FONT_STACK};${emailType.cardShadow ? `box-shadow:${emailType.cardShadow};` : ''}`
   // The night room (docs/EMAIL-LAYOUT.md): every colour the light layout sets inline is re-set here under
   // prefers-color-scheme for the clients that honour it (Apple Mail, iOS Mail, the Outlook apps). The
   // values are the platform's; a Space's brand accent stays its own in the light layout only.
@@ -219,17 +227,17 @@ body{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
 @media only screen and (max-width:620px){[data-fq=fq-wrap]{padding:0 0 24px!important}[data-fq=fq-head]{padding-top:20px!important}[data-fq=fq-card]{border-radius:0!important;border-left:0!important;border-right:0!important;box-shadow:none!important}[data-fq=fq-hero]{border-radius:0!important}[data-fq=fq-body]{padding:28px 22px 26px!important}}
 ${night}
 </style></head>
-<body data-fq="fq-bg" style="margin:0;padding:0;background:${colors.canvas};">
+<body data-fq="fq-bg" style="margin:0;padding:0;background:${canvas};">
   ${preheaderSpan(input.preheader ?? '')}
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" data-fq="fq-bg" style="width:100%;border-collapse:collapse;background:${colors.canvas};${platformWash ? `background-image:${platformWash};` : ''}">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" data-fq="fq-bg" style="width:100%;border-collapse:collapse;background:${canvas};${platformWash ? `background-image:${platformWash};` : ''}">
     <tr><td align="center" data-fq="fq-wrap" style="padding:36px 0 48px;">
       <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;border-collapse:collapse;">
-        ${hero ? '' : `<tr><td data-fq="fq-head" style="padding:0 20px 22px;text-align:left;">${header(brand, colors, baseUrl)}</td></tr>`}
-        <tr><td data-fq="fq-card" style="background:${colors.surface};border:1px solid ${colors.border};border-radius:${brand.square ? '0' : brand.serif ? '24px 24px 6px 24px' : '24px'};padding:0;overflow:hidden;font-family:${FONT_STACK};${emailType.cardShadow ? `box-shadow:${emailType.cardShadow};` : ''}">
+        ${hero || plain ? '' : `<tr><td data-fq="fq-head" style="padding:0 20px 22px;text-align:left;">${header(brand, colors, baseUrl)}</td></tr>`}
+        <tr><td data-fq="${plain ? 'fq-plain' : 'fq-card'}" style="${cardStyle}">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;">
             ${hero}
-            <tr><td data-fq="fq-body" style="padding:40px 40px 32px;font-family:${FONT_STACK};">
+            <tr><td data-fq="fq-body" style="padding:${plain ? '8px 24px 24px' : '40px 40px 32px'};font-family:${FONT_STACK};">
           ${input.body}
             </td></tr>
           </table>
@@ -288,6 +296,8 @@ interface PlainTextEmailOptions extends EmailFooterInput {
   /** One muted line under the body saying why the reader got the email. */
   audienceLine?: string
   preheader?: string
+  /** The Plain look (EMAIL-168): no brand frame, same footer. */
+  plain?: boolean
 }
 
 /**
@@ -307,6 +317,7 @@ export function plainTextEmail(body: string, opts: PlainTextEmailOptions = {}): 
     manageUrl: opts.manageUrl,
     brand: opts.brand,
     sentWithFrequency: opts.sentWithFrequency,
+    plain: opts.plain,
   })
   const footerLines: string[] = []
   if (opts.unsubscribeUrl) footerLines.push(`Unsubscribe: ${opts.unsubscribeUrl}`)

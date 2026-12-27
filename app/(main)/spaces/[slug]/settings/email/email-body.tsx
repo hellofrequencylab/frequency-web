@@ -6,7 +6,7 @@ import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
 import { isSpaceEmailEnabled } from '@/lib/spaces/email-toggle'
 import { countMonthSends } from '@/lib/spaces/email'
 import { MeterUpsell } from '@/components/pricing/meter-upsell'
-import { loadEditableSpaceCampaign } from '@/lib/spaces/campaigns'
+import { getSpaceCampaignLook, loadEditableSpaceCampaign } from '@/lib/spaces/campaigns'
 import { listAudienceTags, MEMBER_SEGMENT_TOPIC } from '@/lib/spaces/audiences'
 import { listSpaceSegments } from '@/lib/spaces/segments'
 import { loadSpaceBroadcastSegments } from '@/lib/spaces/broadcast-audience'
@@ -123,6 +123,9 @@ export async function EmailBody({ slug, editId, to, start }: { slug: string; edi
   ])
 
   // EMAIL THESE PEOPLE (EMAIL-146): a list the Space itself offers, picked before the owner types a word.
+  // EMAIL-168: Theme or Plain. Read on its own so the page never depends on the column being there.
+  const lookOn = envFlag('EMAIL_PLAIN_LOOK_ENABLED')
+  const editingLook = editing && lookOn ? await getSpaceCampaignLook(space.id, editing.id) : 'theme'
   const preset = editing ? null : presetSegmentKey(to, memberSegments.map((m) => m.key))
   // EMAIL AUDIENCES (EMAIL-154): "Email these people" on a saved audience, a tag or everyone, again only a
   // list this Space has. It also starts on the marketing consent bar; the owner may pick another topic.
@@ -153,12 +156,13 @@ export async function EmailBody({ slug, editId, to, start }: { slug: string; edi
           <SectionHeader title={editing ? 'Edit campaign' : 'New campaign'} />
           <WriterSwitch
             phoneWriter={envFlag('EMAIL_EDITOR_V2_ENABLED')}
+            lookSwitch={lookOn}
             brandName={brandName}
             key={editId ?? (preset ? `to-${preset}` : savedPreset ? `to-${to}` : start ? `start-${start}` : 'new')}
             unavailable={Boolean(editId) && !editing && !staffViewing}
             initial={
               editing
-                ? { id: editing.id, subject: editing.subject, body: editing.body, topic: editing.topic, filter: editing.filter, preheader: editing.preheader }
+                ? { id: editing.id, subject: editing.subject, body: editing.body, topic: editing.topic, filter: editing.filter, preheader: editing.preheader, look: editingLook }
                 : preset
                   ? { subject: started?.subject ?? '', body: started?.body ?? '', topic: MEMBER_SEGMENT_TOPIC, filter: { tag: null, memberSegment: preset } }
                   : savedPreset
