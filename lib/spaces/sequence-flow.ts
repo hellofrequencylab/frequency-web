@@ -12,6 +12,9 @@ export const TRIGGER_WORDS: Record<SpaceAutomationTrigger, string> = {
   'space.followed': 'When someone follows your Space',
 }
 
+/** The one condition a sequence can branch on (EMAIL-167, lib/spaces/drip-condition.ts). */
+export const CONDITION_LABEL = 'If they RSVP to anything'
+
 /** The stop rules every step carries. The seams that stop an enrollment (drip-enroll.ts stopDripEnrollments). */
 export const STOP_RULE = 'Stops when they reply, book, claim their event, unsubscribe, bounce or mark it as spam.'
 
@@ -19,6 +22,7 @@ export type FlowItem =
   | { kind: 'trigger'; label: string; started: 'trigger' | 'hand' }
   | { kind: 'wait'; label: string; hours: number }
   | { kind: 'email'; n: number; stepId: string; subject: string; enabled: boolean }
+  | { kind: 'condition'; stepId: string; order: number; skipTo: number | null; label: string; yes: string; later: { order: number; label: string }[] }
   | { kind: 'stop'; label: string }
 
 /** "Sends right away", "Wait 5 hours", "Wait 1 day", "Wait 2 days and 3 hours". Pure. */
@@ -42,10 +46,27 @@ export function buildSequenceFlow(seq: Pick<SpaceDripSequence, 'id' | 'steps'>, 
       : { kind: 'trigger', label: 'Started by you, for the people you pick', started: 'hand' },
   ]
   const steps = [...seq.steps].sort((a, b) => a.order - b.order)
-  steps.forEach((s, i) => {
+  // Emails are numbered on their own, so a check between them never takes a number (EMAIL-167).
+  const number = new Map<number, number>()
+  steps.filter((s) => s.kind !== 'condition').forEach((s, i) => number.set(s.order, i + 1))
+  for (const s of steps) {
+    if (s.kind === 'condition') {
+      const later = steps.filter((x) => x.kind !== 'condition' && x.order > s.order).map((x) => ({ order: x.order, label: `Email ${number.get(x.order)}` }))
+      const target = s.skipTo ? later.find((x) => x.order >= (s.skipTo ?? 0)) : undefined
+      items.push({
+        kind: 'condition',
+        stepId: s.id,
+        order: s.order,
+        skipTo: s.skipTo ?? null,
+        label: CONDITION_LABEL,
+        yes: target ? `Yes: skip to ${target.label}. No: keep going.` : 'Yes: they are done. No: keep going.',
+        later,
+      })
+      continue
+    }
     items.push({ kind: 'wait', label: waitLabel(s.delayHours), hours: s.delayHours })
-    items.push({ kind: 'email', n: i + 1, stepId: s.id, subject: s.subject, enabled: s.enabled })
-  })
+    items.push({ kind: 'email', n: number.get(s.order) ?? 0, stepId: s.id, subject: s.subject, enabled: s.enabled })
+  }
   items.push({ kind: 'stop', label: STOP_RULE })
   return items
 }
