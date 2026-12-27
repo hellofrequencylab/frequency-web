@@ -891,6 +891,13 @@ describe('sendSpaceCampaignSystem: the system entry can actually send (ADR-1041)
 // ── The consent LANE (ADR-1040) ──────────────────────────────────────────────────────────────────
 
 describe('consentPurposeForLane (pure)', () => {
+  it('EMAIL-147: relaxes the booking-host lane only with topic lifecycle', () => {
+    expect(consentPurposeForLane('booking_host', 'lifecycle')).toBe('transactional')
+    expect(consentPurposeForLane('booking_host', 'marketing')).toBe('marketing')
+    expect(consentPurposeForLane('booking_host', 'events')).toBe('marketing')
+    expect(consentPurposeForLane('marketing', 'lifecycle')).toBe('marketing')
+  })
+
   it('relaxes to transactional ONLY for the event-host lane carrying topic events', () => {
     expect(consentPurposeForLane('event_host', 'events')).toBe('transactional')
   })
