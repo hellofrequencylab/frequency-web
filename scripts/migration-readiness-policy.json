@@ -13645,6 +13645,187 @@
         "Real local service, anon and authenticated Quest support API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6792,
+      "expiresAt": "2027-01-03T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270404210000_campaign_look.sql",
+          "sha256": "c061f5b6144cd846eab202dce53787d8811939d3c101cdafc61f5d97738a8104"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": ".env.example",
+          "status": "modified",
+          "sha256": "bcad2ce0dd3a0c62dd59dc919a434622b5cddfb7b898bcbf44616213c070a85a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "app/(main)/spaces/[slug]/settings/email/email-body.tsx",
+          "status": "modified",
+          "sha256": "1ad84388a6672cec7be58c4862e01391dd450da95e664b483c5c55c9b4e52ed3",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/spaces/email/composer-shell.tsx",
+          "status": "modified",
+          "sha256": "ab0ca6ba6efd96d618551fbf80aa52bb8b3b7a69556be94c8ab3fe87f1dda70a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/spaces/email/desktop-writer.tsx",
+          "status": "modified",
+          "sha256": "67c2c5acd587978a67c47ab37da5b2450978b3474809c027a8872ba9cf480d2d",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/spaces/email/phone-writer.tsx",
+          "status": "modified",
+          "sha256": "f5dee49f3a3a7a9b4d055c22e550f983d404b4d5ca2bf54348b9934c6d8b7dcb",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/spaces/email/use-email-writer.ts",
+          "status": "modified",
+          "sha256": "11b35875d3351ec7ec7a248a63a6475c18cc1540cb4e4a7d37bbe78d87e7bfcd",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/spaces/email/writer-review.tsx",
+          "status": "modified",
+          "sha256": "1947ea2476a2f66eb602121ac8535e12f38cb2e4f6eccc5e9ca61017fb12b584",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/spaces/email/writer-switch.tsx",
+          "status": "modified",
+          "sha256": "de9170bd8894761898a556c9319e642243d7995009f2eeab70c7a0737a5b4613",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "content/help/spaces/email-campaigns.md",
+          "status": "modified",
+          "sha256": "292876d7d9bc472cf82cbcfa99620ce61502875a61b1c36cd8055c93f3e6436b",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/RUNBOOKS.md",
+          "status": "modified",
+          "sha256": "f16762365671a8fb8a3360ca090edc1dc3f77cb9e6a7bb2a45f28ab046a62fa1",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/EMAIL-168.json",
+          "status": "added",
+          "sha256": "1c7352fd62741577739f7bc15c1991a36e1e6280463d2f569a19bfb01285f88d",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "8673a7abd77b76ee225a6dec8bc65636d60485303ce3025b529a556f793af237",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/email-studio/shell.ts",
+          "status": "modified",
+          "sha256": "62b6da4c6eda7c8206a4788c5fce667d0b9d4a1495bccf6a04111baeb7f916e1",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/outbound/approvals.test.ts",
+          "status": "modified",
+          "sha256": "811550ce70d1bcb4c7372230a7c1af48995f08cf8bbce688eea4a0b09d2c7239",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/campaign-html.ts",
+          "status": "modified",
+          "sha256": "0081d15a617c75102e8a39f99d6b8cfe926365f4b3695ca32a537967dbda5cda",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/campaign-look.test.ts",
+          "status": "added",
+          "sha256": "ea48283f93d1dd8e2284218cccca747a73cedd2be8bc0a002c7df68c8a680347",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/campaign-look.ts",
+          "status": "added",
+          "sha256": "be7591b69001406f532abcca9e4d58d9ae7f8b2b0a34f86ce0df9db66c9f5d4f",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/campaigns-actions.ts",
+          "status": "modified",
+          "sha256": "40c0d1b8afe6c8bbd0f21934000425437270d971c11f068396e63a9f1bf65853",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/campaigns-send-due.ts",
+          "status": "modified",
+          "sha256": "438c6a17e9859805fe5203a2902d4b8b18d55c3984fd5524ddc4de1432b44ee4",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/spaces/campaigns.ts",
+          "status": "modified",
+          "sha256": "16a747299b96deab34fddb87345cda30d74ba762662e72ab2d6802255c463c88",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/EMAIL-168.mjs",
+          "status": "added",
+          "sha256": "0d54582dfe14ca2e67fa15caa36c182d7824922c42bb0ff87607fc70dc1e7934",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270404210000_campaign_look.sql",
+          "status": "added",
+          "sha256": "c061f5b6144cd846eab202dce53787d8811939d3c101cdafc61f5d97738a8104",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated room API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated room API acceptance",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Real local service, anon and authenticated analytics experiment API acceptance",
+        "Real local service, anon and authenticated growth API acceptance",
+        "Real local service, anon and authenticated Quest support API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
