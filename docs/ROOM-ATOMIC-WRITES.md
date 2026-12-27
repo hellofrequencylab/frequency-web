@@ -1,5 +1,7 @@
 # Atomic manual room writes
 
+> **Now:** `ROOM_ATOMIC_WRITES` is on in production (since 2026-10-27; HYG-205 done 2026-11-09). The steps below are the history of how it was turned on, kept for rollback. To turn it off, blank it and redeploy.
+
 Status lives in [the merged backlog](BUILD-BACKLOG.json), row HYG-205. The trusted Frequency Control overnight handoff records authorization for necessary release merges and migrations. Root must still satisfy commit-main-first, canonical migration preflight and exact readiness gates; this foundation-preparation lane applies nothing and keeps the flag off.
 
 The current room create action writes the room and creator membership in separate requests. A failed second insert leaves a room without its creator membership. The current demotion action reads an admin count and updates later; two callers can both read two admins and then remove both admin flags. The newly registered RPCs provide that transactional boundary, but are not applied in production and the app flag remains off.
