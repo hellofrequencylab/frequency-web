@@ -155,6 +155,7 @@ export default async function SpaceEmailPage({
         <EmailHome
           spaceId={space.id}
           vera={envFlag('EMAIL_VERA_COMPOSE_ENABLED')}
+          voice={envFlag('EMAIL_VOICE_DRAFT_ENABLED')}
           slug={slug}
           home={home}
           timeZone={space.timeZone ?? null}
