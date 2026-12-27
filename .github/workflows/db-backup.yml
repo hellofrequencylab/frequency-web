@@ -27,10 +27,10 @@
 # so the nightly run is not red before setup. Once it is set, any missing secret, failed dump,
 # suspiciously small file or failed upload fails the run, and GitHub emails the repo admins.
 #
-# RESTORE. Download the .sql.gz.age, then:
+# RESTORE. docs/RUNBOOKS.md section 7, "The off-Supabase nightly dump". In short: an EMPTY
+# Postgres 17 with the Supabase roles and with vector, postgis and pg_trgm in schema PUBLIC (where
+# production keeps them), then:
 #   age -d -i key.txt dump.sql.gz.age | gunzip | psql "$TARGET_DB_URL"
-# Restore into an EMPTY database (a new Supabase project or any Postgres 17 with the same
-# extensions: postgis, vector, pg_trgm, btree_gist, pgcrypto).
 name: db-backup
 
 on:
@@ -104,8 +104,11 @@ jobs:
           set -euo pipefail
           # pg_dump must be at least the server's major (supabase/config.toml: 17). The official
           # image avoids depending on whatever client the runner image happens to ship.
+          # `private` holds the SECURITY DEFINER helpers (get_my_profile_id, can_write_space_content,
+          # ...) that about 400 RLS policies and triggers call. Without it a restore brings the data
+          # back but drops most policies (found in the 2026-12-27 restore drill).
           docker run --rm -e PGURL="$BACKUP_DB_URL" postgres:17 \
-            sh -c 'pg_dump "$PGURL" --no-owner --no-privileges --quote-all-identifiers --schema=public --schema=auth --schema=storage --schema=supabase_migrations' \
+            sh -c 'pg_dump "$PGURL" --no-owner --no-privileges --quote-all-identifiers --schema=public --schema=private --schema=auth --schema=storage --schema=supabase_migrations' \
             | gzip -9 \
             | age -r "$BACKUP_AGE_PUBLIC_KEY" > dump.sql.gz.age
           size=$(stat -c %s dump.sql.gz.age)
