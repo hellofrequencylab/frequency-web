@@ -104,7 +104,7 @@ export default async function SpaceEmailPage({
     return (
       <ConsoleFocusTemplate back={consoleBack(slug, 'marketing')} eyebrow={brandName} title="Emails" width="wide">
         <SpaceEmailTabs slug={slug} view="emails" />
-        <EmailsList spaceId={space.id} slug={slug} rows={rows} readOnly={staffViewing || !caps.canEditProfile} />
+        <EmailsList spaceId={space.id} slug={slug} rows={rows} readOnly={staffViewing || !caps.canEditProfile} veraOn={envFlag('EMAIL_VERA_COMPOSE_ENABLED')} />
       </ConsoleFocusTemplate>
     )
   }

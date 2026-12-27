@@ -82,7 +82,7 @@ export function EmailHome({
           />
         )}
         {vera && !readOnly && (
-          <div className="mt-4 rounded-card border border-border bg-surface p-4 lift-1">
+          <div id="vera" className="mt-4 scroll-mt-24 rounded-card border border-border bg-surface p-4 lift-1">
             <VoiceDraft on={voice}>
               <VeraAskBox spaceId={spaceId} slug={slug} />
             </VoiceDraft>
