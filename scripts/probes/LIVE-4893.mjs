@@ -10,7 +10,7 @@ if (!/firstEventSlug\(post\.body\)/.test(posts) || !/<PostEvent slug=\{eventSlug
 
 const card = read('components/frequency/members/feed/post-event.tsx')
 // The event's own read rule decides who sees the card: the session client for a member.
-if (!/createClient\(\)\)\.from\('events'\)/.test(card)) bad.push('the card does not read the event on the session client')
+if (!/supabase\.from\('events'\)/.test(card) || /createAdminClient/.test(card)) bad.push('the card does not read the event on the session client')
 if (!/publicVisibleLocation\(/.test(card)) bad.push('the card does not use the not-attending venue line')
 if (!/<GoButton /.test(card)) bad.push('the card has no Go button')
 

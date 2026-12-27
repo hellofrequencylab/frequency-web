@@ -7,7 +7,6 @@ import { listCalendarEngagement } from '@/lib/events/store'
 import { publicVisibleLocation } from '@/lib/events/visible-location'
 import { TICKETING_ENABLED } from '@/lib/events/ticketing'
 import { SHORT_MONTH_LABELS } from '@/lib/events/calendar-grid'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { HOME_TZ, isEventPast } from '@/lib/time/zone'
 
@@ -17,7 +16,7 @@ import { HOME_TZ, isEventPast } from '@/lib/time/zone'
 //
 // 🔴 WHO MAY SEE THE EVENT IS THE EVENT'S OWN RULE, NOT THE POST'S. The read is on the SESSION client,
 // so the events read policy decides (public / unlisted, the host, Circle-only for that Circle's
-// members, drafts for their author). A post linking an event the viewer may not open draws no card;
+// members, drafts for their author; a signed-out reader sees public and unlisted). A post linking an event the viewer may not open draws no card;
 // the link in the words stays and the event page answers it, as before. The venue line is the
 // not-attending one (publicVisibleLocation), because this card cannot prove the viewer is going.
 // Going counts and the cover come from listCalendarEngagement, the same figure /events shows.
@@ -45,20 +44,17 @@ const SELECT =
   'id, slug, title, starts_at, ends_at, status, removed_at, is_cancelled, join_mode, price_cents, capacity, attendance_mode, hide_address, location, city, region'
 
 export async function PostEvent({ slug, myProfileId }: { slug: string; myProfileId: string }) {
-  // A signed-out reader (the open Feed preview) has no session to ask, and reading cookies there would
-  // make a cached page dynamic, so they get the public listing gate on the service read instead.
-  const { data, error } = myProfileId
-    ? await (await createClient()).from('events').select(SELECT).eq('slug', slug).maybeSingle()
-    : await createAdminClient().from('events').select(SELECT).eq('slug', slug).eq('visibility', 'public').maybeSingle()
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('events').select(SELECT).eq('slug', slug).maybeSingle()
   const e = data as Row | null
   // Fail-safe: a read error, a miss, a draft, a removed event — the post stands alone, as it always has.
   if (error || !e || e.status !== 'published' || e.removed_at) return null
 
   const [engagement, mine] = await Promise.all([
     listCalendarEngagement([e.id]),
-    // The viewer's own answer, pinned to their profile id (the service read cannot widen it).
+    // The viewer's own answer: event_rsvps lets a member read their own row.
     myProfileId
-      ? createAdminClient()
+      ? supabase
           .from('event_rsvps')
           .select('status, approval_status')
           .eq('event_id', e.id)

@@ -197,7 +197,7 @@
 [data-design="frequency"] [data-kit="members"] .fa-evt-cover img{width:100%;height:100%;object-fit:cover;display:block}
 [data-design="frequency"] [data-kit="members"] .fa-evt-date{position:absolute;left:8px;top:8px;width:40px;padding:5px 0 4px;border-radius:10px;background:color-mix(in oklab,var(--fq-surface-raised) 94%,transparent);display:flex;flex-direction:column;align-items:center;gap:2px}
 [data-design="frequency"] [data-kit="members"] .fa-evt-date b{font:500 17px/1 var(--fq-font-display);letter-spacing:-.04em;color:var(--fq-text-strong)}
-[data-design="frequency"] [data-kit="members"] .fa-evt-date i{font:600 10px/1 var(--fq-font-sans);font-style:normal;text-transform:uppercase;letter-spacing:.08em;color:var(--fq-text-muted)}
+[data-design="frequency"] [data-kit="members"] .fa-evt-date i{font:600 var(--fq-text-label)/1 var(--fq-font-sans);font-style:normal;text-transform:uppercase;letter-spacing:.08em;color:var(--fq-text-muted)}
 [data-design="frequency"] [data-kit="members"] .fa-evt-b{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px}
 [data-design="frequency"] [data-kit="members"] .fa-evt-when{font:500 var(--fq-text-meta)/1.2 var(--fq-font-sans);color:var(--fq-text-link)}
 [data-design="frequency"] [data-kit="members"] .fa-evt-t{font:500 var(--fq-text-h4)/1.15 var(--fq-font-display);letter-spacing:-.03em;color:var(--fq-text-strong)}
