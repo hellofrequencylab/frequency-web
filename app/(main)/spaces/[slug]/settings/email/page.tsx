@@ -116,10 +116,14 @@ export default async function SpaceEmailPage({
         <SpaceEmailTabs slug={slug} view="results" />
         <EmailResults rows={rows} />
         {/* EMAIL-172: delivery numbers and recent sends moved here from the writer page. */}
-        <div className="mt-8 space-y-6">
-          <Suspense fallback={null}><AnalyticsPanel spaceId={space.id} /></Suspense>
-          <Suspense fallback={null}><RecentSends spaceId={space.id} /></Suspense>
-        </div>
+        {/* EMAIL-178 (D8h): Results lead with what emails brought; delivery sits folded below. */}
+        <details className="group mt-8 rounded-card border border-border bg-surface">
+          <summary className="cursor-pointer px-4 py-3 text-body-sm font-semibold text-text">Delivery details</summary>
+          <div className="space-y-6 border-t border-border p-4">
+            <Suspense fallback={null}><AnalyticsPanel spaceId={space.id} /></Suspense>
+            <Suspense fallback={null}><RecentSends spaceId={space.id} limit={10} /></Suspense>
+          </div>
+        </details>
       </ConsoleFocusTemplate>
     )
   }
