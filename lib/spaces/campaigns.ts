@@ -209,6 +209,25 @@ async function readCampaign(id: string, spaceId: string): Promise<CampaignRow | 
   }
 }
 
+/**
+ * True when a campaign is a DESIGNED email: its words live in blocks (block_json) and the plain body is
+ * empty. Those open in the email designer on the Marketing page, never in the plain writer, which would
+ * show them blank. Read on its own and fail-safe (false), like readCampaignLook.
+ */
+export async function isDesignedCampaign(id: string, spaceId: string): Promise<boolean> {
+  try {
+    const { data, error } = await campaignsTable()
+      .select('body, block_json')
+      .eq('id', id)
+      .eq('space_id', spaceId)
+      .maybeSingle()
+    if (error || !data) return false
+    return !(data.body ?? '').trim() && data.block_json != null
+  } catch {
+    return false
+  }
+}
+
 // ── Shared authz: resolve the Space + the editor gate in one place ──────────────────────────────
 
 /** Resolve a Space and check the caller may EDIT it (owner / admin / editor) AND that the Space's plan
