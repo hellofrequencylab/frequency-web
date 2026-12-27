@@ -94,3 +94,29 @@ export function finalButtonLabel(input: { when: Date | null; count: number | nul
   const people = input.count === null ? '' : `, to ${input.count.toLocaleString()} ${input.count === 1 ? 'person' : 'people'}`
   return input.when ? `Schedule for ${whenLabel(input.when, input.timeZone)}${people}` : `Send now${people}`
 }
+
+/** Who a send leaves out, by reason, as the audience preview counted them (D5 "Left out"). */
+export interface LeftOutCounts {
+  invalid: number
+  duplicate: number
+  unknownConsent: number
+  unsubscribed: number
+  suppressed: number
+  muted: number
+}
+
+const LEFT_OUT_WORDS: [keyof LeftOutCounts, string][] = [
+  ['unsubscribed', 'unsubscribed'],
+  ['suppressed', 'bounced or marked spam'],
+  ['unknownConsent', 'never said yes'],
+  ['muted', 'turned this kind of email off'],
+  ['invalid', 'with an address that cannot get mail'],
+  ['duplicate', 'listed twice'],
+]
+
+/** "Left out: 3 unsubscribed, 1 bounced or marked spam." from the preview's counts, or null before it counts. Pure. */
+export function leftOutLine(excluded: LeftOutCounts | null | undefined): string | null {
+  if (!excluded) return null
+  const parts = LEFT_OUT_WORDS.filter(([k]) => excluded[k] > 0).map(([k, w]) => `${excluded[k].toLocaleString()} ${w}`)
+  return parts.length ? `Left out: ${parts.join(', ')}.` : 'Nobody in this audience is left out.'
+}
