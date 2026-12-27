@@ -152,6 +152,8 @@ On a computer the email is the page too. **From**, **To**, **Subject** and the *
 
 **Designing an email.** Wherever you design an email (Marketing, a message to one member, the CRM), the top works like the writer: Subject and Preview line first, then Checks that say what to fix, and the sender name, email type and replies under More options.
 
+**Getting around Email.** On a laptop or desktop, Email has its own menu on the left: Home, Emails, Sequences, Audiences, Results and Settings. On a phone the same six sit in a row of tabs at the top.
+
 ## Common questions
 
 ### How many emails can I send?
