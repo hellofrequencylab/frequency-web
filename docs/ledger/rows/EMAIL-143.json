@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-143",
+  "title": "Space owners see which emails were let go unanswered, and get the phone card after their first yes",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/automation/approval-nudge.tsx",
+    "ref": "Owner design handoff 2026-12-26 (screen S4: expired emails let go, Add to Home Screen prompt after the first yes); smart email plan phase 1.4"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. An email nobody answered in 48 hours passed by with no trace on the page, and nothing pointed an owner who answers on the page toward getting these notices on their phone. BUILT: the runner marks an expired step as let go (context.let_go, withLetGo), and the Automation page says how many were let go in the last 7 days and that nothing was sent (recentLetGo). The owner's first Send on the page shows the one-time device card (DeviceNudge, new context approval: install where the phone can, or turn on notifications; once per device, never on a first visit). No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-143.mjs",
+    "checked": "2026-12-27",
+    "evidence": "Fails on main (no let-go mark, no note, no card after a yes). Passes after; vitest drip-approval, components/push and drip-runner (88) passed; eslint, check:admin-client, check:schema-contract, check:phantom, check:authz, check:client-boundary and the adoption ratchet pass; probes EMAIL-131 to 142 still pass."
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}

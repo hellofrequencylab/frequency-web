@@ -27,6 +27,7 @@ export const NUDGE_HEADINGS = {
     rsvp: 'Want a reminder before it starts?',
     post: 'Hear from Frequency on this device?',
     circle: 'Hear from your Circle on this device?',
+    approval: 'Get the next one on your phone?',
   },
   install: {
     prompt: 'Keep Frequency on your home screen',

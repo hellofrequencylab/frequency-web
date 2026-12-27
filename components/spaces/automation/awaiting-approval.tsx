@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { isError } from '@/lib/action-result'
 import { answerDripApproval, undoDripApproval } from '@/lib/spaces/automation-actions'
+import { announceApprovalYes } from './approval-nudge'
 
 // ASK ME FIRST (EMAIL-132). The emails an ask-first sequence is holding for the owner. Each one says who it is for,
 // which email it is and how long it has waited. Send lets it go out on the next look (every send rule still
@@ -52,7 +53,10 @@ function Row({ row, spaceId, slug, readOnly }: { row: AwaitingApprovalRow; space
     start(async () => {
       const res = await answerDripApproval(spaceId, slug, row.enrollmentId, choice)
       if (isError(res)) setError(res.error)
-      else setGiven({ choice, left: UNDO_SECONDS })
+      else {
+        setGiven({ choice, left: UNDO_SECONDS })
+        if (choice === 'send') announceApprovalYes()
+      }
     })
   }
 

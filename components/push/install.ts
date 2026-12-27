@@ -53,8 +53,9 @@ export function isFirstVisit(firstSeen: string | null, sessionFlag: string | nul
 }
 
 /** Where a one-time card can appear. Installing is offered only after an RSVP or a post. */
-export type NudgeContext = 'rsvp' | 'post' | 'circle'
-export const INSTALL_CONTEXTS: readonly NudgeContext[] = ['rsvp', 'post']
+// 'approval' (EMAIL-143, screen S4): a Space owner just said yes to a waiting email, the moment a phone helps most.
+export type NudgeContext = 'rsvp' | 'post' | 'circle' | 'approval'
+export const INSTALL_CONTEXTS: readonly NudgeContext[] = ['rsvp', 'post', 'approval']
 
 export interface NudgeInput {
   context: NudgeContext

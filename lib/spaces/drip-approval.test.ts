@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { APPROVAL_UNDO_MS, APPROVAL_WAIT_MS, approvalGate, normalizeApprovalMode, withAnswerUndone, withApprovalHold, withoutApproval } from './drip-approval'
+import { APPROVAL_UNDO_MS, APPROVAL_WAIT_MS, approvalGate, normalizeApprovalMode, withAnswerUndone, withApprovalHold, withLetGo, countLetGo, withoutApproval } from './drip-approval'
 
 // EMAIL-132: Ask me first. The gate the drip runner asks before each email of a sequence.
 
@@ -72,5 +72,21 @@ describe('withAnswerUndone (EMAIL-142)', () => {
   })
   it('gives at least the 10 seconds the screen counts', () => {
     expect(APPROVAL_UNDO_MS).toBeGreaterThanOrEqual(10_000)
+  })
+})
+
+describe('let go (EMAIL-143)', () => {
+  it('marks what was let go and clears the hold', () => {
+    const ctx = withLetGo({ approval_hold: { step: 1, at: 'x' }, keep: 1 }, 1, '2027-01-10T12:00:00.000Z')
+    expect(ctx).toEqual({ keep: 1, let_go: { step: 1, at: '2027-01-10T12:00:00.000Z' } })
+  })
+  it('counts only the last week', () => {
+    const since = Date.parse('2027-01-03T12:00:00Z')
+    const rows = [
+      { let_go: { step: 1, at: '2027-01-10T12:00:00Z' } },
+      { let_go: { step: 1, at: '2027-01-01T12:00:00Z' } },
+      {},
+    ]
+    expect(countLetGo(rows, since)).toBe(1)
   })
 })
