@@ -6,6 +6,9 @@ import type { ServiceConfig } from '@/lib/commerce/types'
 import { ItemForm } from '../../item-form'
 import { resolveItemConsole } from '../item-console'
 import { ItemMoreMenu } from './item-more-menu'
+import { envFlag } from '@/lib/env/string'
+import { SITE_URL } from '@/lib/site'
+import { TellPeopleSheet } from '@/components/spaces/tell-people-sheet'
 
 // EDIT AN ITEM (LIVE-3293, Daniel 12-09 "its own full page"): one catalog item on its own page, two
 // columns with a sticky save bar. The item must belong to this Space (owner_space_id), or the page 404s
@@ -28,6 +31,18 @@ export default async function EditShopItemPage({
   const variants = (await listVariantsForProducts([p.id])).get(p.id) ?? []
   const svc = (p.metadata as { service?: ServiceConfig } | null)?.service ?? null
   const isPublic = p.status === 'active' && (p.marketPublished || shopTabPublished)
+  // TELL YOUR PEOPLE (EMAIL-145, screen S3c): once a product is live, the team can email the Space's list
+  // (consent-filtered, next 8 AM), post on its page and copy the link. Opens on its own right after Add.
+  const tellPeople =
+    envFlag('SPACE_TELL_PEOPLE_ENABLED') && !readOnly && isPublic && p.productKind !== 'service'
+      ? await (await import('@/lib/spaces/tell-people')).loadTellPeopleProduct({
+          spaceId: space.id,
+          productId: p.id,
+          title: p.title,
+          priceCents: p.priceCents,
+          url: `${SITE_URL}/market/${p.id}`,
+        })
+      : null
 
   return (
     <ConsoleFocusTemplate
@@ -41,6 +56,11 @@ export default async function EditShopItemPage({
         <p role="status" className="rounded-card border border-success/30 bg-success-bg px-3 py-2 text-body-sm text-success">
           Added. Keep editing here, or head back to the Shop.
         </p>
+      ) : null}
+      {tellPeople ? (
+        <div>
+          <TellPeopleSheet plan={tellPeople} autoOpen={!!added} />
+        </div>
       ) : null}
       {readOnly ? (
         <p className="rounded-card border border-border bg-surface-elevated/50 px-3 py-2 text-meta text-subtle">

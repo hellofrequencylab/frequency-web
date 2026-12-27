@@ -1,5 +1,5 @@
-// TELL YOUR PEOPLE, THE RULES (EMAIL-144, design screen S3). Pure and client-safe. When a Space's event is live,
-// the host gets one sheet that drafts a short note, picks a good time to email it, and offers the same words as a
+// TELL YOUR PEOPLE, THE RULES (EMAIL-144 events, EMAIL-145 products; design screens S3, S3c). Pure and client-safe.
+// When a Space's event or product is live, the host gets one sheet that drafts a short note, picks a good time to email it, and offers the same words as a
 // post on their page. These are the choices that sheet makes before the host touches anything.
 
 import { dayInZone, resolveZone, zonedWallClockToInstant } from '@/lib/time/zone'
@@ -18,22 +18,22 @@ const LOOKAHEAD_DAYS = 7
 /**
  * When the email should go: the first 8 AM (Space time) that is at least 2 hours away and at least 12 hours
  * before the event. When no morning in the next week fits (the event is soon), in 10 minutes. Null when the
- * event has already started. Pure.
+ * event has already started. A product has no event (`eventStart` null): the first 8 AM at least 2 hours away. Pure.
  */
-export function tellPeopleSendAt(now: Date, eventStart: Date, timeZone: string | null | undefined): Date | null {
-  if (eventStart.getTime() <= now.getTime()) return null
+export function tellPeopleSendAt(now: Date, eventStart: Date | null, timeZone: string | null | undefined): Date | null {
+  if (eventStart && eventStart.getTime() <= now.getTime()) return null
   const tz = resolveZone(timeZone)
   const [y, m, d] = dayInZone(now, tz).split('-').map(Number)
   for (let i = 0; i <= LOOKAHEAD_DAYS; i++) {
     const day = new Date(Date.UTC(y, m - 1, d + i))
     const at = zonedWallClockToInstant(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate(), TELL_SEND_HOUR, 0, 0, tz)
     if (at.getTime() - now.getTime() < TELL_MIN_LEAD_MS) continue
-    if (eventStart.getTime() - at.getTime() < TELL_MIN_BEFORE_EVENT_MS) break
+    if (eventStart && eventStart.getTime() - at.getTime() < TELL_MIN_BEFORE_EVENT_MS) break
     // A morning more than halfway to the event is still fine; the first fitting one wins.
     return at
   }
   const soon = new Date(now.getTime() + TELL_SOON_MS)
-  return soon.getTime() < eventStart.getTime() ? soon : null
+  return !eventStart || soon.getTime() < eventStart.getTime() ? soon : null
 }
 
 /** "Thursday, 8:00 AM" in the Space's zone, or "in a few minutes" for a soon send. Pure. */
@@ -78,14 +78,28 @@ export function tellPeopleDraft(input: TellDraftInput): { subject: string; body:
   return { subject: `Join us: ${title}`.slice(0, 150), body }
 }
 
+/** The first draft for a new product (screen S3c): "Something new on the shelf". No em dashes. Pure. */
+export function tellPeopleProductDraft(input: { title: string; price: string | null; url: string }): { subject: string; body: string } {
+  const title = input.title.trim() || 'Something new'
+  const price = input.price?.trim()
+  const body = [
+    price ? `${title} is here, and it is ${price}.` : `${title} is here.`,
+    `Take a look: ${input.url}`,
+  ].join('\n\n')
+  return { subject: 'Something new on the shelf', body }
+}
+
 /** What the Tell your people sheet opens with (lib/spaces/tell-people.ts builds it on the server). */
 export interface TellPeoplePlan {
   spaceId: string
   spaceSlug: string
-  eventId: string
+  /** What went live: an event (S3) or a product (S3c). Picks the sheet's heading. */
+  kind: 'event' | 'product'
+  /** The event or product id; the sheet remembers per item and device that it was shown. */
+  itemId: string
   url: string
   count: number
-  /** When the email goes (ISO), or null when the event has started. */
+  /** When the email goes (ISO). */
   sendAt: string | null
   sendLabel: string
   buttonWhen: string
