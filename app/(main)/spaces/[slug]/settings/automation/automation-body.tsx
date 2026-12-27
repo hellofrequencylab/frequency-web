@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { manageOwnerSchedule } from '@/lib/flowweb/schedule-actions'
 import { FlowWebApp } from '@/components/flowweb/app'
 import { getCallerProfile, isPlatformStaff } from '@/lib/auth'
@@ -9,7 +10,7 @@ import {
 import { readImpersonation } from '@/lib/impersonation'
 import { listAudienceTags } from '@/lib/spaces/audiences'
 import { listSpaceSegments } from '@/lib/spaces/segments'
-import { listPlatformFlows, listSpaceSequences, loadFunnelScorecard, type PlatformFlow } from '@/lib/spaces/automation'
+import { listPlatformFlows, listSpaceRules, listSpaceSequences, loadFunnelScorecard, type PlatformFlow } from '@/lib/spaces/automation'
 import { automationWallSentence, resolveAutomationWall, spaceAutomationAllowed } from '@/lib/spaces/automation-access'
 import { SectionHeader } from '@/components/ui/section-header'
 import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
@@ -31,6 +32,8 @@ import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
 import { envFlag } from '@/lib/env/string'
 import { loadAutopilot } from '@/lib/spaces/autopilot-page'
 import { AutopilotPanel } from '@/components/spaces/automation/autopilot-panel'
+import { SequenceBuilder } from '@/components/spaces/automation/sequence-builder'
+import { buildSequenceFlow } from '@/lib/spaces/sequence-flow'
 
 // AUTOMATION BODY — the chrome-free automation surface (rules + drip sequences), self-gating so it is
 // safe to mount anywhere. It returns null when the viewer may not manage this Space (the page still 404s
@@ -40,7 +43,7 @@ import { AutopilotPanel } from '@/components/spaces/automation/autopilot-panel'
 // STAFF PREVIEW (a janitor viewing a Space they don't manage): a Staff preview banner shows and the
 // editors render read-only. Every WRITE action stays gated on canEditProfile server-side.
 
-export async function AutomationBody({ slug }: { slug: string }) {
+export async function AutomationBody({ slug, sequence: openSequence }: { slug: string; sequence?: string }) {
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -96,6 +99,17 @@ export async function AutomationBody({ slug }: { slug: string }) {
   const autopilot = envFlag('SPACE_AUTOPILOT_ENABLED') && space.type !== 'root' ? await loadAutopilot(space.id) : null
 
   const segmentOptions = segments.map((s) => ({ id: s.id, name: s.name }))
+
+  // ONE SEQUENCES BUILDER (EMAIL-166, screens D6 / P7): behind SEQUENCES_BUILDER_ENABLED, ?sequence=<id> opens one
+  // sequence top to bottom (what starts it, each wait and email, the stop rules, Sends as) in place of the list.
+  const builderOn = envFlag('SEQUENCES_BUILDER_ENABLED')
+  const opened = builderOn && openSequence ? sequences.find((s) => s.id === openSequence) ?? null : null
+  if (opened) {
+    const rules = await listSpaceRules(space.id)
+    return (
+      <SequenceBuilder spaceId={space.id} slug={space.slug} sequence={opened} flow={buildSequenceFlow(opened, rules)} readOnly={staffViewing} />
+    )
+  }
 
   // FREQUENCY'S FLOWS (LIVE-3182): every email flow the platform runs, read-only, for staff on the root Space
   // only. Same Space check as Enroll from Deals below, plus the root type and a staff caller.
@@ -192,6 +206,17 @@ export async function AutomationBody({ slug }: { slug: string }) {
             A named series of timed emails to a chosen audience. Add steps in order and set how long
             to wait before each.
           </p>
+          {builderOn && sequences.length > 0 && (
+            <ul className="mb-4 flex flex-wrap gap-2" aria-label="Open a sequence">
+              {sequences.map((q) => (
+                <li key={q.id}>
+                  <Link href={`/spaces/${space.slug}/settings/automation?sequence=${q.id}`} className="inline-flex min-h-11 items-center rounded-control border border-border bg-surface px-3 text-body-sm text-text hover:bg-canvas">
+                    Open {q.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
           <SequencesPanel
             spaceId={space.id}
             slug={space.slug}

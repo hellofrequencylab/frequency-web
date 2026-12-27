@@ -60,6 +60,8 @@ export interface SpaceAutomationRule {
   config: EmailAudienceConfig
   enabled: boolean
   createdAt: string | null
+  /** The drip sequence this rule enrolls into (action_config.sequenceId), or null for a one-shot email. */
+  sequenceId?: string | null
 }
 
 /** One step of a drip sequence (camelCased). */

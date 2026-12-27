@@ -107,6 +107,12 @@ Each one runs again for every new moment: a regular who RSVPs to your next event
 
 The event emails go to that event's own guests as notes from the host, so they reach someone who RSVP'd even if they never signed up for your newsletter. Anyone who turned off event emails from you won't get them.
 
+## Build a sequence, top to bottom
+
+A sequence is a short run of emails that go out one after another. On **Automation**, select **Open** beside a sequence to see it from top to bottom: what starts it (for example, when someone joins a membership), each email with the wait before it, and the rule that stops it. It stops for a person the moment they reply, book, claim their event, unsubscribe, bounce or mark it as spam, so nobody gets a follow up after they already answered.
+
+Select **Edit** on an email to change its words or how many days it waits. **Add an email** puts a new one at the end. **Sends as** picks **Newsletter** (from your Space, with your footer and unsubscribe link) or **Personal** (one to one, warm contacts first, a few a day). **Pause** stops new sends while you work on it.
+
 ## Tell your people about a new event
 
 When your Space hosts an event, open the event page and tap **Tell your people** (it also opens on its own the first time). You get:
