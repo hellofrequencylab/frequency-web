@@ -224,8 +224,8 @@ export const CRON_FRESHNESS: readonly CronFreshnessWindow[] = [
   {
     group: 'weekly',
     freshByMinutes: 60 * 24 * 7 + 60 * 24, // one week + one day grace
-    jobs: ['weekly-digest', 'this-week', 'discovery-guidance-watch'],
-    why: 'digest delivery and the Thursday regional calendar; a miss is visible to every recipient',
+    jobs: ['this-week', 'discovery-guidance-watch'],
+    why: 'the Thursday regional calendar; a miss is visible to every recipient',
   },
 ]
 
@@ -412,7 +412,6 @@ export const CRON_MONITORED: readonly string[] = [
   'space-drips',
   'nurture',
   'conversation-batches',
-  'weekly-digest',
 ]
 
 /** Jobs that deliberately have no monitor. Silence is chosen here, one line each. */

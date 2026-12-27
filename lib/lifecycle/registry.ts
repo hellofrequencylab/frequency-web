@@ -30,7 +30,6 @@ export const LIFECYCLE_EMAILS: readonly LifecycleEmail[] = [
   { kind: 'made_it', label: 'Did you make it?', trigger: 'The day after a gathering', audience: 'guest', rank: 2, file: 'lib/events/dispatch.ts' },
   { kind: 'member_comeback', label: 'New member come-back (day 1, day 3)', trigger: 'Joined this week and has not said Going yet', audience: 'member', rank: 2, file: 'lib/lifecycle/member-comeback-io.ts' },
   { kind: 'this_week', label: 'This week', trigger: 'Weekly', audience: 'member', rank: 3, file: 'lib/this-week.ts' },
-  { kind: 'weekly_digest', label: 'Weekly digest', trigger: 'Weekly', audience: 'member', rank: 3, file: 'app/api/cron/weekly-digest/route.ts' },
   // EMAIL-084 (owner, 2026-11-19): every Email Studio campaign or newsletter (one-shot and quiet-member) counts here,
   // and at most one may reach a person per rolling 7 days (MARKETING_KINDS in cap.ts).
   // SCAN-1364 (owner, 2026-11-28): logged but outside the cap (CAP_EXEMPT_KINDS in cap.ts). One a day per address.

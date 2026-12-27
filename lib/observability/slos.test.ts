@@ -149,7 +149,7 @@ describe('cron freshness windows (§4a)', () => {
     expect(cronFreshnessMinutes('journey-prompt')).toBe(120) // hourly since ADR-1225
     expect(cronFreshnessMinutes('billing-renewals')).toBe(60 * 24 + 60)
     // Weekly, so a day-long window would have called it stale six days in seven.
-    expect(cronFreshnessMinutes('weekly-digest')).toBe(60 * 24 * 8)
+    expect(cronFreshnessMinutes('this-week')).toBe(60 * 24 * 8)
     expect(cronFreshnessMinutes('not-a-job')).toBeNull()
   })
 })
@@ -174,8 +174,8 @@ describe('the monitored set (CRON_MONITORED / CRON_UNMONITORED)', () => {
     }
   })
 
-  it('the nineteen monitored jobs are the nineteen checks the account holds, money and irreversible commitments first (OWN-005)', () => {
-    expect(CRON_MONITORED).toHaveLength(19) // demo-decay left with demo content (LIVE-2636)
+  it('the eighteen monitored jobs are the eighteen checks the account holds, money and irreversible commitments first (OWN-005)', () => {
+    expect(CRON_MONITORED).toHaveLength(18) // demo-decay left with demo content (LIVE-2636); weekly-digest was deleted (EMAIL-171)
     expect(CRON_MONITORED[0]).toBe('process-queue')
     expect(CRON_MONITORED).toContain('billing-renewals')
     expect(CRON_MONITORED).toContain('referral-release')

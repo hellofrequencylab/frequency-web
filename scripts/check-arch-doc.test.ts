@@ -185,9 +185,10 @@ Rewards Economy v2 pair (ADR-219): \`coop-pulse\` (daily 00:50 UTC) and
     const named = r.drift.filter((d: { kind: string }) => d.kind === 'cron').map((d: { claim: string }) => d.claim)
     expect(named).toContain('coop-pulse')
     expect(named).toContain('practice-streaks')
-    // …and does not cry wolf over the six that are still scheduled.
+    // …and does not cry wolf over the ones that are still scheduled.
     expect(named).not.toContain('process-queue')
-    expect(named).not.toContain('weekly-digest')
+    // weekly-digest was deleted on 2026-12-27 (EMAIL-171), so the old text's claim that it runs is drift now too.
+    expect(named).toContain('weekly-digest')
   })
 
   it('expands the brace set and catches the four paths that were missing the lib/ prefix', () => {

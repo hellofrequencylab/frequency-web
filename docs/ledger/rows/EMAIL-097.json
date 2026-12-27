@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-097",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-171.mjs",
+      "evidence": "The Sunday digest no longer exists, so it cannot repeat Thursday's nearby events.",
+      "checked": "2026-12-27"
+    },
+    "source": {
+      "file": "lib/this-week.ts",
+      "ref": "Funnel and email review 2026-12-01 (digest row); owner launch gameplan 2026-12-01 (few emails), approved 22:40Z. Was app/api/cron/weekly-digest/route.ts, deleted 2026-12-27 (EMAIL-171)."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-27 (EMAIL-171): the owner deleted the retired Sunday digest. lib/digest-nearby.ts and the route are deleted, so the repeat this row prevented cannot happen; the row now holds EMAIL-171's probe."
+  },
+  "wave": "W7"
+}

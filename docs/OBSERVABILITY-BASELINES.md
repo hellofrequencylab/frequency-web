@@ -346,7 +346,7 @@ The frequent jobs are the ones whose silence is most dangerous:
 | `season-go-live` | every 10 min | 20 min | season transitions; silent failure breaks the economy |
 | `nurture` / `event-reminders` | every 15 min | 30 min | member re-engagement + event attendance |
 | `referral-release` / `embed-events` | every 30 min | 60 min | referral payouts + event search freshness |
-| daily jobs (`weekly-digest`, `lifecycle-triggers`, `enforce-retention`, embed-* nightly, etc.) | daily / weekly | 1 interval + grace | digest delivery, retention, embeddings |
+| daily jobs (`this-week`, `lifecycle-triggers`, `enforce-retention`, embed-* nightly, etc.) | daily / weekly | 1 interval + grace | the Thursday calendar, retention, embeddings |
 
 The schedule list is the source of truth in `vercel.json`; this table groups the jobs by
 the urgency of their silence, and `CRON_FRESHNESS` in `lib/observability/slos.ts` is the
