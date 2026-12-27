@@ -30,7 +30,11 @@ export function SpaceEmailWorkspace({
   spaceId,
   initialCampaigns,
   colors,
+  initialId,
+  backHref,
 }: {
+  initialId?: string
+  backHref?: string
   spaceId: string
   initialCampaigns: EmailCampaignCard[]
   colors: EmailColors
@@ -54,6 +58,8 @@ export function SpaceEmailWorkspace({
         actions={actions}
         arrangement="canvas"
         colors={colors}
+        initialId={initialId}
+        backHref={backHref}
       />
     </SpaceEmailImages>
   )

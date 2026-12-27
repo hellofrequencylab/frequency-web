@@ -83,6 +83,7 @@ import type { Space } from '@/lib/spaces/types'
 import { campaignCarriesFrequencyFooter } from '@/lib/spaces/campaign-footer'
 import { checkCampaignMonthMeter } from '@/lib/spaces/counted-meters'
 import { scheduleSpaceEvent } from '@/lib/spaces/space-events'
+import { designerVersion } from '@/lib/email-studio/designer-flag'
 import type {
   EmailCampaignCard,
   LoadedEmailCampaign,
@@ -435,6 +436,7 @@ export async function loadSpaceEmailDraft(
     preheader: row.preheader ?? '',
     layout,
     ...(nodeLayout ? { nodeLayout } : {}),
+    ...(designerVersion() ? { designer: designerVersion(), fromFixed: space.brandName ?? space.name } : {}),
     context: {
       kind: 'broadcast',
       campaignName: subject.trim() || 'Untitled email',

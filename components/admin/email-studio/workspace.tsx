@@ -3,7 +3,8 @@
 import { formatDateShort } from '@/lib/format-date'
 import type { NodeLayout } from '@/lib/entity-blocks/node-tree'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from 'react'
-import { Copy, Loader2, Mail, PanelLeftClose, PanelLeftOpen, Plus, Trash2 } from 'lucide-react'
+import Link from 'next/link'
+import { ChevronLeft, Copy, Loader2, Mail, PanelLeftClose, PanelLeftOpen, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EmailEditorPane, SHARED_SAVED_LIBRARY } from './editor-pane'
 import {
@@ -98,8 +99,14 @@ export function EmailStudioWorkspace({
   actions,
   arrangement = 'stacked',
   colors,
+  initialId,
+  backHref,
 }: {
   initialCampaigns: EmailCampaignCard[]
+  /** Open this email first (the Emails list's row link), instead of the newest. */
+  initialId?: string
+  /** EMAIL-174: in the redesigned designer, the header leads with a back link here and the list folds away. */
+  backHref?: string
   /** Phase 3: a starter-template gallery. Receives an `onUse(id)` that adds + selects the new draft. */
   templateGallery?: (onUse: (campaignId: string) => void) => ReactNode
   /** Phase 4: the send / schedule / approval panel for the selected campaign (id + current status). */
@@ -116,7 +123,7 @@ export function EmailStudioWorkspace({
 }) {
   const act = actions ?? ADMIN_ACTIONS
   const [cards, setCards] = useState<EmailCampaignCard[]>(initialCampaigns)
-  const [selectedId, setSelectedId] = useState<string | null>(initialCampaigns[0]?.id ?? null)
+  const [selectedId, setSelectedId] = useState<string | null>(initialId ?? initialCampaigns[0]?.id ?? null)
   const [loaded, setLoaded] = useState<LoadedEmailCampaign | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -220,12 +227,16 @@ export function EmailStudioWorkspace({
   }, [])
 
   const selectedCard = cards.find((c) => c.id === selectedId)
+  // EMAIL-174: the redesigned designer owns the whole width; its header's back link replaces the list.
+  const designerOwnsPage = Boolean(backHref) && loaded?.designer === 'v3' && selectedId != null
 
   return (
     <div
       data-email-studio=""
       className={`grid gap-4 ${
-        listOpen === true
+        designerOwnsPage
+          ? ''
+          : listOpen === true
           ? 'lg:grid-cols-[260px_minmax(0,1fr)]'
           : listOpen === null
             ? 'min-[1600px]:grid-cols-[260px_minmax(0,1fr)]'
@@ -237,7 +248,7 @@ export function EmailStudioWorkspace({
         id="email-studio-list"
         aria-label="Emails"
         className={`space-y-3 lg:sticky lg:top-[var(--app-header-h)] lg:max-h-[calc(100dvh-var(--app-header-h)-1.5rem)] lg:self-start lg:overflow-y-auto lg:pr-1 ${
-          listOpen === true ? '' : listOpen === null ? 'hidden min-[1600px]:block' : 'hidden'
+          designerOwnsPage ? 'hidden' : listOpen === true ? '' : listOpen === null ? 'hidden min-[1600px]:block' : 'hidden'
         }`}
       >
         <button
@@ -351,7 +362,15 @@ export function EmailStudioWorkspace({
               // gets them. A Space workspace keeps its saved sections in the browser (LIVE-2523).
               savedLibrary={actions ? undefined : SHARED_SAVED_LIBRARY}
               studioBar={
-                arrangement === 'canvas' ? (
+                designerOwnsPage && backHref ? (
+                  <Link
+                    href={backHref}
+                    aria-label="Back to emails"
+                    className="inline-flex size-11 items-center justify-center rounded-control text-muted transition-colors hover:bg-surface-elevated hover:text-text"
+                  >
+                    <ChevronLeft className="h-5 w-5" aria-hidden />
+                  </Link>
+                ) : arrangement === 'canvas' ? (
                   <>
                     <Button
                       type="button"
