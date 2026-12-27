@@ -341,7 +341,7 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
           if (gate.fresh) {
             log.info('cron.space_drips.awaiting_approval', { id: row.id, step: step.step_order })
             const list = newlyWaiting.get(row.space_id) ?? []
-            list.push({ subject: String(step.subject ?? ''), to: row.email })
+            list.push({ subject: String(step.subject ?? ''), to: row.email, enrollmentId: row.id })
             newlyWaiting.set(row.space_id, list)
           }
           continue

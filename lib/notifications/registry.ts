@@ -163,7 +163,7 @@ export interface NotificationContexts {
   'hunt.invite': { spaceId: string; title: string; body: string; url: string; tag: string }
   /** Emails a Space's ask-first sequences (Autopilot) just started holding for the owner's OK (EMAIL-141). The caller
    *  (lib/spaces/approval-notice.ts) writes one notice per Space per drip pass; `lifecycle`, in-app and push. */
-  'space.approval': { spaceId: string; title: string; body: string; bell: string; url: string; tag: string }
+  'space.approval': { spaceId: string; title: string; body: string; bell: string; url: string; tag: string; enrollmentId?: string | null }
   /** Staff put the recipient's listing back after a takedown (lib/marketplace/listing-restored-notice.ts).
    *  `lifecycle`, in-app and push. No actor on the row: it is the team's decision, not one person's. */
   'listing.restored': { title: string; body: string; url: string; tag: string; referenceType: 'classified_listing' | 'housing_listing'; referenceId: string }
@@ -377,7 +377,20 @@ export const NOTIFICATION_REGISTRY: { [E in NotificationEvent]: NotificationType
     channels: ['inapp', 'push'],
     render: (ctx) => ({
       inapp: { type: 'space_approval', body: ctx.bell, referenceType: 'space_approvals', referenceId: ctx.spaceId },
-      push: { title: ctx.title, body: ctx.body, url: ctx.url, tag: ctx.tag },
+      // One email gets Send and Review on the notice itself (EMAIL-142); several open the list.
+      push: ctx.enrollmentId
+        ? {
+            title: ctx.title,
+            body: ctx.body,
+            url: ctx.url,
+            tag: ctx.tag,
+            actions: [
+              { action: 'send', title: 'Send' },
+              { action: 'review', title: 'Review' },
+            ],
+            answer: { spaceId: ctx.spaceId, enrollmentId: ctx.enrollmentId },
+          }
+        : { title: ctx.title, body: ctx.body, url: ctx.url, tag: ctx.tag },
     }),
   },
   // A Space you run was asked onto a Regulars hunt. The bell carries the Space id, which opens "Spaces you run".

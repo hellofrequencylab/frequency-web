@@ -30,6 +30,7 @@ import {
   fixHeldDripEmailAction as fixHeldDripEmailImpl,
   skipHeldDripEmailAction as skipHeldDripEmailImpl,
   answerDripApprovalAction as answerDripApprovalImpl,
+  undoDripApprovalAction as undoDripApprovalImpl,
   setSpaceSequenceApproval as setSpaceSequenceApprovalImpl,
   setAutopilotRowAction as setAutopilotRowImpl,
   addAutopilotAction as addAutopilotImpl,
@@ -274,6 +275,13 @@ export async function answerDripApproval(
   answer: 'send' | 'skip',
 ): Promise<ActionResult<{ answered: 'send' | 'skip' }>> {
   const res = await answerDripApprovalImpl(spaceId, enrollmentId, answer)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
+}
+
+/** Take back a Send or Skip within its 10 seconds (EMAIL-142). Gated like the answer. */
+export async function undoDripApproval(spaceId: string, slug: string, enrollmentId: string): Promise<ActionResult<{ undone: true }>> {
+  const res = await undoDripApprovalImpl(spaceId, enrollmentId)
   if (!('error' in res)) revalidateAutomation(slug)
   return res
 }

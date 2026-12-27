@@ -22,3 +22,16 @@ describe('approval notice copy (EMAIL-141)', () => {
     expect(cleanSubject('See you soon, {{first_name}}')).toBe('See you soon')
   })
 })
+
+describe('the notice buttons (EMAIL-142)', async () => {
+  const { NOTIFICATION_REGISTRY } = await import('@/lib/notifications/registry')
+  const base = { spaceId: 's', title: 't', body: 'b', bell: 'x', url: '/u', tag: 'g' }
+  it('one email gets Send and Review', () => {
+    const push = NOTIFICATION_REGISTRY['space.approval'].render({ ...base, enrollmentId: 'e' }).push
+    expect(push?.actions?.map((a) => a.action)).toEqual(['send', 'review'])
+    expect(push?.answer).toEqual({ spaceId: 's', enrollmentId: 'e' })
+  })
+  it('several get no Send', () => {
+    expect(NOTIFICATION_REGISTRY['space.approval'].render({ ...base, enrollmentId: null }).push?.actions).toBeUndefined()
+  })
+})

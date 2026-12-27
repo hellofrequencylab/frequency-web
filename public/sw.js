@@ -38,16 +38,73 @@ self.addEventListener('push', (event) => {
     icon:   '/icons/icon-192.png',
     badge:  '/icons/icon-192.png',
     tag:    payload.tag   || 'frequency-default',
-    data:   { url: payload.url || '/feed' },
+    data:   { url: payload.url || '/feed', answer: payload.answer || null },
     renotify: !!payload.renotify,
   }
+  // EMAIL-142: an email waiting for the owner's OK carries Send / Review buttons.
+  if (Array.isArray(payload.actions) && payload.actions.length) options.actions = payload.actions.slice(0, 2)
 
   event.waitUntil(self.registration.showNotification(title, options))
 })
 
+// ONE-TAP ANSWERS (EMAIL-142, screen S4). Send posts the answer with the owner's own session, then shows
+// "Sending in 10 seconds" with Undo for those 10 seconds. Undo takes it back. Anything that fails (signed out, too
+// late, offline) opens the page instead, so nothing is ever decided silently.
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function postAnswer(answer, kind) {
+  try {
+    const res = await fetch('/api/spaces/approval', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ spaceId: answer.spaceId, enrollmentId: answer.enrollmentId, answer: kind }),
+    })
+    return res.ok
+  } catch {
+    return false
+  }
+}
+
+async function openUrl(targetUrl) {
+  const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  for (const client of clients) {
+    if ('focus' in client) {
+      client.focus()
+      if ('navigate' in client) client.navigate(targetUrl).catch(() => {})
+      return
+    }
+  }
+  if (self.clients.openWindow) return self.clients.openWindow(targetUrl)
+}
+
+async function answerFromNotice(data, kind) {
+  const tag = 'approval-' + data.answer.enrollmentId
+  if (!(await postAnswer(data.answer, kind))) return openUrl(data.url)
+  if (kind === 'undo') {
+    return self.registration.showNotification('Not sent', { body: 'It is waiting for your OK again.', tag, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data })
+  }
+  await self.registration.showNotification('Sending in 10 seconds', {
+    body: 'Changed your mind? Tap Undo.',
+    tag,
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    actions: [{ action: 'undo', title: 'Undo' }],
+    data,
+  })
+  await sleep(10000)
+  const open = await self.registration.getNotifications({ tag })
+  for (const n of open) if (n.title === 'Sending in 10 seconds') n.close()
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const targetUrl = (event.notification.data && event.notification.data.url) || '/feed'
+  const data = event.notification.data || {}
+  if (data.answer && (event.action === 'send' || event.action === 'undo')) {
+    event.waitUntil(answerFromNotice(data, event.action))
+    return
+  }
+  const targetUrl = data.url || '/feed'
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
