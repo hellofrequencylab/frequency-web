@@ -172,6 +172,22 @@ export function starterRunAt(starter: AutopilotStarter, moment: StarterMoment, n
   return due.getTime() > now.getTime() ? due : null
 }
 
+/**
+ * How a starter's email is sent (EMAIL-135). An event starter is the event's host writing to that event's
+ * own guests, which is the one pairing the owner ruled clears the transactional consent bar (ADR-1040:
+ * lane 'event_host' with topic 'events'). Without it a guest who never opted into marketing, which is
+ * nearly every guest, is skipped and the confirmation never arrives. Suppression, a hard unsubscribe, the
+ * 'events' mute, caps and the one-click unsubscribe all still apply. It needs the event the enrollment is
+ * about; anything else sends as marketing, exactly as before. Pure.
+ */
+export function starterSendLane(
+  starter: AutopilotStarter | null,
+  context: Record<string, unknown> | null | undefined,
+): { topic: 'events'; lane: 'event_host' } | Record<string, never> {
+  const eventId = typeof context?.event_id === 'string' ? context.event_id.trim() : ''
+  return starter?.needs === 'events' && eventId ? { topic: 'events', lane: 'event_host' } : {}
+}
+
 /** What a Space has, for picking which starters it gets. */
 export interface StarterFacts {
   hostsEvents: boolean
