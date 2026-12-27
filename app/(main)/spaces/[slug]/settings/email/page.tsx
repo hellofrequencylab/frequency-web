@@ -15,6 +15,8 @@ import { isSpaceEmailEnabled } from '@/lib/spaces/email-toggle'
 import { EmailEnableCard } from '@/components/spaces/email/email-enable-card'
 import { loadEmailList } from '@/lib/spaces/email-list'
 import { EmailsList } from '@/components/spaces/email/emails-list'
+import { loadEmailResults } from '@/lib/spaces/email-results'
+import { EmailResults } from '@/components/spaces/email/email-results'
 
 // OWNER EMAIL SURFACE (ENTITY-SPACES-BUILD §C Phase 3, "campaign authoring"). A centered, no-rail Focus
 // surface (registered 'none' for /spaces/<slug>/settings/email in page-chrome.ts, alongside the other
@@ -91,6 +93,16 @@ export default async function SpaceEmailPage({
       <ConsoleFocusTemplate back={consoleBack(slug, 'marketing')} eyebrow={brandName} title="Emails" width="wide">
         <SpaceEmailTabs slug={slug} view="emails" />
         <EmailsList slug={slug} rows={rows} readOnly={staffViewing || !caps.canEditProfile} />
+      </ConsoleFocusTemplate>
+    )
+  }
+  // EMAIL RESULTS (EMAIL-153, plan 3.5): `?view=results` behind the same switch. Read only.
+  if (view === 'results') {
+    const rows = await loadEmailResults(space.id, space.slug, caps.canEditProfile && !staffViewing)
+    return (
+      <ConsoleFocusTemplate back={consoleBack(slug, 'marketing')} eyebrow={brandName} title="Results" description="What your emails led to." width="wide">
+        <SpaceEmailTabs slug={slug} view="results" />
+        <EmailResults rows={rows} />
       </ConsoleFocusTemplate>
     )
   }
