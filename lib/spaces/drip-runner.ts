@@ -70,6 +70,7 @@ import {
   type DripMode,
 } from '@/lib/spaces/drip-personal'
 import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
+import { autopilotStarter, starterSendLane } from '@/lib/spaces/autopilot-starters'
 import { checkDripDraft, dripStepDraft, dripStepTemplate } from '@/lib/spaces/drip-check'
 import { checkOutgoingEmail } from '@/lib/email-studio/send-check'
 import { checkFounderRecipient } from '@/lib/crm/recipient-check'
@@ -252,6 +253,7 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
   // Per-pass caches (LIVE-2930): each sequence's mode is read once, and each Space's personal sends today
   // are counted once and then kept current as this pass sends.
   const modes = new Map<string, SequenceMode>()
+  const starterKinds = new Map<string, string | null>()
   const personalToday = new Map<string, number>()
 
   for (const row of dueRows) {
@@ -392,10 +394,17 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
           held++
           continue
         }
+        // EMAIL-135: an Autopilot event starter goes as the event's host to its own guest (ADR-1040).
+        let kind = starterKinds.get(row.sequence_id)
+        if (kind === undefined) {
+          kind = await readSequenceStarterKind(db, row.space_id, row.sequence_id)
+          starterKinds.set(row.sequence_id, kind)
+        }
         const res = await sendSpaceCampaignSystem(row.space_id, {
           subject,
           html: renderCampaignHtml(fillDripMergeFields(step.body, merge), await dripBrand(row.space_id)),
           recipients: [{ contactId: row.contact_id, email: row.email }],
+          ...starterSendLane(autopilotStarter(kind), row.context),
         })
         if (isError(res) && res.error === SPACE_NOT_ACTIVE_EMAIL_ERROR) {
           // (LIVE-727) The Space is suspended or archived. HOLD, never stop: release the claim at the
@@ -563,6 +572,30 @@ async function readSteps(
   if (!first.error) return first.data ?? []
   const { data } = await read('step_order, delay_hours, subject, body, enabled')
   return data ?? []
+}
+
+/** EMAIL-135: the Autopilot starter a sequence stands for (its autopilot_kind), SPACE-scoped. FAIL-SAFE to
+ *  null: an unreadable row sends as marketing, exactly as before. */
+async function readSequenceStarterKind(
+  db: { from: (t: string) => Record<string, (...a: unknown[]) => unknown> },
+  spaceId: string,
+  sequenceId: string,
+): Promise<string | null> {
+  try {
+    const q = db.from('space_drip_sequences') as unknown as {
+      select: (c: string) => {
+        eq: (c: string, v: string) => {
+          eq: (c: string, v: string) => {
+            maybeSingle: () => Promise<{ data: Record<string, unknown> | null; error: unknown }>
+          }
+        }
+      }
+    }
+    const { data, error } = await q.select('autopilot_kind').eq('id', sequenceId).eq('space_id', spaceId).maybeSingle()
+    return !error && typeof data?.autopilot_kind === 'string' ? data.autopilot_kind : null
+  } catch {
+    return null
+  }
 }
 
 /** A sequence's send settings, SPACE-scoped (LIVE-2930). FAIL-SAFE to marketing: an unreadable row, or a

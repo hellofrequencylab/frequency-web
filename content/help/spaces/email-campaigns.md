@@ -62,6 +62,8 @@ New Spaces come with four follow-up emails, all set to **Ask me first**, so you 
 
 You'll find them under **Manage**, then **Automation**. Change the words, untick Ask me first to let one send on its own, or turn one off. People who unsubscribed, bounced or marked you as spam are always left out.
 
+The event emails go to that event's own guests as notes from the host, so they reach someone who RSVP'd even if they never signed up for your newsletter. Anyone who turned off event emails from you won't get them.
+
 ## Common questions
 
 ### How many emails can I send?

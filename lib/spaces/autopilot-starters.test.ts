@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AUTOPILOT_STARTERS, autopilotStarter, starterRunAt, startersFor } from './autopilot-starters'
+import { AUTOPILOT_STARTERS, autopilotStarter, starterRunAt, starterSendLane, startersFor } from './autopilot-starters'
 import { dripMergeValues, fillDripMergeFields } from './drip-merge'
 
 const starter = (kind: string) => {
@@ -65,5 +65,13 @@ describe('Autopilot starters (EMAIL-134)', () => {
     const without = fillDripMergeFields(s.body, dripMergeValues({ callLink: '', contactName: 'Mara Lopez', context: {} }))
     expect(without).not.toContain('{{')
     expect(without).not.toContain('went well')
+  })
+
+  it('EMAIL-135: sends an event starter as the host to its own guest, everything else as before', () => {
+    expect(starterSendLane(starter('event_confirm'), { event_id: 'e1' })).toEqual({ topic: 'events', lane: 'event_host' })
+    expect(starterSendLane(starter('event_reminder'), { event_id: 'e1' })).toEqual({ topic: 'events', lane: 'event_host' })
+    expect(starterSendLane(starter('event_confirm'), {})).toEqual({})
+    expect(starterSendLane(starter('booking_followup'), { event_id: 'e1' })).toEqual({})
+    expect(starterSendLane(null, { event_id: 'e1' })).toEqual({})
   })
 })
