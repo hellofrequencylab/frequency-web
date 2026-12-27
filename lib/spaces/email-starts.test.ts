@@ -11,6 +11,7 @@ describe('Email Home (EMAIL-150)', () => {
     expect(emailHomeView(true, { start: 'news' })).toBe('write')
     expect(emailHomeView(true, { view: 'all' })).toBe('write')
     expect(emailHomeView(true, { view: 'emails' })).toBe('emails')
+    expect(emailHomeView(true, { view: 'results' })).toBe('results')
     expect(emailHomeView(false, { view: 'emails' })).toBe('write')
   })
 

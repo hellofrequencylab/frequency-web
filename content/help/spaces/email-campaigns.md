@@ -52,6 +52,8 @@ Above the delivery numbers, **What your emails brought** counts the RSVPs, booki
 
 It's a floor, not the whole story: someone who read your email and came back another way isn't counted. The panel shows up once someone has clicked one of your emails.
 
+On **Results**, every email you sent is listed with what it brought first, then how many people clicked and replied. Your automatic emails share one row. Tap a row to open that email.
+
 ## Make it look like you
 
 Email has three tabs: **Campaigns** to write and send, **Design** to build a branded email block by block, and **Style** to set the brand colors every campaign picks up. To send from your own address, like `hello@yourname.com`, see [Send Space email from your own domain](/help/spaces/email-domain).

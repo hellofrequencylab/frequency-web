@@ -23,13 +23,14 @@ function homeTabs(slug: string) {
     { href: `${base}/settings/email`, label: 'Home' },
     { href: `${base}/settings/email?view=emails`, label: 'Emails' },
     { href: `${base}/settings/automation`, label: 'Sequences' },
+    { href: `${base}/settings/email?view=results`, label: 'Results' },
     { href: `${base}/marketing`, label: 'Design' },
     { href: `${base}/settings/email-style`, label: 'Style' },
   ]
 }
 
-export function SpaceEmailTabs({ slug, view }: { slug: string; view?: 'home' | 'emails' | 'write' }) {
+export function SpaceEmailTabs({ slug, view }: { slug: string; view?: 'home' | 'emails' | 'results' | 'write' }) {
   if (!view) return <UnderlineTabs label="Email" tabs={spaceEmailTabs(slug)} />
   const tabs = homeTabs(slug)
-  return <UnderlineTabs label="Email" tabs={tabs} activeHref={view === 'home' ? tabs[0].href : tabs[1].href} />
+  return <UnderlineTabs label="Email" tabs={tabs} activeHref={view === 'home' ? tabs[0].href : view === 'results' ? tabs[3].href : tabs[1].href} />
 }
