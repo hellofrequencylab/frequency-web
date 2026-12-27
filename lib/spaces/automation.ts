@@ -635,6 +635,18 @@ export async function deleteSequenceStep(spaceId: string, stepId: string): Promi
   return ok()
 }
 
+/** EMAIL-148: whether this sequence is one of the Space's Autopilot follow-ups. Fail-closed: an unreadable
+ *  row is treated as a hand-made one, so the meter still asks. */
+async function isAutopilotSequence(spaceId: string, id: string): Promise<boolean> {
+  try {
+    const { data, error } = await table('space_drip_sequences').select('autopilot_kind').eq('id', id).eq('space_id', spaceId).maybeSingle()
+    if (error || !data) return false
+    return typeof (data as { autopilot_kind?: unknown }).autopilot_kind === 'string'
+  } catch {
+    return false
+  }
+}
+
 /** Turn a sequence on / off. Gated on canEditProfile AND the sequence belonging to the Space. */
 export async function setSpaceSequenceEnabled(
   spaceId: string,
@@ -643,8 +655,9 @@ export async function setSpaceSequenceEnabled(
 ): Promise<ActionResult> {
   const gate = await requireSpaceEditor(spaceId)
   if ('error' in gate) return gate
-  // Active automations (space_automations_active, LIVE-751): only switching one ON asks.
-  if (enabled) {
+  // Active automations (space_automations_active, LIVE-751): only switching one ON asks. An Autopilot
+  // follow-up never uses a slot (EMAIL-148, owner card 2026-12-27), so it switches on without asking.
+  if (enabled && !(await isAutopilotSequence(spaceId, id))) {
     const meter = await checkActiveAutomationMeter(spaceId)
     if (!meter.ok) return fail(meter.error)
   }

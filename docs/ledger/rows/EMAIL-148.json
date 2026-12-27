@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-148",
+  "title": "Autopilot's follow-ups no longer use up a free Space's one automation",
+  "lane": "live",
+  "priority": "P2",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/counted-meters.ts",
+    "ref": "Owner card 2026-12-27 'Don't count them' (Autopilot and the free 1-automation meter)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. checkActiveAutomationMeter counted every enabled space_drip_sequences row, so a free Space (1 active automation) with Autopilot on could not switch on a sequence of its own. BUILT: the meter counts only sequences with autopilot_kind null, and switching an Autopilot sequence on from the sequence list skips the meter (fail-closed read: unknown rows still ask). Help page says so. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-148.mjs",
+    "checked": "2026-12-27",
+    "evidence": "Fails on main (meter counts every enabled sequence). Passes after; vitest counted-meters + automation (60) passed; eslint and the subset typecheck on the touched files pass."
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}
