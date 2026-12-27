@@ -20,6 +20,18 @@ Where to find it: open your Space, then **Manage**, then **Marketing**, then **E
 
 The first time, you'll see **Turn on email**. Read the Space email policy linked there. It covers who you can email, what you can send, and the daily limit. Tick the box to confirm you have permission to email these people, then select **Turn on email**.
 
+## Your Email Home
+
+When you open **Email**, you may land on **Home** first. It shows what to do next, in this order:
+
+- **Start an email.** Tap **New email**, or start from **Event invite**, **News note**, **Welcome** or **Win back** for a short first draft in your Space's name. Change any word before it goes.
+- **Needs you.** Autopilot emails waiting for your OK, and any email that did not send, with a button to open it.
+- **Coming up.** Emails you scheduled, with the day and time.
+- **What your emails brought.** RSVPs, bookings and joins from people who clicked an email.
+- **Autopilot.** How many follow-ups are on, and whether each one asks you first.
+
+Tap **See every email** for the full list and the writer. The first time you visit, Home tells you how many people can get your email.
+
 ## Write and send a campaign
 
 1. Under **New campaign**, write a subject and your message. Leave a blank line between paragraphs. If you've saved a template, pick it to fill both in.
