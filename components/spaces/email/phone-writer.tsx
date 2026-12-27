@@ -40,7 +40,7 @@ export interface PhoneWriterProps {
   templates?: { id: string; name: string; subject: string; body: string }[]
   canSend: boolean
   readOnly?: boolean
-  initial?: { id?: string; subject: string; body: string; topic: NotificationTopic; filter: AudienceFilter }
+  initial?: { id?: string; subject: string; body: string; topic: NotificationTopic; filter: AudienceFilter; preheader?: string }
   /** The owner asked to reopen an email that can no longer be edited. */
   unavailable?: boolean
 }
@@ -130,6 +130,18 @@ export function PhoneWriter({
                 maxLength={200}
                 placeholder="What is this about?"
                 onChange={(e) => w.setSubject(e.target.value)}
+                variant="seamless"
+                className="min-h-11 flex-1 text-body"
+              />
+            </div>
+            <div className="flex items-center gap-3 border-t border-border px-4 py-1">
+              <Label htmlFor={`${ids}-preview`} className="w-16 shrink-0 text-body-sm font-normal text-muted">Preview</Label>
+              <Input
+                id={`${ids}-preview`}
+                value={w.preheader}
+                maxLength={150}
+                placeholder="Shown after the subject"
+                onChange={(e) => w.setPreheader(e.target.value)}
                 variant="seamless"
                 className="min-h-11 flex-1 text-body"
               />

@@ -105,7 +105,7 @@ export async function deleteSpaceDraftCampaign(spaceId: string, slug: string, id
 /** Send the editor one copy at their own address. Gated on canEditProfile (see the implementation). */
 export async function sendSpaceCampaignTest(
   spaceId: string,
-  input: Pick<CampaignInput, 'subject' | 'body'>,
+  input: Pick<CampaignInput, 'subject' | 'body' | 'preheader'>,
 ): Promise<ActionResult<{ to: string }>> {
   return sendSpaceCampaignTestImpl(spaceId, input)
 }

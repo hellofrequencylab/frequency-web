@@ -158,7 +158,7 @@ export async function EmailBody({ slug, editId, to, start }: { slug: string; edi
             unavailable={Boolean(editId) && !editing && !staffViewing}
             initial={
               editing
-                ? { id: editing.id, subject: editing.subject, body: editing.body, topic: editing.topic, filter: editing.filter }
+                ? { id: editing.id, subject: editing.subject, body: editing.body, topic: editing.topic, filter: editing.filter, preheader: editing.preheader }
                 : preset
                   ? { subject: started?.subject ?? '', body: started?.body ?? '', topic: MEMBER_SEGMENT_TOPIC, filter: { tag: null, memberSegment: preset } }
                   : savedPreset
