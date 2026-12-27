@@ -19,7 +19,8 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { EmailEnableCard } from '@/components/spaces/email/email-enable-card'
-import { ComposerShell } from '@/components/spaces/email/composer-shell'
+import { envFlag } from '@/lib/env/string'
+import { WriterSwitch } from '@/components/spaces/email/writer-switch'
 import { CampaignList } from '@/components/spaces/email/campaign-list'
 import { AnalyticsPanel } from '@/components/spaces/email/analytics-panel'
 import { OutcomesPanel } from '@/components/spaces/email/outcomes-panel'
@@ -150,7 +151,9 @@ export async function EmailBody({ slug, editId, to, start }: { slug: string; edi
 
         <section>
           <SectionHeader title={editing ? 'Edit campaign' : 'New campaign'} />
-          <ComposerShell
+          <WriterSwitch
+            phoneWriter={envFlag('EMAIL_EDITOR_V2_ENABLED')}
+            brandName={brandName}
             key={editId ?? (preset ? `to-${preset}` : savedPreset ? `to-${to}` : start ? `start-${start}` : 'new')}
             unavailable={Boolean(editId) && !editing && !staffViewing}
             initial={
