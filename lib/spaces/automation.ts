@@ -213,6 +213,12 @@ const STEP_COLS = 'id, sequence_id, space_id, step_order, delay_hours, subject, 
 const SEQ_COLS_PERSONAL = `${SEQ_COLS}, mode, from_name, daily_cap, approval_mode`
 const STEP_COLS_PERSONAL = `${STEP_COLS}, reply_in_thread`
 
+/** The sequence a rule enrolls into (EMAIL-166), read off its stored action config. */
+function ruleSequenceId(raw: unknown): string | null {
+  const id = raw && typeof raw === 'object' ? (raw as Record<string, unknown>).sequenceId : null
+  return typeof id === 'string' && id ? id : null
+}
+
 function mapRule(r: Row): SpaceAutomationRule {
   return {
     id: String(r.id),
@@ -222,6 +228,7 @@ function mapRule(r: Row): SpaceAutomationRule {
     config: normalizeEmailConfig(r.action_config),
     enabled: r.enabled !== false,
     createdAt: (r.created_at as string) ?? null,
+    sequenceId: ruleSequenceId(r.action_config),
   }
 }
 

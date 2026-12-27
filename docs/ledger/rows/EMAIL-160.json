@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-160",
+  "title": "Vera writes a reply in Messages; the owner reads it and taps Send",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/ai/reply-draft-core.ts",
+    "ref": "Smart email plan 5.2; design screens S5a / S5d / P9; ADR-2045"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. The inbox's Vera returns a question checklist only (lib/comms/vera-conversation.ts, ADR-1939 ruling 4 kept outside Email by ADR-2044). BUILT behind MESSAGES_VERA_REPLY_ENABLED (off; owner card 2026-12-27 'Yes, a draft you tap to send', ADR-2045): on a waiting email thread in Messages, Write a reply drafts from the thread (no private notes) and the Space's about, active services with prices and the Offer times block. Reply ready shows the editable draft with Send (the inbox's own reply action); This one is yours shows why for refunds, complaints, personal or missing-fact messages. parseReplyDraft drops any dollar amount or link not in the facts, dashes, placeholders and bad JSON. Feature key reply-draft (Haiku, $1/day). No migration. Next: 5.3 voice to draft.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-160.mjs",
+    "checked": "2026-12-27",
+    "evidence": "Fails on main (no reply-writing action). Passes after; vitest reply-draft-core (4) and messages-core passed; eslint, subset typecheck and the repo guards pass."
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}

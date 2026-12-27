@@ -31,10 +31,15 @@ export const metadata = {
 
 export default async function SpaceAutomationPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>
+  searchParams: Promise<{ sequence?: string | string[] }>
 }) {
   const { slug } = await params
+  // EMAIL-166: ?sequence=<id> opens one sequence in the builder (behind SEQUENCES_BUILDER_ENABLED).
+  const seqParam = (await searchParams).sequence
+  const sequence = typeof seqParam === 'string' ? seqParam : undefined
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -64,7 +69,7 @@ export default async function SpaceAutomationPage({
         title="Automation"
         description="Rules and drip sequences for this space."
       >
-        <AutomationBody slug={slug} />
+        <AutomationBody slug={slug} sequence={sequence} />
       </ConsoleFocusTemplate>
     )
   }
@@ -80,7 +85,7 @@ export default async function SpaceAutomationPage({
     >
       {/* EMAIL-156 (plan 3.7): behind the Email Home switch, Sequences is one of the six Email tabs. */}
       {envFlag('EMAIL_HOME_V2_ENABLED') && <SpaceEmailTabs slug={slug} view="sequences" />}
-      <AutomationBody slug={slug} />
+      <AutomationBody slug={slug} sequence={sequence} />
     </ConsoleFocusTemplate>
   )
 }

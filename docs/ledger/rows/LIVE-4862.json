@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4862",
+  "title": "The system map and app notes still described the Programs model from before the rebuild",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/system-map/graph.json",
+    "ref": "Daniel 2026-12-27: be sure every surface represents the Channels, Circles and Programs changes; pay special attention to /build/system-map."
+  },
+  "detail": "BEFORE: /build/system-map said a Starter's Circle could 'connect a formal Chapter separately' (x6), had a 'Link a Chapter' node and 'Formal Chapter affiliation is linked separately', named the home Circles only as 'the group that anchors' the Program, called the feast Program 'The Celestial Table', had no node for what a Circle page shows (#6741), did not say Programs lead the Channels list (#6739), and called Network member Spaces chapters (#6738 renamed them Locations). The /build/apps notes, App Studio audit and Spaces audit still listed Chapters and enrollment for the Program and Network apps. FIX: graph.json, map-catalog, app-notes, app-audit and spaces-audit data say Chapter badge (automatic), Home Circle apart from Chapters, Celestial Table, What it does (circle4) and Locations. Prod data: two chat rooms and one to-do renamed to Celestial Table (backups ops_backup.ct_rename_20261227_rooms / _tasks).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4862.mjs",
+    "checked": "2026-12-27",
+    "evidence": "Fails on main (formal Chapter x8, The Celestial Table, Network chapters, no circle4), passes after."
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}

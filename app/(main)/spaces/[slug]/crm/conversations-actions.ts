@@ -49,6 +49,11 @@ import { listSpaceAssignableAgents } from '@/lib/comms/workspace'
 import { CONVERSATION_STATUSES, CONVERSATION_PRIORITIES, type ConversationPriority } from '@/lib/comms/labels'
 import { veraDraftReply, veraSummarize, veraSuggestTriage } from '@/lib/comms/vera-conversation'
 import { readOfferTimes } from '@/lib/messages/offer-times-read'
+import { veraReplyDraft } from '@/lib/ai/reply-draft'
+import type { ReplyDraft } from '@/lib/ai/reply-draft-core'
+import { listBookableServices } from '@/lib/spaces/booking'
+import { getWorkspaceThread } from '@/lib/comms/workspace'
+import { envFlag } from '@/lib/env/string'
 import { isBlockedBetween } from '@/lib/blocking'
 import { makeChatToken } from '@/lib/comms/chat-token'
 import { loadSupportChatHistory, type ChatMessage } from '@/lib/comms/support-chat'
@@ -394,6 +399,41 @@ export async function draftSpaceConversationReplyAction(
   const gated = await gateConversation(slug, conversationId)
   if ('error' in gated) return fail(gated.error)
   return veraDraftReply(gated.conv.id, gated.gate.viewerProfileId)
+}
+
+/** EMAIL-160 (plan 5.2): Vera writes a reply the owner reads in Messages and taps to send, or says the message
+ *  is the owner's to answer. Only the thread (no private notes) and the Space's own facts: about, active
+ *  services with prices, real open times. Sends nothing; Send goes through sendSpaceConversationReplyAction. */
+export async function writeSpaceConversationReplyAction(
+  slug: string,
+  conversationId: string,
+): Promise<ActionResult<ReplyDraft>> {
+  if (!envFlag('MESSAGES_VERA_REPLY_ENABLED')) return fail('Vera replies are not on yet.')
+  const gated = await gateConversation(slug, conversationId)
+  if ('error' in gated) return fail(gated.error)
+  const { gate, conv } = gated
+  const [thread, services, offer] = await Promise.all([
+    getWorkspaceThread(conv.id),
+    listBookableServices(gate.spaceId).catch(() => []),
+    readOfferTimes({ id: gate.spaceId, slug: gate.slug }),
+  ])
+  if (!thread) return fail('That conversation no longer exists.')
+  const said = thread.messages
+    .filter((m) => !m.isInternal && (m.direction === 'inbound' || m.direction === 'outbound'))
+    .map((m) => ({ from: m.direction === 'inbound' ? ('them' as const) : ('us' as const), body: m.body }))
+  if (said.length === 0 || said[said.length - 1].from !== 'them') return fail('Nothing here is waiting on a reply.')
+  const price = (cents: number | null) => (cents == null ? 'free' : `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`)
+  const draft = await veraReplyDraft(
+    {
+      spaceName: gate.brandName,
+      about: gate.space.about ?? gate.space.tagline ?? null,
+      services: services.map((s) => ({ name: s.name, price: price(s.priceCents), minutes: s.durationMinutes || null })),
+      openTimes: 'error' in offer ? null : offer.text,
+      thread: said,
+    },
+    { profileId: gate.viewerProfileId, spaceId: gate.spaceId },
+  )
+  return draft ? ok(draft) : fail('Vera could not write this one. Open it and reply yourself.')
 }
 
 /** BOOK-022: three real open times with book links, for the owner to add to the reply they are writing.

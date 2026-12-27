@@ -25,6 +25,7 @@ The first time, you'll see **Turn on email**. Read the Space email policy linked
 When you open **Email**, you may land on **Home** first. It shows what to do next, in this order:
 
 - **Tell Vera what you want to send.** Type one sentence, like "Invite last month's guests to Sunday circle", and tap **Draft it**. Vera writes a first draft from your words and your Space's details (your next events, your about text) and opens it for you. Change anything, then send or schedule it yourself.
+- **Speak it instead.** Hold **Hold to speak** under the Vera box and say what you want to send. Let go when you are done and your words appear in the box, ready to read and change before you tap **Draft it**. Your phone or browser turns your voice into text; we do not keep a recording. If your browser cannot listen, the button does not show.
 - **Start an email.** Tap **New email**, or start from **Event invite**, **News note**, **Welcome** or **Win back** for a short first draft in your Space's name. Change any word before it goes.
 - **Needs you.** Autopilot emails waiting for your OK, and any email that did not send, with a button to open it.
 - **Coming up.** Emails you scheduled, with the day and time.
@@ -61,6 +62,8 @@ On **Settings**, you set how your emails look (colors and heading font), who the
 Email has six tabs: **Home**, **Emails**, **Sequences**, **Audiences**, **Results** and **Settings**. Your colors and the canvas designer now sit under Settings, and your automatic emails under Sequences, so the old pages still open, inside the same tabs.
 
 Each email on the **Emails** tab has a **···** menu. A sent email offers **See results** and **Duplicate**. A scheduled one can **Move to drafts**, so it waits until you send or schedule it again. A draft, or one that did not send, can be **Duplicated** or **Deleted**. Duplicate makes a new draft with the same words and audience, and nothing sends until you say so.
+
+**Good moments to write** sits under New email on Email Home. When an event you host is coming up in the next two weeks and still has room, it shows here with the seats left. **Review and send** opens a short invite you can change (Vera writes it when she is on), and nothing goes out until you send it. **Not now** sets it aside so we do not ask about it again, and **Undo** brings it back.
 
 ## Make it look like you
 
@@ -104,6 +107,12 @@ Each one runs again for every new moment: a regular who RSVPs to your next event
 
 The event emails go to that event's own guests as notes from the host, so they reach someone who RSVP'd even if they never signed up for your newsletter. Anyone who turned off event emails from you won't get them.
 
+## Build a sequence, top to bottom
+
+A sequence is a short run of emails that go out one after another. On **Automation**, select **Open** beside a sequence to see it from top to bottom: what starts it (for example, when someone joins a membership), each email with the wait before it, and the rule that stops it. It stops for a person the moment they reply, book, claim their event, unsubscribe, bounce or mark it as spam, so nobody gets a follow up after they already answered.
+
+Select **Edit** on an email to change its words or how many days it waits. **Add an email** puts a new one at the end. **Sends as** picks **Newsletter** (from your Space, with your footer and unsubscribe link) or **Personal** (one to one, warm contacts first, a few a day). **Pause** stops new sends while you work on it.
+
 ## Tell your people about a new event
 
 When your Space hosts an event, open the event page and tap **Tell your people** (it also opens on its own the first time). You get:
@@ -146,6 +155,10 @@ Every plan includes a monthly send allowance, and paid plans lift it. You'll see
 ### How do I add a photo to an email?
 
 Select a photo spot in the email to open **Choose a photo**. Pick one from your library, select **Upload**, or drag photos from your computer straight onto the window. You can drop several at once; they upload one after another and the window shows how far along it is. Then crop it if you like, add a short description, and select **Use this photo**.
+
+### How do I move a block in an email?
+
+In the list of blocks beside the email, press and hold the grip on a block's left and drag it where you want it. This works with a finger on a phone or tablet as well as with a mouse. You can also tap the up and down arrows on the block, or select the grip and press the up and down arrow keys.
 
 ### Why are some people left out of the count?
 

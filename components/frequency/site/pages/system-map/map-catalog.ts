@@ -57,7 +57,7 @@ const groups = {
   },
   "partners": {
     "name": "Network",
-    "desc": "Coordinate listings and activity across independent Spaces or managed chapters.",
+    "desc": "Coordinate listings and activity across independent Spaces or managed locations.",
     "ids": ["partner", "network", "invitations"],
     "icon": "handshake",
     "color": "events"
@@ -240,7 +240,7 @@ const flows = [
   ["Open a Space", "spaces", "launch space web spot drive email insight", "Set up the Space, publish its website and invite people to take part."],
   ["Share a chart with permission", "personal", "user matrix chart", "Personal charts stay private. An authorized Space manager needs permission to prepare a client report."],
   ["Plan a program", "spaces", "maps staff time program learn", "Turn a map into a project. Team manages roles, Calendar organizes the work and Journeys carries the lessons."],
-  ["Connect several Spaces", "partners", "space plan members partner network", "Independent partners can share listings. Managed chapters have their own controls."],
+  ["Connect several Spaces", "partners", "space plan members partner network", "Independent partners can share listings. Managed locations have their own controls."],
   ["Find a home", "market", "housing market chat trust", "Housing is on hold. This shows the intended route from a listing to a private conversation."],
   ["Support a cause", "market", "give wallet money insight", "A donor contributes. The Space checks payment status and reviews results."],
   ["Keep a private journal", "personal", "mindless journal user infra", "A member records a reflection and chooses what to keep private."],
