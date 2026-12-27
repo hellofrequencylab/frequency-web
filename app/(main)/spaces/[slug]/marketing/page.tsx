@@ -11,6 +11,7 @@ import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
 import { SpaceEmailWorkspace } from '@/components/spaces/marketing/space-email-workspace'
 import { SpaceEmailTabs } from '@/components/spaces/email/space-email-tabs'
 import { envFlag } from '@/lib/env/string'
+import { designerVersion } from '@/lib/email-studio/designer-flag'
 import { consoleBack } from '@/lib/spaces/console-back'
 
 // SPACE MARKETING (Email in the Business CRM, P1 · deliverable 2). The full on-canvas email editor embedded in
@@ -29,10 +30,15 @@ export const metadata = {
 
 export default async function SpaceMarketingPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>
+  searchParams?: Promise<{ open?: string | string[] }>
 }) {
   const { slug } = await params
+  // EMAIL-174: the Emails list opens a designed draft here by id (?open=), not the newest one.
+  const openRaw = (await searchParams)?.open
+  const openId = typeof openRaw === 'string' && /^[0-9a-f-]{36}$/i.test(openRaw) ? openRaw : undefined
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -84,12 +90,18 @@ export default async function SpaceMarketingPage({
       back={consoleBack(slug, 'marketing')}
       eyebrow={brandName}
       title="Email"
-      description="Design a branded email on the canvas, block by block. It starts in your space colors."
+      description={designerVersion() ? undefined : 'Design a branded email on the canvas, block by block. It starts in your space colors.'}
       width="full"
     >
       <SpaceEmailTabs slug={space.slug} view={envFlag('EMAIL_HOME_V2_ENABLED') ? 'settings' : undefined} />
       {staffViewing && <StaffPreviewBanner spaceName={brandName} />}
-      <SpaceEmailWorkspace spaceId={space.id} initialCampaigns={initialCampaigns} colors={colors} />
+      <SpaceEmailWorkspace
+        spaceId={space.id}
+        initialCampaigns={initialCampaigns}
+        colors={colors}
+        initialId={openId}
+        backHref={envFlag('EMAIL_HOME_V2_ENABLED') ? `/spaces/${space.slug}/settings/email?view=emails` : undefined}
+      />
     </FocusTemplate>
   )
 }

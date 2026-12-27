@@ -22,7 +22,8 @@ import { ComposeActions, ComposeFields, ComposeToolbar, useSubjectEmoji } from '
 import { EmailContextBar } from './context-bar'
 import { EmailPreview } from './preview'
 import { EmailCanvasEditor, NodeEmailCanvasEditor } from './email-canvas-editor'
-import { NodeSeeder } from './email-canvas-model'
+import { NodeSeeder, useLegacyEmailModel, useNodeEmailModel } from './email-canvas-model'
+import { EmailDesignerView, type DesignerEnvelope } from './designer/email-designer'
 import { deleteSharedSection, listSavedSections, saveSharedSection } from '@/lib/email-studio/saved-sections-actions'
 import type { SavedLibrary } from '@/lib/email-studio/saved-sections'
 import { saveEmailCampaign, sendTestEmail, type LoadedEmailCampaign } from '@/app/(main)/admin/email-studio/actions'
@@ -150,6 +151,14 @@ function StudioCompose({
       </div>
     </>
   )
+}
+
+type DesignerProps = Omit<Parameters<typeof EmailDesignerView>[0], 'model'>
+function LegacyDesigner(props: DesignerProps) {
+  return <EmailDesignerView model={useLegacyEmailModel()} {...props} />
+}
+function NodeDesigner(props: DesignerProps) {
+  return <EmailDesignerView model={useNodeEmailModel()} {...props} />
 }
 
 export function EmailEditorPane({
@@ -369,6 +378,28 @@ export function EmailEditorPane({
     />
   )
   const nodeLayout = campaign.nodeLayout
+  // EMAIL-174: the redesigned designer (screens D3, D4, D5) on every canvas door, behind EMAIL_DESIGNER_V3_ENABLED
+  // (the loader sets `designer`). Same providers, seed and saves; only the frame changes.
+  if (arrangement === 'canvas' && campaign.designer === 'v3') {
+    const envelope: DesignerEnvelope = {
+      ...composeFields,
+      fromFixed: campaign.fromFixed,
+      audience: campaign.context.audience,
+      status: campaign.context.status,
+    }
+    const designer = { colors, library: sharedLibrary, campaignId: id, envelope, sendTest, lead: studioBar, review: sidebar }
+    return nodeLayout ? (
+      <NodeLayoutProvider save={saveNodes}>
+        <NodeSeeder layout={nodeLayout} />
+        <NodeDesigner {...designer} />
+      </NodeLayoutProvider>
+    ) : (
+      <EntityLayoutProvider kind="email" save={save}>
+        <LayoutSeeder layout={campaign.layout} />
+        <LegacyDesigner {...designer} />
+      </EntityLayoutProvider>
+    )
+  }
   if (arrangement === 'canvas' && nodeLayout) {
     // A node document (render_path_email on): the canvas runs on its own node store, so a block type can repeat.
     return (

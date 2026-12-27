@@ -154,6 +154,8 @@ On a computer the email is the page too. **From**, **To**, **Subject** and the *
 
 **Email Home.** Home starts with Vera and the quick starts, then Needs you (approvals and anything that did not send, or a note that nothing needs you), what is coming up and who it goes to, what your emails brought, and the sequences that are running.
 
+**The email, as it lands.** The designer shows your email the way people will get it. Type the subject and preview line right inside it, click any block to move it or change it, and use Add a block at the end to put in words, photos, a live event and more. Checks and a test send sit on the right, with Design for the block you picked. Opening a draft from Emails opens that exact draft.
+
 ## Common questions
 
 ### How many emails can I send?
