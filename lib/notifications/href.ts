@@ -23,7 +23,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** The Space screens a notice can open. Each is slug-addressed while the row carries only an id, so the
  *  "Spaces you run" hub resolves it on arrival (lib/spaces/notice-href.ts), as it does for a Plan. */
-const SPACE_NOTICE_SCREENS = ['space_listings', 'space_partners', 'space_chapters', 'space_console', 'space_collaborators', 'team_invite', 'network_event'] as const
+const SPACE_NOTICE_SCREENS = ['space_listings', 'space_partners', 'space_chapters', 'space_console', 'space_collaborators', 'team_invite', 'network_event', 'space_approvals'] as const
 export type SpaceNoticeScreen = (typeof SPACE_NOTICE_SCREENS)[number]
 export function isSpaceNoticeScreen(value: unknown): value is SpaceNoticeScreen {
   return (SPACE_NOTICE_SCREENS as readonly unknown[]).includes(value)
