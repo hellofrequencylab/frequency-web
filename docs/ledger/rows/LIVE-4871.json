@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4871",
+  "title": "Photos picked straight from a phone or computer can be edited and cropped before they upload",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/image-edit/use-edit-before-upload.tsx",
+    "ref": "Daniel 2026-12-27: edit and crop \"everywhere else for that matter\"; LIVE-4870 covered every Loom-backed field, this covers the photo pickers that open the device file dialog directly."
+  },
+  "detail": "useEditBeforeUpload() opens the chosen photo in the shared editor (LIVE-4870) before the control's own upload runs: Use this edit, Use as is, or Cancel. HEIC is prepared to JPEG first so it can be drawn; GIF and SVG, a failed prep, or a photo the browser cannot decode skip the step and upload untouched, so it never blocks an upload that worked before. Wired into the feed composer, Take a profile pic, event photos, event recaps, onboarding and join profile photos (square), the join feature funnel, the Frequency join page, the Spotlight background and Create a Space photo tiles (round tiles crop square). The editor loads lazily on pick.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4871.mjs",
+    "evidence": "probe fails on main (no edit-before-upload step), passes on this branch",
+    "checked": "2026-12-27"
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}

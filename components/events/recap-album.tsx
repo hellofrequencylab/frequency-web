@@ -7,6 +7,7 @@ import { uploadEventMedia, deleteEventMedia } from '@/app/(main)/events/[slug]/s
 import { prepareImageForUpload, SERVER_MAX_BYTES } from '@/lib/library/image-shrink'
 import { safeUploadPreviewSrc } from '@/lib/safe-image-src'
 import { Input } from '@/components/ui/field'
+import { useEditBeforeUpload } from '@/components/image-edit/use-edit-before-upload'
 import { Button } from '@/components/ui/button'
 
 export type RecapPhoto = {
@@ -39,10 +40,16 @@ export function RecapAlbum({
   const [error, setError] = useState('')
   const [pending, startTransition] = useTransition()
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const photoEdit = useEditBeforeUpload()
 
-  async function pickImage(e: React.ChangeEvent<HTMLInputElement>) {
+  function pickImage(e: React.ChangeEvent<HTMLInputElement>) {
     const raw = e.target.files?.[0]
     if (!raw) return
+    // Edit and crop first if they like (LIVE-4871), then the same checks and upload as before.
+    photoEdit.open(raw, (f) => attachImage(f))
+  }
+
+  async function attachImage(raw: File) {
     if (!raw.type.startsWith('image/')) {
       setError('Only image files work here.')
       if (fileInputRef.current) fileInputRef.current.value = ''
@@ -141,7 +148,8 @@ export function RecapAlbum({
 
           {error && <p className="mt-1.5 text-meta text-danger">{error}</p>}
 
-          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => void pickImage(e)} />
+          <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={pickImage} />
+          {photoEdit.dialog}
 
           {imageFile && (
             <div className="mt-2 flex items-center gap-2">

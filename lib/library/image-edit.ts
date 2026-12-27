@@ -14,3 +14,8 @@ export function adjustFilter(a: Adjust): string {
   if (a.saturation !== 100) parts.push(`saturate(${a.saturation}%)`)
   return parts.length ? parts.join(' ') : 'none'
 }
+
+/** Photos the editor leaves alone: an SVG is not pixels, and redrawing a GIF would drop its animation. */
+export function skipsEditing(type: string, name: string): boolean {
+  return /^image\/(svg\+xml|gif)$/i.test(type) || /\.(svg|gif)$/i.test(name)
+}

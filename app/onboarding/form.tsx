@@ -10,6 +10,7 @@ import { WizardShell } from '@/components/templates'
 import { EmailOptInCard } from '@/components/onboarding/email-opt-in'
 import { Select } from '@/components/ui/select'
 import { Input } from '@/components/ui/field'
+import { useEditBeforeUpload } from '@/components/image-edit/use-edit-before-upload'
 import { SITE_DESIGN } from '@/lib/theme/design'
 
 // FREQUENCY (ADR-1737, build-time): the fields wear the members kit's `.input` (WizardShell stamps and
@@ -100,9 +101,18 @@ export default function OnboardingForm({ userId, userEmail, initialHandle, regio
 
   // ── Helpers ──────────────────────────────────────────────────────────────
 
-  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  const photoEdit = useEditBeforeUpload({ aspect: 1 })
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const raw = e.target.files?.[0]
     if (!raw) return
+    // Edit and crop first if they like (LIVE-4871), then the same checks and upload as before.
+    photoEdit.open(raw, (f) => uploadHandleFileChange(f))
+
+  }
+
+
+  async function uploadHandleFileChange(raw: File) {
     setUploadError('')
     // Prep in the browser first (the shared seam): an iPhone HEIC is converted to JPEG (a raw HEIC
     // previews and stores broken in every browser but Safari), then big photos are downscaled. An
@@ -387,8 +397,9 @@ export default function OnboardingForm({ userId, userEmail, initialHandle, regio
                       type="file"
                       accept="image/*"
                       className="hidden"
-                      onChange={(e) => void handleFileChange(e)}
+                      onChange={handleFileChange}
                     />
+                  {photoEdit.dialog}
                   </div>
                   {uploadError && <p className="text-meta text-danger">{uploadError}</p>}
 

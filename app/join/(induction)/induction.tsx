@@ -54,6 +54,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Select } from '@/components/ui/select'
 import { Input } from '@/components/ui/field'
 import { safeUploadPreviewSrc } from '@/lib/safe-image-src'
+import { useEditBeforeUpload } from '@/components/image-edit/use-edit-before-upload'
 import { choiceTileClasses } from '@/components/ui/choice-tile'
 
 /** `unchecked`: nobody answered the check (LIVE-4670). They may go on; the profile's unique rule decides at the end. */
@@ -545,9 +546,15 @@ function DawnInduction({ userId = '', userEmail = '', initialHandle = '', previe
   const identityValid = displayName.trim().length > 0 && formatOk && (handleStatus === 'available' || handleStatus === 'unchecked')
 
   // ── Helpers ────────────────────────────────────────────────────────────────
-  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  const photoEdit = useEditBeforeUpload({ aspect: 1 })
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
+    // Edit and crop first if they like (LIVE-4871), then the same checks and upload as before.
+    photoEdit.open(file, (f) => uploadHandleFileChange(f))
+  }
+
+  async function uploadHandleFileChange(file: File) {
     setUploadError('')
     setAvatarUrl('')
     // Prep in the browser first (the shared seam): an iPhone HEIC is converted to JPEG (a raw HEIC
@@ -1307,6 +1314,7 @@ function DawnInduction({ userId = '', userEmail = '', initialHandle = '', previe
                       </span>
                     </Button>
                     <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+                    {photoEdit.dialog}
                     {uploadError && <p className="text-meta text-danger">{uploadError}</p>}
                     <p className="text-body-lg leading-relaxed text-muted">{VERA.identity.body}</p>
                     <div className="mt-2 flex flex-col items-center gap-3 md:items-start">
