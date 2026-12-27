@@ -13833,7 +13833,7 @@
       "migrations": [
         {
           "file": "supabase/migrations/20270405120000_member_card_prints.sql",
-          "sha256": "42a01572594b43c270e92ff8cffd333b29ab69125157657b6a7d0e1da932e401"
+          "sha256": "e9dad2c659cdc92f2af8f4a1b9a9d167ff672fe5a0081607ef23b9dc69eb9638"
         }
       ],
       "reviewedChanges": [
@@ -13842,6 +13842,13 @@
           "status": "added",
           "sha256": "604a7e6b67f7629eafcccf28c000d54d81ecf436351602bb787fb1528df9e948",
           "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "807027226ef4ee98d239896fa60b813cc4d2e0309dee08ba0af94db9592e6d73",
+          "baseMode": "100644",
           "headMode": "100644"
         },
         {
@@ -13866,10 +13873,31 @@
           "headMode": "100644"
         },
         {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "02fcdee85a1656130ddc727d258ed25a83dd345042061bd5b388714f44a40c85",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
           "file": "scripts/probes/LIVE-4885.mjs",
           "status": "added",
           "sha256": "350ce500f7464754390836875b4d1a896ab4fa2b56e1ad9564dbc4d58c2e315f",
           "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "282a6ac8e3e505bd945aab6f91f7bdf4ea36e7947cca4c05ea1b05e84200c3dd",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-surface.txt",
+          "status": "modified",
+          "sha256": "5ffb2708c5a11a26eb7e2f1ddf97231e2f234b93186f848737b8dc255262fc92",
+          "baseMode": "100644",
           "headMode": "100644"
         },
         {
@@ -13882,8 +13910,15 @@
         {
           "file": "supabase/migrations/20270405120000_member_card_prints.sql",
           "status": "added",
-          "sha256": "42a01572594b43c270e92ff8cffd333b29ab69125157657b6a7d0e1da932e401",
+          "sha256": "e9dad2c659cdc92f2af8f4a1b9a9d167ff672fe5a0081607ef23b9dc69eb9638",
           "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/money_trust_vera_policy_matrix.test.sql",
+          "status": "modified",
+          "sha256": "2f70bae84341202a497a507a74a05b1760dc1bd87cecfa171e7ab529af453c2e",
+          "baseMode": "100644",
           "headMode": "100644"
         }
       ],
