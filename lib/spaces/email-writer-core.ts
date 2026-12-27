@@ -66,6 +66,25 @@ export function writerChecks(d: WriterDraft): WriterCheck[] {
   ]
 }
 
+/** The checks the email DESIGNER shows under its envelope (EMAIL-173): the same words as the writer, for the parts a
+ *  designer door owns (subject, preview line, footer). Blocks carry the words, so the body checks stay with the
+ *  designer's own canvas. Pure. */
+export function designerChecks(d: { subject: string; preheader: string }): WriterCheck[] {
+  const subject = d.subject.trim()
+  const blank = unfilledBlank(d.subject, '')
+  return [
+    subject ? { key: 'subject', label: 'Subject is set', state: 'pass' } : { key: 'subject', label: 'Add a subject', state: 'fix' },
+    !subject || subject.length <= PHONE_SUBJECT_MAX
+      ? { key: 'subject-fit', label: 'Subject fits a phone', state: 'pass' }
+      : { key: 'subject-fit', label: `Subject is ${subject.length} letters. A phone shows about ${PHONE_SUBJECT_MAX}`, state: 'look' },
+    blank ? { key: 'blank', label: `Fill in ${blank}`, state: 'fix' } : { key: 'blank', label: 'No blanks left to fill in', state: 'pass' },
+    d.preheader.trim()
+      ? { key: 'preview', label: 'Preview line is set', state: 'pass' }
+      : { key: 'preview', label: 'Add a preview line so people see more than the subject', state: 'look' },
+    { key: 'footer', label: 'Footer and unsubscribe are added', state: 'pass' },
+  ]
+}
+
 /** The line at the top of Checks and on Review. Pure. */
 export function checksSummary(checks: readonly WriterCheck[]): { state: CheckState; line: string } {
   const fix = checks.filter((c) => c.state === 'fix').length
