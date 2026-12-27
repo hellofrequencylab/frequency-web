@@ -13465,14 +13465,21 @@
         {
           "file": "scripts/admin-client-baseline.txt",
           "status": "modified",
-          "sha256": "70d172201a6fd6119d04fc062412120015984c15009b68a262a75ca7c00a7cad",
+          "sha256": "530984399b15e9d6403ff564c60939d6dad5c20c34a74b7ad4b1ddf8a4ec587b",
           "baseMode": "100644",
           "headMode": "100644"
         },
         {
           "file": "scripts/check-schema-contract.mjs",
           "status": "modified",
-          "sha256": "5cf9bae3f369916c14412d40682871158f897f286d1c250c5eab5b6e501b0029",
+          "sha256": "37e4c3167f471503d195bb384619a5d490806e8f9b6073db787bfaca3b60a071",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/check-shipped-ids.mjs",
+          "status": "modified",
+          "sha256": "343ab47235848bb8605805df7eb2be94f5deb108eb3810eb90e61161e83da866",
           "baseMode": "100644",
           "headMode": "100644"
         },
