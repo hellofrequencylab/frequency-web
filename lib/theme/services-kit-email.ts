@@ -64,6 +64,8 @@ interface ServicesKitEmailFacts {
   ctaUrl?: string
   ctaLabel?: string
   quote?: string
+  /** The opening line under the headline, in the Space's own words. Absent: the type's default. */
+  lead?: string
 }
 
 interface Spec {
@@ -164,7 +166,8 @@ function spec(type: ServicesEmailType, b: ServicesKitEmailBrand, f: ServicesKitE
 
 /** Build one of the eleven Services emails. Pure: same input, same bytes. */
 export function servicesKitEmail(type: ServicesEmailType, brand: ServicesKitEmailBrand, facts: ServicesKitEmailFacts = {}): ServicesKitEmail {
-  const sp = spec(type, brand, facts)
+  const sp0 = spec(type, brand, facts)
+  const sp = facts.lead ? { ...sp0, lead: facts.lead } : sp0
   const first = brand.owner.split(' ')[0] || brand.owner
   const day = brand.register === 'day'
   const N = day ? DAY : NIGHT
