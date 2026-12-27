@@ -152,6 +152,8 @@ On a computer the email is the page too. **From**, **To**, **Subject** and the *
 
 **Designing an email.** Wherever you design an email (Marketing, a message to one member, the CRM), the top works like the writer: Subject and Preview line first, then Checks that say what to fix, and the sender name, email type and replies under More options.
 
+**Email Home.** Home starts with Vera and the quick starts, then Needs you (approvals and anything that did not send, or a note that nothing needs you), what is coming up and who it goes to, what your emails brought, and the sequences that are running.
+
 ## Common questions
 
 ### How many emails can I send?

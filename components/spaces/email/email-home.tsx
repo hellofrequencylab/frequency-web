@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { buttonClasses } from '@/components/ui/button'
 import { SectionHeader } from '@/components/ui/section-header'
 import { StatCard } from '@/components/ui/stat-card'
+import { StatusChip } from '@/components/admin/status'
 import { EMAIL_STARTS } from '@/lib/spaces/email-starts'
 import type { EmailHome as EmailHomeData } from '@/lib/spaces/email-home'
 import { VeraAskBox } from './vera-ask-box'
@@ -54,20 +55,6 @@ export function EmailHome({
 
   return (
     <div className="space-y-8">
-      {home.failed && (
-        <section aria-labelledby="email-home-failed" className="rounded-card border border-border bg-surface p-5 lift-1">
-          <h2 id="email-home-failed" className="text-card-title text-text">{home.failed.subject || 'An email'} did not send</h2>
-          <p className="mt-1 text-body-sm text-muted">
-            {home.failed.reason || 'It stopped before everyone got it.'} Nobody will get it twice.
-          </p>
-          {!readOnly && (
-            <Link href={`${base}?edit=${encodeURIComponent(home.failed.id)}`} className={buttonClasses('primary', 'md', 'mt-4')}>
-              Open it
-            </Link>
-          )}
-        </section>
-      )}
-
       <section aria-labelledby="email-home-start">
         {home.firstVisit ? (
           <>
@@ -75,11 +62,7 @@ export function EmailHome({
             <p className="mt-1 text-body-sm text-muted">Pick a start. You write it, and you decide what goes out.</p>
           </>
         ) : (
-          <SectionHeader
-            id="email-home-start"
-            title="New email"
-            action={readOnly ? undefined : <Link href={`${base}?new=1`} className={buttonClasses('primary', 'md')}>New email</Link>}
-          />
+          <h2 id="email-home-start" className="sr-only">Start an email</h2>
         )}
         {vera && !readOnly && (
           <div className="mt-4 rounded-card border border-border bg-surface p-4 lift-1">
@@ -109,20 +92,40 @@ export function EmailHome({
 
       {moments}
 
-      {home.waiting > 0 && (
-        <section aria-labelledby="email-home-needs">
-          <SectionHeader id="email-home-needs" title="Needs you" count={needs} />
+      <section aria-labelledby="email-home-needs">
+        <SectionHeader id="email-home-needs" title="Needs you" count={needs || undefined} />
+        {needs === 0 ? (
+          <div className="rounded-card border border-border bg-surface px-4 py-4 lift-1">
+            <p className="text-body-sm font-semibold text-text">Nothing needs you right now</p>
+            <p className="text-meta text-muted">Approvals, held emails and failed sends show up here.</p>
+          </div>
+        ) : (
           <ul className="divide-y divide-border rounded-card border border-border bg-surface lift-1">
-            <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-              <div className="min-w-0">
-                <p className="text-body-sm font-semibold text-text">{plural(home.waiting, 'Autopilot email')} waiting for your OK</p>
-                <p className="text-meta text-muted">Each one waits up to 48 hours, then it is let go.</p>
-              </div>
-              <Link href={`${automation}#waiting`} className={buttonClasses('secondary', 'md')}>Review</Link>
-            </li>
+            {home.waiting > 0 && (
+              <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="text-body-sm font-semibold text-text">{plural(home.waiting, 'Autopilot email')} waiting for your OK</p>
+                  <p className="text-meta text-muted">Each one waits up to 48 hours, then it is let go.</p>
+                </div>
+                <Link href={`${automation}#waiting`} className={buttonClasses('secondary', 'md')}>Review</Link>
+              </li>
+            )}
+            {home.failed && (
+              <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="text-body-sm font-semibold text-text">{home.failed.subject || 'An email'} did not send</p>
+                  <p className="text-meta text-muted">{home.failed.reason || 'It stopped before everyone got it.'} Nobody will get it twice.</p>
+                </div>
+                {!readOnly && (
+                  <Link href={`${base}?edit=${encodeURIComponent(home.failed.id)}`} className={buttonClasses('secondary', 'md')}>
+                    See why
+                  </Link>
+                )}
+              </li>
+            )}
           </ul>
-        </section>
-      )}
+        )}
+      </section>
 
       {home.comingUp.length > 0 && (
         <section aria-labelledby="email-home-coming">
@@ -136,9 +139,12 @@ export function EmailHome({
               <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
                   <p className="truncate text-body-sm font-semibold text-text">{c.subject || 'Untitled email'}</p>
-                  <p className="text-meta text-muted">{when(c.at, timeZone)}</p>
+                  <p className="text-meta text-muted">
+                    {when(c.at, timeZone)}
+                    {c.people > 0 ? `, to ${plural(c.people, 'person', 'people')}` : ''}
+                  </p>
                 </div>
-                <span className="shrink-0 text-meta text-muted">Scheduled</span>
+                <StatusChip tone="info">Scheduled</StatusChip>
               </li>
             ))}
           </ul>
@@ -155,6 +161,29 @@ export function EmailHome({
             <StatCard label="Clicked" value={b.clicks.toLocaleString()} />
           </div>
           <p className="mt-3 text-meta text-muted">Last 90 days, counted when someone clicks an email and then acts within 7 days.</p>
+        </section>
+      )}
+
+      {home.sequences.length > 0 && (
+        <section aria-labelledby="email-home-sequences">
+          <SectionHeader
+            id="email-home-sequences"
+            title="Sequences running"
+            action={<Link href={automation} className={buttonClasses('ghost', 'md')}>See all</Link>}
+          />
+          <ul className="divide-y divide-border rounded-card border border-border bg-surface lift-1">
+            {home.sequences.map((q) => (
+              <li key={q.id}>
+                <Link href={`${automation}?sequence=${encodeURIComponent(q.id)}`} className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 hover:bg-surface-elevated">
+                  <span className="min-w-0">
+                    <span className="block truncate text-body-sm font-semibold text-text">{q.name || 'Untitled sequence'}</span>
+                    <span className="block text-meta text-muted">{q.personal ? 'Personal, Tue to Thu mornings' : plural(q.emails, 'email')}</span>
+                  </span>
+                  <StatusChip tone="success">On</StatusChip>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
