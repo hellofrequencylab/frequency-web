@@ -43,6 +43,12 @@ It's a floor, not the whole story: someone who read your email and came back ano
 
 Email has three tabs: **Campaigns** to write and send, **Design** to build a branded email block by block, and **Style** to set the brand colors every campaign picks up. To send from your own address, like `hello@yourname.com`, see [Send Space email from your own domain](/help/spaces/email-domain).
 
+## Look at each automatic email first
+
+Sequences send on their own once someone joins, RSVPs or books. If you want to see each one before it goes, open **Manage**, then **Automation**, and tick **Ask me first** on that sequence.
+
+From then on, each email waits under **Waiting for your OK**. Tap **Send** and it goes out on its next run, or **Skip this one** to let that email go by. If you don't answer within 48 hours, that one email is skipped and the sequence moves on.
+
 ## Common questions
 
 ### How many emails can I send?
