@@ -18,6 +18,7 @@ import { safeUploadPreviewSrc } from '@/lib/safe-image-src'
 import { Input, Textarea } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'
 import { capsLabel } from '@/components/ui/caps-label'
+import { useEditBeforeUpload } from '@/components/image-edit/use-edit-before-upload'
 import { choiceTileClasses } from '@/components/ui/choice-tile'
 
 const TYPE_META: { key: TicketType; icon: typeof Bug }[] = [
@@ -40,6 +41,7 @@ export function ReportDialog({
   onClose: () => void
   defaultType?: TicketType
 }) {
+  const photoEdit = useEditBeforeUpload()
   const [type, setType] = useState<TicketType>(defaultType)
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
@@ -276,8 +278,9 @@ export function ReportDialog({
                 type="file"
                 accept="image/*"
                 className="hidden"
-                onChange={(e) => { void attach(e.target.files?.[0]); e.target.value = '' }}
+                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) photoEdit.open(f, (edited) => attach(edited)) }}
               />
+              {photoEdit.dialog}
             </div>
 
             {/* Captured context — collapsed by default */}
