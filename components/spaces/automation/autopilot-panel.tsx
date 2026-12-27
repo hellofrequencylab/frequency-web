@@ -22,7 +22,7 @@ function PreviewDialog({ row, onClose }: { row: AutopilotRow | null; onClose: ()
   return (
     <Dialog open={row !== null} onClose={onClose} ariaLabelledBy={titleId} className="max-w-lg" align="bottom">
       <div className="w-full rounded-card border border-border bg-surface p-6 lift-3">
-        <h2 id={titleId} className="text-h3 font-semibold text-text">{row?.title}</h2>
+        <h2 id={titleId} className="text-card-title font-semibold text-text">{row?.title}</h2>
         <p className="mb-4 text-body-sm text-muted">{row?.when}. Waits for your OK before it sends.</p>
         <div className="space-y-4">
           {row?.emails.map((e, i) => (
