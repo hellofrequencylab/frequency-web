@@ -92,6 +92,10 @@ Tap the button once and it is done. The email waits under **Email** until it goe
 
 The same sheet opens right after you add a live item to your Shop, with "Something new on the shelf" already written. You can open it again from **Tell your people** on the item's page. The email goes the next morning at 8.
 
+## Email a list you are looking at
+
+On your Space's **Memberships** page, tap **All members** or a membership under **Email these people**. A new email opens with those people already picked, so you only write the words. People who unsubscribed, bounced or marked you as spam are still left out.
+
 ## Common questions
 
 ### How many emails can I send?
