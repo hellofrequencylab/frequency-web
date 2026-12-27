@@ -90,6 +90,9 @@ export const EXCEPTIONS = {
     'A phantom. #2269 (8e13b75dc, 2026-08-25) names LIVE-113 beside PROG-P6 and ADR-1122, but no row ' +
     'ever existed under it: HYG-047 found the id sequenced in meta.slate.waves with no entry behind ' +
     'it and removed it on 2026-09-03. The work that commit shipped is PROG-P6.',
+  'EMAIL-132':
+    'In flight, not missing. #6745 (2026-12-26) registered PR #6743 for its readiness check with EMAIL-132 in its ' +
+    'title; the row lands with #6743, which removes this entry in the same change.',
 }
 
 // ── PURE ──────────────────────────────────────────────────────────────────────────────────────
