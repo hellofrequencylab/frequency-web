@@ -1,20 +1,20 @@
 {
   "id": "EMAIL-156",
-  "title": "Space campaigns send from a marketing sender, so a bad blast can never push sign-in links into spam",
+  "title": "Email tabs: the six tabs of the one model, with the old pages inside them",
   "lane": "live",
-  "priority": "P1",
-  "size": "S",
+  "priority": "P3",
+  "size": "XS",
   "status": "done",
   "source": {
-    "file": "lib/spaces/email.ts",
-    "ref": "Owner 2026-12-27 14:55Z card \"Full split (news. + people.)\" after the email deliverability audit"
+    "file": "components/spaces/email/space-email-tabs.tsx",
+    "ref": "Smart email plan 3.7; design screens D1 to D9 tab strip"
   },
-  "detail": "Premise re-tested (ADR-1082): true. In prod (30 days to 12-27) sign-up/sign-in (Supabase SMTP), receipts, Email Studio campaigns, Space campaigns and 1:1 relays all sent from send.frequencylocal.com; people.frequencylocal.com was verified but had sent 0. Sign-in is passwordless, so one complained-about blast could lock members out. BUILT: Space campaigns fall back to EMAIL_MARKETING_FROM (new, blank in .env.example) before EMAIL_FROM via spaceCampaignFallbackFrom(); an owner's own verified sender still wins. Email Studio campaigns read EMAIL_BROADCAST_FROM, and conversation-mode campaigns (most of the founder's blasts, which rode EMAIL_CONVERSATION_FROM) now keep that marketing address too via campaignConversationFrom(); replies still route by the signed Reply-To. Ops (env, not code): EMAIL_BROADCAST_FROM + EMAIL_MARKETING_FROM on news.frequencylocal.com, EMAIL_CONVERSATION_FROM = people@people.frequencylocal.com. No migration.",
+  "detail": "Premise re-tested (ADR-1082): true. Behind EMAIL_HOME_V2_ENABLED the Email strip still carried Design and Style as tabs, and the Design, Style and Automation pages showed the old Campaigns / Design / Style strip, so leaving Home dropped the owner out of the new model. BUILT: under the switch the strip is Home, Emails, Sequences, Audiences, Results, Settings; /marketing and /settings/email-style light Settings (which links to both), /settings/automation lights Sequences. No address changes, so every saved link still opens; switch off, the old strip returns. Space console menu rows unchanged (no frozen menu debt). No migration.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/EMAIL-156.mjs",
     "checked": "2026-12-27",
-    "evidence": "Fails on main (campaign fallback reads EMAIL_FROM, no switch, no test). Passes after."
+    "evidence": "Fails on main (Design and Style tabs, old pages outside the strip). Passes after; vitest space-email-tabs (3) passed; eslint, subset typecheck and the repo guards pass."
   },
   "closed": "2026-12-27",
   "wave": "W7"

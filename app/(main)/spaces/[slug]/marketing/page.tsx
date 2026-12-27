@@ -10,6 +10,7 @@ import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
 import { SpaceEmailWorkspace } from '@/components/spaces/marketing/space-email-workspace'
 import { SpaceEmailTabs } from '@/components/spaces/email/space-email-tabs'
+import { envFlag } from '@/lib/env/string'
 import { consoleBack } from '@/lib/spaces/console-back'
 
 // SPACE MARKETING (Email in the Business CRM, P1 · deliverable 2). The full on-canvas email editor embedded in
@@ -86,7 +87,7 @@ export default async function SpaceMarketingPage({
       description="Design a branded email on the canvas, block by block. It starts in your space colors."
       width="full"
     >
-      <SpaceEmailTabs slug={space.slug} />
+      <SpaceEmailTabs slug={space.slug} view={envFlag('EMAIL_HOME_V2_ENABLED') ? 'settings' : undefined} />
       {staffViewing && <StaffPreviewBanner spaceName={brandName} />}
       <SpaceEmailWorkspace spaceId={space.id} initialCampaigns={initialCampaigns} colors={colors} />
     </FocusTemplate>

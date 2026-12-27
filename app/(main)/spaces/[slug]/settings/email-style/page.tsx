@@ -9,6 +9,7 @@ import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
 import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
 import { EmailStyleEditor } from '@/components/spaces/email/email-style-editor'
 import { SpaceEmailTabs } from '@/components/spaces/email/space-email-tabs'
+import { envFlag } from '@/lib/env/string'
 import { consoleBack } from '@/lib/spaces/console-back'
 
 // SPACE EMAIL STYLE (Email in the Business CRM, P1 · deliverable 3). The settings-rail surface that tunes the
@@ -75,7 +76,7 @@ export default async function SpaceEmailStylePage({
       description="Set the colors your emails use by default. They start from your space brand."
       width="wide"
     >
-      <SpaceEmailTabs slug={space.slug} />
+      <SpaceEmailTabs slug={space.slug} view={envFlag('EMAIL_HOME_V2_ENABLED') ? 'settings' : undefined} />
       {staffViewing && <StaffPreviewBanner spaceName={brandName} />}
       <EmailStyleEditor
         slug={space.slug}

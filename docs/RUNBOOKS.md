@@ -674,6 +674,12 @@ bucket: the restored `storage.objects` rows describe files the new project does 
 **Rehearse** by restoring one file to a scratch path and opening it. HYG-144's verify is the first
 such record.
 
+HYG-144 storage restore drill passed: 2026-12-27. `site-media/page-hero/circles/1782408832384.jpeg`
+(214,214 bytes) was downloaded from the R2 copy through the Cloudflare dashboard. Its sha256 matched
+the live file. It was uploaded through the Supabase dashboard to the scratch path
+`site-media/restore-drill/`, and its public URL then served `image/jpeg` 1600×1068 with the same
+sha256. The scratch copy stays at that path as the drill's evidence.
+
 **Setting it up (OWN-088, owner).** Create the R2 bucket; create an R2 API token with Object Read &
 Write on that bucket only; set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and
 `R2_BACKUP_BUCKET` in Vercel Production and redeploy. The first nights copy everything that exists
@@ -772,6 +778,10 @@ The same switch shows the Autopilot section at the top of a Space's Automation p
 **Email Audiences (EMAIL-154).** Same switch. `?view=audiences&aud=<key>` lists every list a Space can email (`lib/spaces/email-audiences(-core).ts`: `all`, `members`, `tier:`, `seg:`, `circle:`, `event:`, `tag:`) and counts each with the composer's own eligibility read (`readAudienceEligibility`, marketing bar), so suppressed, unsubscribed and do-not-contact people are already out. "Email these people" opens the writer with `?to=<key>`; saved audiences and tags preset only when the Space lists them. Read only.
 
 **Email Settings (EMAIL-155).** Same switch. `?view=settings` shows Look (links to Style and Design), Sender (the owner's `EmailIdentitySetup`), the safety rules (`lib/spaces/email-settings-core.ts`, facts only, no toggles) and the per-Space kill switch. Turning email off asks first (`EmailOffSwitch`, `setSpaceEmailEnabled(..., false, false)`), naming the scheduled emails and switched-on sequences it stops; turning it back on goes through `EmailEnableCard` with the anti-spam promise.
+
+**Email tabs (EMAIL-156).** Same switch. The strip is six tabs (Home, Emails, Sequences, Audiences, Results, Settings). The old addresses keep working and light the tab they live under: `/marketing` (Design) and `/settings/email-style` (Style) light Settings, `/settings/automation` lights Sequences. Switch off, the old Campaigns / Design / Style strip returns. The Space console menu rows are unchanged (no menu debt).
+
+**Emails row menu (EMAIL-157).** Same switch. Each campaign row on `?view=emails` has a ··· menu (`components/spaces/email/email-menu.tsx`, choices from `emailRowActions` in `lib/spaces/email-list-core.ts`): See results (sent), Duplicate (`duplicateSpaceCampaign`, a new draft with the same words, kind and saved audience), Move to drafts (scheduled, the existing `cancelScheduledSpaceCampaign`), Delete (`deleteSpaceDraftCampaign`, the write matches only `draft` / `failed`). All behind the campaign editor gate; nothing sends. Resend to people who did not click is not built (no audience rule names them yet).
 
 **Tell Vera what you want to send (EMAIL-152, ADR-2044).** Needs both `EMAIL_HOME_V2_ENABLED` and `EMAIL_VERA_COMPOSE_ENABLED`. Home shows a one-sentence box; `draftEmailFromAsk` gates on the switch and Space editing, re-reads the Space's name, about and next three hosted events (no address), asks Vera (Haiku, feature `email-ask`, $1/day, per-Space cap, per-person rate limit), and saves the result as a campaign DRAFT via `createSpaceCampaign`; the writer opens it. Nothing sends. **Gate:** ten staff asks read for invented facts, then 5 Spaces, then everyone.
 

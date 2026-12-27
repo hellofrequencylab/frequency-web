@@ -433,6 +433,49 @@ export async function cancelScheduledSpaceCampaign(spaceId: string, id: string):
   return ok()
 }
 
+/**
+ * Copy a campaign as a new draft (EMAIL-157, screen D2g "Duplicate"). Any status may be copied: the copy is
+ * a fresh draft with the same subject, words, kind and saved audience, and nothing sends until the owner
+ * sends or schedules it through the usual checks. Gated on canEditProfile; the source is pinned to the Space.
+ */
+export async function duplicateSpaceCampaign(spaceId: string, id: string): Promise<ActionResult<{ id: string }>> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  const existing = await readCampaign(id, spaceId)
+  if (!existing) return fail('Campaign not found.')
+  const plan = await readSendPlan(id, spaceId)
+  return createSpaceCampaign(spaceId, {
+    subject: existing.subject,
+    body: existing.body ?? '',
+    topic: normalizeEmailTopic(existing.topic),
+    ...(plan ? { filter: storedAudience(plan.audience_filter) } : {}),
+  })
+}
+
+/**
+ * Delete a draft (EMAIL-157, screen D2g "Delete"). Only a draft or a campaign that did not send may go: the
+ * write itself matches only those statuses, so a campaign that started sending in between is never removed.
+ * Gated on canEditProfile and pinned to the Space.
+ */
+export async function deleteSpaceDraftCampaign(spaceId: string, id: string): Promise<ActionResult> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  try {
+    const { data, error } = await campaignsTable()
+      .delete()
+      .eq('id', id)
+      .eq('space_id', spaceId)
+      .in('status', ['draft', 'failed'])
+      .select('id')
+      .maybeSingle()
+    if (error) return fail('Could not delete the draft. Try again.')
+    if (!data) return fail('Only a draft can be deleted. Refresh to see where this email is.')
+  } catch {
+    return fail('Could not delete the draft. Try again.')
+  }
+  return ok()
+}
+
 /** One campaign the owner can still write: a draft or a failed one, with its text. Null for anything
  *  else (another Space's id, a scheduled or sent campaign, a caller who may not edit). */
 export async function loadEditableSpaceCampaign(

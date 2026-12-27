@@ -190,7 +190,7 @@ describe('from-address sanitize + broadcast envelope', () => {
   })
 })
 
-describe('campaignConversationFrom (EMAIL-156)', () => {
+describe('campaignConversationFrom (EMAIL-170)', () => {
   const saved = { b: process.env.EMAIL_BROADCAST_FROM, c: process.env.EMAIL_CONVERSATION_FROM }
   afterEach(() => {
     if (saved.b === undefined) delete process.env.EMAIL_BROADCAST_FROM

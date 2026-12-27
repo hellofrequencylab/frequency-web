@@ -154,7 +154,7 @@ seam is the `conversations.ai` jsonb (+ an optional `conversation_ai` history ta
 | Purpose | Identity | Notes |
 |---|---|---|
 | Sign-in, receipts, notices | `noreply@send.frequencylocal.com` (`EMAIL_FROM`, Supabase Auth SMTP) | never carries campaigns: passwordless sign-in depends on this reputation |
-| Campaigns (Email Studio + Space) | `news.frequencylocal.com` (`EMAIL_BROADCAST_FROM`, `EMAIL_MARKETING_FROM`, EMAIL-156) | RFC 8058 one-click unsubscribe; a bad blast lands here, not on sign-in |
+| Campaigns (Email Studio + Space) | `news.frequencylocal.com` (`EMAIL_BROADCAST_FROM`, `EMAIL_MARKETING_FROM`, EMAIL-170) | RFC 8058 one-click unsubscribe; a bad blast lands here, not on sign-in |
 | Conversational send | `people@people.frequencylocal.com` (`EMAIL_CONVERSATION_FROM`) | separate subdomain → bulk complaints never taint 1:1 |
 | Founder outreach | `hello@hi.frequencylocal.com` (`OUTREACH_FROM_DOMAIN`); scraped lists only via the Gmail inboxes on frequencylocals.com / gofrequencylocal.com | cold mail never touches the subdomains above |
 | Inbound reply capture | MX `send.frequencylocal.com` → Resend inbound (`reply+…@send`) | Reply-To on every lane |
