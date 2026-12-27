@@ -62,6 +62,8 @@ The people are linked, so bringing the same person in twice will not make a dupl
 
 **Messages** puts everything people send you in one list: email replies, site chat, contact form questions and, under **Bookings**, who is coming up. Each one wears a chip that says where it came from, and **Waiting** shows only the ones that still need an answer. Tap a message to read it and reply in the full inbox. When nothing is waiting, it says you are all caught up.
 
+On an email that is waiting, tap **Write a reply** and Vera writes one from the message and what your Space already says: your about, your services and prices, and your real open times with book links. It shows as **Reply ready**. Read it, change anything, and tap **Send**. Nothing goes out until you do. When a message needs you, like a refund or something personal, Vera says **This one is yours** and why.
+
 ## Catch new people
 
 - **Lead capture** lists everyone who came in from a QR scan, an event or a referral, and how each one arrived.

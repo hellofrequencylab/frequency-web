@@ -61,6 +61,8 @@ interface DueCampaignRow {
   topic: string | null
   /** 'scheduled' (a fresh claim) or 'sending' (a stale lease being re-claimed, scan2 L6-10). */
   status: string
+  /** The Preview line the inbox shows beside the subject (EMAIL-165). */
+  preheader?: string | null
 }
 
 /** The recipients a campaign already has a ledger row for (any status but 'failed'), keyed both ways. */
@@ -117,7 +119,7 @@ export async function sendDueCampaigns(
   // before the column existed) is never matched by `lt`, so a pre-lease stranded row is left alone.
   const { data: dueRows, error: dueErr } = await db
     .from('campaigns')
-    .select('id, space_id, subject, body, audience_filter, topic, status')
+    .select('id, space_id, subject, body, audience_filter, topic, status, preheader')
     .or(`status.eq.scheduled,and(status.eq.sending,sending_started_at.lt.${staleBefore})`)
     .lte('scheduled_for', nowIso)
     .order('scheduled_for', { ascending: true })
@@ -265,7 +267,7 @@ export async function sendDueCampaigns(
       const res = await sendSpaceCampaignSystem(row.space_id, {
         campaignId: row.id,
         subject: row.subject,
-        html: renderCampaignHtml(row.body ?? '', await spaceSendBrand(row.space_id)),
+        html: renderCampaignHtml(row.body ?? '', { ...(await spaceSendBrand(row.space_id)), preheader: row.preheader ?? '' }),
         topic: plan.topic,
         recipients,
       })

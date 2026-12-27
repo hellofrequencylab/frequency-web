@@ -9,7 +9,7 @@ const flow = read('lib/spaces/sequence-flow.ts')
 for (const w of ['export function buildSequenceFlow', 'export function waitLabel', 'Stops when they reply']) if (!flow.includes(w)) bad.push(`flow has no ${w}`)
 if (!/sequenceId: ruleSequenceId/.test(read('lib/spaces/automation.ts'))) bad.push('rules do not say which sequence they start')
 const ui = read('components/spaces/automation/sequence-builder.tsx')
-for (const w of ['Add an email', 'Sends as', 'Broadcast', 'Personal', 'Pause']) if (!ui.includes(w)) bad.push(`builder has no ${w}`)
+for (const w of ['Add an email', 'Sends as', 'Newsletter', 'Personal', 'Pause']) if (!ui.includes(w)) bad.push(`builder has no ${w}`)
 if (!/^SEQUENCES_BUILDER_ENABLED=$/m.test(read('.env.example'))) bad.push('SEQUENCES_BUILDER_ENABLED is not in .env.example')
 if (bad.length) {
   console.error('EMAIL-166: ' + bad.join(' | '))

@@ -14,6 +14,7 @@ import { CanvasBlock } from './canvas/canvas-block'
 import { ProductCardEditor } from './product-picker'
 import { EventCardEditor, CircleCardEditor } from './data-picker'
 import { choiceTileClasses } from '@/components/ui/choice-tile'
+import { usePointerSort } from '@/lib/ui/use-pointer-sort'
 
 // THE ON-CANVAS WYSIWYG EMAIL EDITOR (Email Studio, now the DEFAULT campaign editor). A two-pane surface that
 // reuses the SHARED entity-layout store (same provider, seed, debounced save, compile + preview + test-send as
@@ -91,10 +92,9 @@ function EmailCanvasView({ model, colors, library }: { model: EmailCanvasModel |
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // The LEFT block list stays STATIONARY (no translate-to-canvas alignment): the tiles are a plain stacked
   // list, so an expanding tile can never shift the list over the palette below it.
-  // Native HTML5 drag-reorder of the LEFT block list (mirrors modules/crm/components/stage-editor.tsx, no new
-  // library). `dragId` is the block being dragged; `overId` the tile currently hovered as the drop target.
-  const [dragId, setDragId] = useState<string | null>(null)
-  const [overId, setOverId] = useState<string | null>(null)
+  // Drag-reorder of the LEFT block list (no library). `dragId` is the block being dragged; `overId` the tile
+  // under the pointer. EMAIL-162: pointer events (finger, pen or mouse), since HTML5 drag never fires on iPhone.
+  const { dragId, overId, handleProps } = usePointerSort((source, target) => model?.reorderTo(source, target))
   // The preview width: the 600px desktop card, or the 375px a phone gives it (the shell is fluid below 600).
   const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop')
   // Saved sections: blocks kept to reuse in other emails. With a `library` (the Email Studio's shared table) they
@@ -160,14 +160,6 @@ function EmailCanvasView({ model, colors, library }: { model: EmailCanvasModel |
 
   const reorder = (key: string, delta: -1 | 1) => store.reorder(key, delta)
 
-  // Drop the dragged block onto `targetId`. Keys, never list positions, so a filtered row can never misalign it.
-  const reorderByDrag = (targetId: string) => {
-    const source = dragId
-    setDragId(null)
-    setOverId(null)
-    if (!source || source === targetId) return
-    store.reorderTo(source, targetId)
-  }
 
   // Add one email block, then select it so its settings open.
   const addBlock = (type: string) => {
@@ -255,13 +247,7 @@ function EmailCanvasView({ model, colors, library }: { model: EmailCanvasModel |
               return (
                 <li
                   key={id}
-                  onDragOver={(e) => {
-                    if (!dragId || dragId === id) return
-                    e.preventDefault()
-                    setOverId(id)
-                  }}
-                  onDrop={() => reorderByDrag(id)}
-                  onDragLeave={() => setOverId((cur) => (cur === id ? null : cur))}
+                  data-sort-id={id}
                   className={`rounded-lg border transition-colors ${
                     active
                       ? 'border-primary bg-primary-bg/40'
@@ -275,15 +261,7 @@ function EmailCanvasView({ model, colors, library }: { model: EmailCanvasModel |
                   <div className="flex items-center gap-1 px-1.5 py-1.5">
                     <button
                       type="button"
-                      draggable
-                      onDragStart={(e) => {
-                        setDragId(id)
-                        e.dataTransfer.effectAllowed = 'move'
-                      }}
-                      onDragEnd={() => {
-                        setDragId(null)
-                        setOverId(null)
-                      }}
+                      {...handleProps(id)}
                       onKeyDown={(e) => {
                         if (e.key === 'ArrowUp' && i > 0) {
                           e.preventDefault()
@@ -294,7 +272,7 @@ function EmailCanvasView({ model, colors, library }: { model: EmailCanvasModel |
                         }
                       }}
                       aria-label={`Reorder ${label(type)}. Drag, or press the up and down arrow keys to move it.`}
-                      className="shrink-0 cursor-grab rounded p-0.5 text-subtle transition-colors hover:text-text active:cursor-grabbing"
+                      className="inline-flex shrink-0 cursor-grab items-center justify-center rounded p-0.5 text-subtle transition-colors hover:text-text active:cursor-grabbing pointer-coarse:size-11"
                     >
                       <GripVertical className="h-3.5 w-3.5" aria-hidden />
                     </button>
@@ -313,7 +291,7 @@ function EmailCanvasView({ model, colors, library }: { model: EmailCanvasModel |
                       aria-label={`Move ${label(type)} up`}
                       disabled={i === 0}
                       onClick={() => reorder(id, -1)}
-                      className="shrink-0 rounded p-0.5 text-subtle hover:text-text disabled:opacity-30"
+                      className="inline-flex shrink-0 items-center justify-center rounded p-0.5 text-subtle hover:text-text disabled:opacity-30 pointer-coarse:size-11"
                     >
                       <ChevronUp className="h-3.5 w-3.5" aria-hidden />
                     </button>
@@ -322,7 +300,7 @@ function EmailCanvasView({ model, colors, library }: { model: EmailCanvasModel |
                       aria-label={`Move ${label(type)} down`}
                       disabled={i === blocks.length - 1}
                       onClick={() => reorder(id, 1)}
-                      className="shrink-0 rounded p-0.5 text-subtle hover:text-text disabled:opacity-30"
+                      className="inline-flex shrink-0 items-center justify-center rounded p-0.5 text-subtle hover:text-text disabled:opacity-30 pointer-coarse:size-11"
                     >
                       <ChevronDown className="h-3.5 w-3.5" aria-hidden />
                     </button>

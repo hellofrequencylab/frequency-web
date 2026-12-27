@@ -25,6 +25,7 @@ The first time, you'll see **Turn on email**. Read the Space email policy linked
 When you open **Email**, you may land on **Home** first. It shows what to do next, in this order:
 
 - **Tell Vera what you want to send.** Type one sentence, like "Invite last month's guests to Sunday circle", and tap **Draft it**. Vera writes a first draft from your words and your Space's details (your next events, your about text) and opens it for you. Change anything, then send or schedule it yourself.
+- **Speak it instead.** Hold **Hold to speak** under the Vera box and say what you want to send. Let go when you are done and your words appear in the box, ready to read and change before you tap **Draft it**. Your phone or browser turns your voice into text; we do not keep a recording. If your browser cannot listen, the button does not show.
 - **Start an email.** Tap **New email**, or start from **Event invite**, **News note**, **Welcome** or **Win back** for a short first draft in your Space's name. Change any word before it goes.
 - **Needs you.** Autopilot emails waiting for your OK, and any email that did not send, with a button to open it.
 - **Coming up.** Emails you scheduled, with the day and time.
@@ -110,7 +111,7 @@ The event emails go to that event's own guests as notes from the host, so they r
 
 A sequence is a short run of emails that go out one after another. On **Automation**, select **Open** beside a sequence to see it from top to bottom: what starts it (for example, when someone joins a membership), each email with the wait before it, and the rule that stops it. It stops for a person the moment they reply, book, claim their event, unsubscribe, bounce or mark it as spam, so nobody gets a follow up after they already answered.
 
-Select **Edit** on an email to change its words or how many days it waits. **Add an email** puts a new one at the end. **Add a check: if they RSVP** adds one question between emails: if the person said they are going to one of your events since they started, they skip ahead to the email you pick (or are done); if not, they keep going. A check sends nothing. **Sends as** picks **Broadcast** (from your Space, with your footer and unsubscribe link) or **Personal** (one to one, warm contacts first, a few a day). **Pause** stops new sends while you work on it.
+Select **Edit** on an email to change its words or how many days it waits. **Add an email** puts a new one at the end. **Add a check: if they RSVP** adds one question between emails: if the person said they are going to one of your events since they started, they skip ahead to the email you pick (or are done); if not, they keep going. A check sends nothing. **Sends as** picks **Newsletter** (from your Space, with your footer and unsubscribe link) or **Personal** (one to one, warm contacts first, a few a day). **Pause** stops new sends while you work on it.
 
 ## Tell your people about a new event
 
@@ -131,6 +132,18 @@ The same sheet opens right after you add a live item to your Shop, with "Somethi
 
 On your Space's **Memberships** page, tap **All members** or a membership under **Email these people**. A new email opens with those people already picked, so you only write the words. People who unsubscribed, bounced or marked you as spam are still left out.
 
+## Writing an email on your phone
+
+On a phone, the email is the whole screen. **To**, **Subject** and **Preview** (the line an inbox shows after the subject) sit at the top; tap **To** to pick who gets it. Your words go below, and your footer and unsubscribe link are added for you. It saves as you type, and if you lose signal it keeps your changes and saves when you are back.
+
+The bar at the bottom has **Templates**, **Checks** and **Review**. **Checks** lists what is ready and what to fix, like a blank you have not filled in or a link that looks unfinished. **Review** shows who gets it, when it goes (now, tomorrow at 8 AM, or a time you pick) and how it looks in an inbox. The last button says what will happen and to how many people. After you tap it you have 10 seconds to **Undo**, and nothing goes out before then.
+
+## Writing an email on a computer
+
+On a computer the email is the page too. **From**, **To**, **Subject** and the **Preview line** sit at the top of the email, like a mail app. The Preview line is the short sentence an inbox shows after the subject; leave it empty and the inbox shows your first words instead. Click **To** to pick who gets it, and the number beside it is how many people it reaches. **Checks** run beside the email as you write, so you see a blank you missed or an unfinished link before you send. **Templates** sit under the checks.
+
+**Send me a test** and **Review and send** are at the top. **Review and send** opens a panel on the right that says who gets it, who is left out and why (for example 3 unsubscribed, 1 bounced or marked spam), when it goes and how it looks in an inbox. The last button says what will happen and to how many people, and you have 10 seconds to **Undo**.
+
 ## Common questions
 
 ### How many emails can I send?
@@ -140,6 +153,10 @@ Every plan includes a monthly send allowance, and paid plans lift it. You'll see
 ### How do I add a photo to an email?
 
 Select a photo spot in the email to open **Choose a photo**. Pick one from your library, select **Upload**, or drag photos from your computer straight onto the window. You can drop several at once; they upload one after another and the window shows how far along it is. Then crop it if you like, add a short description, and select **Use this photo**.
+
+### How do I move a block in an email?
+
+In the list of blocks beside the email, press and hold the grip on a block's left and drag it where you want it. This works with a finger on a phone or tablet as well as with a mouse. You can also tap the up and down arrows on the block, or select the grip and press the up and down arrow keys.
 
 ### Why are some people left out of the count?
 
