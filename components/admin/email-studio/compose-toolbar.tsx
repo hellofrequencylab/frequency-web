@@ -8,6 +8,8 @@ import { sendTestEmail } from '@/app/(main)/admin/email-studio/actions'
 import { isError, type ActionResult } from '@/lib/action-result'
 import { Input } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'
+import { StatusChip } from '@/components/admin/status'
+import { checksSummary, designerChecks, type CheckState } from '@/lib/spaces/email-writer-core'
 
 // COMPOSE TOOLBAR. The header controls above the block arranger: the subject + preheader fields, a "Send test
 // to me" button (delivers ONE copy to the operator's own address, never a list), the merge-tag picker, and
@@ -76,46 +78,37 @@ export function ComposeFields({
   saveNote?: SaveNote
   layout?: 'stack' | 'grid'
 }) {
+  // EMAIL-173: the new writer's envelope on every designer door (Message popups, Marketing, CRM New email,
+  // Email Studio, sequence steps). Subject and the Preview line sit at the top like a mail app; the sender name,
+  // the email type and replies are tucked under More options with their current values on the closed line.
+  const typeWord = purpose === 'marketing' ? 'Promotion' : 'Newsletter'
+  const replyWord = replyMode === 'conversation' ? 'Conversation' : 'Announcement'
+  const optionLine = [`From ${fromName.trim() || 'Frequency'}`, onPurpose ? typeWord : null, onReplyMode ? replyWord : null]
+    .filter(Boolean)
+    .join(' · ')
   return (
-    <div className={layout === 'grid' ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-2'}>
-      <label className="block">
-        <span className="mb-1 block text-2xs font-semibold uppercase tracking-wide text-muted">Subject</span>
-        <Input
-          ref={subjectRef}
-          type="text"
-          value={subject}
-          placeholder="Subject line"
-          onChange={(e) => onSubject(e.target.value)}
-          className="bg-surface-elevated/50"
-        />
-      </label>
-      <label className="block">
-        <span className="mb-1 block text-2xs font-semibold uppercase tracking-wide text-muted">
-          Preheader
-        </span>
-        <Input
-          type="text"
-          value={preheader}
-          placeholder="The preview line shown beside the subject in the inbox"
-          onChange={(e) => onPreheader(e.target.value)}
-          className="bg-surface-elevated/50"
-        />
-      </label>
-      <label className="block">
-        <span className="mb-1 block text-2xs font-semibold uppercase tracking-wide text-muted">
-          From name
-        </span>
-        <Input
-          type="text"
-          value={fromName}
-          placeholder="Frequency"
-          onChange={(e) => onFromName(e.target.value)}
-          className="bg-surface-elevated/50"
-        />
-        <span className="mt-1 block text-2xs text-muted">
-          The name recipients see this email is from. Leave it blank to send as Frequency. The sending address stays the same.
-        </span>
-      </label>
+    <div data-email-envelope="" className="space-y-3">
+      <div className={layout === 'grid' ? 'grid gap-3 sm:grid-cols-2' : 'space-y-2'}>
+        <label className="block">
+          <span className="mb-1 block text-meta font-semibold text-text">Subject</span>
+          <Input
+            ref={subjectRef}
+            type="text"
+            value={subject}
+            placeholder="What is this email about?"
+            onChange={(e) => onSubject(e.target.value)}
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-meta font-semibold text-text">Preview line</span>
+          <Input
+            type="text"
+            value={preheader}
+            placeholder="The short line people see after the subject"
+            onChange={(e) => onPreheader(e.target.value)}
+          />
+        </label>
+      </div>
       {saveNote && (
         <div role="status" className="space-y-0.5 text-2xs sm:col-span-full">
           <p className="font-medium text-danger">Not saved. {saveNote.message}</p>
@@ -127,6 +120,25 @@ export function ComposeFields({
           </p>
         </div>
       )}
+      <DesignerChecks subject={subject} preheader={preheader} />
+      <details className="group rounded-control border border-border bg-surface">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-body-sm">
+          <span className="font-semibold text-text">More options</span>
+          <span className="truncate text-meta text-muted">{optionLine}</span>
+        </summary>
+        <div className="space-y-3 border-t border-border p-3">
+          <label className="block">
+            <span className="mb-1 block text-meta font-semibold text-text">From name</span>
+            <Input
+              type="text"
+              value={fromName}
+              placeholder="Frequency"
+              onChange={(e) => onFromName(e.target.value)}
+            />
+            <span className="mt-1 block text-meta text-muted">
+              The name people see this email is from. Leave it blank to send as Frequency. The sending address stays the same.
+            </span>
+          </label>
       {onPurpose && (
         <div className="block">
           <span className="mb-1 block eyebrow text-muted">Email type</span>
@@ -191,7 +203,34 @@ export function ComposeFields({
           </span>
         </div>
       )}
+        </div>
+      </details>
     </div>
+  )
+}
+
+const CHECK_TONE: Record<CheckState, 'success' | 'warning' | 'danger'> = { pass: 'success', look: 'warning', fix: 'danger' }
+const CHECK_WORD: Record<CheckState, string> = { pass: 'Passed', look: 'Worth a look', fix: 'Must fix' }
+
+/** EMAIL-173: the writer's Checks, in the same words, for what a designer door owns. The closed line is the summary. */
+function DesignerChecks({ subject, preheader }: { subject: string; preheader: string }) {
+  const checks = designerChecks({ subject, preheader })
+  const summary = checksSummary(checks)
+  return (
+    <details className="rounded-control border border-border bg-surface">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-body-sm">
+        <span className="font-semibold text-text">Checks</span>
+        <span className="truncate text-meta text-muted" aria-live="polite">{summary.line}</span>
+      </summary>
+      <ul className="space-y-2 border-t border-border p-3">
+        {checks.map((c) => (
+          <li key={c.key} className="flex items-start justify-between gap-3 text-body-sm">
+            <span className="text-text">{c.label}</span>
+            <StatusChip tone={CHECK_TONE[c.state]}>{CHECK_WORD[c.state]}</StatusChip>
+          </li>
+        ))}
+      </ul>
+    </details>
   )
 }
 

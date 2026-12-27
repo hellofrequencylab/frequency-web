@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checksSummary, finalButtonLabel, tomorrowAtEight, writerChecks } from './email-writer-core'
+import { checksSummary, designerChecks, finalButtonLabel, tomorrowAtEight, writerChecks } from './email-writer-core'
 
 // EMAIL-163: the phone writer's checks, summary and last button.
 const good = { subject: 'The first circle of the year', body: 'Come sit with us.\n\nhttps://frequ.co/e/x', count: 214, canSend: true }
@@ -27,5 +27,18 @@ describe('phone email writer (EMAIL-163)', () => {
   it('picks 8 AM tomorrow on the device clock', () => {
     const d = tomorrowAtEight(new Date(2027, 0, 4, 22, 15).getTime())
     expect([d.getDate(), d.getHours(), d.getMinutes()]).toEqual([5, 8, 0])
+  })
+})
+
+describe('designerChecks (EMAIL-173)', () => {
+  it('asks for a subject and suggests a preview line', () => {
+    const c = designerChecks({ subject: '', preheader: '' })
+    expect(c.find((x) => x.key === 'subject')?.state).toBe('fix')
+    expect(c.find((x) => x.key === 'preview')?.state).toBe('look')
+    expect(checksSummary(c).state).toBe('fix')
+  })
+  it('passes a finished envelope', () => {
+    const c = designerChecks({ subject: 'January at the house', preheader: 'Three nights, one table' })
+    expect(checksSummary(c).state).toBe('pass')
   })
 })

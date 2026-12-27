@@ -147,7 +147,10 @@ On a computer the email is the page too. **From**, **To**, **Subject** and the *
 **Send me a test** and **Review and send** are at the top. **Review and send** opens a panel on the right that says who gets it, who is left out and why (for example 3 unsubscribed, 1 bounced or marked spam), when it goes and how it looks in an inbox. The last button says what will happen and to how many people, and you have 10 seconds to **Undo**.
 
 **Designed emails.** An email you built with blocks in the email designer always opens back in the designer on your Marketing page, wherever you open it from, so your layout is never shown blank.
+
 **Where things live.** New email opens straight onto the writer. Your Space address, sender and the list of people who opted out are on the Settings tab. Delivery numbers and recent sends are on the Results tab. Your emails are on the Emails tab.
+
+**Designing an email.** Wherever you design an email (Marketing, a message to one member, the CRM), the top works like the writer: Subject and Preview line first, then Checks that say what to fix, and the sender name, email type and replies under More options.
 
 ## Common questions
 

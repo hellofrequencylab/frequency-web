@@ -72,7 +72,7 @@ type SavedFields = { subject: string; preheader: string; fromName: string; reply
 type SavedFieldKey = keyof SavedFields
 const FIELD_LABELS: Record<SavedFieldKey, string> = {
   subject: 'Subject',
-  preheader: 'Preheader',
+  preheader: 'Preview line',
   fromName: 'From name',
   replyMode: 'Replies',
   purpose: 'Email type',
