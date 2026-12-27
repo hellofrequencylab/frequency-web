@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-147",
+  "title": "Autopilot's \"How did it go\" note reaches people who booked, even if they never subscribed",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/autopilot-starters.ts",
+    "ref": "Owner card 2026-12-27 'Yes, like event guests' (ADR-2042); design screen S2 booking follow-up"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. The booking follow-up sent as marketing, so a guest who booked without subscribing (nearly all) was skipped and the note never arrived. BUILT (ADR-2042): lane booking_host with topic lifecycle clears at transactional (consentPurposeForLane, and the queued-send re-check keeps the lane); only the booking_followup starter uses it, and only for an enrollment a booking started (booking_starts_at). Rebook and win-back stay marketing. Suppression, hard unsubscribe, the lifecycle mute, caps and one-click unsubscribe still apply. Help page says who gets each follow-up. No migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-147.mjs",
+    "checked": "2026-12-27",
+    "evidence": "Fails on main (no booking_host lane). Passes after; vitest autopilot-starters + email (97) passed; eslint and the subset typecheck on the touched files pass."
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}

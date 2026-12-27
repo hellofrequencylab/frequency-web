@@ -653,7 +653,7 @@ const CATALOG: Record<CatalogItemKey, CatalogItem> = {
   network_chapter: {
     // A chapter past the three a Network's starting price includes, up to 25 (SCAN-980). A quantity item.
     key: 'network_chapter',
-    label: 'Network chapter',
+    label: 'Network location',
     perSeat: true,
     ...amountsFromMonthly(NETWORK_PLAN.extraChapterCents, NETWORK_PLAN.extraChapterCents),
   },
@@ -667,7 +667,7 @@ const CATALOG: Record<CatalogItemKey, CatalogItem> = {
   nonprofit_network_chapter: {
     // A chapter past the three included, for a verified 501(c)(3) Network. Stored as `network_chapter`.
     key: 'nonprofit_network_chapter',
-    label: 'Non Profit Network chapter',
+    label: 'Non Profit Network location',
     perSeat: true,
     ...amountsFromMonthly(NETWORK_PLAN.nonprofitExtraChapterCents, NETWORK_PLAN.nonprofitExtraChapterCents),
   },

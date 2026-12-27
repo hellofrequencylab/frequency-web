@@ -1,0 +1,15 @@
+{
+  "id": "LIVE-1305",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/LIVE-1305.mjs",
+      "note": "Rejects retired setup and growth claims and verifies concrete route-specific tasks remain.",
+      "checked": "2026-12-26",
+      "evidence": "Re-pointed 2026-12-26 to the Locations wording (ADR-2041, LIVE-4859): the networks door's concrete story now says location; every other check is the same."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-26: Daniel renamed Network member Spaces from chapters to Locations (ADR-2041) and said yes to the networks door wording (LIVE-4859). The probe moved to scripts/probes/LIVE-1305.mjs, a copy of audience-voice.mjs that looks for 'location' in the networks story."
+  }
+}
