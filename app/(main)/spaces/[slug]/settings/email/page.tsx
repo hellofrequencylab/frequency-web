@@ -100,7 +100,7 @@ export default async function SpaceEmailPage({
       <ConsoleFocusTemplate back={consoleBack(slug, 'marketing')} eyebrow={brandName} title="Email" width="wide">
         <SpaceEmailTabs slug={slug} view="home" />
         {!emailOn && <EmailEnableCard spaceId={space.id} slug={space.slug} readOnly={staffViewing} />}
-        <EmailHome slug={slug} home={home} timeZone={space.timeZone ?? null} readOnly={staffViewing || !caps.canEditProfile} />
+        <EmailHome spaceId={space.id} vera={envFlag('EMAIL_VERA_COMPOSE_ENABLED')} slug={slug} home={home} timeZone={space.timeZone ?? null} readOnly={staffViewing || !caps.canEditProfile} />
       </ConsoleFocusTemplate>
     )
   }

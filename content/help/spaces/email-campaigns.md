@@ -24,6 +24,7 @@ The first time, you'll see **Turn on email**. Read the Space email policy linked
 
 When you open **Email**, you may land on **Home** first. It shows what to do next, in this order:
 
+- **Tell Vera what you want to send.** Type one sentence, like "Invite last month's guests to Sunday circle", and tap **Draft it**. Vera writes a first draft from your words and your Space's details (your next events, your about text) and opens it for you. Change anything, then send or schedule it yourself.
 - **Start an email.** Tap **New email**, or start from **Event invite**, **News note**, **Welcome** or **Win back** for a short first draft in your Space's name. Change any word before it goes.
 - **Needs you.** Autopilot emails waiting for your OK, and any email that did not send, with a button to open it.
 - **Coming up.** Emails you scheduled, with the day and time.

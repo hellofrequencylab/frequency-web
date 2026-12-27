@@ -4,6 +4,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { StatCard } from '@/components/ui/stat-card'
 import { EMAIL_STARTS } from '@/lib/spaces/email-starts'
 import type { EmailHome as EmailHomeData } from '@/lib/spaces/email-home'
+import { VeraAskBox } from './vera-ask-box'
 
 // EMAIL HOME (EMAIL-150, plan 3.1, screens D1 / P1 / D1b / D1c). The Space owner's first view of Email:
 // start an email, then what needs you, what is coming up, what your emails brought and Autopilot. Every
@@ -24,15 +25,20 @@ function when(iso: string, timeZone: string | null): string {
 }
 
 export function EmailHome({
+  spaceId,
   slug,
   home,
   timeZone,
   readOnly,
+  vera = false,
 }: {
+  spaceId: string
   slug: string
   home: EmailHomeData
   timeZone: string | null
   readOnly: boolean
+  /** EMAIL-152: "Tell Vera what you want to send", behind EMAIL_VERA_COMPOSE_ENABLED. */
+  vera?: boolean
 }) {
   const base = `/spaces/${slug}/settings/email`
   const automation = `/spaces/${slug}/settings/automation`
@@ -67,6 +73,11 @@ export function EmailHome({
             title="New email"
             action={readOnly ? undefined : <Link href={`${base}?new=1`} className={buttonClasses('primary', 'md')}>New email</Link>}
           />
+        )}
+        {vera && !readOnly && (
+          <div className="mt-4 rounded-card border border-border bg-surface p-4 lift-1">
+            <VeraAskBox spaceId={spaceId} slug={slug} />
+          </div>
         )}
         <p className="mt-3 text-meta text-muted">Or start from</p>
         <ul className="mt-2 flex flex-wrap gap-2">
