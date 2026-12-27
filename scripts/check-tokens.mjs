@@ -141,6 +141,9 @@ const ALLOWLIST = [
   (p) => p.startsWith('lib/og/'),
   (p) => p.startsWith('lib/qr/'),
   (p) => p === 'lib/library/export-svg.ts',
+  //     The printed member card's big number (LIVE-4886): a PNG drawn by satori for InstantCard's
+  //     print, filled in the approved card art's own ink (design_handoff/member-cards).
+  (p) => p === 'lib/member-cards/print-images.tsx',
   // (3) COLOR AS DATA — token sources, member-supplied color validators, and derived-contrast
   //     helpers. The hex here is the VALUE being validated/stored/computed, not applied style.
   (p) => p === 'lib/spotlight/theme.ts',

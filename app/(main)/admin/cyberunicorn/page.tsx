@@ -10,6 +10,7 @@ import { findSpaceForConsole, listBadgeRequests, listSpacesForConsole } from '@/
 import { scannerDevicesEnabled } from '@/lib/devices/store'
 import { instantCardConfigured } from '@/lib/cards/instantcard'
 import { InstantCardPanel } from '@/components/member-cards/instantcard-panel'
+import { PrintQueueSection } from '@/components/member-cards/print-queue-section'
 
 export const metadata = { title: 'CyberUnicorn · Admin' }
 
@@ -59,6 +60,13 @@ export default async function CyberUnicornPage({ searchParams }: { searchParams:
         <AdminSection title="Printed cards (InstantCard)" description="The card printer's account, read only: balance, templates and shipping methods. Nothing here orders cards.">
           <Suspense fallback={<p className="text-meta text-muted">Checking InstantCard…</p>}>
             <InstantCardPanel />
+          </Suspense>
+        </AdminSection>
+      )}
+      {instantCardConfigured() && (
+        <AdminSection title="Printed card queue" description="Add a member's card, prepare it to see InstantCard's preview, then send it to print. Only Send to print spends money.">
+          <Suspense fallback={<p className="text-meta text-muted">Reading the queue…</p>}>
+            <PrintQueueSection />
           </Suspense>
         </AdminSection>
       )}

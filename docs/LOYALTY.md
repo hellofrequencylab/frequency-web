@@ -529,3 +529,12 @@ pressed, checks the sha256 again, writes `app.bin` at 0x10000 at 230400 baud and
 bootloader, the partition table and NVS are left alone, so Wi-Fi, the device credential and settings
 survive. After an install the board needs unplugging for 5 seconds. Set `GITHUB_TOKEN` to lift
 GitHub's anonymous rate limit.
+
+## 10. Printed member cards (`LIVE-3110`, `LIVE-4885`, `LIVE-4886`)
+
+InstantCard prints, chips (NTAG 216) and mails a member's card from three approved templates: Crew #42015, Business #42016, Founder #42017. Who gets one and the price live only in `lib/member-cards/print-eligibility.ts` (owner rulings 2026-12-03); `lib/member-cards/print-price-one-source.test.ts` keeps every other card file free of prices.
+
+- **Record first.** Every physical card is a `member_card_prints` row (service role only) before anything reaches InstantCard: requested, then submitted, then shipped, or cancelled / failed. One live first card per member and design.
+- **Staff queue** on `/admin/cyberunicorn` (Printed card queue): Add (the rules pick the design; only an included card is recorded until member checkout exists), Prepare (mints the card's `/c/<token>` link through `mintPrintedCardLink` in `lib/devices/store.ts`, draws the big number and Business logo, creates the InstantCard card and print job, shows InstantCard's preview; costs nothing), Send to print (spends the balance), Cancel.
+- **Money.** Only Send to print spends, only while `INSTANTCARD_ORDERING` is on, only after the job is read back as Created and InstantCard confirms the balance. Gate: docs/RUNBOOKS.md "InstantCard ordering".
+- **Not built yet:** the member's own Get my card with a mailing address, member checkout for priced cards, Business regulars packs, Collective 25 a year, and the lapsed Crew rule (card keeps its last link, face editing needs Crew).
