@@ -53,6 +53,8 @@ export interface MessageRow {
   at: string
   waiting: boolean
   href: string
+  /** EMAIL-160: the thread id when the reply goes by email, so Vera can draft it in the list. */
+  replyThreadId?: string
 }
 
 /** Which chip a Relay thread wears. Site chat is the in-app channel; a form or question says so in its source. */
@@ -75,6 +77,7 @@ export function buildMessageRows(
     .filter((t) => t.status !== 'closed' || t.awaitingReply)
     .map((t) => ({
       key: `t-${t.id}`,
+      ...(t.channel === 'email' ? { replyThreadId: t.id } : {}),
       kind: threadKind(t),
       name: t.counterpartName || t.counterpartEmail || 'Website visitor',
       line: (t.snippet || t.subject || '').trim() || 'No words yet',

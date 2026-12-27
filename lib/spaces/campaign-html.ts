@@ -12,6 +12,8 @@ export interface CampaignHtmlOptions {
   brand?: EmailBrand
   /** A free Space's campaign carries the "Sent with Frequency" line (campaignCarriesFrequencyFooter). */
   sentWithFrequency?: boolean
+  /** The Preview line the inbox shows beside the subject (campaigns.preheader, EMAIL-165). */
+  preheader?: string
 }
 
 /** The send-ready HTML for a plain-text body. Exported for the event broadcast action too (the event hub's
@@ -22,6 +24,7 @@ export function renderCampaignHtml(body: string, opts: CampaignHtmlOptions = {})
     unsubscribeUrl: SPACE_UNSUBSCRIBE_PLACEHOLDER,
     brand: opts.brand,
     sentWithFrequency: opts.sentWithFrequency,
+    preheader: opts.preheader || undefined,
     audienceLine: 'You are receiving this because you are a contact of this space.',
   }).html
 }

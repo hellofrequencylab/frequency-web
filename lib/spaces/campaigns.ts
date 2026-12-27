@@ -72,6 +72,8 @@ interface SpaceCampaign {
   topic: NotificationTopic
   /** Why a `failed` campaign did not go out (campaigns.send_error), or null. */
   sendError: string | null
+  /** The Preview line the inbox shows beside the subject (campaigns.preheader), '' when unset (EMAIL-165). */
+  preheader: string
 }
 
 /** The fields the composer can set on create / update. Both optional on update; subject is required
@@ -83,10 +85,13 @@ export interface CampaignInput {
   topic?: NotificationTopic
   /** Who it is for. Saved with the draft, so reopening it never falls back to everyone (LIVE-4735). */
   filter?: AudienceFilter
+  /** The Preview line (campaigns.preheader), absent leaves it as it is (EMAIL-165). */
+  preheader?: string
 }
 
 const MAX_SUBJECT_LEN = 200
 const MAX_BODY_LEN = 50_000
+const MAX_PREHEADER_LEN = 150
 
 const STATUSES: readonly CampaignStatus[] = ['draft', 'scheduled', 'sending', 'sent', 'failed'] as const
 
@@ -96,6 +101,11 @@ const STATUSES: readonly CampaignStatus[] = ['draft', 'scheduled', 'sending', 's
  *  create). Pure. */
 export function normalizeSubject(raw: unknown): string {
   return typeof raw === 'string' ? raw.trim().slice(0, MAX_SUBJECT_LEN) : ''
+}
+
+/** One line, trimmed and capped: the Preview line an inbox shows beside the subject (EMAIL-165). Pure. */
+function normalizePreheader(raw: unknown): string {
+  return typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim().slice(0, MAX_PREHEADER_LEN) : ''
 }
 
 /** Length-cap a body, preserving internal newlines (blank lines become paragraphs at send). Pure. */
@@ -144,7 +154,7 @@ export function parseScheduleTime(raw: unknown, now: Date = new Date()): string 
 
 // The `campaigns` columns the Space surfaces read.
 const CAMPAIGN_COLS =
-  'id, subject, body, status, recipient_count, scheduled_for, sent_at, created_at, space_id, topic, send_error'
+  'id, subject, body, status, recipient_count, scheduled_for, sent_at, created_at, space_id, topic, send_error, preheader'
 
 type CampaignRow = {
   id: string
@@ -158,6 +168,7 @@ type CampaignRow = {
   space_id: string | null
   topic: string | null
   send_error?: string | null
+  preheader?: string | null
 }
 
 /** The typed `campaigns` query builder. */
@@ -178,6 +189,7 @@ function mapCampaign(r: CampaignRow): SpaceCampaign {
     createdAt: r.created_at ?? null,
     topic: normalizeEmailTopic(r.topic),
     sendError: typeof r.send_error === 'string' && r.send_error ? r.send_error : null,
+    preheader: r.preheader ?? '',
   }
 }
 
@@ -294,6 +306,7 @@ export async function createSpaceCampaign(
           status: 'draft',
           created_by: profileId,
           topic: normalizeEmailTopic(input.topic),
+          preheader: normalizePreheader(input.preheader),
           ...(input.filter ? { audience_filter: input.filter as Json } : {}),
         },
       ])
@@ -333,6 +346,7 @@ export async function updateSpaceCampaign(
   if (input.body !== undefined) patch.body = normalizeBody(input.body)
   if (input.topic !== undefined) patch.topic = normalizeEmailTopic(input.topic)
   if (input.filter !== undefined) patch.audience_filter = input.filter as Json
+  if (input.preheader !== undefined) patch.preheader = normalizePreheader(input.preheader)
   if (Object.keys(patch).length === 0) return ok()
 
   // The status read above is not a lock: the send may start in between. The write itself only lands on a
@@ -447,6 +461,7 @@ export async function duplicateSpaceCampaign(spaceId: string, id: string): Promi
   return createSpaceCampaign(spaceId, {
     subject: existing.subject,
     body: existing.body ?? '',
+    preheader: existing.preheader ?? '',
     topic: normalizeEmailTopic(existing.topic),
     ...(plan ? { filter: storedAudience(plan.audience_filter) } : {}),
   })
@@ -504,7 +519,7 @@ export async function loadEditableSpaceCampaign(
  */
 export async function sendSpaceCampaignTest(
   spaceId: string,
-  input: Pick<CampaignInput, 'subject' | 'body'>,
+  input: Pick<CampaignInput, 'subject' | 'body' | 'preheader'>,
 ): Promise<ActionResult<{ to: string }>> {
   const gate = await requireSpaceEditor(spaceId)
   if ('error' in gate) return gate
@@ -521,6 +536,7 @@ export async function sendSpaceCampaignTest(
   const html = renderBrandedCampaignHtml(body, {
     brand: space ? spaceEmailBrand(space) : undefined,
     sentWithFrequency: campaignCarriesFrequencyFooter(space?.plan),
+    preheader: normalizePreheader(input.preheader),
   })
     .split(SPACE_UNSUBSCRIBE_PLACEHOLDER)
     .join(`${SITE_URL}/spaces/${encodeURIComponent(space?.slug ?? '')}`)
@@ -605,6 +621,7 @@ export async function sendSpaceCampaign(
       html: renderBrandedCampaignHtml(existing.body ?? '', {
         brand: sender ? spaceEmailBrand(sender) : undefined,
         sentWithFrequency: campaignCarriesFrequencyFooter(sender?.plan),
+        preheader: existing.preheader ?? '',
       }),
       topic,
       recipients,
