@@ -65,7 +65,9 @@ New Spaces come with seven follow-up emails, all set to **Ask me first**, so you
 
 When someone taps **Follow**, they first see a short note that you may email them, starting with a welcome, and that they can unsubscribe from any email. Only after they confirm do they appear in your contacts.
 
-You'll find them under **Manage**, then **Automation**. Change the words, untick Ask me first to let one send on its own, or turn one off. People who unsubscribed, bounced or marked you as spam are always left out.
+You'll find them in **Autopilot**, at the top of **Manage**, then **Automation**. Each row has a switch to turn it on or off and an eye to read the email. To change the words, open it under **Drip sequences** on the same page.
+
+If your Space was made before Autopilot, you'll see **Turn on Autopilot** there instead. It adds only the follow-ups that fit what your Space does (event ones if you host events, booking ones if you take bookings), every one set to ask you first. When new follow-ups come out, an **Add more** button offers them. People who unsubscribed, bounced or marked you as spam are always left out.
 
 Each one runs again for every new moment: a regular who RSVPs to your next event gets that event's reminder and thanks too, and someone who books again hears from you after each visit. One that is still waiting to go keeps its date, except the last two: a new booking moves them to count from the new visit, so nobody hears "it's been a while" right after coming in.
 

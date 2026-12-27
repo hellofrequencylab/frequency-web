@@ -809,6 +809,31 @@ export async function answerDripApprovalAction(
   return 'error' in res ? fail(res.error) : ok({ answered: choice })
 }
 
+/** EMAIL-139: turn one Autopilot row (its sequences) on or off. Behind SPACE_AUTOPILOT_ENABLED. */
+export async function setAutopilotRowAction(spaceId: string, sequenceIds: string[], on: boolean): Promise<ActionResult> {
+  if (!envFlag('SPACE_AUTOPILOT_ENABLED')) return fail('Autopilot is not open yet.')
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  const { setAutopilotSequences } = await import('@/lib/spaces/autopilot-page')
+  const done = await setAutopilotSequences(spaceId, Array.isArray(sequenceIds) ? sequenceIds : [], on === true)
+  return done ? ok() : fail('Could not change that. Try again.')
+}
+
+/** EMAIL-139: give this Space the Autopilot follow-ups that fit it and it does not have yet, each in Ask me first.
+ *  How an existing Space opts in (owner 2026-12-26: offer it to existing Spaces too). */
+export async function addAutopilotAction(spaceId: string): Promise<ActionResult<{ added: number }>> {
+  if (!envFlag('SPACE_AUTOPILOT_ENABLED')) return fail('Autopilot is not open yet.')
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  const profileId = await getMyProfileId()
+  const [{ readStarterFacts }, { provisionAutopilotStarters }] = await Promise.all([
+    import('@/lib/spaces/autopilot-page'),
+    import('@/lib/spaces/autopilot-provision'),
+  ])
+  const added = await provisionAutopilotStarters(spaceId, { createdBy: profileId, facts: await readStarterFacts(spaceId) })
+  return added > 0 ? ok({ added }) : fail('Nothing was added. Try again.')
+}
+
 /** Stop this one person's sequence instead of sending the held email. */
 export async function skipHeldDripEmailAction(spaceId: string, enrollmentId: string): Promise<ActionResult<{ stopped: true }>> {
   const gate = await requireAutomationEditor(spaceId)

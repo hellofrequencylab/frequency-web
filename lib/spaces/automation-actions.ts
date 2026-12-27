@@ -31,6 +31,8 @@ import {
   skipHeldDripEmailAction as skipHeldDripEmailImpl,
   answerDripApprovalAction as answerDripApprovalImpl,
   setSpaceSequenceApproval as setSpaceSequenceApprovalImpl,
+  setAutopilotRowAction as setAutopilotRowImpl,
+  addAutopilotAction as addAutopilotImpl,
 } from '@/lib/spaces/automation'
 import type { DealQueue, DealEnrollApproval } from '@/lib/crm/deal-enroll'
 import { veraDealLine } from '@/lib/crm/deal-line'
@@ -298,4 +300,20 @@ export async function resumeOutreachInbox(slug: string, mailboxId: string): Prom
   if (!changed) return { error: 'That inbox is already on, or could not be changed. Reload and try again.' }
   revalidateAutomation(slug)
   return { data: { resumed: true } }
+}
+
+// ── Autopilot (EMAIL-139) ─────────────────────────────────────────────────────────────────────────
+
+/** Turn one Autopilot row on or off. Gated on canEditProfile (see the implementation). */
+export async function setAutopilotRow(spaceId: string, slug: string, sequenceIds: string[], on: boolean): Promise<ActionResult> {
+  const res = await setAutopilotRowImpl(spaceId, sequenceIds, on)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
+}
+
+/** Add the Autopilot follow-ups this Space does not have yet. Gated on canEditProfile (see the implementation). */
+export async function addAutopilot(spaceId: string, slug: string): Promise<ActionResult<{ added: number }>> {
+  const res = await addAutopilotImpl(spaceId)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
 }
