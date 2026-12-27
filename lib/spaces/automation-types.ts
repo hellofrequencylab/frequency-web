@@ -28,11 +28,14 @@ import type { AudienceFilter } from '@/lib/spaces/audiences'
 // (called from the RSVP action after the guest lands in the Space CRM) and a confirmed booking on the
 // Space's own booking page (lib/spaces/booking.ts, after the booker lands in the CRM). Both carry the
 // moment in the enrollment's context (event or service name, when it starts) for merge fields.
+// 2026-12-27 (EMAIL-136): a follow, once the follower has read the follow note (lib/spaces/follow-note.ts),
+// emitted from lib/spaces/space-signals.ts behind SPACE_AUTOPILOT_ENABLED.
 export const SPACE_AUTOMATION_TRIGGERS = [
   'contact.created', // a new contact enters this Space's CRM
   'member.joined', // someone joins a membership tier
   'rsvp.created', // someone confirms a seat at an event this Space hosts
   'booking.created', // someone books a time on this Space's booking page
+  'space.followed', // someone follows this Space, after the follow note (EMAIL-136)
 ] as const
 export type SpaceAutomationTrigger = (typeof SPACE_AUTOMATION_TRIGGERS)[number]
 

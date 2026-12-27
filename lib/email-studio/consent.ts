@@ -25,6 +25,9 @@ export const CONSENT_WORDING = {
   // LIVE-4682: the box beside a Space's offer code. The caller passes the exact words with the Space's name
   // filled in (offerConsentWording in lib/qr/offer-ask-copy.ts).
   qr_offer: 'Yes, this Space can email me news and offers. I can unsubscribe at any time.',
+  // EMAIL-136: the note shown before a follow is confirmed. The caller passes the exact words with the Space's
+  // name filled in (followNote in lib/spaces/follow-note.ts).
+  space_follow: 'This Space will see that you follow and may email you, starting with a welcome. You can unsubscribe from any email.',
 } as const
 
 /** contact_consents is not in lib/database.types.ts until the migration applies and types regenerate (ADR-246),

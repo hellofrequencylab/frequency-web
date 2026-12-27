@@ -1,5 +1,8 @@
 import 'server-only'
 import { fireSpaceTrigger } from '@/lib/spaces/drip-enroll'
+import { contactFromFollow } from '@/lib/crm/lead-capture'
+import { envFlag } from '@/lib/env/string'
+import { followNote } from '@/lib/spaces/follow-note'
 
 // SPACE SIGNALS (EMAIL-131, Autopilot phase 0). The moments in a Space that an owner wants to follow up
 // on, turned into Space automation triggers. Each helper is the ONE emitter for its trigger, called
@@ -51,4 +54,23 @@ export async function signalSpaceBooking(input: {
     profileId: input.profileId ?? null,
     context: signalContext({ service_name: input.serviceName, booking_starts_at: input.startsAt }),
   })
+}
+
+/** A new follow (EMAIL-136). Behind SPACE_AUTOPILOT_ENABLED, the same switch that shows the follow note:
+ *  with it off a follow stays what it always was (no contact, no email). With it on, the follower read the
+ *  note before confirming, so they land in the Space CRM as subscribed, with that note as the permission
+ *  record, and the Space's space.followed rules run (its Autopilot welcome). Never the owner's own follow. */
+export async function signalSpaceFollow(input: {
+  spaceId: string | null
+  profileId: string | null
+  spaceName: string | null
+}): Promise<void> {
+  if (!input.spaceId || !input.profileId || !envFlag('SPACE_AUTOPILOT_ENABLED')) return
+  const contactId = await contactFromFollow({
+    spaceId: input.spaceId,
+    profileId: input.profileId,
+    wording: followNote(input.spaceName ?? ''),
+  })
+  if (!contactId) return
+  await fireSpaceTrigger(input.spaceId, 'space.followed', { contactId })
 }

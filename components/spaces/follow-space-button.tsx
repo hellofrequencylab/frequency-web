@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useId, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, Plus } from 'lucide-react'
 import { buttonClasses } from '@/components/ui/button'
@@ -24,6 +24,7 @@ export function FollowSpaceButton({
   initialFollowing = false,
   refreshAfter = false,
   className,
+  note = null,
 }: {
   spaceId: string
   spaceName: string
@@ -34,12 +35,28 @@ export function FollowSpaceButton({
   /** Override the default `secondary md` button tokens — e.g. the on-cover styling the Hero overlay
    *  passes so Follow stays legible on a photo. Falls back to the standard secondary token string. */
   className?: string
+  /** EMAIL-136: the follow note (lib/spaces/follow-note.ts). When set, a first tap on Follow shows it with
+   *  a confirm, so the person reads it before the follow lets the Space email them. Unset: one tap, as before. */
+  note?: string | null
 }) {
   const [following, setFollowing] = useState(initialFollowing)
   const [isPending, startTransition] = useTransition()
   const router = useRouter()
 
+  const [asking, setAsking] = useState(false)
+  const noteId = useId()
+  const confirmRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (asking) confirmRef.current?.focus()
+  }, [asking])
+
   function toggle() {
+    // EMAIL-136: a follow that lets the Space email the person is confirmed after they read the note.
+    if (!following && note && !asking) {
+      setAsking(true)
+      return
+    }
+    setAsking(false)
     const next = !following
     // Optimistic: flip the label now; roll back if the server action reports a failure.
     setFollowing(next)
@@ -50,7 +67,7 @@ export function FollowSpaceButton({
     })
   }
 
-  return (
+  const button = (
     <button
       type="button"
       onClick={toggle}
@@ -71,5 +88,33 @@ export function FollowSpaceButton({
         </>
       )}
     </button>
+  )
+  if (!note) return button
+  return (
+    <span className="relative inline-flex">
+      {button}
+      {asking && (
+        <span
+          role="dialog"
+          aria-labelledby={noteId}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setAsking(false)
+          }}
+          className="absolute right-0 top-full z-20 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-card border border-border bg-surface p-4 text-left shadow-pop"
+        >
+          <span id={noteId} className="block text-body-sm text-text">
+            {note}
+          </span>
+          <span className="mt-3 flex justify-end gap-2">
+            <button type="button" onClick={() => setAsking(false)} className={buttonClasses('ghost', 'md')}>
+              Not now
+            </button>
+            <button ref={confirmRef} type="button" onClick={toggle} className={buttonClasses('primary', 'md')}>
+              Follow
+            </button>
+          </span>
+        </span>
+      )}
+    </span>
   )
 }
