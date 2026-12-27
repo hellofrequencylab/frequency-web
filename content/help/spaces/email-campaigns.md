@@ -53,7 +53,7 @@ Above the delivery numbers, **What your emails brought** counts the RSVPs, booki
 
 It's a floor, not the whole story: someone who read your email and came back another way isn't counted. The panel shows up once someone has clicked one of your emails.
 
-On **Results**, every email you sent is listed with what it brought first, then how many people clicked and replied. Your automatic emails share one row. Tap a row to open that email.
+On **Results**, every email you sent is listed with what it brought first, then how many people clicked and replied. Your automatic emails share one row. Tap a row to open that email. How each email landed (sent, delivered, bounced) and your last ten sends sit folded under **Delivery details**, with times in your own time zone.
 
 On **Audiences**, every list you can email is in one place: everyone in your contacts, all members, each membership tier, your saved audiences, each Circle, each upcoming event's guests and your tags. Pick one to see how many people get it today, then tap **Email these people** to start an email to just them. Anyone who unsubscribed, bounced, marked you as spam or is on the do not contact list is always left out, so the number you see is the number who get it.
 
@@ -148,11 +148,13 @@ On a computer the email is the page too. **From**, **To**, **Subject** and the *
 
 **Designed emails.** An email you built with blocks in the email designer always opens back in the designer on your Marketing page, wherever you open it from, so your layout is never shown blank.
 
-**Where things live.** New email opens straight onto the writer. Your Space address, sender and the list of people who opted out are on the Settings tab. Delivery numbers and recent sends are on the Results tab. Your emails are on the Emails tab.
+**Where things live.** New email opens straight onto the writer. Your Space address, sender and the list of people who opted out are on the Settings tab. Delivery numbers and recent sends are on the Results tab, under Delivery details. Your emails are on the Emails tab.
 
 **Designing an email.** Wherever you design an email (Marketing, a message to one member, the CRM), the top works like the writer: Subject and Preview line first, then Checks that say what to fix, and the sender name, email type and replies under More options.
 
 **Getting around Email.** On a laptop or desktop, Email has its own menu on the left: Home, Emails, Sequences, Audiences, Results and Settings. On a phone the same six sit in a row of tabs at the top.
+
+**The Emails list.** Every email sits in one table: the subject and who it went to, its status, when it was edited, sends or went out, and how many people clicked and replied. The menu at the end of each row duplicates, moves back to drafts, deletes a draft or opens its results. Ask Vera to draft takes you to the box on Home where Vera writes a first draft from one sentence.
 
 **The email, as it lands.** The designer shows your email the way people will get it. Type the subject and preview line right inside it, click any block to move it or change it, and use Add a block at the end to put in words, photos, a live event and more. Checks and a test send sit on the right, with Design for the block you picked. Opening a draft from Emails opens that exact draft.
 

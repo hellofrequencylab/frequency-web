@@ -2,6 +2,7 @@ import { Send } from 'lucide-react'
 import { recentSpaceSends, type SendStatus } from '@/lib/spaces/email-analytics'
 import { SectionHeader } from '@/components/ui/section-header'
 import { EmptyState } from '@/components/ui/empty-state'
+import { LocalTime } from '@/components/ui/local-time'
 
 // PER-SPACE RECENT SENDS (ENTITY-SPACES-BUILD §C Phase 3). A self-fetching Server Component the email
 // surface embeds: the most recent emails this Space sent, newest first, each with its delivery status.
@@ -59,13 +60,6 @@ export async function RecentSends({ spaceId, limit }: { spaceId: string; limit?:
     )
   }
 
-  const dateFmt = new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-
   return (
     <section aria-labelledby="space-email-recent-sends">
       <SectionHeader id="space-email-recent-sends" title="Recent sends" count={sends.length} />
@@ -75,7 +69,7 @@ export async function RecentSends({ spaceId, limit }: { spaceId: string; limit?:
             <div className="min-w-0">
               <p className="truncate text-body-sm font-semibold text-text">{s.email || 'Unknown address'}</p>
               <p className="text-meta text-muted">
-                {dateFmt.format(new Date(s.createdAt))}
+                <LocalTime iso={s.createdAt} />
                 {s.error ? ` · ${s.error}` : ''}
               </p>
             </div>
