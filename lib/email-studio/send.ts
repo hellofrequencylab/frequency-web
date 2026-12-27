@@ -107,6 +107,18 @@ export function sanitizeFromName(raw: unknown): string {
 const BROADCAST_FROM = process.env.EMAIL_BROADCAST_FROM?.trim() || DEFAULT_FROM
 
 /**
+ * The From header for a conversation-mode campaign (EMAIL-170). With EMAIL_BROADCAST_FROM set, the address is
+ * that marketing sender's and the display name is the campaign's (falling back to the configured name), so a
+ * blast never rides the 1:1 conversational subdomain. Unset, it is the shared conversational From as before.
+ * Reads process.env at call time. Pure otherwise.
+ */
+export function campaignConversationFrom(displayName: string | null): string {
+  const broadcast = process.env.EMAIL_BROADCAST_FROM?.trim()
+  if (!broadcast) return conversationFrom(displayName, { via: false })
+  return buildCampaignFrom(displayName ?? '', broadcast)
+}
+
+/**
  * Sanitize an operator-set full From ADDRESS (the envelope identity a broadcast sends from). Strips CR/LF/tab
  * (header-injection guard) and requires a single, well-formed addr-spec (one `@`, a dotted domain, none of the
  * header-breaking or list-separator chars). Returns '' when the value is not a safe address (→ the caller falls
@@ -837,8 +849,11 @@ export async function sendCampaignNow(
   // 2026-09-05 (scan2 L3-01 + L3-02): the conversational From comes from the shared helper, which takes
   // the ADDRESS out of EMAIL_CONVERSATION_FROM / EMAIL_FROM (either form, blank = unset) and puts the
   // campaign's display name in front of it, quoted when RFC 5322 needs it. Brand form (no "via").
+  // EMAIL-170: a campaign is bulk mail even when replies come back as conversations, so when the
+  // marketing sender (EMAIL_BROADCAST_FROM) is configured the From ADDRESS stays on it and only the
+  // display name is the campaign's. Replies still route by the signed Reply-To, never by the From.
   const conversationFromHeader = conversationMode
-    ? conversationFrom(sanitizeFromName(await loadCampaignFromName(campaignId)) || null, { via: false })
+    ? campaignConversationFrom(sanitizeFromName(await loadCampaignFromName(campaignId)) || null)
     : fromHeader
 
   const db = createAdminClient()
