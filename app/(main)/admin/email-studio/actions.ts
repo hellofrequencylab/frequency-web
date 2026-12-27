@@ -38,6 +38,7 @@ import { prepareEmailLayoutWrite } from '@/lib/email-studio/layout-write'
 import { parseEmailRenderLayout, type EmailRenderLayout } from '@/lib/email-studio/render-layout'
 import { upgradeLayout, type NodeLayout } from '@/lib/entity-blocks/node-tree'
 import { renderPathEnabled } from '@/lib/platform-flags'
+import { designerVersion } from '@/lib/email-studio/designer-flag'
 import type { CampaignPurpose } from '@/lib/email-studio/campaign-purpose'
 import { sanitizeFromName, loadCampaignFromName, loadCampaignReplyMode, resolveCampaignFromHeader } from '@/lib/email-studio/send'
 import { buildUnsubscribeUrl, buildManageEmailsUrl } from '@/lib/unsubscribe-tokens'
@@ -159,6 +160,10 @@ export interface LoadedEmailCampaign {
   /** The stored audience key (`campaigns.segment`), so the send rail opens on the audience the draft was saved with
    *  instead of the first option (LIVE-3054). */
   segment?: string
+  /** EMAIL-174: 'v3' opens the redesigned designer (EMAIL_DESIGNER_V3_ENABLED). Absent keeps the canvas editor. */
+  designer?: 'v3'
+  /** The sender name when a door cannot change it (a Space sends as its own name). */
+  fromFixed?: string
 }
 
 /** A plain-language audience label from a stored `campaigns.segment` key: a built-in audience keeps its
@@ -410,6 +415,7 @@ export async function loadEmailCampaign(id: string): Promise<LoadedEmailCampaign
     purpose,
     layout,
     ...(nodeLayout ? { nodeLayout } : {}),
+    ...(designerVersion() ? { designer: designerVersion() } : {}),
     // STEP CONTEXT is `null` and `kind` is always 'broadcast' today, so every email in the Studio reads
     // as a standalone send. The one sequence that ever populated it was the beta launch series, ordered
     // off `campaigns.phase_id`, and it went away with the Beta Command Center.
