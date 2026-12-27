@@ -203,7 +203,7 @@ export async function AutomationBody({ slug }: { slug: string }) {
         {/* ASK ME FIRST (EMAIL-132): emails an ask-first sequence is holding for the owner's OK. Shown only when one
             is waiting. */}
         {awaiting.length > 0 && (
-          <section>
+          <section id="waiting" className="scroll-mt-24">
             <SectionHeader title={`Waiting for your OK (${awaiting.length})`} />
             <p className="mb-3 text-body-sm text-muted">
               These sequences ask before each email. Send it, or skip it. After 48 hours with no answer, that email is skipped.

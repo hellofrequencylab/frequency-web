@@ -44,6 +44,8 @@
 // lib/spaces/drip-enroll.ts stopDripEnrollments; advance and hold below only write a row still held in
 // 'sending', so a stop that lands mid-pass is never undone.
 
+import { notifyApprovalsWaiting } from '@/lib/spaces/approval-notice'
+import type { WaitingEmail } from '@/lib/spaces/approval-notice-copy'
 import { autopilotOwnGate, stampAutopilotSend, type OwnCache } from '@/lib/spaces/autopilot-own'
 import { CREATOR_CALL_SPACE_SLUG, CREATOR_CALL_URL } from '@/lib/events/creator-call'
 import { SITE_URL } from '@/lib/site'
@@ -257,6 +259,8 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
   const starterKinds = new Map<string, string | null>()
   const personalToday = new Map<string, number>()
   const ownCache: OwnCache = new Map()
+  // EMAIL-141: emails this pass started holding for an OK, by Space, so each owner hears once per pass.
+  const newlyWaiting = new Map<string, WaitingEmail[]>()
 
   for (const row of dueRows) {
     if (!row.space_id) {
@@ -334,7 +338,12 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
         if (gate.kind === 'hold') {
           await holdForApproval(db, row, step.step_order, gate.since)
           held++
-          if (gate.fresh) log.info('cron.space_drips.awaiting_approval', { id: row.id, step: step.step_order })
+          if (gate.fresh) {
+            log.info('cron.space_drips.awaiting_approval', { id: row.id, step: step.step_order })
+            const list = newlyWaiting.get(row.space_id) ?? []
+            list.push({ subject: String(step.subject ?? ''), to: row.email })
+            newlyWaiting.set(row.space_id, list)
+          }
           continue
         }
         if (gate.kind === 'skip' || gate.kind === 'expire') {
@@ -458,6 +467,8 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
     }
   }
 
+  // Rides the Autopilot switch (phase 1); off, the console still lists every waiting email.
+  if (newlyWaiting.size > 0 && envFlag('SPACE_AUTOPILOT_ENABLED')) await notifyApprovalsWaiting(newlyWaiting)
   return { due: dueRows.length, claimed, sent, completed, stopped, held, paused, deferred }
 }
 

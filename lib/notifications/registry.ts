@@ -160,6 +160,9 @@ export interface NotificationContexts {
   /** Another Space asked the recipient's Space to be a stop on its Regulars hunt (lib/loyalty/hunt-notice.ts).
    *  `lifecycle`, in-app and push. `spaceId` is the INVITED Space, the one the recipient runs. */
   'hunt.invite': { spaceId: string; title: string; body: string; url: string; tag: string }
+  /** Emails a Space's ask-first sequences (Autopilot) just started holding for the owner's OK (EMAIL-141). The caller
+   *  (lib/spaces/approval-notice.ts) writes one notice per Space per drip pass; `lifecycle`, in-app and push. */
+  'space.approval': { spaceId: string; title: string; body: string; bell: string; url: string; tag: string }
   /** Staff put the recipient's listing back after a takedown (lib/marketplace/listing-restored-notice.ts).
    *  `lifecycle`, in-app and push. No actor on the row: it is the team's decision, not one person's. */
   'listing.restored': { title: string; body: string; url: string; tag: string; referenceType: 'classified_listing' | 'housing_listing'; referenceId: string }
@@ -362,6 +365,17 @@ export const NOTIFICATION_REGISTRY: { [E in NotificationEvent]: NotificationType
     channels: ['inapp', 'push'],
     render: (ctx) => ({
       inapp: { type: ctx.type, body: ctx.body, referenceType: 'space_membership', referenceId: ctx.spaceId },
+      push: { title: ctx.title, body: ctx.body, url: ctx.url, tag: ctx.tag },
+    }),
+  },
+  // Emails waiting for your OK in a Space you run (EMAIL-141, screen S4). The bell opens the Automation page at
+  // "Waiting for your OK" through "Spaces you run" (the row carries only the Space id).
+  'space.approval': {
+    event: 'space.approval',
+    category: 'lifecycle',
+    channels: ['inapp', 'push'],
+    render: (ctx) => ({
+      inapp: { type: 'space_approval', body: ctx.bell, referenceType: 'space_approvals', referenceId: ctx.spaceId },
       push: { title: ctx.title, body: ctx.body, url: ctx.url, tag: ctx.tag },
     }),
   },
