@@ -5,6 +5,7 @@
 // read. Gated on the switch, on the caller being able to edit this Space, and on the event or product being
 // this Space's own; the facts are re-read on the server, never taken from the browser.
 
+import { withVisibleLocation } from '@/lib/events/visible-location'
 import { getMyProfileId } from '@/lib/auth'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
 import { envFlag } from '@/lib/env/string'
@@ -39,17 +40,20 @@ export async function writeTellPeopleNote(
     }
     const { data: e } = await db
       .from('events')
-      .select('id, slug, title, description, starts_at, time_zone, venue_name, location, host_space_id, attendance_mode')
+      .select('id, slug, title, description, starts_at, time_zone, venue_name, location, hide_address, city, region, host_space_id, attendance_mode')
       .eq('id', itemId)
       .maybeSingle()
     if (!e || e.host_space_id !== spaceId) return fail('That event is not this space’s.')
     const str = (k: string) => (typeof e[k] === 'string' ? (e[k] as string) : null)
+    // The note goes to the whole list, so a hidden address gives way to the city (LIVE-4750).
+    const hidden = e.hide_address === true
+    const where = withVisibleLocation({ hide_address: hidden, location: str('location'), city: str('city'), region: str('region') }).location ?? null
     facts = {
       kind: 'event',
       spaceName,
       title: str('title') ?? '',
       when: formatEventWhen(str('starts_at'), str('time_zone')) || null,
-      place: str('attendance_mode') === 'online' ? 'online' : (str('venue_name') ?? str('location')),
+      place: str('attendance_mode') === 'online' ? 'online' : hidden ? where : (str('venue_name') ?? where),
       about: str('description'),
       url: `${SITE_URL}/events/${str('slug')}`,
     }
