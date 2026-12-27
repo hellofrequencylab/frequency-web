@@ -25,6 +25,8 @@ export interface EmailListRow {
   clicked: number | null
   replied: number | null
   href: string
+  /** The campaign behind the row, for the row menu; null for a sequence email. */
+  campaignId: string | null
 }
 
 export interface ListCampaign {
@@ -67,6 +69,7 @@ export function buildEmailRows(
       clicked: c.status === 'sent' ? clicks.get(c.id) ?? 0 : null,
       replied: c.status === 'sent' && replies ? replies.get(c.id) ?? 0 : null,
       href: editable ? `${base}?edit=${encodeURIComponent(c.id)}` : `${base}?view=all#campaign-${c.id}`,
+      campaignId: c.id,
     }
   })
   for (const seq of sequences) {
@@ -81,6 +84,7 @@ export function buildEmailRows(
         clicked: null,
         replied: null,
         href: `/spaces/${slug}/settings/automation`,
+        campaignId: null,
       })
     })
   }
@@ -111,4 +115,34 @@ export const EMAIL_ROW_LABEL: Record<EmailRowStatus, string> = {
   sent: 'Sent',
   on: 'On',
   off: 'Off',
+}
+
+// THE ROW MENU (EMAIL-157, screens D2g / P2g). Always visible, one per campaign row. Each choice maps to a
+// path that already has its own guard: See results (sent), Duplicate (any campaign, makes a new draft),
+// Move to drafts (scheduled, the cancel-send path), Delete (draft or did-not-send only). A sequence email
+// keeps its home on the Sequences page, so it has no menu here. "Resend to people who did not click" waits
+// for an audience rule that can name them.
+export type EmailRowAction = 'results' | 'duplicate' | 'drafts' | 'delete'
+
+export const EMAIL_ROW_ACTION_LABEL: Record<EmailRowAction, string> = {
+  results: 'See results',
+  duplicate: 'Duplicate',
+  drafts: 'Move to drafts',
+  delete: 'Delete',
+}
+
+/** The menu a row offers, in the screen's order. Pure. */
+export function emailRowActions(row: Pick<EmailListRow, 'status' | 'campaignId'>): EmailRowAction[] {
+  if (!row.campaignId) return []
+  switch (row.status) {
+    case 'sent':
+      return ['results', 'duplicate']
+    case 'scheduled':
+      return ['duplicate', 'drafts']
+    case 'draft':
+    case 'failed':
+      return ['duplicate', 'delete']
+    default:
+      return ['duplicate']
+  }
 }
