@@ -138,13 +138,17 @@ export async function EmailBody({ slug, editId, to, start }: { slug: string; edi
   const savedPreset = editing || preset ? null : presetSavedAudience(to, segments, tags)
   // EMAIL HOME (EMAIL-150): "Or start from" opens the writer with a plain first draft in the Space's name.
   const started = !editing && start ? emailStartDraft(start, brandName) : null
+  // EMAIL-172: with the tabbed Email (Home / Emails / Results / Settings) and the new writer both on, the writer
+  // view is ONLY the writer. The address and sender cards live on Settings, the numbers on Results and the list
+  // on Emails, so New email opens straight onto the email instead of below three setup cards.
+  const writerOnly = envFlag('EMAIL_HOME_V2_ENABLED') && envFlag('EMAIL_EDITOR_V2_ENABLED')
 
   return (
     <>
       {staffViewing && <StaffPreviewBanner spaceName={brandName} />}
 
       <div className="space-y-8">
-        {identitySetup}
+        {!writerOnly && identitySetup}
         {!emailOn && (
           <EmailEnableCard spaceId={space.id} slug={space.slug} readOnly={staffViewing} />
         )}
@@ -159,7 +163,7 @@ export async function EmailBody({ slug, editId, to, start }: { slug: string; edi
         </Suspense>
 
         <section>
-          <SectionHeader title={editing ? 'Edit campaign' : 'New campaign'} />
+          {!writerOnly && <SectionHeader title={editing ? 'Edit campaign' : 'New campaign'} />}
           <WriterSwitch
             phoneWriter={envFlag('EMAIL_EDITOR_V2_ENABLED')}
             lookSwitch={lookOn}
@@ -193,6 +197,8 @@ export async function EmailBody({ slug, editId, to, start }: { slug: string; edi
           />
         </section>
 
+        {!writerOnly && (
+          <>
         <section>
           <div className="space-y-6">
             <Suspense fallback={null}>
@@ -217,6 +223,8 @@ export async function EmailBody({ slug, editId, to, start }: { slug: string; edi
               await spaceFunctionAccessLive(space, 'inbox', caps.role, space.plan)} />
           </Suspense>
         </section>
+          </>
+        )}
       </div>
     </>
   )
@@ -247,7 +255,7 @@ async function SendAllowancePrompt({
 
 /** The Space address card's data: the address the Space has or would get, and its state. Null when the
  *  slug cannot carry a domain (the card then has nothing honest to offer). Fail-safe reads. */
-async function spaceInboxCard(spaceId: string, slug: string) {
+export async function spaceInboxCard(spaceId: string, slug: string) {
   const root = spaceInboxRoot()
   const domain = root ? spaceInboxDomain(slug, root) : null
   if (!domain) return null

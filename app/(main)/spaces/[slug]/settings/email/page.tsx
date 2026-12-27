@@ -5,7 +5,12 @@ import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { resolveSpaceManageAccess, getSpaceCapabilities, spaceHasEntitlement } from '@/lib/spaces/entitlements'
 import { asSpacePlan, SPACE_EMAIL_CUSTOM_IDENTITY_KEY } from '@/lib/pricing/plans'
 import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
-import { EmailBody } from './email-body'
+import { Suspense } from 'react'
+import { EmailBody, spaceInboxCard } from './email-body'
+import { spaceInboxAddressesEnabled } from '@/lib/comms/space-inbox-address'
+import { AnalyticsPanel } from '@/components/spaces/email/analytics-panel'
+import { SuppressionList } from '@/components/spaces/email/suppression-list'
+import { RecentSends } from '@/components/spaces/email/recent-sends'
 import { SpaceEmailTabs } from '@/components/spaces/email/space-email-tabs'
 import { consoleBack } from '@/lib/spaces/console-back'
 import { envFlag } from '@/lib/env/string'
@@ -110,6 +115,11 @@ export default async function SpaceEmailPage({
       <ConsoleFocusTemplate back={consoleBack(slug, 'marketing')} eyebrow={brandName} title="Results" description="What your emails led to." width="wide">
         <SpaceEmailTabs slug={slug} view="results" />
         <EmailResults rows={rows} />
+        {/* EMAIL-172: delivery numbers and recent sends moved here from the writer page. */}
+        <div className="mt-8 space-y-6">
+          <Suspense fallback={null}><AnalyticsPanel spaceId={space.id} /></Suspense>
+          <Suspense fallback={null}><RecentSends spaceId={space.id} /></Suspense>
+        </div>
       </ConsoleFocusTemplate>
     )
   }
@@ -139,6 +149,11 @@ export default async function SpaceEmailPage({
           sender={isOwner ? { domain: space.domain, paidPlan, paid: paidPlan && spaceHasEntitlement(space, SPACE_EMAIL_CUSTOM_IDENTITY_KEY) } : null}
           readOnly={staffViewing || !caps.canEditProfile}
         />
+        {/* EMAIL-172: the Space address and the opted-out list moved here from the writer page. */}
+        <div className="mt-8 space-y-6">
+          {isOwner && spaceInboxAddressesEnabled() ? await spaceInboxCard(space.id, space.slug) : null}
+          <Suspense fallback={null}><SuppressionList spaceId={space.id} /></Suspense>
+        </div>
       </ConsoleFocusTemplate>
     )
   }
