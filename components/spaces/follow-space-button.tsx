@@ -100,7 +100,7 @@ export function FollowSpaceButton({
           onKeyDown={(e) => {
             if (e.key === 'Escape') setAsking(false)
           }}
-          className="absolute right-0 top-full z-20 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-card border border-border bg-surface p-4 text-left shadow-lg"
+          className="absolute right-0 top-full z-20 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-card border border-border bg-surface p-4 text-left shadow-pop"
         >
           <span id={noteId} className="block text-body-sm text-text">
             {note}
