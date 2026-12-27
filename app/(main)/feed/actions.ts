@@ -792,9 +792,9 @@ export async function votePoll(postId: string, optionId: string): Promise<Action
   return ok({ myOptionId: optionId })
 }
 
-// LIVE-682: what a member can share into a post, the Practices they keep and the Journeys they
-// follow, as links the composer drops into the body. Read for the caller only. FAIL-SAFE: [].
-export async function listShareables(): Promise<{ label: string; href: string; kind: 'practice' | 'journey' }[]> {
+// LIVE-682: what a member can share into a post, the Practices they keep, the Journeys they
+// follow and the upcoming events they are going to (LIVE-4893), as links the composer drops into the body. Read for the caller only. FAIL-SAFE: [].
+export async function listShareables(): Promise<{ label: string; href: string; kind: 'practice' | 'journey' | 'event' }[]> {
   const profileId = await getMyProfileId()
   if (!profileId) return []
   try {
