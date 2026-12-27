@@ -85,6 +85,8 @@ export interface SpaceDripSequence {
   fromName: string | null
   /** Personal mode: most sends a Pacific day. Null = the default (30, also the ceiling). */
   dailyCap: number | null
+  /** EMAIL-132: 'ask' holds each email for the owner's OK (Ask me first); 'auto' sends on schedule. */
+  approvalMode?: 'auto' | 'ask'
 }
 
 // ── PRE-BUILT TEMPLATES (ADR-796) ─────────────────────────────────────────────────────────────────

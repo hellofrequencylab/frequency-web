@@ -29,6 +29,8 @@ import {
   loadFounderSequences as loadFounderSequencesImpl,
   fixHeldDripEmailAction as fixHeldDripEmailImpl,
   skipHeldDripEmailAction as skipHeldDripEmailImpl,
+  answerDripApprovalAction as answerDripApprovalImpl,
+  setSpaceSequenceApproval as setSpaceSequenceApprovalImpl,
 } from '@/lib/spaces/automation'
 import type { DealQueue, DealEnrollApproval } from '@/lib/crm/deal-enroll'
 import { veraDealLine } from '@/lib/crm/deal-line'
@@ -255,6 +257,27 @@ export async function fixHeldDripEmail(
 /** Stop one person's sequence instead of sending the held email. Gated like Start. */
 export async function skipHeldDripEmail(spaceId: string, slug: string, enrollmentId: string): Promise<ActionResult<{ stopped: true }>> {
   const res = await skipHeldDripEmailImpl(spaceId, enrollmentId)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
+}
+
+// ── Ask me first (EMAIL-132) ────────────────────────────────────────────────────────────────────
+
+/** Answer one email waiting for the owner's OK: send it, or let it pass by. Gated like Start. */
+export async function answerDripApproval(
+  spaceId: string,
+  slug: string,
+  enrollmentId: string,
+  answer: 'send' | 'skip',
+): Promise<ActionResult<{ answered: 'send' | 'skip' }>> {
+  const res = await answerDripApprovalImpl(spaceId, enrollmentId, answer)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
+}
+
+/** Turn Ask me first on or off for one sequence. Gated on canEditProfile. */
+export async function setSpaceSequenceApproval(spaceId: string, slug: string, id: string, ask: boolean): Promise<ActionResult> {
+  const res = await setSpaceSequenceApprovalImpl(spaceId, id, ask ? 'ask' : 'auto')
   if (!('error' in res)) revalidateAutomation(slug)
   return res
 }

@@ -21,6 +21,7 @@ import {
   updateSequenceStep,
   deleteSequenceStep,
   setSpaceSequenceEnabled,
+  setSpaceSequenceApproval,
   deleteSpaceSequence,
   previewSequenceAudience,
   startSequenceForAudience,
@@ -223,6 +224,15 @@ export function SequencesPanel({
     })
   }
 
+  function onApproval(id: string, ask: boolean) {
+    if (readOnly || pending) return
+    start(async () => {
+      const res = await setSpaceSequenceApproval(spaceId, slug, id, ask)
+      if (isError(res)) setError(res.error)
+      else router.refresh()
+    })
+  }
+
   function onDeleteSequence(id: string) {
     if (readOnly || pending) return
     start(async () => {
@@ -340,6 +350,16 @@ export function SequencesPanel({
                       How it sends
                     </button>
                   )}
+                  {/* ASK ME FIRST (EMAIL-132): hold each email for the owner's OK before it goes out. */}
+                  <label className="inline-flex items-center gap-1.5 text-meta font-medium text-muted">
+                    <Checkbox
+                      checked={seq.approvalMode === 'ask'}
+                      onChange={(e) => onApproval(seq.id, e.target.checked)}
+                      disabled={readOnly || pending}
+                      aria-label={`Ask me first before each email of ${seq.name}`}
+                    />
+                    Ask me first
+                  </label>
                   {!readOnly && seq.enabled && seq.steps.length > 0 && (
                     <button
                       type="button"

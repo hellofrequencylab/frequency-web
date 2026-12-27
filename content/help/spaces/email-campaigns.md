@@ -5,7 +5,7 @@ category: spaces
 order: 23
 group: Grow it
 published: 2026-11-30
-updated: 2026-12-16
+updated: 2026-12-26
 audience: host
 featureKeys: [space-email]
 keywords: [email, newsletter, campaign, broadcast, announcement, mailing list, schedule email, send to members, segment, template]
@@ -35,6 +35,12 @@ We add an unsubscribe link to every email, and anyone who unsubscribed or whose 
 ## Make it look like you
 
 Email has three tabs: **Campaigns** to write and send, **Design** to build a branded email block by block, and **Style** to set the brand colors every campaign picks up. To send from your own address, like `hello@yourname.com`, see [Send Space email from your own domain](/help/spaces/email-domain).
+
+## Look at each automatic email first
+
+Sequences send on their own once someone joins, RSVPs or books. If you want to see each one before it goes, open **Manage**, then **Automation**, and tick **Ask me first** on that sequence.
+
+From then on, each email waits under **Waiting for your OK**. Tap **Send** and it goes out on its next run, or **Skip this one** to let that email go by. If you don't answer within 48 hours, that one email is skipped and the sequence moves on.
 
 ## Common questions
 
