@@ -17,6 +17,7 @@ Every place you add a photo has the same editor, so you only learn it once. It w
 ## Open the editor
 
 - **When you choose a photo:** in the photo library window, select the pencil on any photo.
+- **When you upload from your phone or computer:** for a post, a profile photo, an event photo or a recap, the editor opens first. Select **Use this edit**, or **Use as is** to skip it.
 - **On a photo you already added:** select **Edit** next to **Replace**, or **Edit and crop** in an email photo window.
 
 ## What you can do

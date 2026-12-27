@@ -9,3 +9,13 @@ describe('image edit helpers', () => {
     expect(adjustFilter({ brightness: 120, contrast: 100, saturation: 0 })).toBe('brightness(120%) saturate(0%)')
   })
 })
+
+describe('skipsEditing', () => {
+  it('leaves SVGs and GIFs alone and edits photos', async () => {
+    const { skipsEditing } = await import('./image-edit')
+    expect(skipsEditing('image/svg+xml', 'logo.svg')).toBe(true)
+    expect(skipsEditing('', 'party.GIF')).toBe(true)
+    expect(skipsEditing('image/jpeg', 'me.jpg')).toBe(false)
+    expect(skipsEditing('', 'IMG_0001.HEIC')).toBe(false)
+  })
+})

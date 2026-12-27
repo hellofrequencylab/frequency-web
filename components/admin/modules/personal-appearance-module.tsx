@@ -19,6 +19,7 @@ import { unlockedCosmetics } from '@/lib/spotlight/cosmetics'
 import { SPOTLIGHT_PUBLIC_BASE } from '@/lib/spotlight/puck/resolve'
 import { prepareImageForUpload } from '@/lib/library/image-shrink'
 import { SectionHeader } from '@/components/ui/section-header'
+import { useEditBeforeUpload } from '@/components/image-edit/use-edit-before-upload'
 import { choiceTileClasses } from '@/components/ui/choice-tile'
 
 // Personal "You" module (ADR-525): the grid-side APPEARANCE surface for the Spotlight looks that lost their
@@ -48,6 +49,7 @@ export function PersonalAppearanceModule({ onSkinChange }: { onSkinChange?: (ski
   const [error, setError] = useState('')
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  const photoEdit = useEditBeforeUpload()
 
   // The earned gate's picker half (ADR-1279): an earned skin is offered only when the
   // member holds its item. The writers re-check server-side, so hiding here is honesty, not security.
@@ -284,10 +286,12 @@ export function PersonalAppearanceModule({ onSkinChange }: { onSkinChange?: (ski
             className="hidden"
             onChange={(e) => {
               const f = e.target.files?.[0]
-              if (f) void onPickFile(f)
+              // Edit and crop first if they like (LIVE-4871), then the same upload as before.
+              if (f) photoEdit.open(f, (edited) => onPickFile(edited))
               e.target.value = ''
             }}
           />
+          {photoEdit.dialog}
 
           {background.assetPath && (
             <>

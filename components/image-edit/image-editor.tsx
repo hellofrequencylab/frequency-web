@@ -71,6 +71,9 @@ export function ImageEditor({
   maxStageHeight = 360,
   onCancel,
   onApply,
+  onSkip,
+  skipLabel = 'Use as is',
+  onLoadError,
 }: {
   /** The picture to edit. Start from the full-resolution file, never a thumbnail. */
   src: string
@@ -91,6 +94,11 @@ export function ImageEditor({
   maxStageHeight?: number
   onCancel: () => void
   onApply: (result: ImageEditResult) => void | Promise<void>
+  /** Offer a third button that uses the picture unedited (the edit-before-upload step). */
+  onSkip?: () => void
+  skipLabel?: string
+  /** The picture could not be decoded here (an old browser, a format canvas cannot read). */
+  onLoadError?: () => void
 }) {
   const locked = typeof aspect === 'number' && aspect > 0
   const [bitmap, setBitmap] = useState<ImageBitmap | null>(null)
@@ -130,7 +138,9 @@ export function ImageEditor({
         setGeo(fresh(bmp.width, bmp.height, 0, 0, 'free'))
       })
       .catch(() => {
-        if (live) setLoadError(true)
+        if (!live) return
+        setLoadError(true)
+        onLoadError?.()
       })
     return () => {
       live = false
@@ -452,6 +462,11 @@ export function ImageEditor({
         <Button type="button" variant="secondary" size="sm" onClick={onCancel} disabled={working}>
           Cancel
         </Button>
+        {onSkip && (
+          <Button type="button" variant="secondary" size="sm" onClick={onSkip} disabled={working}>
+            {skipLabel}
+          </Button>
+        )}
         <Button type="button" size="sm" onClick={apply} disabled={!ready} loading={working}>
           {applyLabel}
         </Button>

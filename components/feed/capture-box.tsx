@@ -13,6 +13,7 @@ import { ContactCaptureForm } from './contact-capture-form'
 import { Select } from '@/components/ui/select'
 import { shareLine, type Shareable } from '@/lib/feed/share-line'
 import type { DispatchScope } from '@/lib/feed/compose-kinds'
+import { useEditBeforeUpload } from '@/components/image-edit/use-edit-before-upload'
 import { Button } from '@/components/ui/button'
 
 // The Capture box — one Substack-style box, one **bottom row of selectable capture
@@ -272,11 +273,17 @@ function TakeProfilePic() {
   const inputRef = useRef<HTMLInputElement>(null)
   const [state, setState] = useState<'idle' | 'saving' | 'done' | 'error'>('idle')
   const [prepError, setPrepError] = useState<string | null>(null)
+  // A profile pic is square: crop it to fit first if they like (LIVE-4871).
+  const photoEdit = useEditBeforeUpload({ aspect: 1 })
 
-  async function onSelect(e: React.ChangeEvent<HTMLInputElement>) {
+  function onSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const raw = e.target.files?.[0]
     e.target.value = ''
     if (!raw) return
+    photoEdit.open(raw, (f) => saveAvatar(f))
+  }
+
+  async function saveAvatar(raw: File) {
     setPrepError(null)
     setState('saving')
     // Prep in the browser first (the shared seam): a HEIC capture is converted to JPEG (a raw HEIC
@@ -313,8 +320,9 @@ function TakeProfilePic() {
         accept="image/*"
         capture="user"
         className="hidden"
-        onChange={(e) => void onSelect(e)}
+        onChange={onSelect}
       />
+      {photoEdit.dialog}
       <Button
         type="button"
         onClick={() => inputRef.current?.click()}

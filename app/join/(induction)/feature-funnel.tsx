@@ -44,6 +44,7 @@ import { safeImageSrc } from '@/lib/safe-image-src'
 import { Input } from '@/components/ui/field'
 import { checkHandle } from '@/lib/onboarding/handle-check'
 import { SITE_DESIGN } from '@/lib/theme/design'
+import { useEditBeforeUpload } from '@/components/image-edit/use-edit-before-upload'
 import { isAutomatedBrowser } from '@/lib/analytics/automated-browser'
 
 // Avatar is too big for a cookie, so the deferred flow parks it in localStorage and
@@ -585,9 +586,18 @@ function JoinStep({
       ? `/join/complete?to=${encodeURIComponent(destination.url)}`
       : '/join/complete'
 
-  async function onPickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+  const photoEdit = useEditBeforeUpload()
+
+  function onPickPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
+    // Edit and crop first if they like (LIVE-4871), then the same checks and upload as before.
+    photoEdit.open(file, (f) => uploadOnPickPhoto(f))
+
+  }
+
+
+  async function uploadOnPickPhoto(file: File) {
     setPhotoError(null)
     // Prep in the browser first (the shared seam): an iPhone HEIC is converted to JPEG (a raw HEIC
     // previews and stores broken in every browser but Safari). An unconvertible HEIC gets an inline
@@ -692,6 +702,7 @@ function JoinStep({
               <span className="text-meta font-semibold">Photo</span>
             )}
             <input type="file" accept="image/*" onChange={onPickPhoto} className="sr-only" />
+            {photoEdit.dialog}
           </label>
           <div className="min-w-0 flex-1">
             <input

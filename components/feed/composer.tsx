@@ -20,6 +20,7 @@ import { safeUploadPreviewSrc } from '@/lib/safe-image-src'
 import { Select } from '@/components/ui/select'
 import { DISPATCH_SCOPE_LABEL, POLL_LIMITS, type DispatchScope } from '@/lib/feed/compose-kinds'
 import { Button } from '@/components/ui/button'
+import { useEditBeforeUpload } from '@/components/image-edit/use-edit-before-upload'
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024 // 5 MB (post-prep; raw camera shots are converted + downscaled first)
 
@@ -143,6 +144,7 @@ export function Composer({
   initialBody?: string
 }) {
   const [body, setBody] = useState(initialBody)
+  const photoEdit = useEditBeforeUpload()
   const [pollOptions, setPollOptions] = useState<string[]>(['', ''])
   const [dispatchScope, setDispatchScope] = useState<DispatchScope | null>(dispatchScopes.includes('hub') ? 'hub' : (dispatchScopes[0] ?? null))
   // The kind picked on the default bottom row; a mount that passes its own row (Capture) sets it.
@@ -213,12 +215,17 @@ export function Composer({
     return () => clearTimeout(t)
   }, [autoImage, openPhotoPicker])
 
-  async function handleImageSelect(e: React.ChangeEvent<HTMLInputElement>) {
+  function handleImageSelect(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     // Clear the input now so re-selecting the SAME photo still fires onChange (and so a stale
     // selection can't linger if this rejects below).
     e.target.value = ''
     if (!file) return
+    // Edit and crop first if they like (LIVE-4871), then the same checks and prep as before.
+    photoEdit.open(file, (f) => attachImage(f))
+  }
+
+  async function attachImage(file: File) {
 
     if (!file.type.startsWith('image/')) {
       setImageError('Only image files are allowed.')
@@ -704,6 +711,7 @@ export function Composer({
           rear camera on mobile) + library (Upload, any saved image). */}
       <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handleImageSelect} />
       <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleImageSelect} />
+      {photoEdit.dialog}
 
       {/* Quick photo choice (touch only): Take photo opens the camera, Upload the
           library. A bottom sheet on phones, a centered card on larger touch screens. */}
