@@ -625,6 +625,7 @@ export default async function ChannelPage({
             groupNounPlural={groupNounPlural}
             groups={groupCards}
             groupCount={groupCount}
+            pulseGroupCount={isProgramChannel ? groupCount : undefined}
             groupsHref={groupsHref}
             startGroupCta={myProfileId ? startGroupCta : undefined}
           />

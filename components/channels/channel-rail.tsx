@@ -65,6 +65,9 @@ export interface ChannelRailProps {
   groups: GroupCardData[]
   /** The exact total, which can exceed `groups.length` (the page caps the list it loads). */
   groupCount: number
+  /** A Program's Chapter count for the Activity pulse: the member-led Circles only, so the home
+   *  Circle is not counted as a Chapter (LIVE-4863). Unset on a plain Channel (the shared read). */
+  pulseGroupCount?: number
   /** The directory tab, for the module's drill-down. */
   groupsHref: string
   /** The "Start a Circle" / "Start a Chapter" control, when the viewer can be offered one. */
@@ -90,11 +93,11 @@ export function ChannelRail(props: ChannelRailProps) {
 
 // ── 1. Activity ──────────────────────────────────────────────────────────────
 
-function ChannelActivityModule({ channelId, groupNounPlural }: ChannelRailProps) {
+function ChannelActivityModule({ channelId, groupNounPlural, pulseGroupCount }: ChannelRailProps) {
   return (
     <ModuleCard title="Activity">
       <Suspense fallback={<PulseSkeleton />}>
-        <ChannelPulse channelId={channelId} groupNounPlural={groupNounPlural} />
+        <ChannelPulse channelId={channelId} groupNounPlural={groupNounPlural} pulseGroupCount={pulseGroupCount} />
       </Suspense>
     </ModuleCard>
   )
@@ -103,14 +106,19 @@ function ChannelActivityModule({ channelId, groupNounPlural }: ChannelRailProps)
 async function ChannelPulse({
   channelId,
   groupNounPlural,
+  pulseGroupCount,
 }: {
   channelId: string
   groupNounPlural: string
+  pulseGroupCount?: number
 }) {
   // The SAME read the Channel Manage console's stat strip uses (ADR-870), so the member-facing
   // pulse and the operator console can never disagree about this Channel's numbers.
   const stats = await loadChannelHomeStats(channelId)
-  const tiles = channelPulseTiles(stats, groupNounPlural)
+  const tiles = channelPulseTiles(
+    pulseGroupCount == null ? stats : { ...stats, circleCount: pulseGroupCount },
+    groupNounPlural,
+  )
 
   return (
     <>
