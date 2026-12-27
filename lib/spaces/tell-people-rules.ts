@@ -105,4 +105,6 @@ export interface TellPeoplePlan {
   buttonWhen: string
   subject: string
   body: string
+  /** Vera may write the first note (EMAIL-149, EMAIL_VERA_COMPOSE_ENABLED). The plain note shows meanwhile. */
+  vera?: boolean
 }

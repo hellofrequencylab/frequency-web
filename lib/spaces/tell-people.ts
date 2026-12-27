@@ -8,6 +8,7 @@ import 'server-only'
 // event its host Space hosts; the sheet's writes go through the campaign and wall actions, which gate on the Space.
 
 import { audienceCount } from '@/lib/spaces/audiences'
+import { envFlag } from '@/lib/env/string'
 import { getSpaceById } from '@/lib/spaces/store'
 import { formatPriceCents } from '@/lib/commerce/types'
 import { tellPeopleButtonWhen, tellPeopleDraft, tellPeopleProductDraft, tellPeopleSendAt, tellPeopleSendLabel, type TellPeoplePlan } from '@/lib/spaces/tell-people-rules'
@@ -44,6 +45,7 @@ export async function loadTellPeople(input: {
       buttonWhen: tellPeopleButtonWhen(at, now, tz),
       subject: draft.subject,
       body: draft.body,
+      vera: envFlag('EMAIL_VERA_COMPOSE_ENABLED'),
     }
   } catch {
     return null
@@ -80,6 +82,7 @@ export async function loadTellPeopleProduct(input: {
       buttonWhen: tellPeopleButtonWhen(at, now, space.timeZone),
       subject: draft.subject,
       body: draft.body,
+      vera: envFlag('EMAIL_VERA_COMPOSE_ENABLED'),
     }
   } catch {
     return null

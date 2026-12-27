@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useState, useTransition } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState, useTransition } from 'react'
 import { Link2, Loader2, Mail, Newspaper } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch'
 import { isError } from '@/lib/action-result'
 import { createSpaceCampaign, scheduleSpaceCampaign } from '@/lib/spaces/campaigns-actions'
 import { createWallPost } from '@/app/(main)/spaces/[slug]/(profile)/community/actions'
+import { writeTellPeopleNote } from '@/lib/spaces/tell-people-actions'
 import type { TellPeoplePlan } from '@/lib/spaces/tell-people-rules'
 
 // TELL YOUR PEOPLE (EMAIL-144, EMAIL-145; design screens S3, S3a, S3b, S3c, S3e). When a Space's event or product is live, its host gets one
@@ -48,11 +49,33 @@ export function TellPeopleSheet({ plan, autoOpen = true }: { plan: TellPeoplePla
   const [done, setDone] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
+  // VERA WRITES THE NOTE (EMAIL-149, screen S3d): asked once, the first time the sheet opens. The plain note
+  // shows meanwhile, and Vera's words replace it only if the host has not started changing it.
+  const [writing, setWriting] = useState(false)
+  const [asked, setAsked] = useState(false)
+  const touched = useRef(false)
+
+  function openSheet() {
+    setOpen(true)
+    if (!plan.vera || asked) return
+    setAsked(true)
+    setWriting(true)
+    writeTellPeopleNote(plan.spaceId, plan.kind, plan.itemId)
+      .then((res) => {
+        if (isError(res)) return
+        if (touched.current) return
+        setSubject(res.data.subject)
+        setBody(res.data.body)
+      })
+      .catch(() => {})
+      .finally(() => setWriting(false))
+  }
 
   // Opens on its own once per item per device; the button opens it any time.
+  const openOnItsOwn = useEffectEvent(() => openSheet())
   useEffect(() => {
     if (!autoOpen || readSeen(plan.itemId)) return
-    const t = window.setTimeout(() => setOpen(true), 400)
+    const t = window.setTimeout(() => openOnItsOwn(), 400)
     return () => window.clearTimeout(t)
   }, [autoOpen, plan.itemId])
 
@@ -100,7 +123,7 @@ export function TellPeopleSheet({ plan, autoOpen = true }: { plan: TellPeoplePla
 
   return (
     <>
-      <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>
+      <Button size="sm" variant="secondary" onClick={openSheet}>
         <Mail className="h-4 w-4" aria-hidden="true" />
         Tell your people
       </Button>
@@ -122,23 +145,24 @@ export function TellPeopleSheet({ plan, autoOpen = true }: { plan: TellPeoplePla
                 <div className="space-y-3">
                   <div className="space-y-1">
                     <Label htmlFor={`${titleId}-s`}>Subject</Label>
-                    <Input id={`${titleId}-s`} value={subject} maxLength={150} onChange={(e) => setSubject(e.target.value)} />
+                    <Input id={`${titleId}-s`} value={subject} maxLength={150} onChange={(e) => { touched.current = true; setSubject(e.target.value) }} />
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor={`${titleId}-b`}>Note</Label>
-                    <Textarea id={`${titleId}-b`} rows={6} value={body} onChange={(e) => setBody(e.target.value)} />
+                    <Textarea id={`${titleId}-b`} rows={6} value={body} onChange={(e) => { touched.current = true; setBody(e.target.value) }} />
                   </div>
                   <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Looks good</Button>
                 </div>
               ) : (
                 <button
                   type="button"
-                  onClick={() => setEditing(true)}
+                  aria-busy={writing}
+                  onClick={() => { touched.current = true; setEditing(true) }}
                   className="flex w-full items-start gap-3 rounded-card border border-border bg-canvas p-4 text-left"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-body font-semibold text-text">{subject}</span>
-                    <span className="line-clamp-2 block text-body-sm text-muted">{body.split('\n')[0]}</span>
+                    <span className="line-clamp-2 block text-body-sm text-muted">{writing ? 'Vera is writing your note…' : body.split('\n')[0]}</span>
                   </span>
                   <span className="text-body-sm font-semibold text-primary-strong">Edit</span>
                 </button>
