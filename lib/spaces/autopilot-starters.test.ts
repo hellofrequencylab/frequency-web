@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AUTOPILOT_STARTERS, autopilotStarter, starterRearms, starterRunAt, starterSendLane, startersFor } from './autopilot-starters'
+import { AUTOPILOT_STARTERS, autopilotStarter, starterMoves, starterRearms, starterRunAt, starterSendLane, startersFor, usualGapDays } from './autopilot-starters'
 import { dripMergeValues, fillDripMergeFields } from './drip-merge'
 
 const starter = (kind: string) => {
@@ -53,7 +53,7 @@ describe('Autopilot starters (EMAIL-134)', () => {
 
   it('gives a new Space every starter and an existing one only what fits', () => {
     expect(startersFor(null)).toHaveLength(AUTOPILOT_STARTERS.length)
-    expect(startersFor({ hostsEvents: false, takesBookings: true }).map((s) => s.kind)).toEqual(['welcome_follower', 'booking_followup'])
+    expect(startersFor({ hostsEvents: false, takesBookings: true }).map((s) => s.kind)).toEqual(['welcome_follower', 'booking_followup', 'booking_rebook', 'booking_winback'])
     expect(startersFor({ hostsEvents: false, takesBookings: false }).map((s) => s.kind)).toEqual(['welcome_follower'])
   })
 
@@ -92,5 +92,51 @@ describe('starterRearms (EMAIL-137)', () => {
     expect(starterRearms(welcome, 'sending')).toBe(false)
     expect(starterRearms(welcome, 'stopped')).toBe(false)
     expect(starterRearms(null, 'done')).toBe(false)
+  })
+})
+
+describe('Rebook and win-back starters (EMAIL-138)', () => {
+  const DAY = 86_400_000
+  const visit = new Date('2027-01-10T18:00:00Z')
+  const now = new Date('2027-01-09T00:00:00Z')
+
+  it('the usual gap is the median days between visits, null under two visits', () => {
+    const d = (n: number) => new Date(visit.getTime() - n * DAY)
+    expect(usualGapDays([visit])).toBeNull()
+    expect(usualGapDays([visit, d(0)])).toBeNull()
+    expect(usualGapDays([visit, d(30)])).toBe(30)
+    expect(usualGapDays([d(0), d(28), d(60), d(150)])).toBe(32)
+    expect(usualGapDays([d(0), d(21), d(42), d(63)])).toBe(21)
+  })
+
+  it('the rebook nudge goes the usual gap after this visit, only for a gap between a week and the win-back', () => {
+    const rebook = autopilotStarter('booking_rebook')!
+    expect(starterRunAt(rebook, { bookingStartsAt: visit, usualGapDays: 28 }, now)?.toISOString()).toBe(
+      new Date(visit.getTime() + 28 * DAY).toISOString(),
+    )
+    expect(starterRunAt(rebook, { bookingStartsAt: visit, usualGapDays: null }, now)).toBeNull()
+    expect(starterRunAt(rebook, { bookingStartsAt: visit, usualGapDays: 5 }, now)).toBeNull()
+    expect(starterRunAt(rebook, { bookingStartsAt: visit, usualGapDays: 60 }, now)).toBeNull()
+  })
+
+  it('the win-back goes 60 days after this visit', () => {
+    const winback = autopilotStarter('booking_winback')!
+    expect(starterRunAt(winback, { bookingStartsAt: visit }, now)?.toISOString()).toBe(new Date(visit.getTime() + 60 * DAY).toISOString())
+    expect(starterRunAt(winback, {}, now)).toBeNull()
+  })
+
+  it('only these two move a waiting run to the newest visit', () => {
+    expect(starterMoves(autopilotStarter('booking_rebook'), 'enrolled')).toBe(true)
+    expect(starterMoves(autopilotStarter('booking_winback'), 'enrolled')).toBe(true)
+    expect(starterMoves(autopilotStarter('booking_winback'), 'sending')).toBe(false)
+    expect(starterMoves(autopilotStarter('booking_followup'), 'enrolled')).toBe(false)
+    expect(starterMoves(null, 'enrolled')).toBe(false)
+  })
+
+  it('both belong to Spaces that take bookings', () => {
+    expect(startersFor({ hostsEvents: true, takesBookings: false }).map((s) => s.kind)).not.toContain('booking_rebook')
+    expect(startersFor({ hostsEvents: false, takesBookings: true }).map((s) => s.kind)).toEqual(
+      expect.arrayContaining(['booking_rebook', 'booking_winback']),
+    )
   })
 })

@@ -10,7 +10,7 @@ vi.mock('@/lib/log', () => ({ log: { info: () => {}, warn: () => {}, error: () =
 
 // In-memory store the chainable admin mock reads. Keyed by table.
 interface SeqRow { id: string; space_id: string; enabled: boolean; autopilot_kind?: string }
-interface ContactRow { id: string; space_id: string; email: string | null }
+interface ContactRow { id: string; space_id: string; email: string | null; profile_id?: string | null }
 interface StepRow { space_id: string; sequence_id: string; step_order: number; delay_hours: number; enabled: boolean }
 interface RuleRow { id: string; space_id: string; trigger_event: string; enabled: boolean; action_config: unknown }
 const store = {
@@ -19,6 +19,7 @@ const store = {
   steps: [] as StepRow[],
   rules: [] as RuleRow[],
   upserts: [] as Record<string, unknown>[],
+  bookings: [] as { space_id: string; status: string; starts_at: string }[],
 }
 
 function builder(table: string) {
@@ -40,7 +41,12 @@ function builder(table: string) {
       eqs[col] = val
       return api
     },
+    or: () => api,
     order: () => {
+      if (table === 'space_bookings') {
+        const rows = store.bookings.filter((b) => b.space_id === eqs.space_id && b.status === eqs.status)
+        return { limit: () => Promise.resolve({ data: rows, error: null }) }
+      }
       // steps read: filter by space_id + sequence_id
       const rows = store.steps.filter((s) => s.space_id === eqs.space_id && s.sequence_id === eqs.sequence_id)
       return Promise.resolve({ data: rows, error: null })
@@ -207,6 +213,53 @@ describe('Autopilot starters run again for the next moment (EMAIL-137)', () => {
     await enrollContactInSequence('space-A', 'seq-1', 'c1')
     store.upserts[0].status = 'done'
     expect((await enrollContactInSequence('space-A', 'seq-1', 'c1')).enrolled).toBe(false)
+    expect(store.upserts[0].status).toBe('done')
+  })
+})
+
+describe('Rebook and win-back follow the latest visit (EMAIL-138)', () => {
+  const DAY = 86_400_000
+  const iso = (ms: number) => new Date(ms).toISOString()
+  beforeEach(() => {
+    store.bookings = []
+  })
+
+  it('a rebook nudge waits for someone with a rhythm, then goes when their usual gap has passed', async () => {
+    store.sequences = [{ id: 'seq-1', space_id: 'space-A', enabled: true, autopilot_kind: 'booking_rebook' }]
+    const visit = Date.now() + 2 * DAY
+    store.bookings = [{ space_id: 'space-A', status: 'confirmed', starts_at: iso(visit) }]
+    expect((await enrollContactInSequence('space-A', 'seq-1', 'c1', { booking_starts_at: iso(visit) })).enrolled).toBe(false)
+    store.bookings.push({ space_id: 'space-A', status: 'confirmed', starts_at: iso(visit - 28 * DAY) })
+    expect((await enrollContactInSequence('space-A', 'seq-1', 'c1', { booking_starts_at: iso(visit) })).enrolled).toBe(true)
+    expect(Date.parse(String(store.upserts[0].next_run_at))).toBe(visit + 28 * DAY)
+  })
+
+  it('a new booking moves a waiting win-back to 60 days after the new visit', async () => {
+    store.sequences = [{ id: 'seq-1', space_id: 'space-A', enabled: true, autopilot_kind: 'booking_winback' }]
+    const first = Date.now() + DAY
+    await enrollContactInSequence('space-A', 'seq-1', 'c1', { booking_starts_at: iso(first) })
+    expect(Date.parse(String(store.upserts[0].next_run_at))).toBe(first + 60 * DAY)
+    const next = first + 20 * DAY
+    expect((await enrollContactInSequence('space-A', 'seq-1', 'c1', { booking_starts_at: iso(next) })).enrolled).toBe(true)
+    expect(store.upserts).toHaveLength(1)
+    expect(Date.parse(String(store.upserts[0].next_run_at))).toBe(next + 60 * DAY)
+    expect(store.upserts[0].context).toEqual({ booking_starts_at: iso(next) })
+  })
+
+  it('a waiting rebook nudge lets go when the new visit leaves no rhythm to follow', async () => {
+    store.sequences = [{ id: 'seq-1', space_id: 'space-A', enabled: true, autopilot_kind: 'booking_rebook' }]
+    const visit = Date.now() + DAY
+    store.bookings = [
+      { space_id: 'space-A', status: 'confirmed', starts_at: iso(visit) },
+      { space_id: 'space-A', status: 'confirmed', starts_at: iso(visit - 14 * DAY) },
+    ]
+    await enrollContactInSequence('space-A', 'seq-1', 'c1', { booking_starts_at: iso(visit) })
+    const late = visit + 90 * DAY
+    store.bookings = [
+      { space_id: 'space-A', status: 'confirmed', starts_at: iso(late) },
+      { space_id: 'space-A', status: 'confirmed', starts_at: iso(visit) },
+    ]
+    expect((await enrollContactInSequence('space-A', 'seq-1', 'c1', { booking_starts_at: iso(late) })).enrolled).toBe(false)
     expect(store.upserts[0].status).toBe('done')
   })
 })
