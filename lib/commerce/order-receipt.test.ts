@@ -193,7 +193,7 @@ describe('sendOrderReceipts', () => {
       actor_id: 'buyer-1',
       type: ORDER_SOLD_NOTIFICATION_TYPE,
       reference_type: 'space',
-      reference_id: 'blue-door',
+      reference_id: 'space-1',
     })
   })
 
@@ -346,7 +346,7 @@ describe('sendOrderReceipts — a split order', () => {
       recipient_id: 'owner-1',
       type: ORDER_SOLD_NOTIFICATION_TYPE,
       reference_type: 'space',
-      reference_id: 'blue-door',
+      reference_id: 'space-1',
       body: 'bought Two mugs x2 for $24',
     })
     expect(bells[1]).toMatchObject({
@@ -430,7 +430,7 @@ describe('sendOrderReceipts — a split order', () => {
       const pick = (p: Record<string, string>) => ({ to: p.to, subject: p.subject, text: p.text, html: p.html })
       expect(sent().map(pick)).toEqual(settle.map(pick))
       expect(m.notificationsInsert.mock.calls.map((c) => c[0])).toEqual([
-        expect.objectContaining({ recipient_id: 'owner-1', type: ORDER_SOLD_NOTIFICATION_TYPE, reference_id: 'blue-door' }),
+        expect.objectContaining({ recipient_id: 'owner-1', type: ORDER_SOLD_NOTIFICATION_TYPE, reference_id: 'space-1' }),
         expect.objectContaining({ recipient_id: 'maker-1', type: ORDER_SOLD_NOTIFICATION_TYPE, reference_id: 'buyer-1' }),
       ])
       for (const p of sent()) expect(p.text).not.toContain('—')

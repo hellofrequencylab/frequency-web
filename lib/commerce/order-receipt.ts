@@ -157,8 +157,10 @@ async function orderItemSummary(orderId: string): Promise<{ summary: string | nu
 async function resolveSeller(order: SettledOrder): Promise<{
   profileId: string | null
   name: string
-  /** The Space's slug when a Space sold it, else null: the bell row's address. */
+  /** The Space's slug when a Space sold it, else null: its console URL. */
   spaceSlug: string | null
+  /** The Space's id when a Space sold it, else null: the bell row's address (notifications.reference_id is a uuid). */
+  spaceId: string | null
   consoleUrl: string
 } | null> {
   if (order.ownerKind === 'platform') return null
@@ -169,6 +171,7 @@ async function resolveSeller(order: SettledOrder): Promise<{
       profileId: space.ownerProfileId,
       name: space.name,
       spaceSlug: space.slug,
+      spaceId: order.ownerSpaceId,
       consoleUrl: `${appUrl()}/spaces/${space.slug}/settings/shop`,
     }
   }
@@ -177,6 +180,7 @@ async function resolveSeller(order: SettledOrder): Promise<{
       profileId: order.ownerProfileId,
       name: (await displayNameFor(order.ownerProfileId)) ?? 'the seller',
       spaceSlug: null,
+      spaceId: null,
       consoleUrl: `${appUrl()}/market/manage`,
     }
   }
@@ -273,10 +277,11 @@ export async function sendOrderReceipts(order: SettledOrder, opts?: { strict?: b
       recipientProfileId: seller.profileId,
       actorProfileId: order.buyerProfileId,
       type: ORDER_SOLD_NOTIFICATION_TYPE,
-      // A Space's shop notice addresses the Space by slug; a member seller's addresses the buyer,
-      // which is the only profile a bell row on this path can route to.
-      referenceType: seller.spaceSlug ? 'space' : 'profile',
-      referenceId: seller.spaceSlug ?? order.buyerProfileId,
+      // A Space's shop notice addresses the Space by id (notifications.reference_id is a uuid: the slug
+      // failed the insert and, strict, the whole checkout webhook; SCAN-1662); a member seller's
+      // addresses the buyer, which is the only profile a bell row on this path can route to.
+      referenceType: seller.spaceId ? 'space' : 'profile',
+      referenceId: seller.spaceId ?? order.buyerProfileId,
       bellBody: amount ? `bought ${soldLabel} for ${amount}` : `bought ${soldLabel}`,
       bellBodyNoActor: amount ? `Someone bought ${soldLabel} for ${amount}` : `Someone bought ${soldLabel}`,
       subject: `You sold ${soldLabel}`,
@@ -548,8 +553,8 @@ async function sendSplitOrderReceipts(order: SettledOrder, recovered?: ReadonlyS
         recipientProfileId: seller.profileId,
         actorProfileId: order.buyerProfileId,
         type: ORDER_SOLD_NOTIFICATION_TYPE,
-        referenceType: seller.spaceSlug ? 'space' : 'profile',
-        referenceId: seller.spaceSlug ?? order.buyerProfileId,
+        referenceType: seller.spaceId ? 'space' : 'profile',
+        referenceId: seller.spaceId ?? order.buyerProfileId,
         bellBody: gross ? `bought ${soldLabel} for ${gross}` : `bought ${soldLabel}`,
         bellBodyNoActor: gross ? `Someone bought ${soldLabel} for ${gross}` : `Someone bought ${soldLabel}`,
         subject: `You sold ${soldLabel}`,
