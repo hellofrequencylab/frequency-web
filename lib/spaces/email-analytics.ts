@@ -30,6 +30,7 @@ import { getCallerProfile } from '@/lib/auth'
 import { getSpaceById } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { isJanitor } from '@/lib/core/roles'
+import { foldPlatformEvents, platformStatusByRecipient, type PlatformEventRow, type PlatformFold } from '@/lib/spaces/platform-ledger-core'
 
 // ── Types ───────────────────────────────────────────────────────────────────────────────────────
 
@@ -248,6 +249,71 @@ export async function canReadSpaceEmail(spaceId: string): Promise<boolean> {
   return caps.canEditProfile || isJanitor(caller?.webRole)
 }
 
+
+/** EMAIL-178: this Space's campaigns that went out through the platform path, folded from `email_events` (the
+ *  platform ledger, keyed on campaign_id). Pinned to campaigns whose space_id is this Space, so another Space's
+ *  mail can never count. Callers have already gated authz. Fail-safe to null. */
+async function platformFold(spaceId: string, campaignIds?: readonly string[]): Promise<PlatformFold | null> {
+  try {
+    const dbc = createAdminClient() as unknown as { from: (t: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
+    let q = dbc.from('campaigns').select('id').eq('space_id', spaceId)
+    if (campaignIds) q = q.in('id', [...campaignIds])
+    const { data: own, error } = (await q.limit(2000)) as { data: { id: string }[] | null; error: unknown }
+    if (error || !own?.length) return null
+    const ids = own.map((c) => c.id)
+    const rows: PlatformEventRow[] = []
+    // Paged by 1,000 (the API's row cap), so a big send is counted whole. Bounded at 100 pages per chunk.
+    for (let i = 0; i < ids.length; i += 200) {
+      for (let page = 0; page < 100; page++) {
+        const { data } = (await dbc
+          .from('email_events')
+          .select('campaign_id, email, event_type')
+          .in('campaign_id', ids.slice(i, i + 200))
+          .order('id', { ascending: true })
+          .range(page * 1000, page * 1000 + 999)) as { data: PlatformEventRow[] | null }
+        rows.push(...(data ?? []))
+        if (!data || data.length < 1000) break
+      }
+    }
+    return rows.length ? foldPlatformEvents(rows) : null
+  } catch {
+    return null
+  }
+}
+
+/** EMAIL-178: for queued Space rows, how each landed on the platform ledger (send id to status). Fail-safe empty. */
+async function platformLanding(spaceId: string, sendIds: string[]): Promise<Map<string, SendStatus>> {
+  const out = new Map<string, SendStatus>()
+  if (sendIds.length === 0) return out
+  try {
+    const dbc = createAdminClient() as unknown as { from: (t: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
+    const { data: sends } = (await dbc.from('outreach_sends').select('id, campaign_id, email').eq('space_id', spaceId).in('id', sendIds)) as {
+      data: { id: string; campaign_id: string | null; email: string | null }[] | null
+    }
+    const withCampaign = (sends ?? []).filter((r) => r.campaign_id && r.email)
+    if (withCampaign.length === 0) return out
+    const campaignIds = [...new Set(withCampaign.map((r) => r.campaign_id as string))]
+    const { data: own } = (await dbc.from('campaigns').select('id').eq('space_id', spaceId).in('id', campaignIds)) as { data: { id: string }[] | null }
+    const ownIds = (own ?? []).map((c) => c.id)
+    if (ownIds.length === 0) return out
+    const emails = [...new Set(withCampaign.map((r) => (r.email as string).trim().toLowerCase()))]
+    const { data: events } = (await dbc
+      .from('email_events')
+      .select('campaign_id, email, event_type')
+      .in('campaign_id', ownIds)
+      .in('email', emails)
+      .limit(20_000)) as { data: PlatformEventRow[] | null }
+    const status = platformStatusByRecipient(events ?? [])
+    for (const r of withCampaign) {
+      const s = status.get(`${r.campaign_id}:${(r.email as string).trim().toLowerCase()}`)
+      if (s) out.set(r.id, s)
+    }
+    return out
+  } catch {
+    return out
+  }
+}
+
 // ── PUBLIC READS (gated, fail-safe) ───────────────────────────────────────────────────────────────
 
 /**
@@ -293,6 +359,28 @@ export async function getSpaceEmailStats(spaceId: string): Promise<SpaceEmailSta
     // (not raw events) means one recipient reloading an email or clicking twice counts once. Best-effort
     // + fail-safe: on any error engagement reads 0, so the deliverability snapshot still renders.
     const { opened, clicked } = await countEngagement(spaceId)
+
+    // EMAIL-178: nothing reached the provider on the Space ledger, yet mail may have gone out through the platform
+    // path (the house Space). Read its ledger before saying 0.
+    if (attempted === 0) {
+      const p = await platformFold(spaceId)
+      if (p && p.sent > 0) {
+        return {
+          ...ZERO_STATS,
+          sent: p.sent,
+          delivered: p.delivered,
+          bounced: p.bounced,
+          complained: p.complained,
+          suppressed: counts.suppressed,
+          opened: p.opened,
+          clicked: p.clicked,
+          bounceRate: p.bounced / p.sent,
+          complaintRate: p.complained / p.sent,
+          openRate: p.opened / p.sent,
+          clickRate: p.clicked / p.sent,
+        }
+      }
+    }
 
     return {
       sent: attempted,
@@ -551,6 +639,7 @@ export async function recentSpaceSends(spaceId: string, limit?: number): Promise
       .order('created_at', { ascending: false })
       .limit(max)
     if (error || !data) return []
+    const landed = await platformLanding(spaceId, data.filter((r) => r.status === 'queued').map((r) => r.id))
 
     return data.flatMap((r) => {
       if (!isSendStatus(r.status)) return []
@@ -558,7 +647,7 @@ export async function recentSpaceSends(spaceId: string, limit?: number): Promise
         {
           id: r.id,
           email: typeof r.email === 'string' ? r.email.trim() : '',
-          status: r.status,
+          status: landed.get(r.id) ?? r.status,
           error: typeof r.error === 'string' && r.error.trim() ? r.error.trim() : null,
           createdAt: r.created_at,
         },
@@ -580,7 +669,7 @@ export async function campaignClicks(spaceId: string, campaignIds: readonly stri
       data: { id: string; campaign_id: string | null }[] | null
       error: unknown
     }
-    if (error || !sends?.length) return out
+    if (error || !sends?.length) return await withPlatformClicks(spaceId, ids, out)
     const campaignOf = new Map(sends.filter((r) => r.campaign_id).map((r) => [r.id, r.campaign_id as string]))
     const sendIds = [...campaignOf.keys()]
     const clicked = new Set<string>()
@@ -594,8 +683,17 @@ export async function campaignClicks(spaceId: string, campaignIds: readonly stri
       const c = campaignOf.get(sendId)
       if (c) out.set(c, (out.get(c) ?? 0) + 1)
     }
-    return out
+    return await withPlatformClicks(spaceId, ids, out)
   } catch {
     return out
   }
+}
+
+/** EMAIL-178: campaigns with no click on the Space ledger take their count from the platform ledger, if any. */
+async function withPlatformClicks(spaceId: string, ids: readonly string[], out: Map<string, number>): Promise<Map<string, number>> {
+  const missing = ids.filter((id) => !out.has(id))
+  if (missing.length === 0) return out
+  const p = await platformFold(spaceId, missing)
+  for (const [id, n] of p?.clicksByCampaign ?? []) if (!out.has(id)) out.set(id, n)
+  return out
 }

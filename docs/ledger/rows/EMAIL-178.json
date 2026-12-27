@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-178",
+  "title": "Email Results count mail that went out through the platform",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/email-analytics.ts",
+    "ref": "Owner 2026-12-27 22:58Z \"did you even look at any of the redesign?\"; live Results for the Frequency Space read 0 sent and every recent send Queued"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Prod: all 2,234 Frequency Space outreach_sends rows since Nov 17 sit queued with no provider id, while email_events shows the Dec 18 campaign went out (457 sent, 455 delivered, 162 opened, 27 clicked, 2 bounced). Space Results, the Emails list Clicked column and the delivery numbers read only outreach_sends and space_email_events, so they said 0 and listed 50 addresses as Queued. FIX: lib/spaces/platform-ledger-core.ts folds email_events (pinned to campaigns whose space_id is the Space, each person once); getSpaceEmailStats falls back to it when the Space ledger shows nothing attempted, campaignClicks fills campaigns with no Space-ledger click, and a queued recent send shows how it landed. Results lead with outcomes (D8h): delivery numbers and the last 10 sends fold under Delivery details, with times in the viewer's zone. Read only, no migration, nothing sends.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-178.mjs",
+    "checked": "2026-12-27",
+    "evidence": "Fails on main (no platform fold, Results show raw sends open). Passes after."
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}

@@ -8,6 +8,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { EmptyState } from '@/components/ui/empty-state'
 import { buttonClasses } from '@/components/ui/button'
 import { StatusChip, type StatusTone } from '@/components/admin/status'
+import { DataTable } from '@/components/admin/data-table'
 import { LocalTime } from './local-time'
 import { EmailRowMenu } from './email-menu'
 import {
@@ -36,11 +37,14 @@ export function EmailsList({
   slug,
   rows,
   readOnly,
+  veraOn = false,
 }: {
   spaceId: string
   slug: string
   rows: EmailListRow[]
   readOnly: boolean
+  /** EMAIL-175 (D2): "Ask Vera to draft" beside New email, when Vera may write first drafts. */
+  veraOn?: boolean
 }) {
   const [tab, setTab] = useState<EmailListTab>('all')
   const [query, setQuery] = useState('')
@@ -73,6 +77,7 @@ export function EmailsList({
             className="pl-8"
           />
         </div>
+        {!readOnly && veraOn && <Link href={`${base}#vera`} className={buttonClasses('secondary', 'md')}>Ask Vera to draft</Link>}
         {!readOnly && <Link href={`${base}?new=1`} className={buttonClasses('primary', 'md')}>New email</Link>}
       </div>
 
@@ -88,7 +93,36 @@ export function EmailsList({
           }
         />
       ) : (
-        <ul className="divide-y divide-border rounded-card border border-border bg-surface lift-1" aria-live="polite">
+        <div aria-live="polite">
+          {/* D2: a table from tablet width up, with the menu always showing in its own column. */}
+          <div className="hidden md:block">
+            <DataTable
+              caption="Emails"
+              rows={shown}
+              getRowId={(r) => r.key}
+              rowHref={(r) => r.href}
+              columns={[
+                {
+                  key: 'email',
+                  header: 'Email',
+                  render: (r) => (
+                    <span className="block min-w-0">
+                      <span className="block truncate font-semibold text-text">{r.subject}</span>
+                      <span className="block truncate text-meta text-muted">{r.detail}</span>
+                    </span>
+                  ),
+                },
+                { key: 'status', header: 'Status', render: (r) => <StatusChip tone={tone(r.status)}>{EMAIL_ROW_LABEL[r.status]}</StatusChip> },
+                { key: 'when', header: 'When', render: (r) => <WhenCell row={r} /> },
+                { key: 'clicked', header: 'Clicked', align: 'right', render: (r) => (r.clicked === null ? '' : r.clicked.toLocaleString()) },
+                { key: 'replied', header: 'Replied', align: 'right', render: (r) => (r.replied === null ? '' : r.replied.toLocaleString()) },
+                ...(readOnly
+                  ? []
+                  : [{ key: 'actions', header: <span className="sr-only">Actions</span>, align: 'right' as const, render: (r: EmailListRow) => <EmailRowMenu spaceId={spaceId} slug={slug} row={r} /> }]),
+              ]}
+            />
+          </div>
+        <ul className="divide-y md:hidden divide-border rounded-card border border-border bg-surface lift-1">
           {shown.map((r) => (
             <li key={r.key} className="flex items-center gap-2 pr-3">
               <Link href={r.href} className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-surface-elevated">
@@ -118,7 +152,20 @@ export function EmailsList({
             </li>
           ))}
         </ul>
+        </div>
       )}
     </div>
+  )
+}
+
+/** The When cell: "Edited", "Sends" or "Sent" and the time in the viewer's zone; a sequence email is ongoing. */
+function WhenCell({ row }: { row: EmailListRow }) {
+  if (row.status === 'on' || row.status === 'off') return <span className="text-muted">Ongoing</span>
+  if (!row.at) return null
+  const word = row.status === 'draft' || row.status === 'failed' ? 'Edited' : row.status === 'sent' ? 'Sent' : 'Sends'
+  return (
+    <span className="text-muted">
+      {word} <LocalTime iso={row.at} />
+    </span>
   )
 }
