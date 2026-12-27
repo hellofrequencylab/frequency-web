@@ -1,4 +1,4 @@
-// LIVE-4873: the Theme Element Library's Infographic blocks (ADR-1739 L0 + L3). Fails when the ten kinds are not
+// LIVE-4912: the Theme Element Library's Infographic blocks (ADR-1739 L0 + L3). Fails when the ten kinds are not
 // registered on website pages, when a figure is not server-drawn in the package's DOM with its data table, when an
 // empty number does not hold Publish, or when the sheet carries a literal colour instead of token roles.
 import { readFileSync, existsSync } from 'node:fs'
@@ -19,7 +19,7 @@ const css = read('components/sites/infographics-css.ts')
 if (!css || /#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(css)) bad.push('sheet missing or carries a literal colour')
 if (!/docHasInfographics\(doc\) && <style>\{infographicsCss\(theme\)\}<\/style>/.test(read('components/sites/website-document.tsx'))) bad.push('sheet not emitted on website pages')
 if (bad.length) {
-  console.error('LIVE-4873: ' + bad.join(' | '))
+  console.error('LIVE-4912: ' + bad.join(' | '))
   process.exit(1)
 }
-console.log('LIVE-4873: ten infographic kinds draw on the server from one envelope, empty numbers hold Publish, the sheet reads token roles')
+console.log('LIVE-4912: ten infographic kinds draw on the server from one envelope, empty numbers hold Publish, the sheet reads token roles')
