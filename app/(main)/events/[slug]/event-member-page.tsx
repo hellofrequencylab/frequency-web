@@ -43,6 +43,8 @@ import { SeriesDatesRail } from '@/components/events/series-dates-rail'
 import { PayoutSetupPrompt } from '@/components/billing/payout-setup-prompt'
 import { createClient } from '@/lib/supabase/server'
 import { OG_SITE, SITE_NAME, SITE_URL } from '@/lib/site'
+import { envFlag } from '@/lib/env/string'
+import { TellPeopleSheet } from '@/components/spaces/tell-people-sheet'
 import { JsonLd } from '@/components/json-ld'
 import { eventSchema, breadcrumbSchema } from '@/lib/jsonld'
 import { ticketFromPriceCents, ticketsSoldOut } from '@/lib/commerce/ticket-projection'
@@ -1434,6 +1436,28 @@ export default async function EventDetailPage({
     event.ends_at ? ` to ${formatTime(event.ends_at)}` : ''
   } ${zoneAbbrev(event.starts_at, eventTz)}`.trim()
 
+  // TELL YOUR PEOPLE (EMAIL-144, screen S3): for whoever runs the hosting Space, one sheet to email the Space's
+  // list (consent-filtered, scheduled for a good morning), post on its page and copy the link. Behind its switch.
+  const tellPeople =
+    envFlag('SPACE_TELL_PEOPLE_ENABLED') &&
+    canManage &&
+    !!extra?.host_space_id &&
+    spaceHost?.id === extra.host_space_id &&
+    !event.is_cancelled &&
+    !!eventStartInstant &&
+    eventStartInstant.getTime() > salesNow.getTime()
+      ? await (await import('@/lib/spaces/tell-people')).loadTellPeople({
+          spaceId: extra.host_space_id,
+          eventId: event.id,
+          title: event.title,
+          when: whenLine,
+          place: isOnline ? null : (extra?.venue_name ?? event.location ?? null),
+          url: `${SITE_URL}/events/${event.slug}`,
+          startsAt: eventStartInstant,
+          eventTimeZone: eventTz,
+        })
+      : null
+
   // Maps deep link for the venue: the structured address when the host entered one,
   // else the free-text location line. One https URL opens native Maps on a phone and
   // the map site on desktop. Null for online events or when there is no address.
@@ -2395,6 +2419,7 @@ export default async function EventDetailPage({
             {cohostDoor && <CohostDoorLink slug={event.slug} className="btn sm" />}
             {canManage && (
               <>
+                {tellPeople && <TellPeopleSheet plan={tellPeople} />}
                 <Link className="btn sm" href={`/events/${event.slug}/manage`}>
                   Manage
                 </Link>
@@ -2702,6 +2727,7 @@ export default async function EventDetailPage({
             manage={
               canManage ? (
                 <>
+                  {tellPeople && <TellPeopleSheet plan={tellPeople} />}
                   <Link className="btn txt" href={`/events/${event.slug}/manage`}>
                     <FqIcon name="chart" />
                     Manage

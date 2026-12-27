@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-144",
+  "title": "Space hosts can tell their people about a new event in one tap: email at 8 AM, a post on their page, and the link",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/tell-people-sheet.tsx",
+    "ref": "Owner design handoff 2026-12-26 (screens S3, S3a, S3b, S3e: Tell your people); smart email plan phase 2"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. After publishing an event a Space host had no step that told anyone: the email composer, the wall and the share link lived on three other pages, and prod shows 0 RSVPs from Space lists. BUILT: on the event page, for whoever can manage an upcoming event its Space hosts, a Tell your people button and a sheet that opens once per event per device. It shows a plain draft (editable), the Space's campaign audience count (same consent filter as every campaign), and the send time (first 8 AM in the Space's zone at least 2 hours away and 12 hours before the event, else in 10 minutes). One button creates and schedules the campaign through the normal campaign actions and posts the same words on the Space wall; with nobody subscribed it offers the post only, with the S3b note. Behind SPACE_TELL_PEOPLE_ENABLED (off). No migration. Follow-ups: Vera writes the draft (S3d), the product variant (S3c).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-144.mjs",
+    "checked": "2026-12-27",
+    "evidence": "Fails on main (no sheet, no switch). Passes after; vitest tell-people-rules (6) passed; eslint and the subset typecheck on the touched files pass."
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}
