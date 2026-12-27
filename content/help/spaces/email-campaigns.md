@@ -123,6 +123,12 @@ The same sheet opens right after you add a live item to your Shop, with "Somethi
 
 On your Space's **Memberships** page, tap **All members** or a membership under **Email these people**. A new email opens with those people already picked, so you only write the words. People who unsubscribed, bounced or marked you as spam are still left out.
 
+## Writing an email on your phone
+
+On a phone, the email is the whole screen. **To** and **Subject** sit at the top; tap **To** to pick who gets it. Your words go below, and your footer and unsubscribe link are added for you. It saves as you type, and if you lose signal it keeps your changes and saves when you are back.
+
+The bar at the bottom has **Templates**, **Checks** and **Review**. **Checks** lists what is ready and what to fix, like a blank you have not filled in or a link that looks unfinished. **Review** shows who gets it, when it goes (now, tomorrow at 8 AM, or a time you pick) and how it looks in an inbox. The last button says what will happen and to how many people. After you tap it you have 10 seconds to **Undo**, and nothing goes out before then.
+
 ## Common questions
 
 ### How many emails can I send?
