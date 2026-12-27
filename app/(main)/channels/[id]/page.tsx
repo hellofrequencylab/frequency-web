@@ -341,15 +341,21 @@ export default async function ChannelPage({
   // so and offers another try, instead of "No Chapters yet" and an invitation to start the first.
   const chaptersUnread = !chaptersRead.ok
   const chapters = chaptersRead.ok ? chaptersRead.chapters : []
+  // A HOUSE Program's home Circle carries its Channel too, but it is the Program's home, not a Chapter
+  // (lib/programs/house-programs.ts: the home wears no Chapter badge). It leaves the Chapter count and
+  // list and is named on its own line, so "1 Chapter" never means Frequency's own room.
+  const house = channel.owner_space_id ? null : houseProgramByChannel(channel.slug)
+  const homeChapter = house ? chapters.find((c) => c.slug === house.homeCircleSlug) ?? null : null
+  const memberChapters = homeChapter ? chapters.filter((c) => c.id !== homeChapter.id) : chapters
 
   const channelRoomId = (channelRoom as { id: string } | null)?.id ?? null
   const circles = ((circlesRes.data ?? []) as unknown) as CircleRow[]
-  const groupCount = isProgramChannel ? chapters.length : (circlesRes.count ?? circles.length)
+  const groupCount = isProgramChannel ? memberChapters.length : (circlesRes.count ?? circles.length)
   const pillarName = pillarRow?.name ?? null
 
   // One normalized card list for the Home strip + non-program directory grid.
   const groupCards: GroupCardData[] = isProgramChannel
-    ? chapters.map((c) => ({
+    ? memberChapters.map((c) => ({
         id: c.id, name: c.name, slug: c.slug, type: c.type,
         city: c.city, neighborhood: c.neighborhood,
         members: c.memberCount, cap: c.memberCap,
@@ -400,7 +406,6 @@ export default async function ChannelPage({
   // Starter, and the new Circle carries the Program as its Channel, so once published it is listed here as
   // a Chapter automatically (ADR-2041, owner 2026-12-26; replaces the 12-01 link-by-hand rule). Space-run
   // Programs keep the Start a Chapter flow.
-  const house = channel.owner_space_id ? null : houseProgramByChannel(channel.slug)
   const startGroupCta = house ? (
     <Link
       href={starterHref(house)}
@@ -702,10 +707,19 @@ export default async function ChannelPage({
               title={isProgramChannel ? `Chapters of ${channel.name}` : `Circles practicing ${channel.name}`}
               badge={groupCount > 0 ? String(groupCount) : undefined}
             >
+              {house && homeChapter ? (
+                <p className="mb-3 text-body-sm text-muted-foreground">
+                  Home Circle:{' '}
+                  <Link href={homeCircleHref(house, 'member')} className="font-medium text-primary-strong hover:underline">
+                    {homeChapter.name}
+                  </Link>
+                  , where Frequency teaches {house.name}. Chapters are the Circles members lead.
+                </p>
+              ) : null}
               {groupCards.length === 0 ? (
                 emptyDirectory
               ) : isProgramChannel ? (
-                <ChaptersNearMe chapters={chapters} />
+                <ChaptersNearMe chapters={memberChapters} />
               ) : (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {groupCards.map((g) => (
