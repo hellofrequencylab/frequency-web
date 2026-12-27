@@ -9,6 +9,9 @@ if (!/const fallbackFrom = spaceCampaignFallbackFrom\(\)/.test(email)) bad.push(
 if (!/envStringOrNull\('EMAIL_MARKETING_FROM'\) \?\? envString\('EMAIL_FROM'/.test(email)) bad.push('helper does not prefer EMAIL_MARKETING_FROM')
 if (!/^EMAIL_MARKETING_FROM=$/m.test(read('.env.example'))) bad.push('EMAIL_MARKETING_FROM missing from .env.example')
 if (!read('lib/spaces/email.test.ts').includes('EMAIL-154')) bad.push('the EMAIL-154 test is missing')
+const send = read('lib/email-studio/send.ts')
+if (!/\? campaignConversationFrom\(/.test(send)) bad.push('conversation-mode campaigns still send from the 1:1 subdomain')
+if (!read('lib/email-studio/send.test.ts').includes('EMAIL-154')) bad.push('the EMAIL-154 campaign test is missing')
 if (bad.length) {
   console.error('EMAIL-154: ' + bad.join(' | '))
   process.exit(1)

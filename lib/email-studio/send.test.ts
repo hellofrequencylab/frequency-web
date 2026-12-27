@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
 import {
   nextCampaignStatus,
   exceedsEmailSizeGuard,
@@ -7,6 +7,7 @@ import {
   sanitizeFromName,
   sanitizeFromAddress,
   buildCampaignFrom,
+  campaignConversationFrom,
   EMAIL_SIZE_WARN_BYTES,
   type CampaignStatus,
   type CampaignAction,
@@ -186,5 +187,26 @@ describe('from-address sanitize + broadcast envelope', () => {
 
   it('returns the bare address unchanged when no display name is set', () => {
     expect(buildCampaignFrom('', 'daniel@danieltyack.com')).toBe('daniel@danieltyack.com')
+  })
+})
+
+describe('campaignConversationFrom (EMAIL-154)', () => {
+  const saved = { b: process.env.EMAIL_BROADCAST_FROM, c: process.env.EMAIL_CONVERSATION_FROM }
+  afterEach(() => {
+    if (saved.b === undefined) delete process.env.EMAIL_BROADCAST_FROM
+    else process.env.EMAIL_BROADCAST_FROM = saved.b
+    if (saved.c === undefined) delete process.env.EMAIL_CONVERSATION_FROM
+    else process.env.EMAIL_CONVERSATION_FROM = saved.c
+  })
+  it('keeps a conversation-mode campaign on the marketing sender, not the 1:1 subdomain', () => {
+    process.env.EMAIL_BROADCAST_FROM = 'Daniel Tyack <daniel@news.x.com>'
+    process.env.EMAIL_CONVERSATION_FROM = 'people@people.x.com'
+    expect(campaignConversationFrom('Riverside')).toBe('Riverside <daniel@news.x.com>')
+    expect(campaignConversationFrom(null)).toBe('Daniel Tyack <daniel@news.x.com>')
+  })
+  it('falls back to the conversational From when no marketing sender is set', () => {
+    delete process.env.EMAIL_BROADCAST_FROM
+    process.env.EMAIL_CONVERSATION_FROM = 'people@people.x.com'
+    expect(campaignConversationFrom('Riverside')).toBe('Riverside <people@people.x.com>')
   })
 })
