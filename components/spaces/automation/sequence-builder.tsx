@@ -21,7 +21,7 @@ import type { FlowItem } from '@/lib/spaces/sequence-flow'
 
 // ONE SEQUENCES BUILDER (EMAIL-166, plan 4.5, screens D6 / P7). One sequence, top to bottom: what starts it,
 // each email with the wait before it, and the stop rules that apply to every step. Each email opens in place
-// to change its words and wait. Sends as Broadcast or Personal sits under the flow. One column, so the same
+// to change its words and wait. Sends as Newsletter or Personal sits under the flow. One column, so the same
 // page works on a phone and a computer. Every write is an existing automation action (canEditProfile on the
 // server; the runner's consent, caps, quiet hours and stop rules are unchanged).
 
@@ -192,14 +192,14 @@ export function SequenceBuilder({
           onChange={(mode) => run(() => updateSpaceSequenceSettings(spaceId, slug, sequence.id, { mode, fromName: sequence.fromName, dailyCap: sequence.dailyCap }), 'Saved.')}
           size="md"
           segments={[
-            { value: 'marketing', label: 'Broadcast' },
+            { value: 'marketing', label: 'Newsletter' },
             { value: 'personal', label: 'Personal' },
           ]}
         />
         <p className="text-body-sm text-muted">
           {sequence.mode === 'personal'
             ? `Personal sends one to one${sequence.fromName ? ` from ${sequence.fromName}` : ''}, warm contacts first, up to ${sequence.dailyCap ?? 30} a day. Replies land in Messages.`
-            : 'Broadcast sends from your Space with your footer and a one-click unsubscribe, to people who said yes to your emails.'}
+            : 'Newsletter sends from your Space with your footer and a one-click unsubscribe, to people who said yes to your emails.'}
         </p>
       </section>
 
