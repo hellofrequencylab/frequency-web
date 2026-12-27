@@ -19,7 +19,7 @@ import { WriterReview } from './writer-review'
 
 // THE DESKTOP EMAIL WRITER (EMAIL-164, plan 4.3, screens D3 / D5). From 768px up, behind the same
 // EMAIL_EDITOR_V2_ENABLED switch as the phone writer, a Space's email writer is the email itself: From, To
-// (with the live count) and Subject sit at the top of the email like a mail app, the words below, and the
+// (with the live count), Subject and the Preview line (EMAIL-165) sit at the top of the email like a mail app, the words below, and the
 // checks run beside it while the owner writes. Send me a test and Review and send sit in the top bar.
 // Review opens as a drawer: who gets it and who is left out, when, how it looks, the checks, and one button
 // that says what it will do and to how many, then 10 seconds to undo. Same hook as the phone writer
@@ -118,6 +118,18 @@ export function DesktopWriter({
                 maxLength={200}
                 placeholder="What is this about?"
                 onChange={(e) => w.setSubject(e.target.value)}
+                variant="seamless"
+                className="min-h-11 flex-1 text-body"
+              />
+            </div>
+            <div className="flex items-center gap-3 border-b border-border px-5 py-1">
+              <Label htmlFor={`${ids}-preview`} className="w-20 shrink-0 text-body-sm font-normal text-muted">Preview line</Label>
+              <Input
+                id={`${ids}-preview`}
+                value={w.preheader}
+                maxLength={150}
+                placeholder="The words an inbox shows after the subject"
+                onChange={(e) => w.setPreheader(e.target.value)}
                 variant="seamless"
                 className="min-h-11 flex-1 text-body"
               />

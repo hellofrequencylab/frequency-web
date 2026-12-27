@@ -42,7 +42,7 @@ export interface EmailWriterInput {
   readOnly?: boolean
   segments?: { id: string; name: string }[]
   memberSegments?: { key: string; label: string }[]
-  initial?: { id?: string; subject: string; body: string; topic: NotificationTopic; filter: AudienceFilter }
+  initial?: { id?: string; subject: string; body: string; topic: NotificationTopic; filter: AudienceFilter; preheader?: string }
   unavailable?: boolean
 }
 
@@ -59,6 +59,7 @@ export function useEmailWriter({
   const router = useRouter()
   const [subject, setSubjectRaw] = useState(initial?.subject ?? '')
   const [body, setBodyRaw] = useState(initial?.body ?? '')
+  const [preheader, setPreheaderRaw] = useState(initial?.preheader ?? '')
   const [topic, setTopicRaw] = useState<NotificationTopic>(initial?.topic ?? DEFAULT_EMAIL_TOPIC)
   const [filter, setFilterRaw] = useState<AudienceFilter>(initial?.filter ?? { tag: null })
   const [count, setCount] = useState<number | null>(null)
@@ -79,10 +80,10 @@ export function useEmailWriter({
   const disabled = readOnly || pending
 
   // Save as you type: one row per composition (SCAN-703), created on the first save that has a subject.
-  const latest = useRef({ subject, body, topic: effectiveTopic, filter })
+  const latest = useRef({ subject, body, preheader, topic: effectiveTopic, filter })
   useEffect(() => {
-    latest.current = { subject, body, topic: effectiveTopic, filter }
-  }, [subject, body, effectiveTopic, filter])
+    latest.current = { subject, body, preheader, topic: effectiveTopic, filter }
+  }, [subject, body, preheader, effectiveTopic, filter])
   const draftRef = useRef<string | null>(initial?.id ?? null)
   const saving = useRef<Promise<string | null> | null>(null)
 
@@ -129,7 +130,7 @@ export function useEmailWriter({
     if (readOnly || !edited.current || undo) return
     const t = setTimeout(() => void persist(), 1200)
     return () => clearTimeout(t)
-  }, [subject, body, effectiveTopic, filter, persist, readOnly, undo])
+  }, [subject, body, preheader, effectiveTopic, filter, persist, readOnly, undo])
   useEffect(() => {
     const back = () => {
       if (edited.current) void persist()
@@ -146,6 +147,10 @@ export function useEmailWriter({
   const setBody = (v: string) => {
     edited.current = true
     setBodyRaw(v)
+  }
+  const setPreheader = (v: string) => {
+    edited.current = true
+    setPreheaderRaw(v)
   }
   const setTopic = (v: NotificationTopic) => {
     edited.current = true
@@ -172,6 +177,7 @@ export function useEmailWriter({
     draftRef.current = null
     setSubjectRaw('')
     setBodyRaw('')
+    setPreheaderRaw('')
     setSave('idle')
     setWhenChoice('now')
     setPicked('')
@@ -254,7 +260,7 @@ export function useEmailWriter({
   function test() {
     setError(null)
     start(async () => {
-      const res = await sendSpaceCampaignTest(spaceId, { subject, body })
+      const res = await sendSpaceCampaignTest(spaceId, { subject, body, preheader })
       if (isError(res)) setError(res.error)
       else setNote(`Test sent to ${res.data.to}. Look in a minute.`)
     })
@@ -273,6 +279,8 @@ export function useEmailWriter({
     setSubject,
     body,
     setBody,
+    preheader,
+    setPreheader,
     topic: effectiveTopic,
     setTopic,
     memberAudience,

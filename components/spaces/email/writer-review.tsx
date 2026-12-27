@@ -71,7 +71,7 @@ export function WriterReview({
         <div className="rounded-card border border-border bg-canvas p-3">
           <p className="text-body-sm font-semibold text-text">{brandName}</p>
           <p className="truncate text-body-sm text-text">{w.subject.trim() || 'No subject yet'}</p>
-          <p className="truncate text-body-sm text-muted">{w.body.trim().split('\n')[0] || 'No words yet'}</p>
+          <p className="truncate text-body-sm text-muted">{w.preheader.trim() || w.body.trim().split('\n')[0] || 'No words yet'}</p>
         </div>
       </section>
 
