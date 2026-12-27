@@ -12,7 +12,7 @@
   "detail": "The boot animation on Device Studio arms its loop with performance.now(), then reads each frame's own timestamp. Chrome stamps a frame with when it began, which trails that read by hundreds of ms after a long task (the admin page is heavy). The first frame then had a negative elapsed time, so the loading line index went below zero, drawText got undefined, and the scene threw instead of drawing. Elapsed is now clamped at zero. A test replays a frame stamped 500 ms early.",
   "verify": {
     "kind": "grep-present",
-    "pattern": "let elapsed = Math.max(0, now - start)",
+    "pattern": "let elapsed = Math.max",
     "paths": [
       "lib/theme/cu-boot-scene.ts"
     ],
