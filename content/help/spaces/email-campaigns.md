@@ -85,7 +85,7 @@ The event emails go to that event's own guests as notes from the host, so they r
 
 When your Space hosts an event, open the event page and tap **Tell your people** (it also opens on its own the first time). You get:
 
-- **A short note, already written.** Tap it to change the words.
+- **A short note, already written.** Vera writes it from your event's or item's own details (you'll see "Vera is writing your note" for a moment). Tap it to change any word. Nothing goes until you tap the button.
 - **Email.** Goes to everyone who said yes to hearing from you, at 8 in the morning your time. People who unsubscribed, bounced or marked you as spam are always left out.
 - **Post on your page.** The same words, on your Space's page right away.
 - **Link.** Copy it for Instagram, or the front desk.

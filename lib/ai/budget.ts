@@ -119,6 +119,7 @@ export const FEATURE_DAILY_CAP_USD: Record<string, number> = {
   'vera-dispatch': 2,          // Journey/prompt dispatch copy (Haiku; per-send, budget-gated)
   'studio': 2,                 // Studio recommendation drafting (Haiku; operator-facing)
   'studio-winback': 1,         // lapsed-member win-back draft (Haiku; low-volume, human-approved)
+  'tell-people': 1,            // Vera writes the first Tell your people note from an event's or product's own facts; the host edits and taps (Haiku; EMAIL-149, owner card 2026-12-27)
   'deal-email': 1,             // Vera drafts a first email on a deal from its project drawer; a person edits and sends it (Sonnet; operator-triggered, LIVE ask 2026-12-02)
   'loom-illustration': 3,      // Vera draws a new Loom card as inline SVG (Sonnet; operator-facing, one-shot)
   'library-search': 1,         // semantic search over the Loom (free gte-small embeddings; cap is a safety net)
