@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-231",
+  "title": "Email check: the unsubscribe link token is not a merge tag, so new emails and designed sequence steps pass",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/email-studio/send-check.ts",
+    "ref": "Live check 2026-12-28: a brand-new email in the writer (/spaces/frequency/email/write) listed 'It still has a mailing-list merge tag in it' under Checks before a word was typed"
+  },
+  "detail": "Premise re-tested (ADR-1082): true, seen live and reproduced in a unit test. Every Space email compiles its unsubscribe link as the seam token %%SPACE_UNSUBSCRIBE_URL%% (lib/spaces/email.ts), swapped per reader after the check. The check's UNRENDERED rule (%%Name%%) took that token for an unfilled mailing-list tag, so the writer's Checks always showed a fix item, and the sequence runner (drip-runner.ts, designed steps via compileBlockStep) would hold every designed step. Prod had no such hold yet (0 enrollments). BUILT: readable() drops the seam tokens before any rule reads the body. A real *|FNAME|* or %%first%% still blocks (test). No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-231.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (the check reads the token as a merge tag). Passes after; lib/email-studio/send-check.test.ts EMAIL-231 cases fail on main, pass after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
