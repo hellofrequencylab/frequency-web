@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { getPricingValues } from '@/lib/pricing/settings'
 import { buildMeterUpsell, METER_UPSELL_CTA } from '@/lib/pricing/meter-upsell'
 import { countMonthSends } from '@/lib/spaces/email'
+import { isPlatformSpace } from '@/lib/spaces/platform-email'
 import { Icon } from './icons'
 
 // THE MONTH'S SENDS, NEARLY FULL (EMAIL-206, the space_email meter, moved here from the retired Email page). On the
@@ -23,9 +24,11 @@ export async function EmailSendMeter({ spaceId, slug, plan }: { spaceId: string;
   )
 }
 
-/** The note's words, or null below 80% or when a read fails (the note is a nudge, never a blocker). */
+/** The note's words, or null below 80%, on Frequency's own root Space (EMAIL-229: we never upsell ourselves), or when a
+ *  read fails (the note is a nudge, never a blocker). */
 async function meterCopy(spaceId: string, plan: string | null | undefined) {
   try {
+    if (await isPlatformSpace(spaceId)) return null
     const [{ take_rate }, sends] = await Promise.all([getPricingValues(), countMonthSends(spaceId)])
     return buildMeterUpsell({ featureKey: 'space_email', currentTier: plan ?? 'free', usage: sends, rates: take_rate })
   } catch {
