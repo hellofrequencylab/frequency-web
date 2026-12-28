@@ -193,6 +193,7 @@ export function applyAssetUrls(value: unknown, urlById: ReadonlyMap<string, stri
   let changed = false
   const next: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (k === '__proto__') continue // prototype pollution (SEC-055)
     const out = applyAssetUrls(v, urlById)
     if (out !== v) changed = true
     next[k] = out
