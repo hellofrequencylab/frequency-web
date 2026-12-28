@@ -94,3 +94,15 @@ export function filterToRules(filter: AudienceFilter): AudienceRuleRow[] {
 export function ruleLead(index: number): string {
   return index === 0 ? 'People who' : 'and who'
 }
+
+const RULE_VERB: Record<AudienceRuleKind, string> = {
+  event: 'went to, or said yes to',
+  circle: 'are in',
+  membership: 'are on',
+  tag: 'are tagged',
+}
+
+/** The words before a rule's chip on the Audiences screen (D7): "People who went to", then "and are in". Pure. */
+export function ruleSentence(kind: AudienceRuleKind, index: number): string {
+  return `${index === 0 ? 'People who' : 'and'} ${RULE_VERB[kind]}`
+}

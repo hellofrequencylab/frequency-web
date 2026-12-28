@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import { EMAIL_APP_TABS, emailAppTabOf, emailTabHref, needsLine, type EmailAppTab } from '@/lib/spaces/email-app-core'
 import { Icon, type EmailIconName } from './icons'
 
@@ -34,9 +34,12 @@ export function EmailNavLinks({ slug, needs }: { slug: string; needs: number }) 
 
 export function EmailTabBar({ slug }: { slug: string }) {
   const path = usePathname()
+  const query = useSearchParams()
   const on = emailAppTabOf(path)
   // The editor (P3) has its own bottom bar, so the five tabs step aside while writing.
   if (/\/email\/(write|sequences\/[^/]+)(\/|$)/.test(path ?? '')) return null
+  // One audience (P10a) or a new one has its own page with its own bottom button.
+  if (/\/email\/audiences\/?$/.test(path ?? '') && (query?.get('aud') || query?.get('new'))) return null
   return (
     <nav className="bot tabb em-tabb" aria-label="Email">
       {EMAIL_APP_TABS.filter((t) => t.phone).map((t) => (

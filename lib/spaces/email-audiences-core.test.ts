@@ -80,3 +80,15 @@ describe('personInitials (EMAIL-179)', () => {
     expect(personInitials(null, 'robin@x.co')).toBe('RO')
   })
 })
+
+describe('Audiences in the Email app (EMAIL-195)', () => {
+  it('addresses one list, and duplicates only lists a rule can say', async () => {
+    const { audienceAppHref, duplicateRulesFor } = await import('./email-audiences-core')
+    expect(audienceAppHref('hq')).toBe('/spaces/hq/email/audiences')
+    expect(audienceAppHref('hq', 'seg:abc')).toBe('/spaces/hq/email/audiences?aud=seg%3Aabc')
+    expect(duplicateRulesFor('tag:VIP')).toEqual([{ kind: 'tag', value: 'VIP' }])
+    expect(duplicateRulesFor('circle:c1')).toEqual([{ kind: 'circle', value: 'circle:c1' }])
+    expect(duplicateRulesFor('tier:t1')).toEqual([{ kind: 'membership', value: 'tier:t1' }])
+    expect(duplicateRulesFor('all')).toBeNull()
+  })
+})

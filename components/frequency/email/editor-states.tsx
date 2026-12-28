@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { startSpaceEmail } from '@/lib/spaces/email-editor-actions'
+import { pickSpaceEmailAudience, startSpaceEmail } from '@/lib/spaces/email-editor-actions'
 import { emailWriteHref, emailTabHref } from '@/lib/spaces/email-app-core'
 import type { EmailStartKind } from '@/lib/spaces/email-starts'
 import { EmailRetry } from './retry'
@@ -73,7 +73,7 @@ export function EmailEditorFailed({ backHref, onRetry }: { backHref: string; onR
 }
 
 /** New email: make the draft once, then open it. A failure says so and offers Try again. */
-export function EmailEditorStart({ spaceId, slug, start }: { spaceId: string; slug: string; start: EmailStartKind | null }) {
+export function EmailEditorStart({ spaceId, slug, start, to = null }: { spaceId: string; slug: string; start: EmailStartKind | null; to?: string | null }) {
   const router = useRouter()
   const [failed, setFailed] = useState(false)
   const [round, setRound] = useState(0)
@@ -81,11 +81,13 @@ export function EmailEditorStart({ spaceId, slug, start }: { spaceId: string; sl
   useEffect(() => {
     if (made.current === round) return
     made.current = round
-    void startSpaceEmail(spaceId, start).then((res) => {
-      if ('error' in res) setFailed(true)
-      else router.replace(emailWriteHref(slug, { edit: res.data.id }))
+    void startSpaceEmail(spaceId, start).then(async (res) => {
+      if ('error' in res) return setFailed(true)
+      // A list that is not this Space's is refused on the server; the email still opens, to the usual list.
+      if (to) await pickSpaceEmailAudience(spaceId, res.data.id, to).catch(() => null)
+      router.replace(emailWriteHref(slug, { edit: res.data.id }))
     })
-  }, [spaceId, slug, start, router, round])
+  }, [spaceId, slug, start, to, router, round])
   if (failed) return <EmailEditorFailed backHref={emailTabHref(slug, 'emails')} onRetry={() => { setFailed(false); setRound((r) => r + 1) }} />
   return <EmailEditorLoading />
 }

@@ -46,7 +46,7 @@ export function spaceInitial(name: string): string {
 
 /** The places this app already draws. A place not built yet opens its old page, so the nav never dead-ends
  *  while the rest of the screens land one PR at a time (each PR adds its key here). */
-export const EMAIL_APP_BUILT: ReadonlySet<EmailAppTab> = new Set<EmailAppTab>(['home', 'emails', 'sequences'])
+export const EMAIL_APP_BUILT: ReadonlySet<EmailAppTab> = new Set<EmailAppTab>(['home', 'emails', 'sequences', 'audiences'])
 
 const OLD: Record<EmailAppTab, (slug: string) => string> = {
   home: (s) => `/spaces/${s}/settings/email`,
@@ -63,11 +63,13 @@ export function emailTabHref(slug: string, tab: EmailAppTab): string {
 }
 
 /** The writer for one email, a start, or a blank email. One place, so the editor PR repoints every door here. */
-export function emailWriteHref(slug: string, open: { edit?: string; start?: string } = {}): string {
+export function emailWriteHref(slug: string, open: { edit?: string; start?: string; to?: string } = {}): string {
   // EMAIL-192: the one editor. A draft opens by id; a new email (blank or from a start) is made by the browser.
   const base = `/spaces/${slug}/email/write`
   if (open.edit) return `${base}/${encodeURIComponent(open.edit)}`
   if (open.start) return `${base}?start=${encodeURIComponent(open.start)}`
+  // EMAIL-195: "Email these people" opens a new email with that list already picked (checked on the server).
+  if (open.to) return `${base}?to=${encodeURIComponent(open.to)}`
   return base
 }
 
