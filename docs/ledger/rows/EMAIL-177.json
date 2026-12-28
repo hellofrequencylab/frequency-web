@@ -6,8 +6,8 @@
   "size": "S",
   "status": "done",
   "source": {
-    "file": "components/spaces/email/email-home.tsx",
-    "ref": "Owner 2026-12-27 22:58Z: \"did you even look at any of the redesign?\" (screens D1 Home, D1a Nothing needs you)"
+    "file": "components/frequency/email/home.tsx",
+    "ref": "Owner 2026-12-27 22:58Z: \"did you even look at any of the redesign?\" (screens D1 Home, D1a Nothing needs you) Was components/spaces/email/email-home.tsx, deleted 2026-12-28 (EMAIL-209)."
   },
   "detail": "Premise re-tested (ADR-1082): true. Live Email Home showed a \"New email\" heading with a \"New email\" button under it, a separate card for a failed send above everything, no Needs you section when nothing waited, Coming up rows without who they go to, and no Sequences running. FIX: New email moves into the page header; the start box has no visible heading (as in D1); Needs you always shows, with the calm empty state from D1a and the failed send as one of its rows (See why); Coming up adds who it goes to and a Scheduled chip; Sequences running lists up to three sequences that are on, linked to their builder. loadEmailHome reads the sequences through listSpaceSequences (existing, Space-scoped). No migration, no new switch (rides EMAIL_HOME_V2_ENABLED).\n\n2026-12-28 (EMAIL-207): the old Space email screen this row built is deleted; the Email app stands in. Email Home is the Email app's Home (canvas D1/P1); the old page opens it. The row now holds EMAIL-207's probe.",
   "verify": {

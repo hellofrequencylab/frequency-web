@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-209",
+  "title": "Delete the old Space email lists and panels",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/home.tsx",
+    "ref": "Owner 2026-12-28 04:18Z \"No old screens\"; coordinator list: delete the old composer and designer code"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. After EMAIL-207 (the old page opens the app) and EMAIL-208 (the old writer is deleted), the old page's lists and panels had no screen left: email-home, vera-ask-box, voice-input, email-moments, emails-list, email-menu, email-audiences, audience-editor, email-results, outcomes-panel, analytics-panel, recent-sends, email-settings, email-off-switch and suppression-list. FIX: deleted. The Email app draws each (Home with Tell Vera, voice and Moments; Emails table and row menu; Audiences with rules in words; Results with outcomes and sending health, EMAIL-206; Settings with Look, sender, opted-out list and the switch). Rows that pinned these files (LIVE-707, EMAIL-152, 157, 175, 179, 189) now hold this probe, which also keeps LIVE-707's policy checks (sections, daily limit, the 0.1% complaint line, now read from lib/spaces/email-health-core.ts); EMAIL-150, 151, 154, 155, 161, 177, 180, 186 point their source at the app screen. No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-209.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (the old panels remain). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

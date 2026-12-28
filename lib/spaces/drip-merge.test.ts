@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { DRIP_MERGE_FIELDS, dripMergeValues, fillDripMergeFields } from './drip-merge'
+import { DRIP_MERGE_FIELDS, dripMergeValues, fillDripMergeFields, fillDripMergeFieldsHtml } from './drip-merge'
 
 const CALL = 'https://frequencylocal.com/spaces/frequency/book?service=abc'
 
@@ -89,5 +89,18 @@ describe('tracked outreach links (LIVE-3040)', () => {
   it('leaves an unparsable link alone', async () => {
     const { dripTrackedTarget } = await import('./drip-merge')
     expect(dripTrackedTarget('not a url', { sequenceId: 's', stepOrder: 1, field: 'claim_link' })).toBe('not a url')
+  })
+})
+
+describe('fillDripMergeFieldsHtml (EMAIL-202)', () => {
+  const values = dripMergeValues({ contactName: 'Ana <b>', personalLine: '', context: { event_name: 'Tea & "talk"' }, callLink: 'https://x.test' })
+  it('fills known tokens, escaped', () => {
+    expect(fillDripMergeFieldsHtml('<p>Hi {{first_name}}, see {{ event_name }}</p>', values)).toBe('<p>Hi Ana, see Tea &amp; &quot;talk&quot;</p>')
+  })
+  it('drops an empty field to nothing and leaves unknown tokens', () => {
+    expect(fillDripMergeFieldsHtml('<p>{{personal_line}}</p><p>{{nope}}</p>', values)).toBe('<p></p><p>{{nope}}</p>')
+  })
+  it('leaves html with no tokens alone', () => {
+    expect(fillDripMergeFieldsHtml('<p>plain</p>', values)).toBe('<p>plain</p>')
   })
 })

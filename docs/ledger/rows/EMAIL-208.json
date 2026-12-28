@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-208",
+  "title": "Delete the old Space email writer",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/editor.tsx",
+    "ref": "Owner 2026-12-28 04:18Z \"No old screens\"; coordinator list: delete the old composer and designer code"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. After EMAIL-207 the old Space Email page draws only the plan lock, so the old writer stack had no screen left: ComposerShell, use-email-writer, writer-switch, the desktop and phone writers, writer review, the template picker, the campaign list and its cancel button. FIX: deleted, with their tests (campaign-reopen tested the deleted list and shell). send-limit-note.test reads the app's send queue instead of the shell. The design handoff has no Templates; Duplicate this email on a sent email's Results starts from a past one. Rows that pinned these files (SCAN-702, SCAN-703, LIVE-4735, LIVE-2684, EMAIL-164, EMAIL-165) now hold this probe. No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-208.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (the old writer files remain). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

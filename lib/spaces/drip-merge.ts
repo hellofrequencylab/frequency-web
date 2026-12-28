@@ -98,6 +98,16 @@ export function fillDripMergeFields(text: string, values: DripMergeValues, opts:
   return dropped ? out.replace(/\n{3,}/g, '\n\n').trim() : out
 }
 
+/** EMAIL-202: fill a designed step's compiled HTML. Every known {{token}} becomes its value, HTML-escaped, and an empty
+ *  field becomes nothing (the compiled HTML has no lines to drop). An unknown token is left alone, as in the body. Pure. */
+export function fillDripMergeFieldsHtml(html: string, values: DripMergeValues): string {
+  const src = html ?? ''
+  if (!src.includes('{{')) return src
+  const esc = (v: string) =>
+    v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+  return src.replace(TOKEN, (whole, key: string) => (KNOWN.has(key) ? esc(values[key as DripMergeKey]) : whole))
+}
+
 // ── TRACKED LINKS (LIVE-3040) ────────────────────────────────────────────────────────────────────────
 // A personal step's links go out as /q short links (lib/spaces/drip-links.ts). The short link's target carries
 // these tags, so a click, a booking or a claim says which sequence and which step it came from. Pure.

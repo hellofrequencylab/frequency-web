@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { checkSpaceEmailDraft, saveSpaceEmailDraft, sendSpaceTestEmail } from '@/lib/spaces/email-drafts'
 import { setSpaceCampaignLook } from '@/lib/spaces/campaigns-actions'
+import { checkSequenceStepDesign, saveSequenceStepDesign, sendSequenceStepDesignTest } from '@/lib/spaces/sequence-step-design-actions'
 import type { CampaignLook } from '@/lib/spaces/campaign-look'
 import {
   SAVE_AFTER_MS,
@@ -41,12 +42,24 @@ export interface EditorInput {
   blocks: EditorBlock[]
   bench: EditorBlock[]
   readOnly: boolean
+  /** EMAIL-202: the writer edits one sequence step (`id` is the step's). It saves, checks and tests through the step's
+   *  own actions; a step has no list and no look of its own, so Review and send and Plain or Theme do not apply. */
+  step?: boolean
 }
 
-const keepKey = (id: string) => `fq-email-editor:${id}`
+const keepKey = (id: string, step = false) => `fq-email-editor:${step ? 'step:' : ''}${id}`
+
+/** The three server calls the writer makes, for a campaign or for a sequence step. */
+function actionsFor(step: boolean) {
+  return step
+    ? { save: saveSequenceStepDesign, check: checkSequenceStepDesign, test: (spaceId: string, id: string) => sendSequenceStepDesignTest(spaceId, id) }
+    : { save: saveSpaceEmailDraft, check: checkSpaceEmailDraft, test: (spaceId: string, id: string) => sendSpaceTestEmail(spaceId, id) }
+}
 
 export function useEmailEditor(input: EditorInput) {
   const { spaceId, slug, id, readOnly } = input
+  const step = input.step === true
+  const act = useMemo(() => actionsFor(step), [step])
   const [now, setNow] = useState<Snapshot>({ blocks: input.blocks, subject: input.subject, preheader: input.preheader })
   const [past, setPast] = useState<Snapshot[]>([])
   const [future, setFuture] = useState<Snapshot[]>([])
@@ -69,9 +82,9 @@ export function useEmailEditor(input: EditorInput) {
   }, [now])
 
   const runChecks = useCallback(async () => {
-    const res = await checkSpaceEmailDraft(spaceId, id)
+    const res = await act.check(spaceId, id)
     if (res) setServer(res)
-  }, [spaceId, id])
+  }, [act, spaceId, id])
 
   const flush = useCallback(async (): Promise<boolean> => {
     if (timer.current) clearTimeout(timer.current)
@@ -80,7 +93,7 @@ export function useEmailEditor(input: EditorInput) {
     const snap = latest.current
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       try {
-        localStorage.setItem(keepKey(id), JSON.stringify(snap))
+        localStorage.setItem(keepKey(id, step), JSON.stringify(snap))
       } catch {
         // A full store keeps the change in memory; it saves when the connection is back.
       }
@@ -89,7 +102,7 @@ export function useEmailEditor(input: EditorInput) {
     }
     setSave('saving')
     dirty.current = false
-    const res = await saveSpaceEmailDraft(spaceId, id, { layout: editorDoc(snap.blocks, input.bench), subject: snap.subject, preheader: snap.preheader })
+    const res = await act.save(spaceId, id, { layout: editorDoc(snap.blocks, input.bench), subject: snap.subject, preheader: snap.preheader })
     if (res.error) {
       dirty.current = true
       setSave('failed')
@@ -97,14 +110,14 @@ export function useEmailEditor(input: EditorInput) {
       return false
     }
     try {
-      localStorage.removeItem(keepKey(id))
+      localStorage.removeItem(keepKey(id, step))
     } catch {
       // nothing kept
     }
     setSave(dirty.current ? 'saving' : 'saved')
     void runChecks()
     return true
-  }, [spaceId, id, input.bench, readOnly, runChecks])
+  }, [act, step, spaceId, id, input.bench, readOnly, runChecks])
 
   useEffect(() => {
     retry.current = () => void flush()
@@ -121,7 +134,7 @@ export function useEmailEditor(input: EditorInput) {
     if (readOnly) return
     let kept: Snapshot | null = null
     try {
-      const raw = localStorage.getItem(keepKey(id))
+      const raw = localStorage.getItem(keepKey(id, step))
       kept = raw ? (JSON.parse(raw) as Snapshot) : null
     } catch {
       kept = null
@@ -144,7 +157,7 @@ export function useEmailEditor(input: EditorInput) {
       window.removeEventListener('online', online)
       window.removeEventListener('offline', offline)
     }
-  }, [id, readOnly, schedule, flush, runChecks])
+  }, [id, step, readOnly, schedule, flush, runChecks])
 
   // Leaving the page saves what is pending.
   useEffect(() => () => void flush(), [flush])
@@ -255,19 +268,19 @@ export function useEmailEditor(input: EditorInput) {
 
   const setLook = useCallback(
     async (next: CampaignLook) => {
-      if (readOnly || next === look) return
+      if (readOnly || step || next === look) return
       setLookState(next)
       const res = await setSpaceCampaignLook(spaceId, slug, id, next)
       if ('error' in res) setLookState(look)
       else void runChecks()
     },
-    [readOnly, look, spaceId, slug, id, runChecks],
+    [readOnly, step, look, spaceId, slug, id, runChecks],
   )
 
   const sendTest = useCallback(async () => {
     setTesting(true)
     await flush()
-    const res = await sendSpaceTestEmail(spaceId, id)
+    const res = await act.test(spaceId, id)
     setTesting(false)
     if ('error' in res) {
       setToast({ text: res.error, act: 'ok' })
@@ -275,7 +288,7 @@ export function useEmailEditor(input: EditorInput) {
     }
     setTestSent(true)
     setToast({ text: `Test sent to ${res.data.to}. It can take a minute.`, act: 'again' })
-  }, [flush, spaceId, id])
+  }, [act, flush, spaceId, id])
 
   const checks = useMemo(() => editorChecks({ subject: now.subject, preheader: now.preheader, blocks, server }), [now.subject, now.preheader, blocks, server])
 
@@ -308,6 +321,7 @@ export function useEmailEditor(input: EditorInput) {
     canUndo: past.length > 0,
     canRedo: future.length > 0,
     readOnly,
+    step,
     change,
     undo,
     redo,
