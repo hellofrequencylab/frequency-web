@@ -38,6 +38,7 @@ interface ClaimQuery {
   update: (patch: Record<string, unknown>) => ClaimQuery
   eq: (col: string, val: unknown) => ClaimQuery
   is: (col: string, val: null) => ClaimQuery
+  or: (filters: string) => ClaimQuery
   maybeSingle: () => Promise<{ data: Record<string, unknown> | null; error: unknown }>
 }
 function spacesTable(): ClaimQuery {
