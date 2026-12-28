@@ -1,4 +1,4 @@
-// LIVE-4947: Vera lays out an infographic in the website builder from the owner's own words (ADR-1739 L4, ADR-2048).
+// LIVE-4947: Vera lays out an infographic in the website builder from the owner's own words (ADR-1739 L4, ADR-2049).
 // Fails when the draft is not checked in code (numbers not in the notes must become empty, styling dropped), when the
 // action is not behind its switch and the site admin check, or when the builder does not offer the draft box.
 import { readFileSync, existsSync } from 'node:fs'

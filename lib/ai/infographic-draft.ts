@@ -7,7 +7,7 @@ import { aiRateLimited } from '@/lib/ai/rate-limit'
 import type { Infographic } from '@/lib/infographics/envelope'
 import { INFOGRAPHIC_DRAFT_SYSTEM, infographicDraftPrompt, parseInfographicDraft } from './infographic-draft-core'
 
-// VERA DRAFTS AN INFOGRAPHIC FROM THE OWNER'S WORDS (LIVE-4947, ADR-1739 L4, ADR-2048). Draft only: the envelope
+// VERA DRAFTS AN INFOGRAPHIC FROM THE OWNER'S WORDS (LIVE-4947, ADR-1739 L4, ADR-2049). Draft only: the envelope
 // becomes a new section the owner reads and edits, and numbers Vera could not find in their text arrive empty, which
 // holds Publish. Null when Vera is off, over budget, rate limited or wrote something that fails a check.
 

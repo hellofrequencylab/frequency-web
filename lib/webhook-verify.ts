@@ -50,6 +50,24 @@ export function verifyResendSignature(
   }
 }
 
+// Sent (sent.dm) webhooks follow the Standard Webhooks spec (LIVE-4951): the headers are
+// `webhook-id`, `webhook-timestamp` and `webhook-signature`, the signed content is
+// `${id}.${timestamp}.${body}`, HMAC-SHA256 keyed by the base64 part of a "whsec_" secret,
+// and the signature header is a space-separated list of "v1,<base64sig>". That is the same
+// scheme svix (Resend) uses, so the check is shared; this adds the replay window.
+export function verifySentSignature(
+  secret: string,
+  id: string | null,
+  timestamp: string | null,
+  body: string,
+  signatureHeader: string | null,
+  nowMs: number = Date.now(),
+): boolean {
+  if (!secret || !id || !timestamp || !signatureHeader) return false
+  if (!isFreshTimestamp(timestamp, WEBHOOK_TOLERANCE_SECONDS, nowMs)) return false
+  return verifyResendSignature(secret, id, timestamp, body, signatureHeader)
+}
+
 // ── Twilio webhook (X-Twilio-Signature) verification, no `twilio` dependency ──
 //
 // Twilio's documented scheme (ADR-256): build the signed string by taking the FULL

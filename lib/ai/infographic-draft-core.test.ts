@@ -4,7 +4,7 @@ import { numbersIn, parseInfographicDraft, propsFromEnvelope } from './infograph
 
 const NOTES = 'This year we held 48 gatherings.\n1,200 people came.\nOur fund raised $3,500 of a 5000 goal.'
 
-describe('Vera infographic draft (LIVE-4947, ADR-2048)', () => {
+describe('Vera infographic draft (LIVE-4947, ADR-2049)', () => {
   it('reads the numbers written in the notes', () => {
     expect([...numbersIn(NOTES)].sort((a, b) => a - b)).toEqual([48, 1200, 3500, 5000])
   })

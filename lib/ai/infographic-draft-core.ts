@@ -1,7 +1,7 @@
 import { INFOGRAPHIC_KINDS, infographicSchema, type Infographic } from '@/lib/infographics/envelope'
 
 // VERA DRAFTS AN INFOGRAPHIC FROM THE OWNER'S OWN WORDS, THE PURE HALF (ADR-1739 rule 9, L4; owner card 2026-12-28
-// "Yes, from your own words", ADR-2048). Prompt, parse and checks, no IO, so they are unit-tested. Vera picks the
+// "Yes, from your own words", ADR-2049). Prompt, parse and checks, no IO, so they are unit-tested. Vera picks the
 // kind and lays out what the owner pasted as the shared envelope { kind, title, items, source, variant, describe },
 // and nothing else: no styling, no new facts. Then CODE checks every number against the owner's text: a number that
 // does not appear there becomes null, which shows the "needs a number" tag and holds Publish. Percentages and totals

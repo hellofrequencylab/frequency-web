@@ -3,6 +3,7 @@ import {
   evaluateSmsGate,
   isInsideQuietHours,
   isSmsProvisioned,
+  smsProvider,
   smsSenderRegistration,
   type SmsGateState,
 } from './sms'
@@ -110,6 +111,8 @@ describe('isSmsProvisioned — fail-closed on env', () => {
     'SMS_A2P_CAMPAIGN_ID',
     'TWILIO_MESSAGING_SERVICE_SID',
     'SMS_TOLLFREE_VERIFICATION_SID',
+    'SMS_SENT_ENABLED',
+    'SENT_API_KEY',
   ] as const
 
   const saved: Record<string, string | undefined> = {}
@@ -124,6 +127,8 @@ describe('isSmsProvisioned — fail-closed on env', () => {
 
   function setAll() {
     delete process.env.SMS_TOLLFREE_VERIFICATION_SID
+    delete process.env.SMS_SENT_ENABLED
+    delete process.env.SENT_API_KEY
     process.env.SMS_PROVISIONING_ENABLED = 'true'
     process.env.SMS_A2P_BRAND_ID = 'BN123'
     process.env.SMS_A2P_CAMPAIGN_ID = 'CM123'
@@ -161,7 +166,7 @@ describe('isSmsProvisioned — fail-closed on env', () => {
 
   it('is false when any single 10DLC flag is missing', () => {
     for (const missing of KEYS) {
-      if (missing === 'SMS_TOLLFREE_VERIFICATION_SID') continue
+      if (missing === 'SMS_TOLLFREE_VERIFICATION_SID' || missing === 'SMS_SENT_ENABLED' || missing === 'SENT_API_KEY') continue
       setAll()
       delete process.env[missing]
       expect(isSmsProvisioned()).toBe(false)
@@ -180,6 +185,28 @@ describe('isSmsProvisioned — fail-closed on env', () => {
     delete process.env.TWILIO_MESSAGING_SERVICE_SID
     expect(isSmsProvisioned()).toBe(false)
     setTollFree()
+    process.env.SMS_PROVISIONING_ENABLED = '0'
+    expect(isSmsProvisioned()).toBe(false)
+  })
+
+  // ── Sent (LIVE-4951): the switch swaps the Messaging Service for the Sent API key ──
+  it('stays on Twilio until SMS_SENT_ENABLED is on', () => {
+    setAll()
+    expect(smsProvider()).toBe('twilio')
+    process.env.SMS_SENT_ENABLED = '1'
+    expect(smsProvider()).toBe('sent')
+  })
+
+  it('with Sent, needs the Sent key (not the Messaging Service) plus the registration and switch', () => {
+    setAll()
+    process.env.SMS_SENT_ENABLED = '1'
+    delete process.env.TWILIO_MESSAGING_SERVICE_SID
+    expect(isSmsProvisioned()).toBe(false)
+    process.env.SENT_API_KEY = 'key_test'
+    expect(isSmsProvisioned()).toBe(true)
+    delete process.env.SMS_A2P_CAMPAIGN_ID
+    expect(isSmsProvisioned()).toBe(false)
+    process.env.SMS_A2P_CAMPAIGN_ID = 'CM123'
     process.env.SMS_PROVISIONING_ENABLED = '0'
     expect(isSmsProvisioned()).toBe(false)
   })

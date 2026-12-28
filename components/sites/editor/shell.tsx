@@ -13,6 +13,7 @@ import { websiteCoachingQuestions, type WebsiteCoachingPromptId } from '@/lib/si
 import { inlineFieldValue } from '@/lib/sites/editor/inline-edit'
 import { flattenLayers, layerColumnTarget, layerSectionTarget, layerTabStop, planLayerKey, LAYER_KEYSHORTCUTS } from '@/lib/sites/editor/layer-focus'
 import { layerDropAttrs, type LayerDropTarget } from '@/lib/sites/editor/layer-touch'
+import type { SiteHasRows } from '@/lib/sites/site-functions'
 import { useLayerTouchDrag } from '@/lib/builder/use-layer-touch-drag'
 import { resetDocumentPlacements, sectionDeviceLayout } from '@/lib/sites/editor/layout'
 import { pendingChangeLabels, publishChecks } from '@/lib/sites/editor/publish-checks'
@@ -127,7 +128,7 @@ export interface WebsiteEditorShellProps {
   /** Vera's questions-only block coach for the selected section (LIVE-4636, PROG-E8). Present only while EDITOR_CANVAS
    *  is on; absent, the inspector draws no coach at all. The server reads the block's fields from its type. */
   onCoach?: (input: { trigger: 'block-created' | 'asked'; blockType: string; values: Readonly<Partial<Record<string, string | boolean>>> }) => Promise<BlockCoaching | null>
-  /** Vera lays out pasted notes as one infographic (LIVE-4947, ADR-2048); present only when SITE_VERA_INFOGRAPHIC_ENABLED is on. */
+  /** Vera lays out pasted notes as one infographic (LIVE-4947, ADR-2049); present only when SITE_VERA_INFOGRAPHIC_ENABLED is on. */
   onDraftInfographic?: (notes: string) => Promise<{ type: string; props: Record<string, unknown>; cleared: number } | { error: string }>
 }
 /** What the shortcut handler reads: a React key event (DAWN's root onKeyDown) or the document's (Frequency). */
@@ -722,7 +723,8 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     const [{ loadKit }, { applyKit }] = await Promise.all([import('@/lib/sites/kits/registry'), import('@/lib/sites/kits/apply')])
     const kit = await loadKit(id)
     if (!kit) return 'That kit could not be loaded. Try again.'
-    const result = applyKit(latest.current, kit, mode, (type) => config.components[type]?.defaultProps as Record<string, unknown> | undefined)
+    // The Space's features (LIVE-4934): a kit leaves out the sections for rows the Space does not have yet.
+    const result = applyKit(latest.current, kit, mode, (type) => config.components[type]?.defaultProps as Record<string, unknown> | undefined, metadata?.siteHas as SiteHasRows | undefined)
     if (!result.ok) return result.error
     const themeChanged = kit.theme !== latest.current.theme
     commit(themeChanged ? { ...result.snapshot, look: undefined, pages: result.snapshot.pages.map((item) => ({ ...item, doc: resetDocumentPlacements(item.doc) })) } : result.snapshot, { label: `Applied the ${kit.label} kit` })

@@ -6,6 +6,7 @@ import {
   WEBHOOK_TOLERANCE_SECONDS,
   buildTwilioSignedString,
   verifyTwilioSignature,
+  verifySentSignature,
 } from '@/lib/webhook-verify'
 
 const secret = 'whsec_' + Buffer.from('test-signing-key').toString('base64')
@@ -124,5 +125,25 @@ describe('verifyTwilioSignature', () => {
 
   it('rejects an empty auth token (fail-closed)', () => {
     expect(verifyTwilioSignature('', TWILIO_URL, params, twilioSign(TWILIO_URL, params))).toBe(false)
+  })
+})
+
+describe('verifySentSignature (Standard Webhooks, LIVE-4951)', () => {
+  const id = 'msg_sent_1'
+  const nowMs = 1_700_000_000_000
+  const ts = String(nowMs / 1000)
+  const body = '{"field":"contact","event":"contact.opt_out","payload":{"from":"+15555550123"}}'
+
+  it('accepts a correctly signed, fresh payload', () => {
+    expect(verifySentSignature(secret, id, ts, body, sign(id, ts, body), nowMs)).toBe(true)
+  })
+
+  it('rejects a tampered body, a stale timestamp, or a missing header', () => {
+    expect(verifySentSignature(secret, id, ts, body.replace('opt_out', 'x'), sign(id, ts, body), nowMs)).toBe(false)
+    const old = String(nowMs / 1000 - WEBHOOK_TOLERANCE_SECONDS - 1)
+    expect(verifySentSignature(secret, id, old, body, sign(id, old, body), nowMs)).toBe(false)
+    expect(verifySentSignature(secret, null, ts, body, sign(id, ts, body), nowMs)).toBe(false)
+    expect(verifySentSignature(secret, id, ts, body, null, nowMs)).toBe(false)
+    expect(verifySentSignature('', id, ts, body, sign(id, ts, body), nowMs)).toBe(false)
   })
 })

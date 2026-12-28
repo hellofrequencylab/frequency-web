@@ -6,7 +6,7 @@ import { FormSection } from '@/components/admin/form-section'
 import { Banner, StatusChip } from '@/components/admin/status'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { smsEnabledFlag } from '@/lib/platform-flags'
-import { isSmsProvisioned, isSmsConsentTableReady, smsSenderRegistration } from '@/lib/comms/sms'
+import { isSmsProvisioned, isSmsConsentTableReady, smsSenderRegistration, smsProvider } from '@/lib/comms/sms'
 import { SmsToggle } from './sms-toggle'
 import { envFlag } from '@/lib/env/string'
 
@@ -94,6 +94,11 @@ export default async function AdminSmsPage() {
   const campaignSet = !!process.env.SMS_A2P_CAMPAIGN_ID
   const tollFreeSet = !!process.env.SMS_TOLLFREE_VERIFICATION_SID
   const serviceSet = !!process.env.TWILIO_MESSAGING_SERVICE_SID
+  // Sent (LIVE-4951): SMS_SENT_ENABLED swaps Twilio for Sent; its key stands in for the service.
+  const provider = smsProvider()
+  const sentKeySet = !!process.env.SENT_API_KEY
+  const sentWebhookSet = !!process.env.SENT_WEBHOOK_SECRET
+  const sentWhatsApp = envFlag('SENT_WHATSAPP_ENABLED')
   const registration = smsSenderRegistration()
   const provisioned = isSmsProvisioned()
 
@@ -123,14 +128,28 @@ export default async function AdminSmsPage() {
 
         <FormSection
           title="Legal registration"
-          description="The carrier registration (an A2P 10DLC brand and campaign, or an approved toll-free verification) and the Twilio Messaging Service it maps to are registration secrets, so they live in the environment, never here. This is a read-only status of whether each one is set. One registration is enough."
+          description="The carrier registration (an A2P 10DLC brand and campaign, or an approved toll-free verification) and the provider it maps to (the Twilio Messaging Service, or the Sent API key) are registration secrets, so they live in the environment, never here. This is a read-only status of whether each one is set. One registration is enough."
         >
           <div>
             <EnvFlagRow label="Provisioning enabled" set={provisioningEnabled} />
             <EnvFlagRow label="A2P 10DLC brand" set={brandSet} />
             <EnvFlagRow label="A2P 10DLC campaign" set={campaignSet} />
             <EnvFlagRow label="Toll-free verification" set={tollFreeSet} />
-            <EnvFlagRow label="Twilio Messaging Service" set={serviceSet} />
+            <div className="flex items-center justify-between gap-4 border-t border-border/70 py-2.5">
+              <span className="text-body-sm text-text">Texting provider</span>
+              <StatusChip tone="neutral" size="sm">
+                {provider === 'sent' ? 'Sent' : 'Twilio'}
+              </StatusChip>
+            </div>
+            {provider === 'sent' ? (
+              <>
+                <EnvFlagRow label="Sent API key" set={sentKeySet} />
+                <EnvFlagRow label="Sent webhook secret" set={sentWebhookSet} />
+                <EnvFlagRow label="WhatsApp through Sent" set={sentWhatsApp} />
+              </>
+            ) : (
+              <EnvFlagRow label="Twilio Messaging Service" set={serviceSet} />
+            )}
             <div className="flex items-center justify-between gap-4 border-t border-border/70 py-2.5">
               <span className="text-body-sm text-text">Sender registration</span>
               <StatusChip tone={registration ? 'success' : 'neutral'} size="sm">

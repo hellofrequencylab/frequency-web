@@ -9,7 +9,8 @@
 //   01x Stats     the network's real numbers (nothing when the read fails)
 //   02 Your path  Find, Show up, Come back on the dotted timeline
 //   04 Near you   this week's real calendar (../shared/data.ts)
-//   06 Questions  the FAQ the FAQPage JSON-LD carries, from the same array
+//   06 Questions  the FAQ the FAQPage JSON-LD carries, from the same array (#first-night: the menus'
+//                 "Your first gathering" link lands here)
 //   07 Closer     the one paid step: Crew, to /pricing, with free as a quiet text link
 //
 // THE STRIP-DOWN (owner, 2026-12-02): less copy, more space, one paid membership step at the end. Signed-
@@ -210,7 +211,9 @@ export async function FrequencyPeople() {
         </div>
       </section>
 
-      <section className="sec sec-next" data-screen-label="06 Questions">
+      {/* id="first-night": the menus' "Your first gathering" link (lib/frequency/site-nav.ts FIRST_NIGHT) lands here,
+          since the first-gathering cards were folded into these questions in the 12-02 strip-down (LIVE-4955). */}
+      <section className="sec sec-next" id="first-night" data-screen-label="06 Questions">
         <div className="fq-aura" style={aura(0.22)} />
         <div className="wrap">
           <div className="sh">
