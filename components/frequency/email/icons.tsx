@@ -6,6 +6,7 @@ export const EMAIL_ICONS = {
   people: <><circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19.5c0-3.1 2.5-5.4 5.5-5.4s5.5 2.3 5.5 5.4" /><circle cx="17" cy="9.3" r="2.3" /><path d="M16.2 14.3c2.6.2 4.4 2 4.4 4.9" /></>,
   home: <><path d="M4 11 12 4.5l8 6.5" /><path d="M6 9.5V19a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 19V9.5" /></>,
   mail: <><rect x="3.5" y="5" width="17" height="14" rx="3" /><path d="M4.5 7.5 12 13l7.5-5.5" /></>,
+  mic: <><rect x="9" y="3.5" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0" /><path d="M12 18v2.5" /></>,
   send: <><path d="M20.5 3.5 10 14" /><path d="M20.5 3.5 14 20.5l-4-6.5-6.5-4z" /></>,
   chart: <><path d="M4 20h16" /><path d="M7 16v-4M12 16V7M17 16v-6" /></>,
   sequence: <><circle cx="5.5" cy="18" r="2.2" /><circle cx="12" cy="12" r="2.2" /><circle cx="18.5" cy="6" r="2.2" /><path d="M7.2 16.5l3.1-3M13.7 10.5l3.1-3" /></>,
