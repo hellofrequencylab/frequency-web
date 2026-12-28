@@ -22,11 +22,11 @@ const initial: WebsiteEditorState = { v: 1, revision: 0, published: null, versio
 ] } }
 const mounted: (() => void)[] = []
 afterEach(() => { mounted.splice(0).forEach((cleanup) => cleanup()) })
-function mount(options: { start?: WebsiteEditorState; config?: Config; onPropose?: (request: string, value: string) => ReturnType<NonNullable<import('./shell').WebsiteEditorShellProps['onPropose']>> } = {}) {
+function mount(options: { start?: WebsiteEditorState; config?: Config; onDraftInfographic?: import('./shell').WebsiteEditorShellProps['onDraftInfographic']; onPropose?: (request: string, value: string) => ReturnType<NonNullable<import('./shell').WebsiteEditorShellProps['onPropose']>> } = {}) {
   const node = document.createElement('div'); document.body.append(node); const root = createRoot(node)
   const start = options.start ?? initial
   const onSave = vi.fn(async (_revision: number, draft: typeof initial.draft, publish: boolean) => ({ ok: true as const, state: { ...start, revision: 1, draft, published: publish ? { ...draft, pages: draft.pages.map((p) => ({ ...p, comments: [] })) } : start.published } }))
-  act(() => root.render(<WebsiteEditorShell host="hearts.example" brandName="Hearts" author="Owner Person" initial={structuredClone(start)} onPropose={options.onPropose} config={options.config ?? config} live={{ events: [], circles: [], journeys: [] }} links={{ origin: 'https://frequency.example', slug: 'hearts', siteBase: '', pages: ['home', 'about'], contactHref: null, bookHref: null, email: null }} origin="https://frequency.example" onSave={onSave} />))
+  act(() => root.render(<WebsiteEditorShell host="hearts.example" brandName="Hearts" author="Owner Person" initial={structuredClone(start)} onPropose={options.onPropose} config={options.config ?? config} onDraftInfographic={options.onDraftInfographic} live={{ events: [], circles: [], journeys: [] }} links={{ origin: 'https://frequency.example', slug: 'hearts', siteBase: '', pages: ['home', 'about'], contactHref: null, bookHref: null, email: null }} origin="https://frequency.example" onSave={onSave} />))
   mounted.push(() => { act(() => root.unmount()); node.remove() })
   const button = (label: string) => Array.from((node.querySelector('[role=dialog]') ?? node).querySelectorAll('button')).find((b) => b.textContent === label || b.getAttribute('aria-label') === label || b.querySelector('span')?.textContent === label)
   const click = (label: string) => { const b = button(label); expect(b, label).toBeTruthy(); act(() => b!.click()) }
@@ -299,6 +299,23 @@ it('sorts the Add tab into tabs and adds a ready-made infographic set as one ste
   expect(node.querySelector('.rail .tabs [aria-selected=true]')?.textContent).toBe('Layers')
   expect(node.querySelectorAll('.rail .row[aria-keyshortcuts]')).toHaveLength(4)
   expect(node.querySelector('.toast')?.textContent).toContain('Our year in numbers added: 3 sections')
+})
+
+it('adds Vera\'s infographic draft from pasted notes as one section, empty numbers left to fill (LIVE-4947)', async () => {
+  const ig = (label: string) => ({ label, fields: { title: { type: 'text' as const } }, defaultProps: { title: label, items: [] }, render: () => null })
+  const withInfographics: Config = { components: { ...config.components, InfographicStats: ig('Infographic: Numbers') }, categories: { sections: { title: 'Sections', components: ['Cards'] }, infographics: { title: 'Infographics', components: ['InfographicStats'] } } }
+  const draft = vi.fn(async () => ({ type: 'InfographicStats', props: { title: 'Our year', items: [{ value: '48', label: 'gatherings' }, { value: '', label: 'came back' }] }, cleared: 1 }))
+  const { node } = mount({ config: withInfographics, onDraftInfographic: draft })
+  act(() => (Array.from(node.querySelectorAll('.rail .cap button')).find((b) => b.textContent === '+ Add') as HTMLButtonElement).click())
+  act(() => (Array.from(node.querySelectorAll('.rail [aria-label="What to add"] [role=tab]')).find((t) => t.textContent === 'Infographics') as HTMLButtonElement).click())
+  const box = node.querySelector<HTMLTextAreaElement>('.rail textarea[aria-label="Your notes for Vera"]')!
+  const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!
+  act(() => { setValue.call(box, 'We held 48 gatherings this year'); box.dispatchEvent(new Event('input', { bubbles: true })) })
+  const go = Array.from(node.querySelectorAll<HTMLButtonElement>('.rail .row')).find((b) => b.textContent === 'Lay it out')!
+  await act(async () => { go.click() })
+  expect(draft).toHaveBeenCalledWith('We held 48 gatherings this year')
+  expect(node.querySelectorAll('.rail .row[aria-keyshortcuts]')).toHaveLength(2)
+  expect(node.querySelector('.toast')?.textContent).toContain('1 number was not in your notes')
 })
 
 it('draws its controls from the in-house sprite with state on every toggle', () => {

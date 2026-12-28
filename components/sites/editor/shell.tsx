@@ -127,6 +127,8 @@ export interface WebsiteEditorShellProps {
   /** Vera's questions-only block coach for the selected section (LIVE-4636, PROG-E8). Present only while EDITOR_CANVAS
    *  is on; absent, the inspector draws no coach at all. The server reads the block's fields from its type. */
   onCoach?: (input: { trigger: 'block-created' | 'asked'; blockType: string; values: Readonly<Partial<Record<string, string | boolean>>> }) => Promise<BlockCoaching | null>
+  /** Vera lays out pasted notes as one infographic (LIVE-4947, ADR-2046); present only when SITE_VERA_INFOGRAPHIC_ENABLED is on. */
+  onDraftInfographic?: (notes: string) => Promise<{ type: string; props: Record<string, unknown>; cleared: number } | { error: string }>
 }
 /** What the shortcut handler reads: a React key event (DAWN's root onKeyDown) or the document's (Frequency). */
 type KeyLike = Pick<globalThis.KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'target' | 'preventDefault'>
@@ -195,7 +197,7 @@ function Icon({ label, hint, children, className = '', ...props }: { label: stri
   return <button type="button" className={k(`we-icon ${className}`)} aria-label={label} title={hint ?? label} {...props}>{children}</button>
 }
 
-export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author, initial, config, metadata, live, links, origin, onSave, onPropose, onLayout, onPresence, siteStyle, defaultAccent, onStyle, fontClass, domain, firstOpen = false, onTokenRequest, spaceSlug, claimedThemes, spaceId, onCoach }: WebsiteEditorShellProps) {
+export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author, initial, config, metadata, live, links, origin, onSave, onPropose, onLayout, onPresence, siteStyle, defaultAccent, onStyle, fontClass, domain, firstOpen = false, onTokenRequest, spaceSlug, claimedThemes, spaceId, onCoach, onDraftInfographic }: WebsiteEditorShellProps) {
   // PRIVATE THEMES: the shared catalog's public themes, plus this Space's own private ones (lib/theme/site-style.ts). Named as
   // the catalog list it stands in for, so every picker below still reads the one shared list.
   const SITE_THEMES = themesForSpace(spaceSlug, claimedThemes)
@@ -271,6 +273,8 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const [modal, setModal] = useState<'publish' | 'templates' | 'insert' | 'delete-page' | 'menu' | 'theme' | 'layouts' | null>(null)
   const [filter, setFilter] = useState('')
   const [addTab, setAddTab] = useState<AddTab>('Sections')
+  const [igNotes, setIgNotes] = useState('')
+  const [igBusy, setIgBusy] = useState(false)
   // PICK YOUR LOOK (LIVE-2043): a website that has never been saved or published (the page says so: `firstOpen`) opens on the first-pick sheet. A skip
   // or an open marks it seen on this browser, and any pick saves the draft, so it does not come back.
   const firstPickKey = `fq-first-pick:${host}`
@@ -568,6 +572,24 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     updateDoc(doc, { label: `Added ${config.components[type]?.label ?? type}` }); select(added.id); setCreatedId(added.id); setModal(null); setInsertAt(null); if (FQ_EDITOR) { setTab('Layers'); say(`${config.components[type]?.label ?? type} added`) }
   }
   /** A ready-made set (a theme pack preset): its blocks go in together, in order, at the insert point, as one undo step. */
+  /** Vera's infographic draft (LIVE-4947): a new section with her layout of the owner's notes, one undo step. Numbers she
+   *  could not find in the notes arrive empty, so the figure shows "needs a number" and Publish waits for them. */
+  async function draftInfographic() {
+    if (!onDraftInfographic || igBusy) return
+    setIgBusy(true)
+    const result = await onDraftInfographic(igNotes).catch(() => ({ error: 'Vera could not lay that out just now.' }))
+    setIgBusy(false)
+    if ('error' in result) { say(result.error); return }
+    const added = addBlock(page.doc, config, result.type)
+    if (!added.id) { say('That kind is at its limit on this page.'); return }
+    const filled = { ...added.data, content: added.data.content.map((block) => (block.props.id === added.id ? { ...block, props: { ...block.props, ...result.props, id: added.id } } : block)) }
+    const selectedIndex = selectedId ? page.doc.content.findIndex((block) => block.props.id === selectedId) : -1
+    const at = insertAt ?? (FQ_EDITOR && selectedIndex >= 0 ? selectedIndex + 1 : null)
+    const doc = at === null ? filled : moveBlockTo(filled, config, added.id, { parentId: null, slotKey: null, index: at })
+    updateDoc(doc, { label: 'Added Vera\'s infographic' }); select(added.id); setCreatedId(added.id); setInsertAt(null); setIgNotes('')
+    if (FQ_EDITOR) setTab('Layers')
+    say(result.cleared ? `Vera laid it out. ${result.cleared} ${result.cleared === 1 ? 'number was' : 'numbers were'} not in your notes, so ${result.cleared === 1 ? 'it is' : 'they are'} left for you to fill.` : 'Vera laid it out from your words. Check it over before you publish.')
+  }
   function pickPreset(preset: { label: string; types: string[] }) {
     const selectedIndex = selectedId ? page.doc.content.findIndex((block) => block.props.id === selectedId) : -1
     let at = insertAt ?? (FQ_EDITOR && selectedIndex >= 0 ? selectedIndex + 1 : null)
@@ -928,6 +950,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     {insertAt !== null && <div className="note">Adding at position <b>{insertAt + 1}</b>. Pick a block.</div>}
     {!filter && addTabs.length > 1 && <div className="seg wrap" role="tablist" aria-label="What to add">{addTabs.map(({ tab: t }) => <button type="button" role="tab" key={t} aria-selected={shownAddTab === t} className={on(shownAddTab === t).trim() || undefined} onClick={() => setAddTab(t)}>{t}</button>)}</div>}
     {addTabs.filter((t) => filter || t.tab === shownAddTab).map((t) => <div key={t.tab} role={filter ? undefined : 'tabpanel'} aria-label={filter ? undefined : t.tab}>
+      {!filter && t.tab === 'Infographics' && onDraftInfographic && <div className="note"><b>Draft one from your words</b><p>Paste your notes and numbers. Vera picks a chart and lays them out. Any number not in your notes is left for you to fill.</p><Textarea aria-label="Your notes for Vera" rows={4} maxLength={4000} value={igNotes} onChange={(e) => setIgNotes(e.target.value)} placeholder={'We held 48 gatherings this year\n312 people came\n9 Circles meet every week'} /><button type="button" className="row" disabled={igBusy || igNotes.trim().length < 12} onClick={() => void draftInfographic()}><span className="ic"><FqIcon name="vera" /></span><span className="t">{igBusy ? 'Vera is laying it out' : 'Lay it out'}</span></button></div>}
       {!filter && t.tab === 'Infographics' && addPresets.length > 0 && <div><div className="cap">Ready-made sets</div>{addPresets.map((p) => <button key={p.id} type="button" className="row" onClick={() => pickPreset(p)}><span className="ic"><FqIcon name="layers" /></span><span className="t">{p.label}<small>{p.types.map((type) => infographicRow(type)?.label ?? type).join(', ')}</small></span></button>)}</div>}
       {t.groups.map((group) => { const items = group.items.filter((c) => c.label.toLowerCase().includes(filter.toLowerCase())); return items.length ? <div key={group.key}><div className="cap">{group.title}</div>{items.some((c) => infographicRow(c.type)) ? items.map(blockTile) : <div className="blocks">{items.map(blockTile)}</div>}</div> : null })}
     </div>)}

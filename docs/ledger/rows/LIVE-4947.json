@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4947",
+  "title": "Vera lays out an infographic in the website builder from the owner's own words, and code checks every number",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/ai/infographic-draft-core.ts",
+    "ref": "Daniel 2026-12-28 card \"Yes, from your own words\" (ADR-2046); ADR-1739 build order L4."
+  },
+  "detail": "L4 of the Theme Element Library. Behind SITE_VERA_INFOGRAPHIC_ENABLED (off), Add > Infographics in the website builder shows Draft one from your words. draftInfographicFromWords (lib/sites/editor/actions.ts) checks the site admin, asks Vera (Haiku, feature infographic-draft, $1/day) for the envelope only, and parseInfographicDraft drops styling keys, refuses dashes, schema-checks it and turns every number not written in the pasted notes into an empty number, which holds Publish. propsFromEnvelope turns it into the block's props; the shell adds it as one section in one undo step and says how many numbers were left to fill. ADR-2046 narrows ADR-1939 ruling 4 and ADR-2043 rule 3 for this one tool; the block coach stays questions-only. Gate in docs/RUNBOOKS.md.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4947.mjs",
+    "evidence": "probe fails on main, passes on this branch",
+    "checked": "2026-12-28"
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
