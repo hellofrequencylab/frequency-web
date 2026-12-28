@@ -373,3 +373,13 @@ export function EmailHomeLoading() {
     </>
   )
 }
+
+/** A whole page that could not load (D1 / D2 / P1 / P2 "Could not load"), desktop and phone. */
+export function EmailLoadFailed({ title, what }: { title: string; what: string }) {
+  return (
+    <>
+      <main className="main em-donly"><header className="head"><div className="v em-hv"><h1 className="h1">{title}</h1></div></header><EmailHomeError what={what} /></main>
+      <main className="main em-ponly"><div className="em-pbody"><EmailHomeError phone what={what} /></div></main>
+    </>
+  )
+}
