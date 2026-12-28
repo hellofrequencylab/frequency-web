@@ -78,9 +78,9 @@ export function emailWriteHref(slug: string, open: { edit?: string; start?: stri
   return base
 }
 
-/** One sequence (its builder), until the Sequences screens land in the app. */
+/** One sequence in the app (EMAIL-194 drew it; EMAIL-199 points every link here). */
 export function emailSequenceHref(slug: string, id: string): string {
-  return `/spaces/${slug}/settings/automation?sequence=${encodeURIComponent(id)}`
+  return `/spaces/${slug}/email/sequences/${encodeURIComponent(id)}`
 }
 
 /** "Mon 8:00 AM" this week, "Jan 10, 8:00 AM" further out; `short` drops the minutes on the hour (phone). */
@@ -137,4 +137,32 @@ export function rowWhen(status: string, at: string | null, timeZone: string | nu
 /** The phone row's second line for a sent email: "61 clicked, 14 replied". */
 export function rowNumbers(clicked: number | null, replied: number | null): string {
   return [clicked !== null ? `${clicked.toLocaleString('en-US')} clicked` : '', replied ? `${replied.toLocaleString('en-US')} replied` : ''].filter(Boolean).join(', ')
+}
+
+type Q = Record<string, string | string[] | undefined>
+const one = (v: string | string[] | undefined) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
+const UUID = /^[0-9a-f-]{36}$/i
+
+/** EMAIL-199: where an old Space email address lands in the Email app. Every old view has a new home, so no old
+ *  screen is reachable once the app is on. Pure. */
+export function appAddressForOldEmail(slug: string, page: 'email' | 'marketing' | 'email-style', q: Q = {}): string {
+  const base = `/spaces/${slug}/email`
+  if (page === 'email-style') return `${base}/settings`
+  const open = one(q.edit) ?? one(q.open)
+  if (open && UUID.test(open)) return emailWriteHref(slug, { edit: open })
+  if (page === 'marketing') return `${base}/emails`
+  const to = one(q.to)
+  if (to) return emailWriteHref(slug, { to })
+  const start = one(q.start)
+  if (start) return emailWriteHref(slug, { start })
+  if (one(q.new) === '1') return emailWriteHref(slug)
+  const view = one(q.view)
+  if (view === 'emails' || view === 'all') return `${base}/emails`
+  if (view === 'audiences') {
+    const aud = one(q.aud)
+    return aud ? `${base}/audiences?aud=${encodeURIComponent(aud)}` : `${base}/audiences`
+  }
+  if (view === 'results') return `${base}/results`
+  if (view === 'settings') return `${base}/settings`
+  return base
 }

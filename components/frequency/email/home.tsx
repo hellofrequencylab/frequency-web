@@ -62,7 +62,7 @@ function EmailOffNote({ slug }: { slug: string }) {
   return (
     <p className="note wait" role="status">
       <Icon name="alert" />
-      <span>Email is off for this Space, so nothing sends yet. <Link className="lnk" href={`/spaces/${slug}/settings/email`}>Turn on email</Link></span>
+      <span>Email is off for this Space, so nothing sends yet. <Link className="lnk" href={`/spaces/${slug}/email/settings`}>Turn on email</Link></span>
     </p>
   )
 }

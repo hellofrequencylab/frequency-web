@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { getCallerProfile, isPlatformStaff } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
@@ -35,6 +35,8 @@ import { spaceEmailColors } from '@/lib/spaces/email-colors'
 import { loadOutreachInboxPanel } from '@/lib/comms/outreach-mailboxes'
 import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
 import { isJanitor } from '@/lib/core/roles'
+import { emailAppTakesOver } from '@/lib/spaces/email-app'
+import { appAddressForOldEmail } from '@/lib/spaces/email-app-core'
 
 // OWNER EMAIL SURFACE (ENTITY-SPACES-BUILD §C Phase 3, "campaign authoring"). A centered, no-rail Focus
 // surface (registered 'none' for /spaces/<slug>/settings/email in page-chrome.ts, alongside the other
@@ -62,6 +64,8 @@ export default async function SpaceEmailPage({
 }) {
   const { slug } = await params
   const sp = await searchParams
+  // EMAIL-199: with the Email app on, every view of this page has a new home there (no old screen stays reachable).
+  if (await emailAppTakesOver(slug)) redirect(appAddressForOldEmail(slug, 'email', sp ?? {}))
   const edit = sp?.edit
   // EMAIL THESE PEOPLE (EMAIL-146): `?to=<list key>` opens a new campaign with that list picked.
   const to = typeof sp?.to === 'string' ? sp.to : undefined
