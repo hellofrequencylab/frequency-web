@@ -45,6 +45,8 @@ export interface EmailSettingsProps {
   inboxes: { list: OutreachInboxView[]; canResume: boolean } | null
   sender: SenderProps | null
   leftOut: { email: string; reason: string | null; isGlobal: boolean }[]
+  /** EMAIL-218 (D9 Safety): who approves a Frequency email before it goes out (the root Space only). */
+  approvers?: string | null
 }
 
 function Saved({ state }: { state: 'idle' | 'saving' | 'saved' | 'failed' }) {
@@ -166,7 +168,7 @@ function Inboxes({ slug, list, canResume }: { slug: string; list: OutreachInboxV
   )
 }
 
-function Safety({ spaceId, slug, emailOn, scheduled, sequences, readOnly, onTurnOn }: { spaceId: string; slug: string; emailOn: boolean; scheduled: number; sequences: number; readOnly: boolean; onTurnOn: () => void }) {
+function Safety({ spaceId, slug, emailOn, scheduled, sequences, readOnly, approvers, onTurnOn }: { spaceId: string; slug: string; emailOn: boolean; scheduled: number; sequences: number; readOnly: boolean; approvers: string | null; onTurnOn: () => void }) {
   const router = useRouter()
   const onoffId = useId()
   const [pending, start] = useTransition()
@@ -186,6 +188,12 @@ function Safety({ spaceId, slug, emailOn, scheduled, sequences, readOnly, onTurn
     <section className="card open">
       <div className="f sb em-sch"><h2 className="h2">Safety</h2></div>
       <div className="rows em-srows">
+        {approvers && (
+          <div className="f em-srule">
+            <span className="g"><span className="em-sk">Someone approves before an email goes out</span><span className="t2">{approvers} approves each one first</span></span>
+            <span className="st on">Always on</span>
+          </div>
+        )}
         {EMAIL_SAFETY_RULES.map((r) => (
           <div key={r.title} className="f em-srule">
             <span className="g"><span className="em-sk">{r.title}</span><span className="t2">{r.detail}</span></span>
@@ -241,7 +249,7 @@ export function EmailSettingsScreen(p: EmailSettingsProps) {
         {p.sender ? <EmailSender {...p.sender} /> : (
           <section className="card open"><div className="f sb em-sch"><h2 className="h2">Sender</h2></div><p className="t2 em-spad">Only the Space owner sets who emails come from.</p></section>
         )}
-        <Safety spaceId={p.spaceId} slug={p.slug} emailOn={p.emailOn} scheduled={p.scheduled} sequences={p.sequences} readOnly={p.readOnly} onTurnOn={() => setTurningOn(true)} />
+        <Safety spaceId={p.spaceId} slug={p.slug} emailOn={p.emailOn} scheduled={p.scheduled} sequences={p.sequences} readOnly={p.readOnly} approvers={p.approvers ?? null} onTurnOn={() => setTurningOn(true)} />
         <LeftOut list={p.leftOut} />
       </div>
     </>

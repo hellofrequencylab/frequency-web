@@ -79,7 +79,7 @@ Open a sequence to see each email in order. Each email card says how many people
 
 In a Newsletter sequence, pick an email and tap **Open in the editor** to design it like any other email: blocks, photos, a button or an event, in your Space's look. It saves as you type, the checks tell you what to fix, and you can send yourself a test. There is no send button there, because the sequence sends it to each person when they reach it. Tap **Done** to go back to the sequence. A Personal sequence sends plain notes, so its emails stay plain.
 
-On Frequency's own Space, **Sequences** also lists Frequency's sign-up series (the emails people get after they confirm on /subscribe or sign up as a persona). Your team sees them if you can edit marketing. Open one to pause it, add or delete an email, or change a wait, and open any email in the editor. These emails have no preview line.
+On Frequency's own Space, **Sequences** also lists Frequency's sign-up series (the emails people get after they confirm on /subscribe or sign up as a persona). Your team sees them if you can edit marketing. Open one to pause it, add or delete an email, or change a wait, and open any email in the editor. These emails have no preview line. Frequency's own emails also wait for an approver: if you can write them but not approve them, **Review** shows **Ask (name) to approve** instead of Send. They get a note, the email shows under **Needs you** on their Home, and nothing goes out until one of them sends it. Changing the email after you ask takes it back to a draft.
 
 Sequences send on their own once someone joins, RSVPs or books. If you want to see each one before it goes, open **Manage**, then **Automation**, and tick **Ask me first** on that sequence.
 

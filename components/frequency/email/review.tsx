@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { loadSpaceEmailReview, pickSpaceEmailAudience, scheduleSpaceEmail, type EmailReview } from '@/lib/spaces/email-editor-actions'
+import { loadSpaceEmailReview, pickSpaceEmailAudience, requestSpaceEmailApproval, scheduleSpaceEmail, type EmailReview } from '@/lib/spaces/email-editor-actions'
 import { emailTabHref } from '@/lib/spaces/email-app-core'
 import { leftOutLine } from '@/lib/spaces/email-writer-core'
 import { audiencePreviewReady } from '@/lib/spaces/audience-eligibility'
@@ -17,6 +17,7 @@ import {
   tomorrowDay,
   usualTime,
   whenWords,
+  askApprovalWords,
   zoneWord,
   type WhenChoice,
 } from '@/lib/spaces/email-review-core'
@@ -115,7 +116,8 @@ export function EmailReviewPanel({
   const note = reviewNote(ed.checks)
   const blocked = note.state === 'fix'
   const nobody = counted === 0
-  const disabled = ed.readOnly || busy || counting || blocked || nobody || pickMissing || counted === null
+  const approval = data?.approval ?? null
+  const disabled = ed.readOnly || busy || counting || blocked || nobody || pickMissing || counted === null || Boolean(approval?.asked)
 
   const changeList = async (key: string) => {
     setLists(false)
@@ -142,6 +144,18 @@ export function EmailReviewPanel({
       setSendFailed(true)
       return
     }
+    // EMAIL-218 (D5d / P6d): a writer who cannot approve asks instead. Nothing sends until an approver sends it.
+    if (approval) {
+      const res = await requestSpaceEmailApproval(spaceId, slug, id, at ? whenWords(at, nowMs, tz) : null)
+      setBusy(false)
+      if ('error' in res) {
+        setSendFailed(true)
+        setError(res.error)
+        return
+      }
+      if (data) setData({ ...data, approval: { ...approval, asked: true } })
+      return
+    }
     if (!at) {
       if (!queue) {
         setBusy(false)
@@ -164,8 +178,14 @@ export function EmailReviewPanel({
     router.push(emailTabHref(slug, 'emails'))
   }
 
-  const footnote = reviewFootnote({ counting, blocked, pickMissing, failed: sendFailed, nobody })
-  const label = (phone: boolean) => (blocked ? sendButtonWords({ when: at, count: null, nowMs, tz, phone }) : counting ? 'Counting people' : sendButtonWords({ when: at, count: counted, nowMs, tz, phone }))
+  const sendFoot = reviewFootnote({ counting, blocked, pickMissing, failed: sendFailed, nobody })
+  const footnote = approval && !blocked && !counting && !sendFailed
+    ? approval.asked ? 'Asked. Nothing sends until it is approved' : `${approval.approvers} gets a note. Nothing sends until it is approved`
+    : sendFoot
+  const sendLabel = (phone: boolean) => (blocked ? sendButtonWords({ when: at, count: null, nowMs, tz, phone }) : counting ? 'Counting people' : sendButtonWords({ when: at, count: counted, nowMs, tz, phone }))
+  const label = (phone: boolean) => !approval || counting || blocked
+    ? sendLabel(phone)
+    : approval.asked ? `Waiting for ${approval.approvers}` : askApprovalWords(approval.approvers, at ? whenWords(at, nowMs, tz) : null, phone)
 
   const goesTo = (phone: boolean) => (
     <div>

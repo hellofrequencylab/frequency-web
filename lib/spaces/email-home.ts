@@ -3,7 +3,9 @@
 // four things the screen leads with: what needs you, what is coming up, what your emails brought, and
 // Autopilot. The page that renders it is already gated on managing the Space.
 
-import { listSpaceCampaigns } from '@/lib/spaces/campaigns'
+import { listCampaignsAwaitingApproval, listSpaceCampaigns } from '@/lib/spaces/campaigns'
+import { isPlatformSpace } from '@/lib/spaces/platform-email'
+import { approverGate } from '@/lib/outbound/guard'
 import { listAwaitingApproval } from '@/lib/spaces/drip-approval'
 import { loadSpaceEmailOutcomes } from '@/lib/spaces/email-outcomes'
 import { loadAutopilot } from '@/lib/spaces/autopilot-page'
@@ -22,6 +24,8 @@ export interface EmailHome {
   failed: { id: string; subject: string; reason: string | null } | null
   /** Autopilot emails waiting for the owner's yes. */
   waiting: number
+  /** EMAIL-218 (D5d): Frequency emails a writer asked this approver to approve (the root Space only). */
+  approvals: { id: string; subject: string }[]
   /** Scheduled campaigns, soonest first, at most three. */
   comingUp: { id: string; subject: string; at: string; people: number }[]
   /** EMAIL-177 (D1): sequences that are on, newest first, at most three. */
@@ -41,6 +45,9 @@ export async function loadEmailHome(spaceId: string, nowMs: number = Date.now())
     autopilotLive ? loadAutopilot(spaceId) : Promise.resolve(null),
     listSpaceSequences(spaceId).catch(() => []),
   ])
+  const approvals = (await isPlatformSpace(spaceId).catch(() => false)) && (await approverGate()).ok
+    ? await listCampaignsAwaitingApproval(spaceId)
+    : []
   const firstVisit = campaigns.length === 0
   const reach = firstVisit ? await audienceCount(spaceId, {}).catch(() => null) : null
 
@@ -64,6 +71,7 @@ export async function loadEmailHome(spaceId: string, nowMs: number = Date.now())
     reach,
     failed: failedRow ? { id: failedRow.id, subject: failedRow.subject, reason: failedRow.sendError } : null,
     waiting: awaiting.length,
+    approvals,
     comingUp,
     sequences: sequenceRows
       .filter((q) => q.enabled)

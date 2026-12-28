@@ -826,3 +826,67 @@ export async function setDraftCampaignSegment(spaceId: string, id: string, segme
   if (!data || data.length === 0) return fail('Only a draft can change its list.')
   return ok()
 }
+
+/** EMAIL-218 (D5d / P6d): hand a Frequency email (the root Space) to the people who approve. Draft to ready only;
+ *  ready never sends (lib/outbound/approvals isSendable), and an edit takes it back to draft (EMAIL-081). Callers
+ *  gate first (writerGate, the root Space). True when it is waiting now, including when it already was. */
+export async function markCampaignAwaitingApproval(spaceId: string, id: string): Promise<boolean> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from('campaigns')
+      .update({ approval_status: 'ready' })
+      .eq('id', id)
+      .eq('space_id', spaceId)
+      .eq('status', 'draft')
+      .in('approval_status', ['draft', 'ready'])
+      .select('id')
+    return !error && Array.isArray(data) && data.length > 0
+  } catch (err) {
+    log.error('spaces.campaign_approval.ask_failed', { id, spaceId, error: briefError(err) })
+    return false
+  }
+}
+
+/** EMAIL-218: one email's place on the approval spine ('draft', 'ready', ...). Callers gate first. Null if unreadable. */
+export async function readCampaignApproval(spaceId: string, id: string): Promise<string | null> {
+  try {
+    const { data } = await createAdminClient().from('campaigns').select('approval_status').eq('id', id).eq('space_id', spaceId).maybeSingle()
+    return data?.approval_status ?? null
+  } catch {
+    return null
+  }
+}
+
+/** EMAIL-218: the drafts on this Space someone asked to have approved, oldest first. Callers gate first (Home reads
+ *  it for the root Space's approvers only). FAIL-SAFE to []. */
+export async function listCampaignsAwaitingApproval(spaceId: string): Promise<{ id: string; subject: string }[]> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from('campaigns')
+      .select('id, subject')
+      .eq('space_id', spaceId)
+      .eq('status', 'draft')
+      .eq('approval_status', 'ready')
+      .order('created_at', { ascending: true })
+    if (error || !data) return []
+    return data.map((r) => ({ id: r.id, subject: r.subject ?? '' }))
+  } catch {
+    return []
+  }
+}
+
+/** EMAIL-218: who can approve Frequency's own emails (the approver gate: admin or janitor web role), first names
+ *  for "Ask Emily to approve". FAIL-SAFE to []. */
+export async function listEmailApprovers(): Promise<{ id: string; name: string }[]> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from('profiles')
+      .select('id, display_name, web_role')
+      .in('web_role', ['admin', 'janitor'])
+      .order('web_role', { ascending: true })
+    if (error || !data) return []
+    return data.map((r) => ({ id: r.id, name: String(r.display_name ?? '').trim().split(/\s+/)[0] || 'An admin' }))
+  } catch {
+    return []
+  }
+}

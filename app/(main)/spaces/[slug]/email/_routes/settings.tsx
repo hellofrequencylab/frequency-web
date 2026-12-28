@@ -14,6 +14,9 @@ import { spaceInboxAddress, spaceInboxDomain } from '@/lib/comms/space-inbox-add
 import { CREATOR_CALL_SPACE_SLUG } from '@/lib/events/creator-call'
 import { EmailSettingsScreen } from '@/components/frequency/email/settings'
 import { EmailLoadFailed } from '@/components/frequency/email/home'
+import { isPlatformSpace } from '@/lib/spaces/platform-email'
+import { approverPhrase } from '@/lib/spaces/platform-email-core'
+import { listEmailApprovers } from '@/lib/spaces/campaigns'
 
 // EMAIL SETTINGS (EMAIL-198, canvas D9 / P11). The reads are the old Settings view's: the Space's email switch and
 // what turning it off stops, its email colors, the outreach inboxes (staff on the root Space only), the sender (the
@@ -34,10 +37,12 @@ export async function EmailSettings({ slug }: { slug: string }) {
   const paidPlan = asSpacePlan(space.plan) !== 'free'
   const root = isOwner && spaceInboxAddressesEnabled() ? spaceInboxRoot() : null
   const inboxDomain = root ? spaceInboxDomain(space.slug, root) : null
-  const [inboxes, leftOut, inboxRow] = await Promise.all([
+  const [inboxes, leftOut, inboxRow, approvers] = await Promise.all([
     showInboxes ? loadOutreachInboxPanel().catch(() => null) : Promise.resolve(null),
     listSpaceSuppressions(space.id, 20).catch(() => []),
     inboxDomain ? readSpaceInboxAddress(space.id).catch(() => null) : Promise.resolve(null),
+    // EMAIL-218 (D9 Safety): Frequency's own emails wait for an approver; say who.
+    isPlatformSpace(space.id).then((yes) => (yes ? listEmailApprovers().then((a) => approverPhrase(a, null)) : null)).catch(() => null),
   ])
   const colors = spaceEmailColors(space)
   const brand = spaceEmailColorDefaults(space).primary
@@ -60,6 +65,7 @@ export async function EmailSettings({ slug }: { slug: string }) {
         paid: paidPlan && spaceHasEntitlement(space, SPACE_EMAIL_CUSTOM_IDENTITY_KEY),
         address: inboxDomain ? { address: inboxRow ? spaceInboxAddress(inboxRow.domain, inboxRow.local_part) : spaceInboxAddress(inboxDomain), state: inboxRow?.state ?? null } : null,
       } : null}
+      approvers={approvers}
       leftOut={leftOut.map((s) => ({ email: s.email, reason: s.reason, isGlobal: s.isGlobal }))}
     />
   )

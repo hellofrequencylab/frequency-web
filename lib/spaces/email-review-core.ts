@@ -136,3 +136,8 @@ export function filterKey(filter: AudienceFilter | null | undefined): string {
   if (filter?.tag) return `tag:${filter.tag}`
   return ALL_CONTACTS_KEY
 }
+
+/** EMAIL-218: Review's button when the writer cannot approve ("Ask Emily to approve, for tomorrow 8:00 AM"). Pure. */
+export function askApprovalWords(who: string, when: string | null, phone: boolean): string {
+  return phone || !when ? `Ask ${who} to approve` : `Ask ${who} to approve, for ${when}`
+}
