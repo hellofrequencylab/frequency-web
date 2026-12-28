@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-232",
+  "title": "Email writer: on Frequency's own Space, To names the list and count the email really goes to",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/email/_routes/write.tsx",
+    "ref": "Live check 2026-12-28: a new email on /spaces/frequency/email/write showed To 'Subscribed members, 5 people' while Review and send said 'All members (not unsubscribed), 104 people get it'"
+  },
+  "detail": "Premise re-tested (ADR-1082): true, seen live. Frequency's own emails aim by campaigns.segment (EMAIL-200), and Review reads that (loadPlatformReview). The writer's To chip still read the root Space's own contact list (audienceWords + countSpaceAudience on audience_filter), so it named the wrong list and a count 20 times too small. BUILT: on the platform Space the writer takes the label and eligible count from loadPlatformReview, the same read Review uses. Every other Space is unchanged. No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-232.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (To reads the Space list on the root). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
