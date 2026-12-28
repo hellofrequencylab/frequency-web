@@ -101,7 +101,12 @@ export const runHubLadder: JobHandler = async (payload) => {
     await routeNotification(event, { profileId, subject }, payload.ctx as never, { only: ['push'] })
     return
   }
-  if (event !== 'item.mention') return
+  if (event === 'item.comment') {
+    // A reply in a followed thread emails only while its switch is on (EMAIL-191). Read again here so
+    // turning the switch off stops rungs already waiting in the outbox.
+    const { commentReplyEmailEnabled } = await import('./comment-email')
+    if (!commentReplyEmailEnabled()) return
+  }
   const { profileAccountEmail } = await import('@/lib/profiles/account-email')
   const to = await profileAccountEmail(profileId)
   if (!to) return
@@ -110,10 +115,24 @@ export const runHubLadder: JobHandler = async (payload) => {
   const newestUnread = (notices ?? []).find((n) => !n.read_at && !n.archived_at)
   const { buildThreadReplyAddress, conversationSigningAvailable } = await import('@/lib/comms/reply-address')
   const replyTo = newestUnread && conversationSigningAvailable() ? buildThreadReplyAddress(newestUnread.id) ?? undefined : undefined
-  const { buildHubTagEmail } = await import('@/lib/email')
+  const { buildHubTagEmail, buildThreadReplyEmail } = await import('@/lib/email')
+  const recipientName = profile?.display_name?.trim() || 'there'
+  if (event === 'item.comment') {
+    const email = buildThreadReplyEmail({
+      to,
+      recipientName,
+      recipientProfileId: profileId,
+      title: ctx.title ?? 'A new reply in a thread you follow',
+      preview: ctx.body ?? '',
+      path: ctx.url ?? '/inbox',
+      replyTo,
+    })
+    await routeNotification('item.comment', { profileId, email: to, subject }, { ...(payload.ctx as object), email } as never, { only: ['email'] })
+    return
+  }
   const email = buildHubTagEmail({
     to,
-    recipientName: profile?.display_name?.trim() || 'there',
+    recipientName,
     recipientProfileId: profileId,
     title: ctx.title ?? 'You were mentioned',
     preview: ctx.body ?? '',

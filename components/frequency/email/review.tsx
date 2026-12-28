@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { loadSpaceEmailReview, pickSpaceEmailAudience, scheduleSpaceEmail, type EmailReview } from '@/lib/spaces/email-editor-actions'
 import { emailTabHref } from '@/lib/spaces/email-app-core'
@@ -23,8 +23,11 @@ import {
 import type { EditorCheck } from '@/lib/spaces/email-editor-core'
 import type { EmailEditor } from './use-email-editor'
 import type { EditorBrand } from './editor'
+import { useDialogFocusTrap } from '@/components/ui/use-dialog-focus-trap'
+import { useIsPhone } from './use-phone'
 import { useSendQueue } from './send-queue'
 import { Icon } from './icons'
+import { KitInput } from './kit-field'
 
 // REVIEW AND SEND (EMAIL-193, canvas D5 / P6 and their states). Desktop: a drawer over the editor. Phone: its own
 // screen. Who it goes to (counted the way the send counts, with who is left out and why, and Change), when (now, the
@@ -64,6 +67,12 @@ export function EmailReviewPanel({
   const router = useRouter()
   const queue = useSendQueue()
   const uid = useId()
+  // Review is drawn twice (drawer and phone screen); focus is held in the one on screen.
+  const phoneNow = useIsPhone()
+  const deskPanel = useRef<HTMLElement>(null)
+  const phonePanel = useRef<HTMLDivElement>(null)
+  useDialogFocusTrap(!phoneNow, deskPanel)
+  useDialogFocusTrap(phoneNow, phonePanel)
   const [nowMs] = useState(() => Date.now())
   const [phase, setPhase] = useState<Phase>('loading')
   const [data, setData] = useState<EmailReview | null>(null)
@@ -202,7 +211,7 @@ export function EmailReviewPanel({
       <legend className="lab em-rleg">When</legend>
       {(['now', 'usual', 'pick'] as const).map((w) => (
         <label key={w} className={when === w ? 'radio on em-rradio' : 'radio em-rradio'}>
-          <input type="radio" name={`${uid}-when`} checked={when === w} onChange={() => setWhen(w)} disabled={ed.readOnly} />
+          <KitInput type="radio" name={`${uid}-when`} checked={when === w} onChange={() => setWhen(w)} disabled={ed.readOnly} />
           <span className="t1 nb">{w === 'now' ? 'Now' : w === 'usual' ? 'Tomorrow, 8:00 AM' : 'Pick a time'}</span>
           <span className="t2 g em-rr">
             {w === 'now' ? 'Starts right away' : w === 'usual' ? 'Your usual time' : when === 'pick' && at ? dayWords(at, tz) : phone ? 'Any day' : 'Any day, in your time zone'}
@@ -213,11 +222,11 @@ export function EmailReviewPanel({
         <div className="em-rpick">
           <label className="v em-rpf">
             <span className="lab">Day</span>
-            <input className="in" type="date" value={day} min={tomorrowDay(nowMs - 24 * 3600_000, tz)} onChange={(e) => setDay(e.target.value)} />
+            <KitInput className="in" type="date" value={day} min={tomorrowDay(nowMs - 24 * 3600_000, tz)} onChange={(e) => setDay(e.target.value)} />
           </label>
           <label className="v em-rpf">
             <span className="lab">Time ({zoneWord(tz, nowMs)})</span>
-            <input className="in" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            <KitInput className="in" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
           </label>
         </div>
       )}
@@ -290,7 +299,7 @@ export function EmailReviewPanel({
     return (
       <>
         <div className="scrim em-rscrim em-donly" onClick={onClose} />
-        <section className="drawer em-rdrawer em-donly" role="dialog" aria-modal="true" aria-labelledby={`${uid}-gone`}>
+        <section ref={deskPanel} className="drawer em-rdrawer em-donly" role="dialog" aria-modal="true" aria-labelledby={`${uid}-gone`}>
           <header className="f sb em-rhead"><h2 className="h2" id={`${uid}-gone`}>This email cannot be sent from here</h2><button className="ib" type="button" aria-label="Close" onClick={onClose}><Icon name="close" /></button></header>
           <div className="v g em-rbody"><p className="t2">It may have gone out already or been scheduled. Emails lists where every email is.</p></div>
         </section>
@@ -305,7 +314,7 @@ export function EmailReviewPanel({
   return (
     <>
       <div className="scrim em-rscrim em-donly" onClick={onClose} />
-      <section className="drawer em-rdrawer em-donly" role="dialog" aria-modal="true" aria-labelledby={`${uid}-rv`}>
+      <section ref={deskPanel} className="drawer em-rdrawer em-donly" role="dialog" aria-modal="true" aria-labelledby={`${uid}-rv`}>
         <header className="f sb em-rhead">
           <h2 className="h2" id={`${uid}-rv`}>Review and send</h2>
           <button className="ib" type="button" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
@@ -319,7 +328,7 @@ export function EmailReviewPanel({
         <footer className="v em-rfoot">{buttons(false)}</footer>
       </section>
 
-      <div className="ph em-ph em-ponly em-rphone" role="dialog" aria-modal="true" aria-labelledby={`${uid}-prv`}>
+      <div ref={phonePanel} className="ph em-ph em-ponly em-rphone" role="dialog" aria-modal="true" aria-labelledby={`${uid}-prv`}>
         <header className="bar">
           <button className="ib t" type="button" aria-label="Back" onClick={onClose}><Icon name="back" /></button>
           <div className="g"><h2 className="t1 cut em-rpt" id={`${uid}-prv`}>Review and send</h2></div>

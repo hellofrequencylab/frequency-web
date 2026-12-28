@@ -15,6 +15,7 @@ import {
   type EditorBlock,
 } from '@/lib/spaces/email-editor-core'
 import { Icon, type EmailIconName } from './icons'
+import { KitInput } from './kit-field'
 
 // THE EMAIL'S BLOCKS, AS THEY READ IN THE EMAIL (EMAIL-192, canvas D3 `.mb`, D4 `.sel` + `.tip`, P3). Words are
 // written right on the email; a picked block wears the canvas's dark outline and its toolbar. Class names are the
@@ -264,7 +265,7 @@ export function FormatTip({ onVera, onToken, phone = false, onDone }: { onVera: 
   if (linking)
     return (
       <div className={phone ? 'f em-pfmt' : 'tip em-ftip'} role="toolbar" aria-label="Link">
-        <input className="em-linkin" type="url" aria-label="Link address" value={href} autoFocus onChange={(e) => setHref(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); link() } if (e.key === 'Escape') setLinking(false) }} />
+        <KitInput className="em-linkin" type="url" aria-label="Link address" value={href} autoFocus onChange={(e) => setHref(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); link() } if (e.key === 'Escape') setLinking(false) }} />
         <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={link}>Add link</button>
       </div>
     )
