@@ -21,6 +21,7 @@ import { StatusChip } from '@/components/admin/status'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FunnelCard } from '@/components/admin/messaging/messaging-console'
 import { MarketingComposePopup } from '@/components/admin/crm/marketing-compose-popup'
+import { emailWriteHref } from '@/lib/spaces/email-app-core'
 import { MarketingSentList } from '@/components/admin/crm/marketing-sent-list'
 import { deleteEmailDraft, analyzeCampaignLearningAction, applyCampaignLearningRevisionAction } from '@/app/(main)/admin/email-studio/actions'
 import { CampaignLearningPanel } from '@/modules/email-design/client'
@@ -53,6 +54,7 @@ export function MarketingWorkspace({
   waitingCount = 0,
   initialView = 'sent',
   openCampaignId,
+  emailAppSlug = null,
 }: {
   campaigns: MessagingCampaignItem[]
   funnels: MessagingFunnelItem[]
@@ -68,6 +70,9 @@ export function MarketingWorkspace({
   /** When present (the `?open=<id>` param), open that campaign straight into the composer on mount. The
    *  guided generator routes here after Vera drafts a single campaign, so the operator lands on their draft. */
   openCampaignId?: string
+  /** EMAIL-201: the root Space's address when the Email app writes Frequency's emails. Then New email, a draft or a
+   *  sent email, and the Sent and Drafts views open the app; the old composer popup is never mounted. */
+  emailAppSlug?: string | null
 }) {
   const router = useRouter()
   const [view, setView] = useState<MarketingView>(initialView)
@@ -93,6 +98,7 @@ export function MarketingWorkspace({
   const selectedLearningTarget = drafts.find((c) => c.id === learningTarget)
 
   function chooseView(next: MarketingView) {
+    if (emailAppSlug && (next === 'sent' || next === 'drafts')) return router.push(`/spaces/${emailAppSlug}/email/emails`)
     setView(next)
     // Keep the view in the address so a refresh or a shared link lands on it, without a navigation.
     try {
@@ -106,11 +112,13 @@ export function MarketingWorkspace({
   }
 
   function openNew() {
+    if (emailAppSlug) return router.push(emailWriteHref(emailAppSlug))
     setComposeCampaignId(undefined)
     setComposeOpen(true)
   }
 
   function openExisting(id: string) {
+    if (emailAppSlug) return router.push(emailWriteHref(emailAppSlug, { edit: id }))
     setComposeCampaignId(id)
     setComposeOpen(true)
   }
@@ -278,7 +286,7 @@ export function MarketingWorkspace({
           </div>
         ))}
 
-      <MarketingComposePopup open={composeOpen} onClose={closeCompose} segments={segments} campaignId={composeCampaignId} />
+      {!emailAppSlug && <MarketingComposePopup open={composeOpen} onClose={closeCompose} segments={segments} campaignId={composeCampaignId} />}
     </div>
   )
 }

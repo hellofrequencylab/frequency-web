@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   ChevronRight,
   Mail,
@@ -36,6 +37,7 @@ import { MemberComposer } from '@/components/admin/crm/member-composer'
 import { SpaceMemberComposer } from '@/modules/crm/client'
 import { discardDraftIfEmpty } from '@/app/(main)/admin/email-studio/actions'
 import { discardSpaceEmailDraftIfEmpty } from '@/lib/spaces/email-drafts'
+import { startMemberEmailInApp } from '@/lib/spaces/platform-email-actions'
 import type { CrmMemberDetail, MemberMessaging } from './types'
 import type { MemberRole } from '@/lib/people/member-viewer'
 import { capsLabel } from '@/components/ui/caps-label'
@@ -256,6 +258,19 @@ export function CrmMemberDetailPane({
   messaging?: MemberMessaging
 }) {
   const [composeOpen, setComposeOpen] = useState(false)
+  const router = useRouter()
+  const [opening, startOpening] = useTransition()
+  // EMAIL-201: on the platform, Message Member opens the Email app's writer when the app is on for this viewer
+  // (a Frequency email to this one member); otherwise the composer popup opens as before.
+  function openCompose() {
+    if (scope || !detail.profileId) return setComposeOpen(true)
+    const profileId = detail.profileId
+    startOpening(async () => {
+      const res = await startMemberEmailInApp(profileId)
+      if (!isError(res) && res.data.href) router.push(res.data.href)
+      else setComposeOpen(true)
+    })
+  }
   // The dm-kind transition: the Message button disables while the bound server action runs (it
   // usually ends in a redirect into the thread, so a double-tap would mint a duplicate call).
   const [dmPending, startDmTransition] = useTransition()
@@ -384,7 +399,7 @@ export function CrmMemberDetailPane({
           draft is created only when the popup opens, so browsing members never mints a throwaway draft. */}
       {emailCompose && detail.email && (
         <>
-          <Button type="button" size="lg" onClick={() => setComposeOpen(true)}>
+          <Button type="button" size="lg" onClick={openCompose} disabled={opening}>
             <Mail className="h-4 w-4" aria-hidden /> Message Member
           </Button>
           <Dialog
