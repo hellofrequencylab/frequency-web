@@ -15,6 +15,9 @@ const h = vi.hoisted(() => ({
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }))
 vi.mock('@/lib/auth', () => ({ getCallerProfile: async () => h.caller }))
 vi.mock('@/lib/admin/audit', () => ({ logAdminAction: async () => {} }))
+// The Roles grid gate (SEC-080) has its own tests in lib/admin/roles-gate.test.ts; here the caller
+// passes it, so the fake tables only see the reads and writes this race is about.
+vi.mock('@/lib/admin/roles-gate', () => ({ callerMayWriteRoles: async () => true }))
 
 function race() {
   if (h.raceTo !== null) {

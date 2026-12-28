@@ -24,6 +24,7 @@ import { assignTraining } from '@/lib/onboarding/training'
 import { markWalkthroughPending } from '@/lib/walkthroughs/progress'
 import { promotionStepsCrossed, ROLE_PROMOTION_SLUG } from '@/lib/walkthroughs/role-promotion'
 import { authorizeAction } from '@/lib/admin/guard'
+import { callerMayWriteRoles } from '@/lib/admin/roles-gate'
 import { getCapabilityOverrides } from '@/lib/permissions'
 import { requireStaffAal2 } from '@/lib/auth/mfa'
 import { logAdminAction } from '@/lib/admin/audit'
@@ -82,13 +83,9 @@ export async function assignRole(profileId: string, role: CommunityRole) {
   // endpoint and must gate itself (P1.2 — closes a privilege-escalation hole where a
   // host could grant itself janitor by calling the action directly).
   const caller = await getCallerProfile()
-  const staff = await getStaffMember().catch(() => null)
-  // "Super" = Executive Admin on the STAFF axis (web_role janitor, ADR-208) or a
-  // team_members owner — the only granters of the top tiers.
-  const isSuper = !!caller && (isJanitor(caller.webRole) || staff?.role === 'owner')
-  // Full granters (janitor / owner) OR a staff member with the 'roles' capability (admin).
-  // SEC-058: a saved Roles limit at /admin/roles holds here too.
-  if (!caller || (!isSuper && !staffCan(staff?.role ?? null, 'roles', 'write', await getCapabilityOverrides()))) {
+  // SEC-080 (ADR-2050): the Janitor and a team Owner always; everyone else, a Site Admin included,
+  // only while the saved Roles grid gives their staff role write on 'roles'.
+  if (!caller || !(await callerMayWriteRoles(caller))) {
     throw new Error('Unauthorized')
   }
   await requireStaffAal2({ mode: 'throw' }) // SEC-057
@@ -126,9 +123,8 @@ export async function assignRole(profileId: string, role: CommunityRole) {
  *  team owner only. Never overwrites admin/janitor. Never a self-grant. */
 export async function assignWebRole(profileId: string, role: 'none' | 'moderator') {
   const caller = await getCallerProfile()
-  const staff = await getStaffMember().catch(() => null)
-  const isSuper = !!caller && (isJanitor(caller.webRole) || staff?.role === 'owner')
-  if (!caller || !isSuper) throw new Error('Unauthorized')
+  // SEC-080 (ADR-2050): a Site Admin follows the Roles grid here too.
+  if (!caller || !(await callerMayWriteRoles(caller))) throw new Error('Unauthorized')
   await requireStaffAal2({ mode: 'throw' }) // SEC-057
   if (role !== 'none' && role !== 'moderator') {
     throw new Error('This grant only sets or clears Platform moderator.')
