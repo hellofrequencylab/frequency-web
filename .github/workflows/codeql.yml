@@ -15,7 +15,7 @@ on:
 
 permissions:
   contents: read
-  security-events: write
+  security-events: read
   actions: read
 
 # Keyed per event as well as per ref. On `github.ref` alone, the Monday `schedule` run and a
@@ -28,10 +28,16 @@ concurrency:
 
 jobs:
   analyze:
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4.39.7
         with:

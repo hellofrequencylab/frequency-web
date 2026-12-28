@@ -1,0 +1,7 @@
+{
+  "id": "SEC-003",
+  "append": {
+    "detail": "\n\n2026-12-28 (SEC-053): the reviewed pin moves from 8.1.6 to 8.1.7. Aikido and the npm advisory feed list a critical vite advisory (improper encoding or escaping) for >=8.0.0 <8.1.7, fixed in 8.1.7. The override key and this row's probe move together to 8.1.7; the probe's shape (exact override + every locked instance) is unchanged."
+  },
+  "wave": "W7"
+}

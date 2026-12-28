@@ -49,9 +49,7 @@ on:
       - '.github/workflows/maplibre-worker.yml'
 
 permissions:
-  contents: write
-  actions: write
-  pull-requests: read
+  contents: read
 
 concurrency:
   group: maplibre-worker-${{ github.event.pull_request.head.ref }}
@@ -59,6 +57,10 @@ concurrency:
 
 jobs:
   refresh:
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: read
     if: >
       github.actor == 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -90,7 +92,7 @@ jobs:
             echo "maplibre-gl did not move; the committed pair is already the right one."
           fi
 
-      - uses: pnpm/action-setup@v6.0.9
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
         if: steps.bump.outputs.hit == 'true'
 
       - uses: actions/setup-node@v7
