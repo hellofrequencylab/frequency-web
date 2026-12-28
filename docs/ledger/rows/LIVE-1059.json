@@ -1,0 +1,15 @@
+{
+  "id": "LIVE-1059",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-215.mjs",
+      "checked": "2026-12-28",
+      "evidence": "The editor pane is deleted; Frequency's campaigns are written in the Email app, and a campaign load still runs behind render_path_email."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-215): The editor pane is deleted; Frequency's campaigns are written in the Email app, and a campaign load still runs behind render_path_email. The row now holds EMAIL-215's probe."
+  },
+  "wave": "W7"
+}

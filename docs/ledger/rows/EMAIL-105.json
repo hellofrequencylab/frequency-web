@@ -6,6 +6,10 @@
       "cmd": "node scripts/probes/EMAIL-211.mjs",
       "evidence": "The old Marketing page no longer draws the designer in a Focus frame; it opens the Email app, whose writer fills the screen.",
       "checked": "2026-12-28"
+    },
+    "source": {
+      "file": "components/frequency/email/editor.tsx",
+      "ref": "Moved 2026-12-28 (EMAIL-215): the old source file was deleted."
     }
   },
   "append": {
