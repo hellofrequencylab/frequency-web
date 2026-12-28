@@ -8,6 +8,7 @@ import 'server-only'
 import { loadSpaceEmailDraft } from '@/lib/spaces/email-drafts'
 import { getSpaceCampaignLook, loadEditableSpaceCampaign } from '@/lib/spaces/campaigns'
 import { upgradeLayout } from '@/lib/entity-blocks/node-tree'
+import { readSequenceStepDesign } from '@/lib/spaces/automation'
 import type { AudienceFilter } from '@/lib/spaces/audiences'
 import type { CampaignLook } from '@/lib/spaces/campaign-look'
 import { blocksFromText, editorBlocks, type EditorBlock } from '@/lib/spaces/email-editor-core'
@@ -42,4 +43,20 @@ export async function loadEmailForEditor(spaceId: string, id: string): Promise<E
     editable: plain !== null,
     status: draft.context.status,
   }
+}
+
+/** EMAIL-202: one sequence step as the writer opens it (/email/sequences/<seq>/<step>/write). A designed step opens as
+ *  stored; a plain one opens as one Text block per paragraph, and its first save makes it a designed step. Null when
+ *  the step is not this Space's, belongs to another sequence, or is a check step (which sends nothing). The route
+ *  gates on resolveEmailApp first. */
+export async function loadStepForEditor(
+  spaceId: string,
+  sequenceId: string,
+  stepId: string,
+): Promise<{ id: string; subject: string; preheader: string; blocks: EditorBlock[]; bench: EditorBlock[] } | null> {
+  const step = await readSequenceStepDesign(spaceId, stepId)
+  if (!step || step.sequenceId !== sequenceId || step.kind === 'condition') return null
+  const doc = step.blockJson ? upgradeLayout(step.blockJson) : null
+  const blocks = doc ? editorBlocks(doc) : blocksFromText(step.body)
+  return { id: step.id, subject: step.subject, preheader: step.preheader, blocks, bench: doc?.bench ?? [] }
 }

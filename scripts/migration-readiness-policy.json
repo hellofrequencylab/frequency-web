@@ -13832,7 +13832,7 @@
       "expiresAt": "2027-01-03T00:00:00Z",
       "migrations": [
         {
-          "file": "supabase/migrations/20270405120000_member_card_prints.sql",
+          "file": "supabase/migrations/20270405140000_member_card_prints.sql",
           "sha256": "e9dad2c659cdc92f2af8f4a1b9a9d167ff672fe5a0081607ef23b9dc69eb9638"
         }
       ],
@@ -13840,14 +13840,14 @@
         {
           "file": "docs/ledger/rows/LIVE-4885.json",
           "status": "added",
-          "sha256": "604a7e6b67f7629eafcccf28c000d54d81ecf436351602bb787fb1528df9e948",
+          "sha256": "d50f559874279af09a97368f46bbf855295b609fc7bc25d2bd1272dc6adf484a",
           "baseMode": "000000",
           "headMode": "100644"
         },
         {
           "file": "lib/database.types.ts",
           "status": "modified",
-          "sha256": "807027226ef4ee98d239896fa60b813cc4d2e0309dee08ba0af94db9592e6d73",
+          "sha256": "e4105a143de094d6c3663f07a703d02ff7ed00ececf6b69ac96323f4371c019a",
           "baseMode": "100644",
           "headMode": "100644"
         },
@@ -13875,7 +13875,7 @@
         {
           "file": "scripts/admin-client-baseline.txt",
           "status": "modified",
-          "sha256": "02fcdee85a1656130ddc727d258ed25a83dd345042061bd5b388714f44a40c85",
+          "sha256": "42e6087d767f704e197ce3e01c4ad7e5a617400ed5fb839009c5324db65d6bec",
           "baseMode": "100644",
           "headMode": "100644"
         },
@@ -13908,7 +13908,7 @@
           "headMode": "100644"
         },
         {
-          "file": "supabase/migrations/20270405120000_member_card_prints.sql",
+          "file": "supabase/migrations/20270405140000_member_card_prints.sql",
           "status": "added",
           "sha256": "e9dad2c659cdc92f2af8f4a1b9a9d167ff672fe5a0081607ef23b9dc69eb9638",
           "baseMode": "000000",
@@ -13923,7 +13923,7 @@
         }
       ],
       "workflowPath": ".github/workflows/db-tests.yml",
-      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "workflowSha256": "5964a551bc0a720d49442758c30c7d1f53b6e6da08b7857ed58746ed2384ea39",
       "apiAcceptanceStep": "Real local service, anon and authenticated room API acceptance",
       "requiredSteps": [
         "Start local Supabase (applies all migrations)",

@@ -92,3 +92,30 @@ export async function getSequenceByPersona(persona: string): Promise<{ sequence:
   const steps = ((stepRows as StepRow[] | null) ?? []).map(toStep)
   return { sequence: toSequence(seq), steps }
 }
+
+// ── EMAIL-203: the Email app reads and writes one series (the caller gates on marketing access) ──────────────
+
+/** One sequence with its steps and counts, or null when it does not exist or cannot be read. */
+export async function getSequenceWithStats(id: string): Promise<SequenceWithStats | null> {
+  const all = await listSequencesWithStats().catch(() => [])
+  return all.find((s) => s.sequence.id === id) ?? null
+}
+
+/** One step's raw row for the writer, or null. */
+export async function getNurtureStepRow(id: string): Promise<{ id: string; sequenceId: string; subject: string; body: string; blockJson: unknown } | null> {
+  const { data, error } = await db().from('nurture_steps').select('id, sequence_id, subject, body, block_json').eq('id', id).maybeSingle()
+  if (error || !data) return null
+  const r = data as { id: string; sequence_id: string; subject: string | null; body: string | null; block_json: unknown }
+  return { id: r.id, sequenceId: r.sequence_id, subject: r.subject ?? '', body: r.body ?? '', blockJson: r.block_json ?? null }
+}
+
+/** Write a step's design: its blocks, subject and the design's plain words. False when the write fails. */
+export async function writeNurtureStepDesign(id: string, patch: { subject?: string; body?: string; blockJson?: unknown }): Promise<boolean> {
+  const update: Record<string, unknown> = {}
+  if (typeof patch.subject === 'string' && patch.subject.trim()) update.subject = patch.subject.trim().slice(0, 160)
+  if (typeof patch.body === 'string' && patch.body.trim()) update.body = patch.body.trim().slice(0, 4000)
+  if (patch.blockJson !== undefined) update.block_json = patch.blockJson
+  if (Object.keys(update).length === 0) return true
+  const { data, error } = await db().from('nurture_steps').update(update).eq('id', id).select('id').maybeSingle()
+  return !error && !!data
+}

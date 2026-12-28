@@ -71,6 +71,9 @@ hunt_sponsor_snapshots               money      select,insert,update,delete
 # The one money table with member-authored writes: an offer is made and withdrawn by its author,
 # so insert and update are policied. Delete is not -- an offer is history once it exists.
 listing_offers                       money      delete
+# Printed member cards (LIVE-4885): RLS on, zero policies, service role only; price_cents is what a printed card
+# costs the buyer, written only from lib/member-cards behind the staff gate.
+member_card_prints                   money      select,insert,update,delete
 # Provider subscription conflicts are held for internal reconciliation only (20270404160100).
 membership_billing_reviews           money      select,insert,update,delete
 partner_redemptions                  money      insert,update,delete

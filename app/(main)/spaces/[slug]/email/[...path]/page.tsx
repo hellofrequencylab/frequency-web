@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import { EmailEditorLoading } from '@/components/frequency/email/editor-states'
-import { EmailWriteNew, EmailWriteOne } from '../_routes/write'
+import { EmailStepWrite, EmailWriteNew, EmailWriteOne } from '../_routes/write'
 import { EmailSequenceNew, EmailSequenceOne, EmailSequencesList } from '../_routes/sequences'
 import { EmailsLoading } from '@/components/frequency/email/emails'
 import { EmailAudiences, EmailAudiencesLoading } from '../_routes/audiences'
@@ -22,6 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }) 
   const { path } = await params
   const head = path[0] ?? ''
   if (head === 'write' && path.length === 1) return { title: 'New email' }
+  if (head === 'sequences' && path.length === 4) return { title: 'Sequence email' }
   if (head === 'sequences' && path.length === 2) return { title: path[1] === 'new' ? 'New sequence' : 'Sequence' }
   return { title: TITLES[head] ?? 'Email' }
 }
@@ -29,8 +30,18 @@ export async function generateMetadata({ params }: { params: Promise<Params> }) 
 export default async function EmailAppPath({ params, searchParams }: { params: Promise<Params>; searchParams?: Promise<Search> }) {
   const { slug, path } = await params
   const [head, id, ...rest] = path
-  if (rest.length) notFound()
+  // EMAIL-202: /email/sequences/<sequence>/step/<step> opens the writer on one sequence step.
+  const stepId = head === 'sequences' && id && rest.length === 2 && rest[0] === 'step' ? rest[1] : null
+  if (rest.length && !stepId) notFound()
   const sp = (await searchParams) ?? {}
+
+  if (stepId && id) {
+    return (
+      <Suspense fallback={<EmailEditorLoading />}>
+        <EmailStepWrite slug={slug} sequenceId={id} stepId={stepId} />
+      </Suspense>
+    )
+  }
 
   if (head === 'write') {
     return (

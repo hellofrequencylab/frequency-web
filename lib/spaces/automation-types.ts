@@ -78,6 +78,8 @@ export interface SpaceDripStep {
   kind?: 'email' | 'condition'
   /** EMAIL-167: a condition's yes jumps to this step order. */
   skipTo?: number | null
+  /** EMAIL-202: designed in the Email app writer (its blocks send; the body is their plain words). */
+  designed?: boolean
 }
 
 /** One drip sequence with its ordered steps. */

@@ -72,7 +72,8 @@ import {
   founderFromLine,
   type DripMode,
 } from '@/lib/spaces/drip-personal'
-import { dripMergeValues, fillDripMergeFields } from '@/lib/spaces/drip-merge'
+import { dripMergeValues, fillDripMergeFields, fillDripMergeFieldsHtml } from '@/lib/spaces/drip-merge'
+import { compileBlockStep } from '@/lib/spaces/block-campaign'
 import { autopilotStarter, starterSendLane } from '@/lib/spaces/autopilot-starters'
 import { checkDripDraft, dripStepDraft, dripStepTemplate } from '@/lib/spaces/drip-check'
 import { checkOutgoingEmail } from '@/lib/email-studio/send-check'
@@ -174,6 +175,10 @@ interface StepRow {
   kind?: string | null
   /** EMAIL-167: where a condition's yes jumps. */
   skip_to?: number | null
+  /** EMAIL-202: the designed blocks from the Email app writer (null = the plain body). */
+  block_json?: unknown
+  /** EMAIL-202: a designed step's preview line. */
+  preheader?: string | null
 }
 
 /** The Space's email brand for a drip step (EMAIL-024): its palette, wordmark and logo. A failed read sends
@@ -422,7 +427,13 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
         const contact = await readContact(db, row.space_id, row.contact_id)
         const merge = mergeValuesFor(row, contact.displayName)
         const subject = fillDripMergeFields(step.subject, merge, { inline: true }) || step.subject
-        const text = fillDripMergeFields(step.body, merge) // what the check reads; the html fills the same
+        // EMAIL-202: a step designed in the Email app writer sends its blocks in the Space's look. The check reads the
+        // compiled words, filled for this contact, so a designed step is held for exactly what a plain one would be.
+        const brandOpts = await dripBrand(row.space_id)
+        const designed = step.block_json
+          ? await compileBlockStep({ blockJson: step.block_json, subject, preheader: step.preheader ?? '', brand: brandOpts.brand })
+          : null
+        const text = designed ? fillDripMergeFields(designed.text, merge) : fillDripMergeFields(step.body, merge) // what the check reads; the html fills the same
         // LIVE-3052: the email check on what this contact will read (the seam adds the legal footer after).
         const check = checkOutgoingEmail({ kind: 'campaign', subject, body: text, to: row.email, fullName: contact.displayName, footerAddedLater: true })
         if (check.blocks.length > 0) {
@@ -449,12 +460,14 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
             continue
           }
         }
-        const res = await sendSpaceCampaignSystem(row.space_id, {
-          subject,
-          html: renderCampaignHtml(fillDripMergeFields(step.body, merge), await dripBrand(row.space_id)),
-          recipients: [{ contactId: row.contact_id, email: row.email }],
-          ...starterSendLane(autopilotStarter(kind), row.context),
-        })
+        const to = { recipients: [{ contactId: row.contact_id, email: row.email }], ...starterSendLane(autopilotStarter(kind), row.context) }
+        const res = await sendSpaceCampaignSystem(row.space_id, designed
+          ? { subject, html: fillDripMergeFieldsHtml(designed.html, merge), ...to }
+          : {
+            subject,
+            html: renderCampaignHtml(fillDripMergeFields(step.body, merge), brandOpts),
+            ...to,
+          })
         if (isError(res) && res.error === SPACE_NOT_ACTIVE_EMAIL_ERROR) {
           // (LIVE-727) The Space is suspended or archived. HOLD, never stop: release the claim at the
           // same step, due again after the recheck window, so a reactivated Space picks up where it was.
@@ -621,6 +634,9 @@ async function readSteps(
     q.select(cols).eq('space_id', spaceId).eq('sequence_id', sequenceId).order('step_order', { ascending: true })
   // LIVE-2930: reply_in_thread when the column exists, else the original columns (before the migration).
   // EMAIL-167: the condition columns when they exist (before the migration the select errors and drops them).
+  // EMAIL-202: the designed columns when they exist (before the migration the select errors and drops them).
+  const designed = await read('step_order, delay_hours, subject, body, enabled, reply_in_thread, kind, skip_to, block_json, preheader')
+  if (!designed.error) return designed.data ?? []
   const branch = await read('step_order, delay_hours, subject, body, enabled, reply_in_thread, kind, skip_to')
   if (!branch.error) return branch.data ?? []
   const first = await read('step_order, delay_hours, subject, body, enabled, reply_in_thread')

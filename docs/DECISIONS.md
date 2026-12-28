@@ -15399,7 +15399,7 @@ The durable rule: **a value the member gave for one purpose is not yours to surf
 
 ## ADR-864 — Programs live on Channels: a Channel is a focus area, and a Program is a Channel with a blueprint (2026-07-27)
 
-**Status.** Accepted.
+**Status.** Accepted. · **Superseded in part or whole by [ADR-2041](DECISIONS.md)**; read that ADR for what it retires.
 
 **Context.** The founder wants to host franchise-style community models — "Meld — Community Coworking", "MoFlow" — where one canonical brand hosts many independent local groups that members start themselves, discoverable by "find one near you" and "start your own". Both Frequency and Collective business members must be able to run one. The obvious names were all taken (Collective = a Space membership plan, Hub = the Circle→Hub→Nexus tree, Channel = locked to "the topical forum feature only"), and the obvious shapes were all wrong: a `parent_circle_id` self-join would make circles carry a fourth parent and collide with the Hub tree, and a new standalone `programs` table would duplicate a container the schema already had.
 
@@ -39727,6 +39727,8 @@ manage pages — those are a Circle's and an Event's own broadcast, not this sur
 
 ## ADR-1323: ACCEPTED — light is the default, dark is a thing an account holder opts into, and the mode law stops being written four times (2026-09-11)
 
+**Status:** **Superseded in part or whole by [ADR-2033](DECISIONS.md)**; read that ADR for what it retires.
+
 **Context.** A design + standards pass over the mobile site, from two owner rules: *"Default mode is
 light mode. User cannot change to dark until they have an account"* and *"All public facing community
 pages should be light mode on mobile."*
@@ -40018,7 +40020,7 @@ stay open.
 
 ## ADR-1327: ACCEPTED — the CI typecheck runs with a 6 GB heap, and the ledger read retries a refused connection the Management API wraps as HTTP 400 (2026-09-14)
 
-**Status.** Accepted. Two CI-rule changes under [ADR-1325](DECISIONS.md) ruling 10, each shipping
+**Status.** Accepted. Two CI-rule changes under [ADR-1325](DECISIONS.md) ruling 10, each shipping · **Superseded in part or whole by [ADR-2040](DECISIONS.md)**; read that ADR for what it retires.
 with this record and a green control run on the PR that carries them. Rows: `LIVE-324` (done here),
 `LIVE-325` (filed open, the build-time menu fallback).
 
@@ -54473,3 +54475,264 @@ ADR-1002 recorded `outputFileTracingExcludes` as unusable here, reasoning from p
 4. Retired or moved URLs redirect to their new home so bookmarks keep working.
 
 **Consequences.** SCAN-1459's probe measured the old tab list (Market read, Email, Deliverability, Density). Its surviving guarantee (analytics is one Insights link with one strip, each page titled Insights, no leaf listed twice) is read by LIVE-4522's probe, and its verify points there. Market read and Email analytics stay as tabs until LIVE-4523 moves them beside the tools that act on them. Rows LIVE-4519 to LIVE-4524.
+
+## ADR-2030: The Fifth Seat has its own names, and "co-op" may name the legal body only in its legal lines
+
+**Status:** Accepted, 2026-12-21, as working names. The owner approved the build that carries them (Fifth Seat build handoff, package 1 of 10: names in the canon) and has not yet ruled on each word: the words on the page wait for the owner's approval before the switch goes on ([RUNBOOKS.md](RUNBOOKS.md), "Fifth Seat reservations"), and a name that changes then is a later ADR. Adds one exception to the "co-op" collision guard in [NAMING.md](NAMING.md); [ADR-252](DECISIONS.md) (a Run) is unchanged.
+
+**Context.** The Fifth Seat is a new program whose first step is a free reservation: one page, one confirmation email and a Console tally, dark behind one switch (the record is LIVE-4599, the switch LIVE-4604). Until now the name lived only on the gated library chapters under `/build/ownership`, and the naming canon had no entry for it. Four words the program would reach for were already taken:
+
+- **member**: Member is the free tier and a community role ([ADR-811](DECISIONS.md), [ADR-2021](DECISIONS.md)). A person with a seat can be anywhere on that ladder, so the word cannot also mean them.
+- **founding**: "Founding" and "Founder" belong to the Founding Year ([ADR-2006](DECISIONS.md), [ADR-2005](DECISIONS.md)).
+- **seat**: already a team seat on a Space plan ([ADR-1810](DECISIONS.md)) and a numbered Founder seat ([ADR-2007](DECISIONS.md)).
+- **co-op**: one meaning only in the canon, a Circle Run of a Journey ([ADR-252](DECISIONS.md)).
+
+**Decision.**
+
+1. The program is **the Fifth Seat**. In code: the prefix `fifth_seat` and the path `/fifth-seat`.
+2. One membership in it is a **seat**, a row in `fifth_seats`. Where a bare "seats" could mean team seats or Founder seats, the Console above all, it is written "Fifth Seat seats".
+3. The person a seat belongs to is a **seatholder**, never a "member".
+4. A free hold on a seat is a **reservation** (status `reserved`). It holds a place in line, with a head start when seats open, and promises nothing else. It takes no money.
+5. The first group of seatholders is **the First 500**. "Founding" and "Founder" are never used for it.
+6. A personal invitation is **Sit next to me** (the `by` parameter, the `invited_by` column). It records who sat next to whom and earns the inviter nothing. It never touches the member referral cookie.
+7. The "co-op" guard gains one exception: in a legal line on a Fifth Seat surface, "co-op" may name the legal body, a California cooperative that is being formed, with "cooperative" as the preferred word. The finance entity key `coop` is reserved for the paid phase and is not used yet.
+
+**Consequences.** Names only: no schema, route, price or payment changes here. [NAMING.md](NAMING.md) gains a Fifth Seat section and the exception beside the "co-op" guard, and the probe on LIVE-4607 holds both in place. Everywhere else "co-op" still means a Run. Member, the Founding Year, team seats and Founder seats keep their words. No other part of the program is named by this ADR: a later name is a later ruling. Row LIVE-4607.
+
+## ADR-2031: The Fifth Seat is one page in the library, and the four Ownership chapters retire into it
+
+**Status:** Accepted, 2026-12-22, by the owner in the thread "Merge Founding and Ownership build pages". Retires the four chapters LIVE-4598 rewrote (`/build/ownership`, `/founders`, `/co-op`, `/governance`) and the preview rule SCAN-1649 set on them, which now lives on the one page. [ADR-2030](DECISIONS.md) (the names) is unchanged.
+
+**Context.** The library held two tellings of one proposal: the Founding plan (`/build/founding`) and four Ownership chapters. The owner, 2026-12-22: "let's combine Founding and Ownership. I love the 'What if we owned Frequency together?', then go on to break it all down", "the 5th seat stuff ... super abstract, and way too confusing", "I want you to combine and condense those", and "Make this the simplest program possible. It's called the Fifth Seat. Is a crowdfunding campaign that offers a spot of ownership under the Fifth Seat."
+
+**Decision.**
+
+1. One page, `/build/founding`, titled the Fifth Seat. It opens with "What if we owned Frequency together?" and then breaks the program down in order: how it works (one $25 seat, one vote), the First 500, the five board seats with the fifth chosen by seatholders, where the money goes each season, the launch and the questions. Team decisions sit folded at the end.
+2. The four Ownership routes are deleted. Their URLs redirect (temporary) to `/build/founding`, which keeps its own invite gate. Their library rows are removed; the `review-ownership` bundle keeps its slugs so an old grant still resolves.
+3. The page drops the abstract layers from the reader's view: the Keeper Share, units, Stewards, the Well Rule, Community Shares and the business share bundle. The strategy documents keep them for counsel. One seat per person.
+4. The words stay out of this public repository, in `platform_settings` key `build_founding_v2`. `build_founding_v1` stays as the record of the earlier draft.
+
+**Consequences.** LIVE-4598 and SCAN-1649 close as retired by this ruling: their probes become checks that the chapters stay gone and that the one page keeps the gate, noindex and a neutral link preview. The stored Ownership Plan PDF is no longer linked; the page prints. Row LIVE-4609.
+
+## ADR-2032: A Fifth Seat seatholder is called a Founder in member-facing copy
+
+**Status:** Accepted, 2026-12-22, by the owner ("Fifth Seat - Founders", thread "Merge Founding and Ownership build pages"). Amends one name of [ADR-2030](DECISIONS.md), which held its names as working names until the owner ruled on the words.
+
+**Context.** ADR-2030 named the person who holds a Fifth Seat seat a "seatholder" and kept "Founder" off the program because the Founding Year owns that word. The owner read the one Fifth Seat page (ADR-2031) and chose "Founders": the people who take a seat are the founders of the people's side of Frequency.
+
+**Decision.** Member-facing copy calls a seatholder a **Founder** (the Founders choose the fifth seat). "Seatholder" stays the internal and legal word. The group is still "the First 500" and is never called "Founding". Because "Founder" also names the Founding Year's Founder seats and badge, a Fifth Seat surface keeps the program's name beside it, and Founding Year copy never says Fifth Seat.
+
+**Consequences.** NAMING.md's Fifth Seat section carries the rule. The reservation page, the library page and its stored words say Founders. No schema or code identifier changes. Row LIVE-4610.
+
+## ADR-2033: Member surfaces are always light; marketing pages stay dark
+
+**Status:** Accepted, 2026-12-22, by the owner ("I want all apps and pages on the member surfaces to be light theme. Dark theme for marketing pages. Be sure to improve the light theme design.", thread "Make member surfaces light theme"). **Supersedes** [ADR-1323](DECISIONS.md#adr-1323-accepted--light-is-the-default-dark-is-a-thing-an-account-holder-opts-into-and-the-mode-law-stops-being-written-four-times-2026-09-11).
+
+**Context.** Under ADR-1323 light was the default and an account holder could opt into Dark or System from the avatar menu or Settings. The public marketing pages were already dark, but not through that law: the public site shell paints the Stage surface (`data-surface="stage"`) with its own tokens. The owner wants one rule: the product people use is light, the pages that sell it are dark.
+
+**Decision.** The `.dark` class never stays on `<html>`. The pre-paint bootstrap in `lib/theme/mode.ts` strips it for every viewer on every path and paints the light `theme-color`. The light/dark controls (the avatar menu's segment, Settings' ModeSwitcher) and the post-paint machinery that re-resolved mode (`ThemeModeSync`, `lib/theme/apply-mode.ts`) are deleted. Marketing stays dark through the Stage surface, unchanged. Space websites and Spotlights keep their owner's theme. This narrows the 2026-12-10 rule "never modify the core Frequency theme": the owner's newer message asks for this change to the core in-app look, and it is limited to mode; Space themes are untouched.
+
+**Consequences.** A member's stored `freq-theme` value is left in place and not read. The `.dark` token blocks stay authored but unreachable, so dark can return by owner call without re-authoring. The shell-weight gate's positive control moves from the deleted "Light or dark" label to the logo link's label. Light-theme design improvements follow in their own PR, previewed to the owner before merge. Row LIVE-4663.
+
+## ADR-2034: The Relay Inbox has its own switch, and live pages keep their prices until February 1
+
+**Status:** Accepted, 2026-12-22. Owner rulings from the features audit. Amends ADR-1508.
+
+**Decision.** Three rulings from the features audit:
+
+1. **The Relay Inbox is its own Space function.** `inbox` joins `SPACE_FUNCTIONS`, so an owner can let someone answer messages without opening Sales Flow, or the other way round. It follows `crm` until someone sets it, so nobody gained or lost access. This amends the freeze in ADR-1508: 20 live functions plus the same 3 retired ones.
+2. **New prices start February 1, 2027.** Marketing pages keep the Founding Year steps until then. The local preview shows the new plans on `/pricing`, in the calculator and in billing only, and no longer swaps words inside live pages.
+3. **Plan limits follow the prices.** `FEBRUARY_NUMBERS` in `lib/pricing/meter-limits.ts` holds the bigger limits and turns them on at midnight in California on that day.
+
+**Consequence.** Turning on the new pricing page and mix checkout is a launch step of its own. Only the limits switch by date.
+
+## ADR-2035: Mindmap Studio starts with questions and draws with the system map's renderer
+
+**Status:** Accepted, 2026-12-22. Owner request (Daniel). Built in LIVE-4691 and LIVE-4692.
+
+**Context.** Mindmap Studio opened on an empty notes box and drew plain branches. The owner asked for an interface where people answer questions about a business, system, product, project or campaign and get a map in Frequency's own layout styles: Exchange, Cycle, Orbit and Tree.
+
+**Decision.**
+1. A new map starts with questions. Every answer begins from an editable suggestion, and the map redraws beside the questions. Notes and map files stay one step away.
+2. Answers become an ordinary Mindmap (`lib/mindmap-studio/guide.ts`), so saving, history, view links, team sharing and to-dos keep working. The document gains three optional fields: `guide`, `side` and `icon`.
+3. One renderer draws both maps. `map.js` has a mode for a map that is not Frequency's, with one to five areas. Text about Frequency sits between marks and is cut on the server before the file is sent, and the gated graph is never read there.
+4. The renderer runs in a frame with an opaque origin and its own content policy. The Studio sends it the map. It cannot read the member's session.
+5. A map uses Frequency's colors, or five shades of a Space's own brand color. The core Frequency theme does not change.
+6. "Change my answers" appears only when answering again would lose nothing. A map edited past what the questions hold keeps its details and stays in the editor.
+
+**Consequences.** A map with more than five main parts, or one made from notes, uses the plain editor. Text in `map.js` that describes Frequency must stay between the marks, and `own-document.test.ts` fails if a gated description reaches a member. Drafting the answers from a written description is not built.
+
+## ADR-2036: Birth charts are a visible, opt-in part of roommate matching
+
+**Status:** Accepted, 2026-12-22. Owner ask (Daniel, project thread): "Classifides and Housing should be fully built out. Include astro matching in housing for roomates". Amends ADR-861, which kept astrology at 5 percent of the roommate score and never showed it.
+
+**Context.** Roommate matches already read birth charts, but as a hidden 5 percent under the general astrology switch, so nobody could see it, choose it for housing, or tell why a match moved. The owner's ruling of 2026-12-17 keeps member chart features off for now, so this could not lean on them.
+
+**Decision.**
+1. One switch for housing, `member_match_prefs.housing_chart_opt_in`, off by default. It turns no other chart feature on, and the general astrology switch no longer counts here. Both people must turn it on.
+2. With both on, charts are 15 percent of the score and the practical terms the other 85. Otherwise the practical terms fill the whole score, so leaving charts off costs nothing.
+3. Charts reorder matches and never hide anyone. They do not count for an entire place or for someone who wants a place alone.
+4. The database returns a band, never a number: "Your charts click", "Your charts balance", or nothing. A weak pair is never labelled. Scores leave rounded down to 5 points. No birth date, sign, placement or chart leaves the database.
+5. Area now means the place and distance the member searched, not their home area.
+6. A lister sees who fits their room (`housing_room_seekers`), and a seeker is told once about a new room that fits.
+
+**Consequences.** Migration 20270404050000 ships before the code. Two people with no shared history now top out at 60 percent rather than 65, which is still the bar for a note. Rows LIVE-4822 and LIVE-4823.
+
+## ADR-2037: Business is a slider of nine limits, Collective is one flat price for partnering, from February 1
+
+**Status:** Accepted, 2026-12-22. Owner rulings 1A, 2A, 3A and 4A (Daniel, after the pricing audit). Amends ADR-1709 (what sets Business and Collective apart). Replaces the QR code numbers of the 2026-10-06 ladder ruling. ADR-1810 (seats are included, never sold) and ADR-1978 (one finder's fee) stand.
+
+**Context.** The plan calculator sold seventeen limits up to $175, and several were not counted by the server or were already included. A Collective showed smaller numbers than the server allows. The standalone QR app gave 25 codes for $12 while Business gave 3 for $49, so moving up lost something.
+
+**Decision.**
+1. The new pricing goes live February 1, 2027. Until then the live page, the $99 Collective intro and the Founding Year stand. The new pricing stays behind the local `planPreview` flag, and no code turns the new prices on by date.
+2. Business runs from $49 to $99 on the slider. Collective is a separate choice at a flat $149, chosen for partnering with up to 10 other Spaces: a shared calendar, cross-listing, your own domain included, and higher or unlimited limits. Nothing is priced between them, and only Network is above.
+3. The slider sells nine counted limits and nothing else: active QR codes, scheduled redirects, saved contacts, hosted Circles, active funnels, published Journeys, active Runs, loyalty campaigns and reward notices. Vera and seats are included and never sold.
+4. Business includes 25 active QR codes, 5 check-in stations and 5 bookable rooms or staff. Collective includes at least as much. Moving up a rung never loses anything, and `lib/pricing/rungs-never-lose.test.ts` holds that for every shared limit. Rooms and staff have no server limit, so they are described as included and are not a slider meter.
+
+**Consequences.** The calculator reads its prices from the plan catalog and its limits from `lib/pricing/meter-limits.ts`, the map the write gates read. For Collective never to give less than a full Business slider, its numbers rose to 100 QR codes, 25 scheduled redirects, 20 active Runs, 10 loyalty campaigns and 1,500 reward notices a month. The owner ruled the principle, not these five figures. That map also feeds the live feature table and the write gates, so the new numbers sit in `FEBRUARY_NUMBERS` beside it and join it on February 1, 2027 (ADR-2034). Saved plans from earlier formats are refused with a message, because none was ever sold. The three standalone apps keep their prices and say they are not on sale yet, because checkout refuses them.
+
+## ADR-2038: The seller carries a lost chargeback, and an unpaid membership or Space plan ends after Stripe's last retry
+
+**Status:** Accepted, 2026-12-22. Owner rulings (Daniel): "Lost chargeback - best practice", and unpaid renewals end after the last retry. Extends ADR-1615 (a split order's sellers give back their part of a refund or lost dispute) to orders with one seller.
+
+**Context.** A single-seller order is a destination charge. Stripe takes a lost chargeback and its dispute fee from Frequency's balance, and the seller kept their transfer, so Frequency carried the whole sale. Separately, Stripe can leave a subscription open as `unpaid` after its last retry. Space memberships and Space plans read that as `past_due`, so whoever had stopped paying kept everything for good.
+
+**Decision.**
+1. When a dispute closes `lost` on a single-seller order, the disputed part of the seller's transfer is reversed, never more than earlier refunds left on it. Frequency returns its fee on that part in the same call, and absorbs Stripe's dispute fee. A dispute that is open, updated, a warning or won moves nothing.
+2. What is owed is written to `commerce_dispute_reversals` before any money moves. The half-hourly reconciler retries it. After 8 tries staff get a bell, and it is then tried once a day.
+3. For a Space membership, `past_due` keeps access and `unpaid` ends it. A later payment of the same subscription opens the same membership again, with no second welcome.
+4. A Space's own plan follows the same rule (LIVE-4673): `unpaid` settles the Space to free through the path a cancelled plan takes, and deletes nothing. The subscription id stays on the Space while the subscription exists, which refuses a second purchase beside it and lets a late payment restore the plan, its add-ons and its allowances. Crew already followed this rule.
+5. A ticket and a gift are the same kind of charge as a single-seller order, so a lost chargeback comes out of the seller's share there too (LIVE-4674), through the same ledger. Paid bookings are orders. A ticket shared between Collaborator Spaces is charged like a split order and keeps that reversal.
+6. The seller is told how it ended, once, on won and on lost (LIVE-4675). When one payment paid several sellers, each is told when the dispute opens and when it closes, about their own item and share only.
+
+**Consequences.** The fee returned is the whole application fee on that part, the same as a refund returns, so from February 1, 2027 it includes the card processing the seller had paid. A seller whose balance is empty still owes, and Stripe refuses the reversal until their next sale. The dispute notice tells the seller this when the dispute opens. A partial dispute on a ticket or a gift takes back that part and leaves the ticket or gift standing, the rule a partial refund already follows there. Tips and Space memberships are also paid to the seller in one transfer, and a lost dispute on them is still carried by Frequency.
+
+## ADR-2039: Messages outlive a deleted contact, a question is never lost to a limit, and mail needs a clear yes
+
+**Status:** Accepted, 2026-12-22. Owner rulings (Daniel, from the features audit). Built in LIVE-4681 to LIVE-4685.
+
+**Context.** A Space could not delete a contact who had written in, because every message needed a sender. A question that arrived when the contact allowance was full reached the owner by email only. An offer QR code treated a scan as a yes to marketing. A lister whose listing staff put back was never told.
+
+**Decision.**
+1. A team member who may manage contacts can delete one who wrote in. The messages stay in Relay and the sender shows as "Deleted contact". The name, email, phone and hidden mail details are removed from the thread and its text. The confirm step says so first. Deals, bookings and orders stay.
+2. An opt-out is kept after the delete, so the address is still never emailed by that Space. A new message from the same address starts a new thread and never joins the old one.
+3. A question that arrives when the contact allowance is full opens a Relay thread with no contact, as well as the owner's email. The limit is never exceeded.
+4. An offer code asks once, with a separate box that starts empty, before the email joins any marketing list. The words, the page and the time are stored. The offer opens either way.
+5. When staff put a listing back, its lister is told once. The reports on it stay settled.
+6. Two things stay as they are: Concierge questions go to the Space owner, and the referral cookie waits for the cookie answer.
+
+**Consequences.** Migration 20270404150000 lets a message have no sender only when it is marked that way, so a plain delete of someone who wrote in is still refused, and undoing an import still keeps them. A single first name, a nickname or a file inside a message is not removed, and the confirm step says so. A member who had a thread with that Space as a member no longer sees it on their side once the Space deletes them as a contact. Frequency's own contacts are not covered by this delete.
+
+## ADR-2040: the CI typecheck heap is 12 GiB, with a guard that keeps 2 GiB above it
+
+**Status:** Accepted, 2026-12-25. **Supersedes** the heap clause of [ADR-1327](DECISIONS.md) (6 GiB, later 8 GiB in `ci.yml`); its ledger-retry clause stands. Row HYG-275.
+
+**Context.** The `checks` job restores the newest tsbuildinfo, so a typical PR typechecks cheaply: about 3.5 GB RSS and 15 seconds with no TypeScript change, about 6.7 GB and 2 minutes when a mid-sized slice rechecks. PR #6733 changed only the body of `gaBootstrapScript` in `lib/consent/cookie-consent.ts` (bisected to that alone, with main merged in) and Typecheck died with `JavaScript heap out of memory` on five runs in a row, at 8.6 GB peak RSS after 5 to 5.5 minutes. tsc treated the edit as reaching nearly the whole app and rechecked almost every file. That is the cost of a near-cold check on this tree, and any PR whose change tsc reads that way hits it. The runner reports 16.4 to 16.8 GB of effective memory.
+
+**Decision.**
+1. The Typecheck step sets `TYPECHECK_HEAP_MIB: '12288'` and `NODE_OPTIONS: --max-old-space-size=12288`. The guard refuses to run if the two disagree.
+2. The guard requires heap + 2048 MiB of effective runner memory (physical or cgroup limit, whichever is lower) before tsc starts, and prints both numbers.
+3. The check itself is unchanged: the full `tsc --noEmit` on every PR, required, no skip, no `assumeChangesOnlyAffectDirectDependencies`.
+
+**Consequences.** A whole-app recheck fits: the control run (#6733 on this change, same restored cache) passed at 9.6 GB peak RSS in 4m20s, about 2.6 GB under the heap. The next ceiling is the runner: if peak RSS on a whole-app recheck passes about 13.5 GB, the guard and this ADR say the next step is a larger runner or a smaller program, not a skipped check. `scripts/probes/HYG-275.mjs` holds the heap, the matching numbers and the guard.
+
+## ADR-2041: Circles are the hub; Channels are topics, Programs are formats, Chapter is a badge
+
+**Status:** Accepted, 2026-12-26 (owner, three cards in the "Simplify Channels, Programs and Circles" thread). **Supersedes** the 2026-12-01 owner rule that Chapters are linked by hand (recorded in [ADR-864](DECISIONS.md)'s Program model and `lib/programs/house-programs.ts`). Rows LIVE-4851 and the build rows that follow it.
+
+**Context.** Five words described overlapping things. Production on 2026-12-26: 14 Channels, 6 of them Programs mixed into the same list (Wildheart has no Pillar); 0 posts in any Channel forum ever; 3 of 17 live Circles carry a Channel; a Circle "belongs" to a house Program when it came from its Starter (`circles.origin_template_id`) but is a Chapter of a Space-run Program when the Program is its first Channel, so the two rules disagree (MoFlow's home Circle carries Movement, not MoFlow); a full Chapters + Enrollment console exists for Space-run Programs with 0 Programs, 0 listings and 0 enrollment rows in it; and "Chapters" also names the Network plan's member Spaces. Plan: https://claude.ai/artifact/CvpsgwKcfbWa61De6urEdE.
+
+**Decision.**
+1. **The Circle is the hub.** A Circle follows up to three Channels, runs at most one Program, runs Journeys together and shares a Practice. Each is optional.
+2. **Channel = an online topic.** Program = a ready-made format a Circle runs. Both stay `topical_channels` rows; nothing is migrated.
+3. **Programs stay on the Channels page**, grouped apart from the topics and labelled Program (owner pick; not moved to the Circles page). URLs do not change.
+4. **Chapter is an automatic badge**: every published Circle that runs a Program is its Chapter. No listing, approval or hand-linking. The Space console's Chapter hide/reorder/notes and the Enrollment open/close screen retire into one read-only list.
+5. **One belonging rule**: a Circle runs a Program when the Program is one of its Channels; starting from the Program's Starter sets it.
+6. **The Network plan's member Spaces are Locations**, so Chapter has one meaning.
+
+**Consequences.** The work is presentation plus one rule, no new tables. Copy and help follow NAMING.md's rewritten Channel, Program and Chapter entries. `program_chapter_listings` and `program_enrollment` stop being read for membership; they are left in place (empty) until a later cleanup row drops them.
+
+## ADR-2042: A booking's "How did it go" note clears the transactional bar, like an event's guests
+
+**Status:** Accepted, 2026-12-27 (owner card "Yes, like event guests", "Build the smart email system" thread). Extends [ADR-1040](DECISIONS.md) with one more pairing. Row EMAIL-147.
+
+**Context.** ADR-1040 let an event's host email that event's own guests at the transactional bar (lane `event_host` with topic `events`), because attending is the affirmative act. Autopilot's booking follow-up ("How did it go", two days after a booked visit) still sent as marketing, so a person who booked but never subscribed, which is nearly every guest booking, was skipped and the note never arrived.
+
+**Decision.**
+1. **New lane `booking_host`, paired with topic `lifecycle`,** clears at `transactional` (`consentPurposeForLane` in `lib/spaces/email.ts`). Either half alone stays marketing.
+2. **Only the `booking_followup` Autopilot starter uses it,** and only for an enrollment a real booking started (its context carries `booking_starts_at`). Time to rebook and win-back stay marketing.
+3. **Nothing else relaxes.** Suppression, a hard unsubscribe, the `lifecycle` mute, the kill switch, caps, the plan allowance and the one-click unsubscribe all still apply. The owner composer strips any lane, so it cannot reach this one.
+
+**Consequences.** A Space that takes bookings reaches its guests after a visit. The help page says which follow-ups reach everyone who came and which need a yes to email.
+
+## ADR-2043: Vera may write the first "Tell your people" note; the coaching-only rule stays for the builder
+
+**Status:** Accepted, 2026-12-27 (owner card "Yes, a draft from the event facts", "Build the smart email system" thread). Narrows [ADR-1939](DECISIONS.md) ruling 4 ("Vera coaches with questions only") to the website builder. Row EMAIL-149.
+
+**Context.** ADR-1939 ruled that Vera never rewrites owner copy and coaches with questions only, and `lib/ai/writing-coach.ts` applies that to Space writing. The smart email plan (phase 2) and design screen S3d have Vera write the note a host sends when an event or product goes live, from that item's own facts.
+
+**Decision.**
+1. **In the Tell your people sheet, Vera writes the first note** (subject and a short body) from the event's or product's own stored facts, re-read on the server. She invents nothing: the prompt forbids new facts and the parser drops dashes, placeholders and malformed answers.
+2. **The host stays the author.** The plain note shows first, Vera's replaces it only if the host has not started editing, every word can be changed, and nothing is scheduled or posted until their tap.
+3. **ADR-1939 ruling 4 still holds for the website builder** and every other owner-copy surface. A new place where Vera writes owner copy needs its own owner ruling.
+
+**Consequences.** One new AI feature key, `tell-people` (Haiku, $1/day, per-Space cap), behind `EMAIL_VERA_COMPOSE_ENABLED`.
+
+## ADR-2044: Vera may write first drafts anywhere in Email; the host stays the author
+
+**Status:** Accepted, 2026-12-27 (owner card "Yes, drafts anywhere in Email", "Build the smart email system" thread). Widens [ADR-2043](DECISIONS.md), which allowed Vera's first draft only in the Tell your people sheet. ADR-1939 ruling 4 (questions only) still holds for the website builder. Rows EMAIL-152 onward.
+
+**Context.** ADR-2043 said a new place where Vera writes owner copy needs its own ruling. The design screens put Vera drafting on Email Home ("Tell Vera what you want to send"), in Moments nudges and in the email editor.
+
+**Decision.**
+1. **Anywhere in a Space's Email, Vera may write a first draft**: from the owner's own sentence on Home, for a Moment's nudge, and when asked in the editor.
+2. **Same rules as ADR-2043.** Only the owner's words and the Space's own stored facts, re-read on the server; the prompt forbids invented prices, times, places, names, seats, discounts and quotes; answers with dashes, placeholders or bad JSON are dropped.
+3. **The host stays the author.** A draft is a draft: it opens in the writer, every word can be changed, and nothing sends until the owner sends or schedules it through the normal campaign path (email check, consent filter, caps, footer, unsubscribe).
+4. **Outside Email,** ADR-1939 ruling 4 stands until the owner rules again.
+
+**Consequences.** New AI feature key `email-ask` (Haiku, $1/day, per-Space cap), behind `EMAIL_VERA_COMPOSE_ENABLED`.
+
+## ADR-2045: Vera may write a reply in Messages; the owner taps Send
+
+**Status:** Accepted, 2026-12-27 15:22Z (owner card "Yes, a draft you tap to send", "Build the smart email system" thread). Extends [ADR-2044](DECISIONS.md) past Email to the Space's Messages list. Row EMAIL-160.
+
+**Context.** ADR-2044 point 4 keeps ADR-1939 ruling 4 (Vera asks questions, never writes owner copy) outside Email, and the inbox's Vera today returns a question checklist (`lib/comms/vera-conversation.ts`, pinned by its authorship test). Design screens S5a and P9 show Vera drafting the reply ("Reply ready") and handing some messages back ("This one is yours").
+
+**Decision.**
+1. **In Messages, on a waiting email thread, Vera may write a reply** when the owner taps Write a reply.
+2. **Only the thread and the Space's own facts.** Private notes are left out; facts are the Space's about, active services with prices and the Offer times block (real open slots with book links). Any dollar amount or link not in those facts, any dash or placeholder, and bad JSON drop the draft.
+3. **Some messages are the owner's.** Complaints, refunds and money, health and safety, personal matters and anything needing a missing fact come back as "This one is yours" with a reason.
+4. **The owner stays the author.** The draft is editable in place and nothing sends until the owner taps Send, which is the inbox's own reply action (consent, suppression, reply address, signature).
+5. The full inbox's existing Vera checklist is unchanged.
+
+**Consequences.** New AI feature key `reply-draft` (Haiku, $1/day), behind `MESSAGES_VERA_REPLY_ENABLED`.
+
+## ADR-2048: Texting can run through Sent instead of Twilio, behind a switch
+
+**Status:** Accepted, 2026-12-28 01:47Z (owner: "WhatsApp does matter to me. Let's try it", thread "Add texting and WhatsApp with Sent"). Extends [ADR-256](DECISIONS.md) and [ADR-1790](DECISIONS.md). Row LIVE-4951.
+
+**Context.** The SMS channel (ADR-256) was built against Twilio, which was never wired: no Messaging Service, no 10DLC registration. The owner wants WhatsApp as well as SMS. Sent (sent.dm) is one API for SMS, WhatsApp and RCS, and it files the US 10DLC brand and campaign with TCR on our behalf.
+
+**Decision.**
+1. **One switch picks the provider.** `SMS_SENT_ENABLED` (envFlag, off) routes every send to Sent; off, the Twilio path is unchanged. There is one send gate, `sendSms()`, for both.
+2. **The legal lock is the same for both.** `isSmsProvisioned()` still needs the master switch and a registration id; Sent's API key stands in for the Twilio Messaging Service. Sent's approved 10DLC ids go in `SMS_A2P_BRAND_ID` / `SMS_A2P_CAMPAIGN_ID`.
+3. **WhatsApp has its own switch.** `SENT_WHATSAPP_ENABLED` (off) lets Sent pick WhatsApp when the number has it, else SMS. It stays off until the consent copy names WhatsApp and a WhatsApp Business Account is connected.
+4. **STOP is honoured from Sent like from Twilio.** `/api/webhooks/sent` (signed, Standard Webhooks) writes the global stop and START lifts it.
+5. No SDK: a plain `fetch`, like the Twilio call.
+
+**Consequences.** Env `SMS_SENT_ENABLED`, `SENT_API_KEY`, `SENT_WEBHOOK_SECRET`, `SENT_WHATSAPP_ENABLED`; runbook in RUNBOOKS "SMS provisioning". First-touch WhatsApp messages need approved templates, a later row.
+
+## ADR-2049: Vera may lay out an infographic in the website builder from the owner's own words
+
+**Status:** Accepted, 2026-12-28 (owner card "Yes, from your own words", "Build the Theme Element Library" thread). Narrows [ADR-1939](DECISIONS.md) ruling 4 and [ADR-2043](DECISIONS.md) rule 3 for this one tool; carries out [ADR-1739](DECISIONS.md) rule 9. Row LIVE-4947.
+
+**Context.** ADR-1739 (the Theme Element Library) planned Vera drafting the infographic envelope (L4), with every number checked in code. ADR-1939 ruling 4 and ADR-2043 rule 3 keep Vera to questions only in the website builder, and say a new place where she writes owner copy needs its own ruling. The owner gave it on 2026-12-28.
+
+**Decision.**
+1. **In Add > Infographics, Vera lays out notes the owner pastes as one infographic:** she picks the kind and returns the shared envelope `{ kind, title, items, source, describe }` and nothing else, no styling (ADR-976).
+2. **Code checks every number.** A number that is not written in the pasted notes becomes empty, which shows the "needs a number" tag and holds Publish. Totals and percentages are computed by the renderer, never taken from Vera. Anything that fails the L0 schema is dropped.
+3. **The owner stays the author.** The draft lands as a new section they read and edit, in one undo step; nothing publishes until they do.
+4. **The rest of the builder keeps ADR-1939 ruling 4:** the block coach still only asks questions, and any other place Vera writes owner copy still needs its own ruling.
+
+**Consequences.** One new AI feature key, `infographic-draft` (Haiku, $1/day, per-Space cap), behind `SITE_VERA_INFOGRAPHIC_ENABLED`.

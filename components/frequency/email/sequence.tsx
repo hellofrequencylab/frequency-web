@@ -18,6 +18,7 @@ import {
 import type { SpaceDripSequence } from '@/lib/spaces/automation-types'
 import { waitLabel, type FlowItem } from '@/lib/spaces/sequence-flow'
 import type { StepStat } from '@/lib/spaces/sequence-step-stats'
+import { emailStepWriteHref } from '@/lib/spaces/email-app-core'
 import { SEQUENCE_STATUS_WORD, sendsAsNote, sequenceSubline, stepLine, type SequenceStatus } from '@/lib/spaces/email-sequences-core'
 import { Icon, type EmailIconName } from './icons'
 import { KitInput } from './kit-field'
@@ -211,10 +212,21 @@ export function SequenceScreen({
         <span className="lab">Subject</span>
         <KitInput className="in" value={draft.subject} maxLength={300} readOnly={readOnly} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} />
       </label>
-      <label className="v em-g8">
-        <span className="lab">The email</span>
-        <textarea className="in em-sqbody" rows={9} value={draft.body} readOnly={readOnly} onChange={(e) => setDraft({ ...draft, body: e.target.value })} />
-      </label>
+      {sequence.mode !== 'personal' && step.designed ? (
+        <div className="v em-g8">
+          <span className="lab">The email</span>
+          <span className="t2">Designed in the editor, in your Space&apos;s look.</span>
+          <Link className="btn" href={emailStepWriteHref(slug, sequence.id, step.id)}><Icon name="pencil" />{readOnly ? 'See it in the editor' : 'Open in the editor'}</Link>
+        </div>
+      ) : (
+        <label className="v em-g8">
+          <span className="lab">The email</span>
+          <textarea className="in em-sqbody" rows={9} value={draft.body} readOnly={readOnly} onChange={(e) => setDraft({ ...draft, body: e.target.value })} />
+        </label>
+      )}
+      {sequence.mode !== 'personal' && !step.designed && !readOnly && (
+        <Link className="btn txt" href={emailStepWriteHref(slug, sequence.id, step.id)}><Icon name="pencil" />Open in the editor</Link>
+      )}
       <label className="v em-g8">
         <span className="lab">Wait before it, in days</span>
         <KitInput className="in em-sqdays" type="number" min={0} max={365} value={draft.days} readOnly={readOnly} onChange={(e) => setDraft({ ...draft, days: e.target.value })} />

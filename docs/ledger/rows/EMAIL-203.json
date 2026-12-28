@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-203",
+  "title": "Frequency's subscriber series open in the Email app",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/marketing/nurture/page.tsx",
+    "ref": "Owner 2026-12-28 04:18Z \"No old screens\"; coordinator 14:42Z: move the last doors including nurture"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Frequency's persona and /subscribe series (nurture_sequences, 2 in prod, 3 designed steps) were edited only on /admin/marketing/nurture with the old entity-blocks step designer, the last email screen outside the Email app. FIX: on the root Space, for someone with marketing access (canEditNurture, the nurture actions' own gate), the app's Sequences lists the series (id nurture-<id>) beside the Space's own; a series opens on a kit screen drawn like D6 (who starts it, each wait and email, pause, add, delete, the wait); each email opens in the one writer (step=\"nurture\": save, checks and a test to yourself through lib/nurture/design-actions.ts, no preview line because those emails have none, no Review and send). /admin/marketing/nurture redirects to the app's Sequences when the app writes the root Space for the viewer. The nurture runner, who gets it, consent and the unsubscribe are unchanged; it already sends block_json.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-203.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (the series only open on the old admin page). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

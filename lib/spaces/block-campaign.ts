@@ -45,3 +45,25 @@ export async function compileBlockCampaign(input: {
     return null
   }
 }
+
+/** EMAIL-202: a designed SEQUENCE email (space_drip_steps.block_json), compiled for the runner. Returns the text the
+ *  email check reads as well as the HTML, because a designed step has no plain body that matches what goes out.
+ *  Null when there are no blocks or it compiles to nothing, so the runner falls back to the plain body. Never throws. */
+export async function compileBlockStep(input: {
+  blockJson: unknown
+  subject: string
+  preheader: string
+  brand?: EmailBrand
+}): Promise<{ html: string; text: string } | null> {
+  const layout = blockLayoutOf(input.blockJson)
+  if (!layout) return null
+  try {
+    const compiled = compileEmailDoc(
+      { layout: await resolveDataBlockRefs(layout), subject: input.subject, preheader: input.preheader },
+      { ...(input.brand ? { colors: input.brand.colors, brand: input.brand } : {}), unsubscribeUrl: SPACE_UNSUBSCRIBE_PLACEHOLDER },
+    )
+    return compiled.html.trim() ? { html: compiled.html, text: compiled.text } : null
+  } catch {
+    return null
+  }
+}
