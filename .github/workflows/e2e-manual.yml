@@ -479,6 +479,9 @@ jobs:
             core.setOutput('waited_minutes', elapsed())
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The token is not left in .git/config; the one step that pushes hands it to git itself.
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 10.33.0
@@ -781,6 +784,9 @@ jobs:
             core.setOutput('waited_minutes', elapsed())
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The token is not left in .git/config; the one step that pushes hands it to git itself.
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 10.33.0
@@ -888,6 +894,7 @@ jobs:
         # The step after this one LOOKS (HYG-115): `pushed=true` below is what arms it.
         if: always()
         env:
+          GH_TOKEN: ${{ github.token }}
           CAPTURE_BASE_URL: ${{ inputs.base_url }}
         run: |
           # ── JOB-NEVER-STARTED STAND-DOWN (HYG-094, ADR-1423) ────────────────────────────────
@@ -935,6 +942,7 @@ jobs:
             # run died at "could not apply" with its capture only in the debug artifact (run
             # 34181623788, ADR-1273). During a rebase "theirs" is the commit being replayed, i.e.
             # THIS run's capture, which is the newer photograph and the one that should win.
+            git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
             git pull --rebase -X theirs origin "${GITHUB_REF_NAME}"
             git push origin "HEAD:${GITHUB_REF_NAME}"
             echo "pushed=true" >> "$GITHUB_OUTPUT"
@@ -1193,6 +1201,9 @@ jobs:
             core.setOutput('waited_minutes', elapsed())
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The token is not left in .git/config; the one step that pushes hands it to git itself.
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 10.33.0
@@ -1272,6 +1283,7 @@ jobs:
         # CI, so the branch carries new baselines that nothing has been judged against. The
         # step after this one LOOKS (HYG-115): `pushed=true` below is what arms it.
         env:
+          GH_TOKEN: ${{ github.token }}
           CAPTURE_BASE_URL: ${{ inputs.base_url }}
         run: |
           git config user.email noreply@anthropic.com
@@ -1281,6 +1293,7 @@ jobs:
             echo "No baseline changes to commit."
           else
             git commit -m "a11y baselines: capture against ${CAPTURE_BASE_URL} (runner-committed)"
+            git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
             git pull --rebase origin "${GITHUB_REF_NAME}"
             git push origin "HEAD:${GITHUB_REF_NAME}"
             echo "pushed=true" >> "$GITHUB_OUTPUT"

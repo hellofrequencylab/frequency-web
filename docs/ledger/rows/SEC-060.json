@@ -1,0 +1,14 @@
+{
+  "id": "SEC-060",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-28",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/SEC-060.mjs"
+    }
+  },
+  "append": {
+    "detail": "\n\nEvery write that turns is_public on (single toggle, header switch, bulk edit, filtered bulk) is narrowed to status approved; every reject path (single, bulk review, filtered bulk) writes is_public false for the rejected ids. app/(main)/admin/content/actions.ts."
+  }
+}

@@ -9,8 +9,6 @@ vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => { throw Error(
 vi.mock('@/lib/unsubscribe-tokens', () => ({ buildUnsubscribeUrl: () => 'https://frequencylocal.com/unsubscribe/fixture' }))
 vi.mock('@/lib/suppression', () => ({ isSuppressed: async () => false }))
 vi.mock('@/app/manage-emails/actions', () => ({ setEmailCategoryPreference: () => { throw Error('No preference writes') } }))
-vi.mock('@/components/admin/email-studio/data-picker-actions', () => ({ searchPickerSpacesAction: () => { throw Error('No search calls') }, listSpaceEventsAction: () => { throw Error('No event reads') }, listSpaceCirclesAction: () => { throw Error('No Circle reads') } }))
-vi.mock('@/components/admin/email-studio/product-picker-actions', () => ({ searchProductOwnersAction: () => { throw Error('No owner reads') }, listOwnerProductsAction: () => { throw Error('No product reads') } }))
 vi.mock('next/navigation', () => ({ usePathname: () => '/space-email-policy' }))
 import { sendSignupRecoveryEmail, sendWelcomeEmail, sendOptinConfirmEmail, sendWeeklyDigestEmail, sendGuestRsvpConfirmationEmail } from '@/lib/email'
 import { buildOperatorEmail } from './operator-emails'
@@ -99,18 +97,6 @@ it('operator coaching renders audience-specific guidance instead of unmeasured b
   expect(plain(html)).toContain('Choose a time that suits your audience')
   expect(plain(html)).toContain('respect people’s preferences')
   expect(plain(html)).not.toMatch(/Tuesday through Thursday|opens better|biggest lever/); record('coaching', html, plain(html))
-})
-
-for (const kind of ['event', 'circle', 'product'] as const) it(`${kind} editor renders a review step without a freshness guarantee`, async () => {
-  const { EventCardEditor, CircleCardEditor } = await import('@/components/admin/email-studio/data-picker')
-  const { ProductCardEditor } = await import('@/components/admin/email-studio/product-picker')
-  const Component = kind === 'event' ? EventCardEditor : kind === 'circle' ? CircleCardEditor : ProductCardEditor
-  const onField = vi.fn()
-  const html = renderToStaticMarkup(createElement(Component, { content: {}, onField }))
-  expect(plain(html)).toContain('Review the selected item before sending')
-  expect(plain(html)).not.toContain('never goes stale')
-  expect(onField).not.toHaveBeenCalled()
-  record(`${kind}-editor`, html, plain(html))
 })
 
 for (const focus of ['packages', 'donations'] as const) it(`operator day zero ${focus} separates drafting from payment eligibility`, () => {

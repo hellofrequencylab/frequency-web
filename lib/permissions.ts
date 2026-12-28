@@ -10,6 +10,7 @@ import { NAV_AREA_DEFAULTS, type NavAccess } from '@/lib/nav-areas'
 import {
   isStaffRole,
   STAFF_DOMAINS,
+  STAFF_ROLES,
   ACCESS_LEVELS as STAFF_ACCESS_LEVELS,
   type Access,
   type StaffDomain,
@@ -48,26 +49,48 @@ export async function getAreaPermissions(): Promise<Record<string, NavAccess>> {
 const DOMAIN_SET = new Set<StaffDomain>(STAFF_DOMAINS)
 const ACCESS_SET = new Set<Access>(STAFF_ACCESS_LEVELS)
 
-/** All persisted capability overrides, shaped as role → domain → access. {} on error. */
+/** Every staff role denied every domain: what a failed read of the saved limits means (SEC-058). */
+function denyAllOverrides(): CapabilityOverrides {
+  const out: CapabilityOverrides = {}
+  for (const role of STAFF_ROLES) {
+    const row: Partial<Record<StaffDomain, Access>> = {}
+    for (const domain of STAFF_DOMAINS) row[domain] = 'none'
+    out[role] = row
+  }
+  return out
+}
+
+/** All persisted capability overrides, shaped as role → domain → access. Throws when the read fails,
+ *  so the /admin/roles editor can never load (and then save) a grid it did not read. */
+export const readCapabilityOverrides = cache(async (): Promise<CapabilityOverrides> => {
+  const db = createAdminClient()
+  const { data, error } = await db.from('capability_permissions').select('role, domain, access')
+  if (error) throw new Error(`Could not read the saved staff access limits: ${error.message}`)
+  const out: CapabilityOverrides = {}
+  for (const row of (data ?? []) as { role: string; domain: string; access: string }[]) {
+    // Only honour rows whose role/domain/access are all currently valid — a stale
+    // value (e.g. a retired domain) is ignored, never crashes the gate.
+    if (
+      isStaffRole(row.role) &&
+      DOMAIN_SET.has(row.domain as StaffDomain) &&
+      ACCESS_SET.has(row.access as Access)
+    ) {
+      const role = row.role as StaffRole
+      ;(out[role] ??= {})[row.domain as StaffDomain] = row.access as Access
+    }
+  }
+  return out
+})
+
+/** The saved overrides for an access gate. SEC-058 (Aikido AI code audit 2026-12-28): a read error
+ *  used to answer {} (the code defaults), so an explicit denial fell back to the broader default.
+ *  Now any error denies every team role every domain until the read works again (fail closed).
+ *  web_role staff (janitor/admin) do not go through these overrides and keep access. */
 export const getCapabilityOverrides = cache(async (): Promise<CapabilityOverrides> => {
   try {
-    const db = createAdminClient()
-    const { data } = await db.from('capability_permissions').select('role, domain, access')
-    const out: CapabilityOverrides = {}
-    for (const row of (data ?? []) as { role: string; domain: string; access: string }[]) {
-      // Only honour rows whose role/domain/access are all currently valid — a stale
-      // value (e.g. a retired domain) is ignored, never crashes the gate.
-      if (
-        isStaffRole(row.role) &&
-        DOMAIN_SET.has(row.domain as StaffDomain) &&
-        ACCESS_SET.has(row.access as Access)
-      ) {
-        const role = row.role as StaffRole
-        ;(out[role] ??= {})[row.domain as StaffDomain] = row.access as Access
-      }
-    }
-    return out
-  } catch {
-    return {}
+    return await readCapabilityOverrides()
+  } catch (error) {
+    console.error('[permissions] saved staff access limits unreadable; denying team roles', error)
+    return denyAllOverrides()
   }
 })
