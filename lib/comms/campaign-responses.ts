@@ -47,3 +47,26 @@ export async function campaignResponses(spaceId: string, ids: string[]) {
     return responseTotals(spaceId, ids, sends.data, replies.data)
   } catch { return null }
 }
+
+/** EMAIL-221 (D8 "Replied" tab): who replied to one campaign, newest first, with the conversation to open. Called
+ *  only after the same Space email and inbox gates as campaignResponses (the results page reads it for a writer),
+ *  and only for this Space's own contacts. At most `limit` people; null when the read fails. */
+export async function campaignRepliers(spaceId: string, campaignId: string, limit = 50): Promise<{ conversationId: string; email: string; name: string | null }[] | null> {
+  if (!spaceId || !campaignId) return null
+  try {
+    const admin = createAdminClient()
+    const { data, error } = await admin.from('comms_conversations').select('id, contact_id, last_inbound_at')
+      .eq('space_id', spaceId).eq('scope_kind', 'campaign').eq('scope_id', campaignId).not('last_inbound_at', 'is', null)
+      .order('last_inbound_at', { ascending: false }).limit(limit)
+    if (error || !data) return null
+    const ids = [...new Set(data.map((r) => r.contact_id).filter((v): v is string => !!v))]
+    if (!ids.length) return []
+    const { data: people, error: pErr } = await admin.from('contacts').select('id, email, display_name').eq('space_id', spaceId).in('id', ids)
+    if (pErr || !people) return null
+    const byId = new Map(people.map((p) => [p.id, p]))
+    return data.flatMap((r) => {
+      const p = r.contact_id ? byId.get(r.contact_id) : undefined
+      return p?.email ? [{ conversationId: r.id, email: p.email.trim().toLowerCase(), name: p.display_name?.trim() || null }] : []
+    })
+  } catch { return null }
+}

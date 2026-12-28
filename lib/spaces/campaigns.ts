@@ -30,7 +30,7 @@ import { getSpaceById } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { isJanitor } from '@/lib/core/roles'
 import { type ActionResult, ok, fail, isError } from '@/lib/action-result'
-import { resolveAudiencePlan, type AudienceFilter } from '@/lib/spaces/audiences'
+import { normalizeFollowUp, resolveAudiencePlan, type AudienceFilter } from '@/lib/spaces/audiences'
 import { storedAudience } from '@/lib/spaces/stored-audience'
 import { sendSpaceCampaign as sendViaSeam, SPACE_UNSUBSCRIBE_PLACEHOLDER } from '@/lib/spaces/email'
 import { normalizeEmailTopic } from '@/lib/spaces/email-topics'
@@ -536,6 +536,49 @@ export async function duplicateSpaceCampaign(spaceId: string, id: string): Promi
     topic: normalizeEmailTopic(existing.topic),
     ...(plan ? { filter: storedAudience(plan.audience_filter) } : {}),
   })
+}
+
+/**
+ * A follow-up to a SENT email (EMAIL-221, canvas D8c "Email these 38 people", D8d / P8e "Send it again to people who
+ * did not click"). A new draft aimed at the first email's own people (the `followUp` audience facet, read from its
+ * ledger at send time). `copy` keeps the first email's words, design, look, preview line and topic under a fresh
+ * subject; otherwise the draft starts empty. Gated on canEditProfile and pinned to the Space; the source must have
+ * gone out. It only makes a draft: nothing sends until the writer reviews and sends it, through every usual gate.
+ */
+export async function followUpSpaceCampaign(
+  spaceId: string,
+  sourceId: string,
+  input: { who: 'quiet' | 'clicked'; link: string | null; subject: string; copy: boolean },
+): Promise<ActionResult<{ id: string }>> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  const source = await readCampaign(sourceId, spaceId)
+  if (!source || (source.status !== 'sent' && source.status !== 'sending')) return fail('Only an email that went out can be followed up.')
+  const subject = normalizeSubject(input.subject)
+  if (!subject) return fail('Give it a subject.')
+  const followUp = normalizeFollowUp({ campaign: sourceId, who: input.who, link: input.link })
+  if (!followUp) return fail('Pick who it goes to.')
+  const created = await createSpaceCampaign(spaceId, {
+    subject,
+    body: input.copy ? source.body ?? '' : '',
+    preheader: input.copy ? source.preheader ?? '' : '',
+    topic: normalizeEmailTopic(source.topic),
+    filter: { followUp },
+  })
+  if (isError(created) || !input.copy) return created
+  try {
+    const { data } = await campaignsTable().select('block_json, look').eq('id', sourceId).eq('space_id', spaceId).maybeSingle()
+    if (data && (data.block_json != null || data.look)) {
+      await campaignsTable()
+        .update({ ...(data.block_json != null ? { block_json: data.block_json } : {}), ...(data.look ? { look: normalizeCampaignLook(data.look) } : {}) })
+        .eq('id', created.data.id)
+        .eq('space_id', spaceId)
+        .eq('status', 'draft')
+    }
+  } catch {
+    // The draft keeps the words; a design that did not copy is redrawn in the writer.
+  }
+  return created
 }
 
 /**

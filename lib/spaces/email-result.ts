@@ -14,6 +14,10 @@ export interface ResultPerson {
   email: string
   name: string | null
   what: string
+  /** EMAIL-221: every link they clicked (D8c filters by one). */
+  links?: string[]
+  /** EMAIL-221: the conversation their reply started, so Message opens it. */
+  conversationId?: string
 }
 
 export interface EmailResultView {
@@ -28,20 +32,24 @@ export interface EmailResultView {
   delivered: number | null
   bounced: number
   links: { label: string; count: number }[]
-  people: { clicked: ResultPerson[]; quiet: ResultPerson[]; bounced: ResultPerson[] }
+  people: { clicked: ResultPerson[]; quiet: ResultPerson[]; bounced: ResultPerson[]; replied: ResultPerson[] | null }
+  /** EMAIL-221: everyone it reached who did not click (bounces left out), whole, for "Send it again". */
+  quietCount: number
 }
 
 export async function loadEmailResult(spaceId: string, id: string, withReplies: boolean, timeZone: string | null): Promise<EmailResultView | null> {
   const campaigns = await listSpaceCampaigns(spaceId)
   const c = campaigns.find((x) => x.id === id && (x.status === 'sent' || x.status === 'sending'))
   if (!c) return null
-  const [ledger, outcomes, replies] = await Promise.all([
+  const [ledger, outcomes, replies, repliers] = await Promise.all([
     oneCampaignLedger(spaceId, id),
     loadSpaceEmailOutcomes(spaceId).catch(() => ({ rows: [], clicks: 0 })),
     withReplies ? import('@/lib/comms/campaign-responses').then((m) => m.campaignResponses(spaceId, [id])).catch(() => null) : Promise.resolve(null),
+    withReplies ? import('@/lib/comms/campaign-responses').then((m) => m.campaignRepliers(spaceId, id)).catch(() => null) : Promise.resolve(null),
   ])
   if (!ledger) return null
   const fold = foldOneEmail(ledger.sends, ledger.events)
+  const quietCount = foldOneEmail(ledger.sends, ledger.events, Infinity).quiet.length
   const o = outcomes.rows.find((r) => r.campaignId === id)
   const person = (what: (p: OneEmailPerson) => string) => (p: OneEmailPerson): ResultPerson => ({ email: p.email, name: ledger.names.get(p.email) ?? null, what: what(p) })
   return {
@@ -57,9 +65,11 @@ export async function loadEmailResult(spaceId: string, id: string, withReplies: 
     bounced: fold.bounced,
     links: fold.links,
     people: {
-      clicked: fold.clickers.map(person((p) => (p.link ? `Clicked ${p.link}` : 'Clicked a link'))),
+      clicked: fold.clickers.map((p) => ({ ...person((x) => (x.link ? `Clicked ${x.link}` : 'Clicked a link'))(p), links: fold.clickedLinks.get(p.email) ?? [] })),
       quiet: fold.quiet.map(person(() => 'Got it, no click yet')),
       bounced: fold.bouncers.map(person(() => 'This address bounced')),
+      replied: repliers ? repliers.map((r) => ({ email: r.email, name: r.name ?? ledger.names.get(r.email) ?? null, what: 'Replied. It is in Messages', conversationId: r.conversationId })) : null,
     },
+    quietCount,
   }
 }

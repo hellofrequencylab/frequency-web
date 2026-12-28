@@ -1,6 +1,7 @@
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { notFound, redirect } from 'next/navigation'
 import { resolveEmailApp } from '@/lib/spaces/email-app'
+import { isPlatformSpace } from '@/lib/spaces/platform-email'
 import { loadEmailResults } from '@/lib/spaces/email-results'
 import { loadEmailResult } from '@/lib/spaces/email-result'
 import { resultsTotals } from '@/lib/spaces/email-results-core'
@@ -43,7 +44,9 @@ export async function EmailResultOne({ slug, id }: { slug: string; id: string })
   const view = await loadEmailResult(space.id, id, !readOnly, space.timeZone ?? null).catch(() => undefined)
   if (view === undefined) return <EmailLoadFailed title="Results" what="this email's results" />
   if (view === null) redirect(`/spaces/${space.slug}/email/emails`)
-  return <EmailResultScreen spaceId={space.id} slug={space.slug} view={view} readOnly={readOnly} />
+  // EMAIL-221: a follow-up aims at a Space audience; Frequency's own emails send to platform lists instead.
+  const canFollowUp = !readOnly && !(await isPlatformSpace(space.id).catch(() => true))
+  return <EmailResultScreen spaceId={space.id} slug={space.slug} view={view} readOnly={readOnly} canFollowUp={canFollowUp} />
 }
 
 // RESULTS, LOADING (EMAIL-197, canvas D8 / P8 "Loading"): the frame stays and the numbers draw as skeletons.

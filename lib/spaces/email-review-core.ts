@@ -128,7 +128,17 @@ export function pickedLabel(n: number): string {
   return n === 1 ? 'One person you picked' : `${n} people you picked`
 }
 
+/** EMAIL-221: the key a follow-up audience reads as; like a hand-picked one it matches no list. */
+export const FOLLOW_UP_KEY = 'followup'
+
+/** EMAIL-221: the words for a follow-up audience on Review ("Everyone who did not click it"). Pure. */
+export function followUpLabel(followUp: { who: 'quiet' | 'clicked'; link?: string | null }): string {
+  if (followUp.who === 'quiet') return 'Everyone who did not click the first time'
+  return followUp.link ? `Everyone who clicked ${followUp.link}` : 'Everyone who clicked'
+}
+
 export function filterKey(filter: AudienceFilter | null | undefined): string {
+  if (filter?.followUp) return FOLLOW_UP_KEY
   // LIVE-4960: a hand-picked message is never "everyone" (it would read as the whole list on Review).
   if (Array.isArray(filter?.contacts)) return PICKED_KEY
   if (filter?.memberSegment) return filter.memberSegment

@@ -707,6 +707,26 @@ export async function oneCampaignLedger(spaceId: string, campaignId: string): Pr
   names: Map<string, string>
 } | null> {
   if (!spaceId || !campaignId || !(await canReadSpaceEmail(spaceId))) return null
+  return readCampaignLedger(spaceId, campaignId)
+}
+
+/** EMAIL-221: the people a follow-up reaches, from the first email's own ledger: who it reached and did not click
+ *  (bounces left out), or who clicked it (one link, when named). Read by the audience resolver on the send path,
+ *  which runs for a gated writer or the scheduled-send cron, so it carries no session gate of its own; it only
+ *  ever narrows this Space's own contacts, and the email must be this Space's. Null when it cannot be read. */
+export async function followUpAudienceEmails(spaceId: string, followUp: { campaign: string; who: 'quiet' | 'clicked'; link?: string | null }): Promise<Set<string> | null> {
+  if (!spaceId || !followUp?.campaign) return null
+  const ledger = await readCampaignLedger(spaceId, followUp.campaign)
+  if (!ledger) return null
+  const { followUpEmails } = await import('@/lib/spaces/email-result-core')
+  return followUpEmails(ledger.sends, ledger.events, followUp.who, followUp.link ?? null)
+}
+
+async function readCampaignLedger(spaceId: string, campaignId: string): Promise<{
+  sends: { email: string; status: string }[]
+  events: { email: string; kind: string; url: string | null }[]
+  names: Map<string, string>
+} | null> {
   try {
     const dbc = createAdminClient() as unknown as { from: (t: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
     const { data: own } = (await dbc.from('campaigns').select('id').eq('id', campaignId).eq('space_id', spaceId).maybeSingle()) as { data: { id: string } | null }
