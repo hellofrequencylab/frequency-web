@@ -234,34 +234,3 @@ export async function followUpSpaceEmail(
   if (!('error' in res)) revalidatePath(`/spaces/${slug}/email`, 'layout')
   return res
 }
-
-/** EMAIL-218 (D5d / P6d "Ask Emily to approve"): a writer who cannot approve a Frequency email hands it to the people
- *  who can. It goes to ready on the approval spine (ready never sends; an edit takes it back to draft), and each
- *  approver gets a note that opens Email. Nothing sends until one of them sends it. Root Space only. */
-export async function requestSpaceEmailApproval(spaceId: string, slug: string, id: string, when: string | null): Promise<ActionResult> {
-  const gate = await writerGate()
-  if (!gate.ok) return fail(gate.error)
-  const email = await loadEditableSpaceCampaign(spaceId, id)
-  if (!email) return fail('This email can no longer be changed from here.')
-  if (!(await isPlatformSpace(spaceId))) return fail('Emails in this Space send without an approval step.')
-  if (!(await markCampaignAwaitingApproval(spaceId, id))) return fail('Could not ask for approval. Try again.')
-  const subject = email.subject?.trim() || 'An email'
-  const [people, names] = await Promise.all([listEmailApprovers(), getProfileSummaries([gate.profileId]).catch(() => new Map())])
-  const approvers = people.filter((a) => a.id !== gate.profileId)
-  const who = names.get(gate.profileId)?.displayName?.trim() || 'Someone on your team'
-  for (const a of approvers) {
-    try {
-      await routeNotification('space.notice', { profileId: a.id, subject: { subjectType: 'space', subjectId: spaceId } }, {
-        type: 'space_email_approval', actorId: gate.profileId, who,
-        title: 'An email is waiting for your OK',
-        body: `asked you to approve "${subject}"${when ? ` for ${when}` : ''}`,
-        url: `/spaces/${slug}/email/write/${id}`, tag: `space-email-approval:${id}`,
-        referenceType: 'space_email_approvals', referenceId: spaceId,
-      })
-    } catch (err) {
-      log.warn('spaces.email_approval.notice_failed', { id, error: briefError(err) })
-    }
-  }
-  revalidatePath(`/spaces/${slug}/email`, 'layout')
-  return ok()
-}
