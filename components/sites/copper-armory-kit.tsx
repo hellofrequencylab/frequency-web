@@ -8,6 +8,7 @@
 // hrefs), forms take an async handler and show success only when it says so (SubmitResult), and the newsletter and
 // contact forms carry the `company` honeypot the public contact door expects.
 import * as React from 'react'
+import { useKitSection } from './kit-section'
 import { Input } from '@/components/ui/field'
 import { Select as SelectControl } from '@/components/ui/select'
 
@@ -667,24 +668,26 @@ export function NewsletterSignup({title='Get the Restock Call',blurb,placeholder
 
 // ── Hero (layout/Hero.jsx)
 export function Hero({title,lede,ledeCaps=false,texture,sparks,embers=false,children,media,mediaWidth=400,style}: HeroProps){
-  return <section data-ca-mode="night" style={{position:'relative',overflow:'hidden',paddingTop:'clamp(64px,11vw,120px)',paddingBottom:'clamp(48px,9vw,96px)',paddingLeft:'var(--ca-page-inset)',paddingRight:'var(--ca-page-inset)',background:'var(--ca-forge-950)',...style}}>
+  const kit=useKitSection('hero');
+  return <section data-ca-mode="night" {...kit} style={{position:'relative',overflow:'hidden',paddingTop:'clamp(64px,11vw,120px)',paddingBottom:'clamp(48px,9vw,96px)',paddingLeft:'var(--ca-page-inset)',paddingRight:'var(--ca-page-inset)',background:'var(--ca-forge-950)',...style}}>
     {texture?<div style={{position:'absolute',inset:0,backgroundImage:'url('+texture+')',backgroundSize:'cover',backgroundPosition:'center',opacity:.9}}></div>:null}
     <div style={{position:'absolute',inset:0,background:'var(--ca-grad-hero-scrim)'}}></div>
     {sparks?<div style={{position:'absolute',top:0,right:0,bottom:0,width:'22%',backgroundImage:'url('+sparks+')',backgroundSize:'cover',backgroundPosition:'right bottom',mixBlendMode:'lighten',WebkitMaskImage:'linear-gradient(90deg,transparent,black 70%)',maskImage:'linear-gradient(90deg,transparent,black 70%)'}}></div>:null}
     {embers?<div style={{position:'absolute',inset:0,background:'var(--ca-grad-ember-glow)'}}></div>:null}
-    <div style={{position:'relative',display:'flex',flexWrap:'wrap',alignItems:'center',gap:'40px 56px'}}><div style={{flex:'1 1 420px',minWidth:0,maxWidth:'var(--ca-page-max)'}}>
-      <h1 style={{margin:0,fontFamily:'var(--ca-font-display)',fontWeight:700,fontSize:'clamp(40px,6.4vw,var(--ca-fs-hero))',lineHeight:'var(--ca-lh-tight)',letterSpacing:'var(--ca-ls-display)',textTransform:'uppercase',color:'var(--ca-text-heading)',textShadow:'var(--ca-text-shadow-forged)',textWrap:'balance'}}>{title}</h1>
-      {lede?<p style={ledeCaps?{margin:'20px 0 0',fontFamily:'var(--ca-font-display)',fontWeight:500,fontSize:'clamp(22px,3.2vw,var(--ca-fs-lede-caps))',lineHeight:1.28,letterSpacing:'var(--ca-ls-display)',textTransform:'uppercase',color:'var(--ca-text-body)',textShadow:'var(--ca-text-shadow-forged)',textWrap:'pretty'}:{margin:'18px 0 0',fontWeight:300,fontSize:'clamp(20px,2.6vw,var(--ca-fs-lede))',lineHeight:1.3,color:'var(--ca-text-body)',textShadow:'var(--ca-text-shadow-forged)'}}>{lede}</p>:null}
-      {children?<div style={{marginTop:'var(--ca-space-6)',display:'flex',gap:'var(--ca-space-4)',flexWrap:'wrap'}}>{children}</div>:null}
-    </div>{media?<div style={{flex:'0 1 '+mediaWidth+'px',minWidth:0}}>{media}</div>:null}</div>
+    <div data-el-root style={{position:'relative',display:'flex',flexWrap:'wrap',alignItems:'center',gap:'40px 56px'}}><div data-el-group style={{flex:'1 1 420px',minWidth:0,maxWidth:'var(--ca-page-max)'}}>
+      <h1 data-el="title" style={{margin:0,fontFamily:'var(--ca-font-display)',fontWeight:700,fontSize:'clamp(40px,6.4vw,var(--ca-fs-hero))',lineHeight:'var(--ca-lh-tight)',letterSpacing:'var(--ca-ls-display)',textTransform:'uppercase',color:'var(--ca-text-heading)',textShadow:'var(--ca-text-shadow-forged)',textWrap:'balance'}}>{title}</h1>
+      {lede?<p data-el="lede" style={ledeCaps?{margin:'20px 0 0',fontFamily:'var(--ca-font-display)',fontWeight:500,fontSize:'clamp(22px,3.2vw,var(--ca-fs-lede-caps))',lineHeight:1.28,letterSpacing:'var(--ca-ls-display)',textTransform:'uppercase',color:'var(--ca-text-body)',textShadow:'var(--ca-text-shadow-forged)',textWrap:'pretty'}:{margin:'18px 0 0',fontWeight:300,fontSize:'clamp(20px,2.6vw,var(--ca-fs-lede))',lineHeight:1.3,color:'var(--ca-text-body)',textShadow:'var(--ca-text-shadow-forged)'}}>{lede}</p>:null}
+      {children?<div data-el="actions" style={{marginTop:'var(--ca-space-6)',display:'flex',gap:'var(--ca-space-4)',flexWrap:'wrap'}}>{children}</div>:null}
+    </div>{media?<div data-el="media" style={{flex:'0 1 '+mediaWidth+'px',minWidth:0}}>{media}</div>:null}</div>
   </section>;
 }
 
 // ── Section (layout/Section.jsx)
 export function Section({id,label,title,aside,tone='plain',inset='var(--ca-page-inset)',children,style}: SectionProps){
   const sunk=tone==='sunken';const line=sunk?'1px solid var(--ca-border-subtle)':undefined;
-  return <section id={id} style={{paddingTop:'var(--ca-sp-section)',paddingBottom:'var(--ca-sp-section)',paddingLeft:inset,paddingRight:inset,background:sunk?'var(--ca-surface-inset)':undefined,borderTop:line,borderBottom:line,...style}}>
-    {label||title||aside?<div style={{display:'flex',flexWrap:'wrap',alignItems:'flex-end',justifyContent:'space-between',gap:'10px 24px',marginBottom:'var(--ca-space-6)'}}>
+  const kit=useKitSection(id,label,title);
+  return <section id={id} {...kit} data-el-root={kit['data-theme-section']?'':undefined} style={{paddingTop:'var(--ca-sp-section)',paddingBottom:'var(--ca-sp-section)',paddingLeft:inset,paddingRight:inset,background:sunk?'var(--ca-surface-inset)':undefined,borderTop:line,borderBottom:line,...style}}>
+    {label||title||aside?<div data-el="heading" style={{display:'flex',flexWrap:'wrap',alignItems:'flex-end',justifyContent:'space-between',gap:'10px 24px',marginBottom:'var(--ca-space-6)'}}>
       <div style={{minWidth:0}}>
         {label?<div style={{display:'flex',alignItems:'center',gap:12,marginBottom:title?10:0}}><i style={{flex:'none',width:28,height:2,background:'var(--ca-copper-500)'}}></i><span style={{fontFamily:'var(--ca-font-display)',fontWeight:500,textTransform:'uppercase',fontSize:'var(--ca-fs-label)',letterSpacing:'.14em',color:'var(--ca-text-accent)'}}>{label}</span></div>:null}
         {title?<h2 style={{margin:0,fontFamily:'var(--ca-font-display)',fontWeight:700,fontSize:'clamp(32px,4.4vw,48px)',lineHeight:'var(--ca-lh-tight)',letterSpacing:'var(--ca-ls-display)',textTransform:'uppercase',color:'var(--ca-text-heading)',textShadow:'var(--ca-text-shadow-forged)',textWrap:'balance'}}>{title}</h2>:null}
@@ -697,11 +700,12 @@ export function Section({id,label,title,aside,tone='plain',inset='var(--ca-page-
 
 // ── Closer (layout/Closer.jsx)
 export function Closer({line,primary,onPrimary,primaryHref,secondary,onSecondary,secondaryHref,icon,inset='var(--ca-page-inset)',style}: CloserProps){
-  return <section data-ca-mode="night" style={{position:'relative',overflow:'hidden',paddingTop:'clamp(56px,8vw,112px)',paddingBottom:'clamp(56px,8vw,112px)',paddingLeft:inset,paddingRight:inset,background:'var(--ca-forge-950)',borderTop:'1px solid var(--ca-copper-600)',textAlign:'center',...style}}>
+  const kit=useKitSection('closer');
+  return <section data-ca-mode="night" {...kit} style={{position:'relative',overflow:'hidden',paddingTop:'clamp(56px,8vw,112px)',paddingBottom:'clamp(56px,8vw,112px)',paddingLeft:inset,paddingRight:inset,background:'var(--ca-forge-950)',borderTop:'1px solid var(--ca-copper-600)',textAlign:'center',...style}}>
     <div style={{position:'absolute',inset:0,background:'var(--ca-grad-ember-glow)'}}></div>
-    <div style={{position:'relative',display:'flex',flexDirection:'column',alignItems:'center',gap:'var(--ca-space-6)'}}>
-      <h2 style={{margin:0,maxWidth:'20ch',fontFamily:'var(--ca-font-display)',fontWeight:700,fontSize:'clamp(34px,5vw,60px)',lineHeight:'var(--ca-lh-tight)',letterSpacing:'var(--ca-ls-display)',textTransform:'uppercase',color:'var(--ca-text-heading)',textShadow:'var(--ca-text-shadow-forged)',textWrap:'balance'}}>{line}</h2>
-      <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'center',gap:'16px 28px'}}>
+    <div data-el-root style={{position:'relative',display:'flex',flexDirection:'column',alignItems:'center',gap:'var(--ca-space-6)'}}>
+      <h2 data-el="line" style={{margin:0,maxWidth:'20ch',fontFamily:'var(--ca-font-display)',fontWeight:700,fontSize:'clamp(34px,5vw,60px)',lineHeight:'var(--ca-lh-tight)',letterSpacing:'var(--ca-ls-display)',textTransform:'uppercase',color:'var(--ca-text-heading)',textShadow:'var(--ca-text-shadow-forged)',textWrap:'balance'}}>{line}</h2>
+      <div data-el="actions" style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'center',gap:'16px 28px'}}>
         {primary?<Button size="lg" icon={icon} href={primaryHref} onClick={onPrimary}>{primary}</Button>:null}
         {secondary?<TextLink href={secondaryHref??'#'} onClick={e=>{if(onSecondary){e.preventDefault();onSecondary();}}}>{secondary}</TextLink>:null}
       </div>

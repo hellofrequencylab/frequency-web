@@ -157,6 +157,13 @@ Before you publish, the checklist warns you when a moved button now comes before
 in reading order (screen readers and the Tab key follow the original order), and when something is
 pinned over other content, so you can check it still reads clearly.
 
+On a site drawn by its own private theme (a theme made just for your business), the sections come
+from the theme, so their words are set in the theme. You can still click a section, pick any
+heading, line, picture or button in it, and drag or resize it the same way. The panel on the right
+lists what is in the section, opens **Position and size** for the one you pick, and **Put this
+section back as the theme drew it** undoes your moves on that device. Moves show on your live site
+after you publish.
+
 For the menu and logo, see [Your menu and logo](/help/spaces/menu-and-logo).
 
 ## Publish from the builder

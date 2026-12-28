@@ -10,6 +10,7 @@
 // pays by card hands off to its real Frequency checkout, any other is claimed by message, so this page never asks for a
 // card. The contact and newsletter forms post through the public contact door (submitContactForm), which answers for real.
 import * as React from 'react'
+import { KitPage } from './kit-section'
 import { submitContactForm } from '@/app/(main)/spaces/[slug]/contact-form-actions'
 import {
   Accordion, AlloyMetal, Button, CartDrawer, CartLineItem, Chip, Closer, ContactForm, EmptyState, EventRow, FeatureCard, Hero, LibraryCard, LocationPanel, MetalIcon, NewsletterSignup,
@@ -214,8 +215,8 @@ export function AlloySite(props: AlloySiteProps) {
     </>
   } else if (page === 'product') {
     screen = <>
-      <section style={{ padding: '28px var(--ca-page-inset) var(--ca-sp-section)' }}>
-        <div style={{ marginBottom: 26 }}><TextLink href={href('home', 'shop')}>Back to the shop</TextLink></div>
+      <section data-theme-section="kit-product-panel" data-el-root style={{ padding: '28px var(--ca-page-inset) var(--ca-sp-section)' }}>
+        <div data-el="back" style={{ marginBottom: 26 }}><TextLink href={href('home', 'shop')}>Back to the shop</TextLink></div>
         {product ? <ProductPanel key={product.id} p={product} add={add} contactHref={href('contact', 'contact')} letter={letter} brand={brand} /> : <EmptyState action={joinList}>Nothing in the shop right now. The next batch is on the bench.</EmptyState>}
       </section>
       {product && products.length > 1 ? <Section tone="raised" title="More From the Bench" aside={<TextLink href={href('home', 'shop')}>See the shop</TextLink>}><div style={fit(240, '40px 24px')}>{products.filter((x) => x.id !== product.id).slice(0, 3).map((p) => card(p, true))}</div></Section> : null}
@@ -307,7 +308,7 @@ export function AlloySite(props: AlloySiteProps) {
   const tagline = brand.tagline ?? statement ?? undefined
   return <AlloyMetal value={props.metal}><div data-house-theme="alloy" data-ca-metal={props.metal === 'gold' ? undefined : props.metal} data-ca-corners={props.corners} data-ca-spacing={props.spacing} data-screen-label={ALLOY_LABEL[page]}>
     <SiteHeader brand={brand.name} logo={brand.logo} links={LINKS.map((p) => ALLOY_LABEL[p])} active={active} hrefFor={hrefFor} homeHref={href('home')} cta={cta} variant={props.header} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCart={() => setOpen(true)} />
-    <main style={{ flex: 1 }}>{screen}</main>
+    <main style={{ flex: 1 }}><KitPage page={page}>{screen}</KitPage></main>
     <SiteFooter brand={brand.name} logo={brand.logo} variant={props.footer} tagline={tagline} links={PAGES.map((p) => ALLOY_LABEL[p]).concat([ALLOY_LABEL.join])} hrefFor={hrefFor} note={contact.place ? `${brand.name} · ${contact.place}` : brand.name}>
       {page === 'join' || page === 'contact' ? null : <NewsletterSignup title="Letters From the Workshop" blurb={LIST_BLURB} onSubmit={letter} />}
     </SiteFooter>
@@ -329,7 +330,7 @@ function ProductPanel({ p, add, contactHref, letter, brand }: { p: AlloyProduct;
     ...(sold ? [] : [{ title: 'You pay', body: `${money(p.priceCents * qty)} plus shipping, ${p.payable ? 'shown at checkout before you pay' : 'sent with the reply to your claim'}.`, icon: 'ring' as const }]),
     { title: 'Made by', body: <>{brand.name}. <TextLink href={contactHref}>Ask about this one</TextLink></>, icon: 'candle' },
   ]
-  return <div style={{ ...fit(340, '32px 64px'), alignItems: 'start' }}>
+  return <div data-el="panel" style={{ ...fit(340, '32px 64px'), alignItems: 'start' }}>
     <ProductGallery alt={p.name} dimmed={sold} images={p.images}>{s.badge ? <StockBadge tone={s.status}>{s.badge}</StockBadge> : null}</ProductGallery>
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 0 }}>
       <div><div style={label}>{p.category}</div><h1 className="al-title" style={{ margin: '6px 0 12px', fontSize: 'clamp(34px,4.2vw,50px)', color: 'var(--ca-text-heading)', overflowWrap: 'break-word' }}>{p.name}</h1><div style={{ ...cost, fontSize: 'calc(var(--ca-fs-h3) * 1.12)' }}>{money(p.priceCents)}</div></div>
