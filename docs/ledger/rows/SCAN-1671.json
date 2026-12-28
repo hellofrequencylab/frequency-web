@@ -1,0 +1,24 @@
+{
+  "id": "SCAN-1671",
+  "title": "The home page's search title and description form can be reached from Pages",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/pages/home/page.tsx",
+    "ref": "Meta scan 2026-12-28 (Daniel: find everything not fully evolved and complete it)"
+  },
+  "detail": "FOUND 2026-12-28. /pages/home is the only place to set the search title and description for / (ADR-180 page content), but nothing linked to it: the Pages index draws Edit only for block rows, and under the Frequency design the Home row is coded, so it had no button at all. FIXED: IndexedPage carries an optional seo form path, the Home row sets /pages/home, and the index table draws an SEO button beside View for a janitor.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "'/pages/home'",
+    "paths": [
+      "lib/pages/index-catalog.ts"
+    ],
+    "evidence": "Failed 2026-12-28 on main: no file linked /pages/home. Passes once the Home row carries the SEO door.",
+    "checked": "2026-12-28"
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

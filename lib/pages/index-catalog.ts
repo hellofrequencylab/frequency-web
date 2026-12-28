@@ -45,6 +45,8 @@ export interface IndexedPage {
   note?: string
   /** A family's page count, drawn from its registry. */
   count?: number
+  /** An admin form for the page's search title and description, when one exists (janitor only). */
+  seo?: string
 }
 
 export interface PageIndexSection {
@@ -78,13 +80,19 @@ function blocks(slug: string, label?: string, note?: string): IndexedPage | null
   }
 }
 
+function withSeo(row: IndexedPage | null, seo: string): IndexedPage | null {
+  return row ? { ...row, seo } : null
+}
+
 function present(rows: (IndexedPage | null)[]): IndexedPage[] {
   return rows.filter((r): r is IndexedPage => r !== null)
 }
 
 // ── Site pages: the header and footer's own links, in the order a visitor meets them ─────────────
 const SITE: IndexedPage[] = present([
-  blocks('home', 'Home'),
+  // Home's search title and description have their own form at /pages/home (the body is coded or the
+  // home document), so the row carries the door to it.
+  withSeo(blocks('home', 'Home'), '/pages/home'),
   blocks('the-community', 'For people'),
   blocks('spaces', 'For spaces'),
   // Frequency-only routes (404 under DAWN): their rows show only on a Frequency build.
