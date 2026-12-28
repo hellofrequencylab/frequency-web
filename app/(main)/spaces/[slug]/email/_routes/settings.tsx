@@ -5,7 +5,8 @@ import { asSpacePlan, SPACE_EMAIL_CUSTOM_IDENTITY_KEY } from '@/lib/pricing/plan
 import { isJanitor } from '@/lib/core/roles'
 import { resolveEmailApp } from '@/lib/spaces/email-app'
 import { loadEmailSettings } from '@/lib/spaces/email-settings'
-import { brandEmailColors, readSpaceEmailStyle, spaceEmailColorDefaults, spaceEmailColors } from '@/lib/spaces/email-colors'
+import { brandEmailColors, readSpaceEmailStyle, readSpaceEmailVoice, spaceEmailColorDefaults, spaceEmailColors } from '@/lib/spaces/email-colors'
+import { emailFaceNames } from '@/lib/theme/email-type'
 import { EMAIL_BUTTON_SWATCHES } from '@/lib/spaces/email-settings-core'
 import { listSpaceSuppressions } from '@/lib/spaces/email-analytics'
 import { loadOutreachInboxPanel } from '@/lib/comms/outreach-mailboxes'
@@ -66,6 +67,7 @@ export async function EmailSettings({ slug }: { slug: string }) {
         address: inboxDomain ? { address: inboxRow ? spaceInboxAddress(inboxRow.domain, inboxRow.local_part) : spaceInboxAddress(inboxDomain), state: inboxRow?.state ?? null } : null,
       } : null}
       approvers={approvers}
+      voice={{ ...readSpaceEmailVoice(space.preferences), faces: emailFaceNames() }}
       leftOut={leftOut.map((s) => ({ email: s.email, reason: s.reason, isGlobal: s.isGlobal }))}
     />
   )

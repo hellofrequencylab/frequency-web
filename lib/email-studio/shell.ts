@@ -35,6 +35,23 @@ export interface EmailBrand {
   square?: boolean
   /** The serif wordmark and the petal corner: Wildheart's email. A mail client that drops web fonts shows Georgia, which keeps the same hand. */
   serif?: boolean
+  /** EMAIL-225 (D9 "Heading font"): 'sans' sets headings in the body face instead of the display face. */
+  headingFont?: 'display' | 'sans'
+  /** EMAIL-225 (D9 "Sign-off"): a line or two under every email's words, before the footer ("See you there, Daniel"). */
+  signOff?: string
+}
+
+/** EMAIL-225: the sign-off paragraph under the body. Escaped; line breaks kept. Empty when there is none. */
+function signOffHtml(signOff: string | undefined, colors: EmailColors): string {
+  const t = (signOff ?? '').trim().slice(0, 200)
+  if (!t) return ''
+  return `<p data-fq="fq-p" style="margin:24px 0 0;font-family:${FONT_STACK};font-size:16px;line-height:1.6;color:${colors.text};">${escapeHtml(t).replace(/\n/g, '<br>')}</p>`
+}
+
+/** EMAIL-225: the plain-text sign-off, for the text part. */
+function signOffText(signOff: string | undefined): string {
+  const t = (signOff ?? '').trim().slice(0, 200)
+  return t ? `\n\n${t}` : ''
 }
 
 const DEFAULT_BASE_URL = 'https://frequencylocal.com'
@@ -220,7 +237,7 @@ img[data-fq=fq-logo][src="${DEFAULT_BASE_URL}${emailType.wordmark.path}"]{filter
 [data-fq=fq-bg]{background-image:none!important}
 [data-fq=fq-link]{color:${palette.emailNightLink}!important}
 }`
-  return `<!DOCTYPE html>
+  const doc = `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">${fonts}<style>
 body{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
@@ -238,7 +255,7 @@ ${night}
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;">
             ${hero}
             <tr><td data-fq="fq-body" style="padding:${plain ? '8px 24px 24px' : '40px 40px 32px'};font-family:${FONT_STACK};">
-          ${input.body}
+          ${input.body}${signOffHtml(brand.signOff, colors)}
             </td></tr>
           </table>
         </td></tr>
@@ -249,6 +266,8 @@ ${night}
   </table>
 </body>
 </html>`
+  // EMAIL-225: a Space that sets its headings in the body face gets every display face swapped for it.
+  return brand.headingFont === 'sans' ? doc.split(DISPLAY_STACK).join(FONT_STACK) : doc
 }
 
 // ── compileEmailDoc: render + shell in one call ─────────────────────────────────────────────────────────
@@ -292,7 +311,7 @@ export function compileEmailDoc(
   if (opts.sentWithFrequency) footerLines.push('Sent with Frequency.')
   footerLines.push(opts.brand?.address || PLATFORM_POSTAL_LINE)
   const footerText = footerLines.length ? `\n\n---\n${footerLines.join('\n')}` : ''
-  return { html, text: `${text}${footerText}`, subject: doc.subject, preheader: doc.preheader }
+  return { html, text: `${text}${signOffText(opts.brand?.signOff)}${footerText}`, subject: doc.subject, preheader: doc.preheader }
 }
 
 interface PlainTextEmailOptions extends EmailFooterInput {
@@ -327,5 +346,5 @@ export function plainTextEmail(body: string, opts: PlainTextEmailOptions = {}): 
   if (opts.manageUrl) footerLines.push(`Manage emails: ${opts.manageUrl}`)
   if (opts.sentWithFrequency) footerLines.push('Sent with Frequency.')
   footerLines.push(opts.brand?.address || PLATFORM_POSTAL_LINE)
-  return { html, text: `${(body ?? '').trim()}\n\n---\n${footerLines.join('\n')}` }
+  return { html, text: `${(body ?? '').trim()}${signOffText(opts.brand?.signOff)}\n\n---\n${footerLines.join('\n')}` }
 }

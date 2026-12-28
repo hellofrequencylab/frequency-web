@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { isError } from '@/lib/action-result'
 import { askConfirm } from '@/lib/ui/ask'
 import { setSpaceEmailEnabled } from '@/lib/spaces/campaigns-actions'
-import { setSpaceEmailStyle } from '@/lib/spaces/email-style-actions'
+import { setSpaceEmailStyle, setSpaceEmailVoice } from '@/lib/spaces/email-style-actions'
 import { resumeOutreachInbox } from '@/lib/spaces/automation-actions'
 import { EMAIL_BUTTON_SWATCHES, EMAIL_SAFETY_RULES, emailOffLine, inboxLine, styleWithButtonColor, turnOffQuestion } from '@/lib/spaces/email-settings-core'
 import type { OutreachInboxView } from '@/lib/comms/outreach-gmail-core'
@@ -47,6 +47,8 @@ export interface EmailSettingsProps {
   leftOut: { email: string; reason: string | null; isGlobal: boolean }[]
   /** EMAIL-218 (D9 Safety): who approves a Frequency email before it goes out (the root Space only). */
   approvers?: string | null
+  /** EMAIL-225 (D9): the heading face and the sign-off, with the two faces' names. */
+  voice?: { headingFont: 'display' | 'sans'; signOff: string; faces: { display: string; sans: string } }
 }
 
 function Saved({ state }: { state: 'idle' | 'saving' | 'saved' | 'failed' }) {
@@ -86,9 +88,18 @@ function TurnOn({ spaceId, slug, onDone }: { spaceId: string; slug: string; onDo
   )
 }
 
-function Look({ slug, look, readOnly, onSave }: { slug: string; look: EmailSettingsProps['look']; readOnly: boolean; onSave: (s: 'saving' | 'saved' | 'failed') => void }) {
+function Look({ slug, look, voice, readOnly, onSave }: { slug: string; look: EmailSettingsProps['look']; voice: EmailSettingsProps['voice']; readOnly: boolean; onSave: (s: 'saving' | 'saved' | 'failed') => void }) {
   const router = useRouter()
   const labId = useId()
+  const fontId = useId()
+  const [heading, setHeading] = useState<'display' | 'sans'>(voice?.headingFont ?? 'display')
+  const pickFont = async (f: 'display' | 'sans') => {
+    if (readOnly || !voice || f === heading) return
+    setHeading(f)
+    onSave('saving')
+    const res = await setSpaceEmailVoice(slug, { headingFont: f, signOff: voice.signOff })
+    onSave(isError(res) ? 'failed' : 'saved')
+  }
   const [current, setCurrent] = useState(look.current.toLowerCase())
   const choices = [{ label: 'Your brand', hex: look.brand, accent: null as Record<string, string> | null }, ...EMAIL_BUTTON_SWATCHES.map((s) => ({ ...s, accent: look.accents[s.label] ?? null }))]
   const pick = async (hex: string, accent: Record<string, string> | null) => {
@@ -116,6 +127,16 @@ function Look({ slug, look, readOnly, onSave }: { slug: string; look: EmailSetti
               })}
             </div>
           </div>
+          {voice && (
+            <div className="v em-g12">
+              <span className="lab" id={fontId}>Heading font</span>
+              <div className="f w em-g12" role="group" aria-labelledby={fontId}>
+                {(['display', 'sans'] as const).map((f) => (
+                  <button key={f} type="button" className={heading === f ? 'pill on' : 'pill'} aria-pressed={heading === f} disabled={readOnly} onClick={() => void pickFont(f)}>{voice.faces[f]}</button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
         {/* A small mail in the Space's own email colors (stored values, not literals in code). */}
         <div aria-hidden="true" className="em-smail" style={{ background: look.canvas }}>
@@ -140,6 +161,28 @@ function Bounced({ list }: { list: string[] }) {
       <button className="lnk em-sres" type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>{open ? 'Hide the addresses' : `See the ${list.length} ${list.length === 1 ? 'address' : 'addresses'}`}</button>
       {open && <ul id={id} className="em-sbounced">{list.map((e) => <li key={e} className="t2 cut">{e}</li>)}</ul>}
     </>
+  )
+}
+
+/** EMAIL-225 (D9 Sender "Sign-off"): a line or two under every email, saved when you leave the field. */
+function SignOff({ slug, voice, readOnly, onSave }: { slug: string; voice: NonNullable<EmailSettingsProps['voice']>; readOnly: boolean; onSave: (s: 'saving' | 'saved' | 'failed') => void }) {
+  const id = useId()
+  const [value, setValue] = useState(voice.signOff)
+  const [last, setLast] = useState(voice.signOff)
+  const save = async () => {
+    if (readOnly || value.trim() === last.trim()) return
+    onSave('saving')
+    const res = await setSpaceEmailVoice(slug, { headingFont: voice.headingFont, signOff: value })
+    if (isError(res)) return onSave('failed')
+    setLast(value)
+    onSave('saved')
+  }
+  return (
+    <div className="v em-g8">
+      <label className="lab" htmlFor={id}>Sign-off</label>
+      <KitInput id={id} className="in" type="text" value={value} maxLength={200} placeholder="See you there" readOnly={readOnly} onChange={(e) => setValue(e.target.value)} onBlur={() => void save()} />
+      <span className="t2">Goes under the words of every email from this Space, before the footer.</span>
+    </div>
   )
 }
 
@@ -252,15 +295,16 @@ export function EmailSettingsScreen(p: EmailSettingsProps) {
       {!p.readOnly && !turningOn && <button className="btn ink sm" type="button" onClick={() => setTurningOn(true)}>Turn email back on</button>}
     </div>
   )
+  const signOff = p.voice ? <SignOff slug={p.slug} voice={p.voice} readOnly={p.readOnly} onSave={setSaved} /> : null
   const body = (
     <>
       {off}
       {turningOn && !p.readOnly && <section className="card pad"><TurnOn spaceId={p.spaceId} slug={p.slug} onDone={() => setTurningOn(false)} /></section>}
       <div className="cols em-scols">
-        <Look slug={p.slug} look={p.look} readOnly={p.readOnly} onSave={setSaved} />
+        <Look slug={p.slug} look={p.look} voice={p.voice} readOnly={p.readOnly} onSave={setSaved} />
         {p.inboxes && <Inboxes slug={p.slug} list={p.inboxes.list} canResume={p.inboxes.canResume} />}
-        {p.sender ? <EmailSender {...p.sender} /> : (
-          <section className="card open"><div className="f sb em-sch"><h2 className="h2">Sender</h2></div><p className="t2 em-spad">Only the Space owner sets who emails come from.</p></section>
+        {p.sender ? <EmailSender {...p.sender}>{signOff}</EmailSender> : (
+          <section className="card open"><div className="f sb em-sch"><h2 className="h2">Sender</h2></div><div className="v em-g20 em-spad"><p className="t2">Only the Space owner sets who emails come from.</p>{signOff}</div></section>
         )}
         <Safety spaceId={p.spaceId} slug={p.slug} emailOn={p.emailOn} scheduled={p.scheduled} sequences={p.sequences} readOnly={p.readOnly} approvers={p.approvers ?? null} onTurnOn={() => setTurningOn(true)} />
         <LeftOut list={p.leftOut} />
