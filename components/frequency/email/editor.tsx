@@ -27,6 +27,7 @@ import { useEmailEditor, type EditorInput, type EmailEditor } from './use-email-
 import { BlockBody, BlockTip, FormatTip, SlashMenu, choiceGlyph, slashCount, slashPick } from './editor-blocks'
 import { Icon } from './icons'
 import { KitInput } from './kit-field'
+import { useDialogFocusTrap } from '@/components/ui/use-dialog-focus-trap'
 
 // THE EMAIL EDITOR (EMAIL-192, canvas D3 Write + states, D4 blocks + Vera, P3 / P4 / P5 phone). One editor for every
 // Space email. Desktop: the header (back, title, save words, undo, redo, Plain or Theme, Preview, Review and send),
@@ -66,6 +67,8 @@ function EditorInner({ brand, audience, reviewHref, backHref, veraOn, ...input }
   const [vera, setVera] = useState<VeraState | null>(null)
   const [veraAsk, setVeraAsk] = useState('')
   const [sheet, setSheet] = useState<Sheet>(null)
+  const sheetPanel = useRef<HTMLElement>(null)
+  useDialogFocusTrap(sheet !== null, sheetPanel)
   const [photoFor, setPhotoFor] = useState<string | null>(null)
   const [events, setEvents] = useState<EditorEvent[] | null>(null)
   const [eventFor, setEventFor] = useState<string | null>(null)
@@ -527,7 +530,7 @@ function EditorInner({ brand, audience, reviewHref, backHref, veraOn, ...input }
         {sheet && (
           <div className="em-sheet">
             <div className="scrim" onClick={() => setSheet(null)} />
-            <section className="sheet" role="dialog" aria-modal="true" aria-label={SHEET_TITLE[sheet]}>
+            <section ref={sheetPanel} className="sheet" role="dialog" aria-modal="true" aria-label={SHEET_TITLE[sheet]}>
               <span className="grab" />
               <header className="f sb">
                 <h2 className="h2">{sheet === 'block' && picked ? blockName(picked.type) : SHEET_TITLE[sheet]}</h2>
