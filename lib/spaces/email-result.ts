@@ -1,4 +1,5 @@
 import 'server-only'
+import { HOME_TZ } from '@/lib/time/home-zone'
 // ONE EMAIL'S RESULTS (EMAIL-197, canvas D8 "Results of one email" / P8). What one sent email brought (RSVPs, Circle
 // joins, purchases and bookings, credited by the outcomes read), then clicks, replies, delivery and bounces from both
 // ledgers it can be on, the links people clicked, and who clicked, who did not, who bounced. Every read is gated on
@@ -46,7 +47,7 @@ export async function loadEmailResult(spaceId: string, id: string, withReplies: 
   return {
     id,
     subject: c.subject || 'Untitled email',
-    sentLine: c.status === 'sending' ? 'Sending now' : sentLine(c.sentAt, c.recipientCount, timeZone ?? 'America/Los_Angeles'),
+    sentLine: c.status === 'sending' ? 'Sending now' : sentLine(c.sentAt, c.recipientCount, timeZone ?? HOME_TZ),
     sending: c.status === 'sending',
     brought: { rsvps: o?.rsvps ?? 0, joins: o?.joins ?? 0, bought: (o?.bookings ?? 0) + (o?.purchases ?? 0) },
     clicked: fold.clicked,
