@@ -204,6 +204,11 @@ Set up the fund under **Money**, then **Donations**. If you hide the fund or it 
 yet, the Give page and its menu link go away on their own. A page of your own named Give always
 stands instead of this one.
 
+To ask for gifts on any page, add the **Give** section in the website builder (under **More**,
+"Ask for a gift"). It holds your heading, a line or two, a few amounts and one button. Each amount
+opens your Give page with that amount already picked. It wears whatever theme your site wears, and
+it hides itself while your fund is closed.
+
 ## Related
 
 - [Your menu and logo](/help/spaces/menu-and-logo)

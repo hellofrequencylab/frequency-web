@@ -980,10 +980,9 @@ export async function siteChromeBasics(space: Space, siteBase: string) {
   // /contact link would put a second Contact beside it. /contact is still served for the links that open it.
   const contactInMenu = hasContact && !pages.some((p) => p.slug !== HOME_SLUG && p.label.trim().toLowerCase() === 'contact')
   if (contactInMenu) pageLinks.push({ href: siteHref(siteBase, SITE_CONTACT_SLUG), label: 'Contact' })
-  // LIVE-4895: the Give page is served, and named in the menu, while the Space has an open fund that can take a gift.
-  // A page of the owner's own named `give` (or labelled Give) stands instead.
-  const ownGive = pages.some((p) => p.slug === SITE_GIVE_SLUG || p.label.trim().toLowerCase() === 'give') || hasPage(space.preferences, SITE_GIVE_SLUG)
-  const give = ownGive ? null : await readSiteGive(space.id)
+  // LIVE-4895: the Give page is served, and named in the menu, while the Space has an open fund that can take a gift
+  // (siteLinkMapFor sets giveHref). A page of the owner's own named `give` (or labelled Give) stands instead.
+  const give = !!siteLinks.giveHref
   if (give) pageLinks.push({ href: siteHref(siteBase, SITE_GIVE_SLUG), label: 'Give' })
   return {
     give,

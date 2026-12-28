@@ -8,6 +8,8 @@ import { publishedWebsiteSnapshot } from '@/lib/sites/editor/state'
 import { boundSiteDomain } from '@/lib/sites/site-domain'
 import { siteBaseUrl } from '@/lib/sites/seo'
 import { appOrigin } from '@/lib/sites/host'
+import { hasPage } from '@/lib/spaces/profile-pages'
+import { SITE_GIVE_SLUG, readSiteGive } from '@/lib/sites/site-give'
 
 // THE MAP FROM A SPACE'S FREQUENCY ADDRESSES TO ITS WEBSITE'S OWN PAGES (LIVE-3881). The site chrome builds it to keep its
 // own links on the site (siteLocalHref); the Spotlight builds it to send every door back to the website once the Space
@@ -38,6 +40,10 @@ export async function siteLinkMapFor(space: Space, siteBase: string): Promise<Si
   const booking = await readSiteBooking(space.id)
   const pages: readonly { slug: string; doc?: unknown }[] = publishedWebsiteSnapshot(space.preferences)?.pages ?? readProfilePages(space.preferences)
   const formPage = siteServesContactPage(space.preferences) ? null : contactFormPageSlug(pages)
+  // LIVE-4895: the site serves /give while the Space has an open fund that can take a gift. A page of the owner's own
+  // named `give` (or labelled Give) stands instead, and the map then leaves Give to that page.
+  const ownGive = pages.some((p) => p.slug === SITE_GIVE_SLUG || ('label' in p && typeof p.label === 'string' && p.label.trim().toLowerCase() === 'give')) || hasPage(space.preferences, SITE_GIVE_SLUG)
+  const giveHref = !ownGive && (await readSiteGive(space.id)) ? pageHref(siteBase, SITE_GIVE_SLUG) : null
   return {
     origin: appOrigin(),
     slug: space.slug,
@@ -46,6 +52,7 @@ export async function siteLinkMapFor(space: Space, siteBase: string): Promise<Si
     contactHref: siteServesContactPage(space.preferences) ? pageHref(siteBase, SITE_CONTACT_SLUG) : null,
     formHref: formPage ? (formPage === 'home' ? siteBase || '/' : pageHref(siteBase, formPage)) : null,
     bookHref: booking.takesBookings ? pageHref(siteBase, SITE_BOOK_SLUG) : null,
+    giveHref,
     email: readProfileData(space.preferences).email?.trim() || null,
   }
 }

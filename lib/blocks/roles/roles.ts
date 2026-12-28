@@ -21,6 +21,7 @@ import booking from './booking.role.json'
 import locations from './locations.role.json'
 import business from './business.role.json'
 import story from './story.role.json'
+import give from './give.role.json'
 
 // THE ROLE REGISTRY (docs/THEME-COHESION.md section 2, ADR-1923, LIVE-1858, LIVE-1859: seventeen roles). One *.role.json per role is the whole
 // contract: the slots a role takes, the structural variants, the parts a theme's presentation may target, the core
@@ -30,7 +31,7 @@ import story from './story.role.json'
 
 export type RoleId = 'hero' | 'steps' | 'offerings' | 'gatherings' | 'membership' | 'proof' | 'faq' | 'cta'
   | 'statement' | 'letter' | 'contact' | 'stats' | 'shop' | 'library' | 'people' | 'gallery' | 'chapters'
-  | 'firstvisit' | 'booking' | 'locations' | 'business' | 'story'
+  | 'firstvisit' | 'booking' | 'locations' | 'business' | 'story' | 'give'
 
 /** The Add-a-section headings (docs/design/frequency-builder-v3/block-editor-spec.md §6), in the order the sheet draws them. */
 export const ROLE_GROUPS = ['Welcome', 'Show up', 'Trust', 'Answer', 'More'] as const
@@ -109,6 +110,8 @@ export const ROLES: Readonly<Record<RoleId, RoleDefinition>> = {
   locations: locations as RoleDefinition,
   business: business as RoleDefinition,
   story: story as RoleDefinition,
+  // LIVE-4896: the Theme Kit feature map's Give role (Donations), the last feature row with no role.
+  give: give as RoleDefinition,
 }
 
 export const ROLE_IDS = Object.keys(ROLES) as RoleId[]
