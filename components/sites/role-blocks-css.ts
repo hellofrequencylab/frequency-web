@@ -624,9 +624,15 @@ const SERVICES_ROLE_VOICES = `
 [data-house-theme="services"][data-type="editorial"] [data-role] [data-part="title"]{font-family:var(--sv-font-accent,var(--f-display));font-weight:500;letter-spacing:-.02em;text-transform:none}
 `
 
+/** The contract theme an editor theme wears (Frequency's mapping when it has none of its own). The infographic sheet
+ *  (components/sites/infographics-css.ts) reads the same mapping. */
+export function contractThemeOf(theme: WebsiteTheme): ContractThemeId {
+  return CONTRACT_OF[theme] ?? CONTRACT_THEME_IDS[0]
+}
+
 /** The sheet for a page that carries role blocks: the active theme's contract mapping, then the structure. */
 export function roleBlocksCss(theme: WebsiteTheme): string {
-  const id = CONTRACT_OF[theme] ?? CONTRACT_THEME_IDS[0]
+  const id = contractThemeOf(theme)
   return `${coreTokensCss(id)}\n${Object.values(ROLE_CSS_CHUNKS).join('')}${id === 'services' ? SERVICES_ROLE_VOICES : ''}`
 }
 

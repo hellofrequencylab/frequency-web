@@ -8,7 +8,7 @@ published: 2026-10-12
 updated: 2026-12-27
 audience: member
 featureKeys: [website, pages]
-keywords: [site builder, custom domain, themes, publish my site, web address, dns, landing page, fonts]
+keywords: [infographic, chart, numbers, site builder, custom domain, themes, publish my site, web address, dns, landing page, fonts]
 status: published
 ---
 
@@ -163,6 +163,31 @@ heading, line, picture or button in it, and drag or resize it the same way. The 
 lists what is in the section, opens **Position and size** for the one you pick, and **Put this
 section back as the theme drew it** undoes your moves on that device. Moves show on your live site
 after you publish.
+
+### Add an infographic
+
+Open **Add**, then **Infographics**. Pick the kind that fits what you want to show:
+
+| Kind | Good for |
+|---|---|
+| **Numbers** | A few headline figures, four across, two across or as cards |
+| **Steps** | How something works, in up to six steps |
+| **Timeline** | A schedule or a day, top to bottom |
+| **Comparison** | Ways to join side by side. Type **yes** or **no** in a cell for a mark |
+| **Goal meter** | Progress toward a goal, like a fundraiser |
+| **Bar chart** | One number per month, week or group |
+| **Donut** | How a whole splits up. The percentages are worked out for you |
+| **Icon list** | What each gift or tier gives, with an icon each |
+| **Pictogram** | "8 in 10" as a row of icons |
+| **Pull quote** | Words a real person said, with their name |
+
+Every infographic starts with empty numbers, never made-up ones. An empty number shows as a dashed
+**needs a number** tag, and you cannot publish until each one is filled. Add a **Source** so visitors
+know where the numbers come from; without one the figure says **needs a source**.
+
+Screen readers hear your **Describe it** words, or the data read out when you leave that empty, and
+every figure has a **See the data** table under it. The figure takes your theme's colours and
+fonts, so it still fits if you switch themes.
 
 For the menu and logo, see [Your menu and logo](/help/spaces/menu-and-logo).
 
