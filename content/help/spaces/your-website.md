@@ -5,7 +5,7 @@ category: spaces
 order: 5
 group: Get set up
 published: 2026-10-12
-updated: 2026-12-27
+updated: 2026-12-28
 audience: member
 featureKeys: [website, pages]
 keywords: [infographic, chart, numbers, site builder, custom domain, themes, publish my site, web address, dns, landing page, fonts]
@@ -172,6 +172,10 @@ after you publish.
 
 ### Add an infographic
 
+The **Add** tab sorts everything you can add into tabs: **Sections**, **Elements**, **Live data**
+(blocks that fill from your Space), **Infographics** and **This theme** (pieces made only for your
+theme). Searching looks across every tab.
+
 Open **Add**, then **Infographics**. Pick the kind that fits what you want to show:
 
 | Kind | Good for |
@@ -186,6 +190,10 @@ Open **Add**, then **Infographics**. Pick the kind that fits what you want to sh
 | **Icon list** | What each gift or tier gives, with an icon each |
 | **Pictogram** | "8 in 10" as a row of icons |
 | **Pull quote** | Words a real person said, with their name |
+
+To add a few at once, pick a **Ready-made set** at the top of the Infographics tab, like **Our year in
+numbers** (numbers, a bar chart and a quote) or **Fundraiser goal**. The set goes in where you clicked
+**+ Add**, in order, and one **Undo** takes it all back out.
 
 Every infographic starts with empty numbers, never made-up ones. An empty number shows as a dashed
 **needs a number** tag, and you cannot publish until each one is filled. Add a **Source** so visitors

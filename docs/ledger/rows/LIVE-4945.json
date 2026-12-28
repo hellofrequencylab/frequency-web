@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4945",
+  "title": "The website editor's Add panel opens on tabs, with ready-made infographic sets from the theme",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/editor/add-panel.ts",
+    "ref": "Daniel 2026-12-27 card: build the Theme Element Library (ADR-1739 build order L2)."
+  },
+  "detail": "L2 of the Theme Element Library. lib/sites/editor/add-panel.ts sorts the palette the registry already derives (derivePickerGroups, scoped to the website surface and theme) into tabs Sections, Elements, Live data, Infographics and This theme by registry category, each block once, empty tabs dropped; other themes' family blocks never reach it. The Frequency editor draws the tabs (.seg, role tablist 'What to add'); a search looks across every tab. Infographic kinds show as rows with an icon and what each is good for. The Infographics tab leads with the theme pack's ready-made sets (presetsFor, only when every block in the set is offered); pickPreset adds the set at the insert point, in order, as one undo step. Left: Saved tab (L5 saved blocks), drawn previews per block, L4 Vera compose, v2 smart elements.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4945.mjs",
+    "evidence": "probe fails on main, passes on this branch",
+    "checked": "2026-12-28"
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
