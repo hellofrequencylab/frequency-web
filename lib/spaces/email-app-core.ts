@@ -20,8 +20,10 @@ export function emailAppHref(slug: string, tab: EmailAppTab = 'home'): string {
 }
 
 /** Which place a path is in (the nav lights it). Anything unknown under the app reads as Home. */
-export function emailAppTabOf(pathname: string | null | undefined): EmailAppTab {
+export function emailAppTabOf(pathname: string | null | undefined): EmailAppTab | null {
   const m = /^\/spaces\/[^/]+\/email\/([a-z]+)/.exec(pathname ?? '')
+  // EMAIL-234: Messages (canvas S5) is its own place with a back bar, not one of the tabs, so nothing is lit.
+  if (m?.[1] === 'messages') return null
   // Writing an email lives under Emails (the canvas lights Emails over D3).
   if (m?.[1] === 'write') return 'emails'
   const hit = EMAIL_APP_TABS.find((t) => t.key === m?.[1])

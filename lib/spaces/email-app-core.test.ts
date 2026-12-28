@@ -10,6 +10,8 @@ describe('email app core (EMAIL-190)', () => {
     expect(emailAppTabOf('/spaces/hq/email')).toBe('home')
     expect(emailAppTabOf('/spaces/hq/email/sequences/abc')).toBe('sequences')
     expect(emailAppTabOf('/spaces/hq/email/nope')).toBe('home')
+    expect(emailAppTabOf('/spaces/hq/email/messages')).toBeNull()
+    expect(emailAppTabOf('/spaces/hq/email/messages/abc')).toBeNull()
   })
   it('sends a place not built yet to its old page', () => {
     expect(emailTabHref('hq', 'home')).toBe('/spaces/hq/email')
