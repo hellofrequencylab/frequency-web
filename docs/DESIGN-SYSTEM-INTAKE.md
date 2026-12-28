@@ -87,3 +87,9 @@ When the zip arrives:
 5. Meld rules that stay on: no set day, time or length anywhere (owner, 2026-12-09); the main action is RSVP to the
    next session; no prices; no "Midnight"; no violet #5B3FD0. A design sentence that breaks one goes under
    `copyRulings` with the owner's words.
+
+Meld's export drew the flyer and the session post but no table card or lesson card. Those two, and the PDFs beside
+the flyer and the table card, are drawn from `scripts/meld-kit-art/*.html` with the export's own CSS and script:
+`node scripts/meld-render-kit.mjs --ds <unzipped 03-design-system>` rewrites all six files in `public/programs/meld/`
+(LIVE-4873). Edit the art there, never the pictures. The flyer and table card print in black and white; the season
+line names the season's span (Dec 21 to Mar 20), never a start date that has passed.

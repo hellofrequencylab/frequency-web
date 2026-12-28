@@ -1,4 +1,7 @@
+import Link from 'next/link'
+import { BarChart3, Home, Mail, Settings, Users, Workflow, type LucideIcon } from 'lucide-react'
 import { UnderlineTabs } from '@/components/ui/underline-tabs'
+import { envFlag } from '@/lib/env/string'
 
 // THE SPACE EMAIL TABS (SCAN-1445). Email is one place with three views: Campaigns (write and send),
 // Design (the canvas editor) and Style (the default colors). Each view keeps its own address, so every
@@ -35,8 +38,49 @@ function homeTabs(slug: string) {
 const ACTIVE_TAB = { home: 0, emails: 1, write: 1, sequences: 2, audiences: 3, results: 4, settings: 5 } as const
 export type SpaceEmailView = keyof typeof ACTIVE_TAB
 
+const ICONS: readonly LucideIcon[] = [Home, Mail, Workflow, Users, BarChart3, Settings]
+
+// THE EMAIL FRAME (EMAIL-176, screen C02). Behind EMAIL_FRAME_V2_ENABLED, from laptop width up the six places stand
+// as a side nav to the left of the page (heading and all), like the screens; below that the tab strip stays. The
+// page keeps its own markup: the nav marks itself, and one scoped rule turns its parent into two columns, so no
+// template or page wrapper changes. Never the core theme's CSS.
+const FRAME_CSS = `@media (min-width:1024px){
+:where(*):has(> [data-email-frame-nav]){display:grid;grid-template-columns:13rem minmax(0,1fr);column-gap:2.5rem;align-items:start}
+:where(*):has(> [data-email-frame-nav]) > *{grid-column:2}
+:where(*):has(> [data-email-frame-nav]) > [data-email-frame-nav]{grid-column:1;grid-row:1 / span 40;position:sticky;top:calc(var(--app-header-h, 4rem) + 1rem)}
+}`
+
 export function SpaceEmailTabs({ slug, view }: { slug: string; view?: SpaceEmailView }) {
   if (!view) return <UnderlineTabs label="Email" tabs={spaceEmailTabs(slug)} />
   const tabs = homeTabs(slug)
-  return <UnderlineTabs label="Email" tabs={tabs} activeHref={tabs[ACTIVE_TAB[view]].href} />
+  const active = tabs[ACTIVE_TAB[view]].href
+  if (!envFlag('EMAIL_FRAME_V2_ENABLED')) return <UnderlineTabs label="Email" tabs={tabs} activeHref={active} />
+  return (
+    <>
+      <style href="space-email-frame" precedence="medium">{FRAME_CSS}</style>
+      <div className="lg:hidden">
+        <UnderlineTabs label="Email" tabs={tabs} activeHref={active} />
+      </div>
+      <nav data-email-frame-nav="" aria-label="Email" className="hidden space-y-1 lg:block">
+        <p className="px-3 pb-2 text-card-title font-bold text-text">Email</p>
+        {tabs.map((t, i) => {
+          const Icon = ICONS[i]
+          const on = t.href === active
+          return (
+            <Link
+              key={t.href}
+              href={t.href}
+              aria-current={on ? 'page' : undefined}
+              className={`flex min-h-11 items-center gap-3 rounded-control px-3 text-body-sm font-semibold transition-colors ${
+                on ? 'bg-surface-elevated text-text' : 'text-muted hover:bg-surface-elevated hover:text-text'
+              }`}
+            >
+              <Icon className="h-4 w-4 shrink-0" aria-hidden />
+              {t.label}
+            </Link>
+          )
+        })}
+      </nav>
+    </>
+  )
 }
