@@ -74,4 +74,10 @@ describe('EMAIL-192 email editor', () => {
     expect(emailWriteHref('hq', { start: 'event' })).toBe('/spaces/hq/email/write?start=event')
     expect(emailAppTabOf('/spaces/hq/email/write/abc')).toBe('emails')
   })
+
+  it('plainWords takes every tag out and decodes each entity once', () => {
+    expect(plainWords('Hi <b>Sam</b><br>next')).toBe('Hi Sam\nnext')
+    expect(plainWords('&amp;lt;b&amp;gt; &amp; &lt;3')).toBe('&lt;b&gt; & <3')
+    expect(plainWords('<scr<script>ipt>alert(1)</script>')).not.toMatch(/<script/i)
+  })
 })
