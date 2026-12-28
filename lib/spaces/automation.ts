@@ -1128,6 +1128,43 @@ export function automationTemplateById(id: string): SpaceAutomationTemplate | nu
  * Returns the new sequence id. Fail-closed on permission; step / rule inserts are best-effort (the
  * sequence is the anchor and always lands first).
  */
+/**
+ * EMAIL-194 (canvas D6 "New and empty", Draft it): a new sequence started by one moment. The sequence is
+ * created OFF with no emails, plus its auto-enroll rule pointing at it; a sequence that is off never enrolls anyone
+ * (drip-enroll.ts), so nothing sends until the owner writes an email and turns it on. Gated like a template.
+ */
+export async function createTriggeredSequence(
+  spaceId: string,
+  trigger: unknown,
+  nameRaw: unknown,
+): Promise<ActionResult<{ sequenceId: string }>> {
+  const gate = await requireAutomationEditor(spaceId)
+  if ('error' in gate) return gate
+  const triggerEvent = normalizeTrigger(trigger)
+  if (!triggerEvent) return fail('Pick what should start it.')
+  const name = normalizeName(nameRaw) || 'New sequence'
+  const createdBy = await getMyProfileId()
+  let sequenceId: string
+  try {
+    const { data, error } = await table('space_drip_sequences')
+      .insert([{ space_id: spaceId, name, audience: {}, enabled: false, created_by: createdBy }])
+      .select(SEQ_COLS)
+      .maybeSingle()
+    if (error || !data) return fail('Could not start the sequence. Try again.')
+    sequenceId = String(data.id)
+  } catch {
+    return fail('Could not start the sequence. Try again.')
+  }
+  try {
+    await table('space_automation_rules')
+      .insert([{ space_id: spaceId, name, trigger_event: triggerEvent, action_type: 'email_audience', action_config: { sequenceId }, enabled: true, created_by: createdBy }])
+      .then(() => undefined)
+  } catch {
+    /* best-effort: without it the sequence still works as one started by hand */
+  }
+  return ok({ sequenceId })
+}
+
 export async function instantiateAutomationTemplate(
   spaceId: string,
   templateId: string,
