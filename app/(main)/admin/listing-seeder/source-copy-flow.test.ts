@@ -3,7 +3,7 @@ const h = vi.hoisted(() => ({ row: null as Record<string, unknown> | null, raw: 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/lib/staff', () => ({ requireStaffCap: async () => { if (!h.authorized) throw new Error('Forbidden') } }))
-vi.mock('@/lib/auth', () => ({ getMyProfileId: async () => 'operator' }))
+vi.mock('@/lib/auth', () => ({ getMyProfileId: async () => 'operator', getCallerProfile: async () => ({ id: 'operator', webRole: 'none' }) }))
 vi.mock('@/lib/library/ingest', () => ({ ingestImageBytes: vi.fn() }))
 vi.mock('@/lib/listing-seeder/extract', () => ({ extractListing: async () => h.raw }))
 vi.mock('@/lib/listing-seeder/dedupe', () => ({ findSimilarSeededListings: async () => [] }))
@@ -52,7 +52,7 @@ describe('actual listing intake and review persistence', () => {
     expect(read?.model.sections.flatMap((s) => s.fields).find((f) => f.path === 'title')?.raw).toBe('My own bike title')
   })
   it('removes historical generated prose before returning the review model without writing on read', async () => {
-    h.row = { id: 'intake', kind: 'classifieds', status: 'review', inputs: { pastedText: 'bike' },
+    h.row = { id: 'intake', kind: 'classifieds', status: 'review', created_by: 'operator', inputs: { pastedText: 'bike' },
       draft: { kind: 'classifieds', title: 'Invented title', description: 'Invented body' },
       ledger: { title: [{ kind: 'generated', confidence: 1 }], description: [{ kind: 'fact', snippet: 'bike', confidence: 1 }] },
     }
