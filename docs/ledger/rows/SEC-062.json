@@ -1,0 +1,19 @@
+{
+  "id": "SEC-062",
+  "title": "Hosts see only their own circles' held completions and series counts, and member reports are validated",
+  "lane": "hygiene",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "docs/DEPLOY-SAFETY.md",
+    "ref": "Aikido AI code audit 2026-12-28 (owner: \"deeply integrate with our Aikido account\" and \"fix all these issues\"): Unscoped verification queue discloses activity from other circles (lib/crew/verification-queue.ts), Series refund preview discloses ticket counts for unauthorized occurrences (events/admin-actions.ts), Authenticated members can flood the marketplace moderation queue with unvalidated reports (marketplace/report-actions.ts)"
+  },
+  "detail": "listHeldCompletions filters by status and the verification flag only, so a host gets held completions from circles they do not manage. getCancelRefundCount authorizes the seed event and counts every occurrence in the series. Marketplace product, order and profile reports insert without checking the target exists, with no rate limit or dedupe. LIVE TODAY: a small information leak to hosts and a noise risk for staff; no member data beyond counts and completion entries.",
+  "verify": {
+    "kind": "manual",
+    "checked": "2026-12-28",
+    "evidence": "Open in Aikido's AI Code Analysis (frequency-web) on 2026-12-28, three findings at priority 56, 43 and 39."
+  },
+  "wave": "W7"
+}

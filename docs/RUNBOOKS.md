@@ -831,6 +831,8 @@ The same switch shows the Autopilot section at the top of a Space's Automation p
 
 **Voice in the Email app (EMAIL-205).** Same switch. The app's Tell Vera on Home has the mic (`components/frequency/email/vera-voice.tsx`, wrapped by `EmailVoice` in `app/(main)/spaces/[slug]/email/page.tsx`).
 
+**Voice in the Email app (EMAIL-205).** Same switch. The app's Tell Vera on Home has the mic (`components/frequency/email/vera-voice.tsx`, wrapped by `EmailVoice` in `app/(main)/spaces/[slug]/email/page.tsx`).
+
 **One Sequences builder (EMAIL-166).** `SEQUENCES_BUILDER_ENABLED` defaults off. On, a Space's Automation page lists an Open link per sequence, and `?sequence=<id>` renders `SequenceBuilder` (`components/spaces/automation/sequence-builder.tsx`) in place of the list: the trigger read from the rules that enroll into it (`SpaceAutomationRule.sequenceId`, from `action_config.sequenceId`), each wait and email (`buildSequenceFlow`, `lib/spaces/sequence-flow.ts`), the stop rules (the `stopDripEnrollments` seams), and Sends as. Every write is an existing automation action, so the runner's consent, caps, quiet hours and stops are unchanged. An unknown id falls back to the list. To stop it, unset the switch. **Gate:** staff Spaces for a week on phone and desktop, then everyone.
 
 **Each step with its results (EMAIL-188).** `SEQUENCE_STEP_STATS_ENABLED` defaults off. On, the Sequences builder shows "N clicked" on each email card and Sent, Clicked and Replied for the picked email (screen D6c), read by `listSequenceStepStats` (`lib/spaces/automation.ts`) and counted by `lib/spaces/sequence-step-stats.ts`. Sent: the drip runner now stamps `context.step_sent[<order>]` on each personal send; older personal enrollments count every email up to `context.last_step_sent`. Clicked: the step's /q links (titles "Outreach <enrollment> step <n>"), minus mail scanner clicks in the first two minutes. Replied: the first inbound message in the enrollment's conversation after it started, credited to the last email sent before it. Space mode sequences show Sent only (their clicks are not tied to a step yet). Read only; to stop it, unset the switch. **Gate:** staff on Frequency for a day, then everyone.
@@ -1695,3 +1697,18 @@ It also turns on the Chemistry panel for Space admins on their own projects (`li
 **Reading it.** `select status, count(*) from fifth_seats group by status;` and `select kind, count(*) from fifth_seat_events group by kind;`. The Console count includes only confirmed, real people (`lib/metrics/core.ts` `classifyPerson`), so it is at most the `reserved` row of the first query. Events are `fifthseat.viewed`, `fifthseat.reserve_started`, `fifthseat.reserved`, `fifthseat.invite_opened` and `fifthseat.released`; all but the page view stay first-party and never reach an ad pixel.
 
 **Turn it off.** Blank the variable and redeploy. Every reservation stays exactly as it is, anyone with a seat on record can still open the page, and new visitors get the 404 again.
+
+## Aikido security alerts
+
+**What it is (SEC-063).** Aikido scans every repo daily and posts a webhook to `https://frequencylocal.com/api/webhooks/aikido`. The route (`lib/security/aikido-alert.ts`) checks the `X-Aikido-Webhook-Signature` HMAC against `AIKIDO_WEBHOOK_SECRET` and refuses a delivery older than five minutes. A new or overdue critical or high finding, a failed Aikido CI gate or a Zen attack emails the active janitors and admins (at most five), once per finding. Medium and low findings stay in the Aikido feed. Webhooks work on Aikido's free plan; its own email and Slack alerts do not.
+
+**Turn it on.** Gate, in order, all **owner** unless tagged:
+
+1. In Aikido, Settings > Integrations > Webhooks: Add secret, copy it once, and save it in Vercel Production as `AIKIDO_WEBHOOK_SECRET`.
+2. **agent** adds the webhooks (`issue.open.created`, `issue.sla.breached`, `ci.gate.failed`) pointing at the route, and confirms an unsigned POST answers 401.
+3. Set `AIKIDO_ALERTS_ENABLED=1` in Vercel Production. Until then a signed event answers `{"alerted":false,"reason":"alerts off"}` and nobody is emailed.
+
+**Turn it off.** Unset `AIKIDO_ALERTS_ENABLED`. To stop deliveries too, delete the webhooks in Aikido.
+
+**Reading findings from a cloud session.** `AIKIDO_CLIENT_ID` and `AIKIDO_CLIENT_SECRET` (a read-only API client: issues, repositories, pentests) live in the Claude Code cloud environment, with `app.aikido.dev` allowed. Token: `POST https://app.aikido.dev/api/oauth/token` with basic auth and `{"grant_type":"client_credentials"}`; then `GET /api/public/v1/open-issue-groups?page=N`.
+

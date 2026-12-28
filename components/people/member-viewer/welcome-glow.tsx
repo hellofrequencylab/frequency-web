@@ -1,24 +1,20 @@
 'use client'
 
-import { useCallback, useState, useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { Check, HandHeart, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { isError } from '@/lib/action-result'
-import { MemberComposer } from '@/components/admin/crm/member-composer'
-import {
-  markWelcomedAction,
-  sendWelcomeAction,
-  startWelcomeDraftAction,
-} from '@/components/admin/crm/welcome-actions'
+import { markWelcomedAction } from '@/components/admin/crm/welcome-actions'
 import type { MemberSummary } from './types'
 
 // THE PERSONAL WELCOME GLOW (LIVE-2340). On the Resonance CRM roster, a member who has not had their personal
 // welcome carries a glowing "Say hi" mark (the style system's primary glow + the freq-glow breath, still under
-// reduced motion). Pressing it opens the member composer on a pre-filled, editable welcome addressed to that one
-// member. The send is a person pressing Send through the ordinary gated 1:1 send; it records the welcome so the glow
-// clears. Nothing is ever sent automatically. Semantic tokens only; admin chrome, never Space-themed. No em dashes.
+// reduced motion). Pressing it opens the pre-filled welcome in the Email app's writer (LIVE-4959, the roster's
+// openWelcome); sending it there clears the glow. When the app is not open to the viewer, this small pop-up says so
+// and still lets them mark the member as welcomed (EMAIL-210: there is no second composer). Nothing is ever sent
+// automatically. Semantic tokens only; admin chrome, never Space-themed. No em dashes.
 
 /** The glowing pill on a roster row or card. It sits INSIDE the row's option (a listbox may only hold options),
  *  so it is a mark, not a second control: a pointer press opens the welcome without selecting the row, and its
@@ -73,7 +69,8 @@ export function WelcomeBanner({
   )
 }
 
-/** The welcome pop-up: the member composer on a pre-filled welcome draft, pinned to this one member. */
+/** The welcome pop-up for a viewer the Email app is not open to: no composer (the welcome is written in the app),
+ *  only a note and "Already said hi" for a welcome that happened elsewhere. */
 export function WelcomeDialog({
   member,
   onClose,
@@ -86,16 +83,6 @@ export function WelcomeDialog({
   const profileId = member?.id ?? ''
   const [marking, startMarking] = useTransition()
   const [markError, setMarkError] = useState<string | null>(null)
-
-  const startDraft = useCallback(() => startWelcomeDraftAction(profileId), [profileId])
-  const send = useCallback(
-    async (campaignId: string) => {
-      const res = await sendWelcomeAction(campaignId, profileId)
-      if (!isError(res) && res.data.recipientCount > 0) onWelcomed(profileId)
-      return res
-    },
-    [profileId, onWelcomed],
-  )
 
   const markDone = () =>
     startMarking(async () => {
@@ -114,47 +101,34 @@ export function WelcomeDialog({
       open={!!member}
       onClose={onClose}
       ariaLabel={member ? `Welcome ${member.displayName}` : 'Personal welcome'}
-      className="max-w-4xl !mt-0"
+      className="max-w-md !mt-0"
     >
       {member && (
-        <div className="flex max-h-[calc(100vh-4rem)] flex-col overflow-hidden rounded-card border border-border bg-surface lift-3">
-          <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-5 py-3">
-            <div className="min-w-0">
-              <h3 className="truncate text-body-sm font-bold text-text">Welcome {member.displayName}</h3>
-              <p className="truncate text-2xs text-muted">
-                A personal hello from you. Make it yours, then send. It saves as you type.
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              <Button type="button" size="sm" variant="ghost" onClick={markDone} disabled={marking}>
-                <Check className="h-3.5 w-3.5" aria-hidden /> Already said hi
-              </Button>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close"
-                className="rounded-control p-1.5 text-subtle transition-colors hover:bg-surface-elevated hover:text-text"
-              >
-                <X className="h-4 w-4" aria-hidden />
-              </button>
-            </div>
+        <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 lift-3">
+          <div className="flex items-start justify-between gap-3">
+            <h3 className="min-w-0 truncate text-body-sm font-bold text-text">Welcome {member.displayName}</h3>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="rounded-control p-1.5 text-subtle transition-colors hover:bg-surface-elevated hover:text-text"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </button>
           </div>
+          <p className="text-body-sm text-muted">
+            Personal welcomes are written in Email, which only Frequency&apos;s email managers can open. If you already said
+            hi another way, mark it here and the glow clears.
+          </p>
           {markError && (
-            <p role="alert" className="border-b border-border px-5 py-2 text-meta text-danger">
+            <p role="alert" className="text-meta text-danger">
               {markError}
             </p>
           )}
-          <div className="min-h-0 flex-1 overflow-y-auto p-5">
-            <MemberComposer
-              key={member.id}
-              profileId={member.id}
-              email=""
-              displayName={member.displayName}
-              title="Personal welcome"
-              lockAudience
-              startDraft={startDraft}
-              sendAction={send}
-            />
+          <div className="flex justify-end">
+            <Button type="button" size="sm" variant="secondary" onClick={markDone} disabled={marking}>
+              <Check className="h-3.5 w-3.5" aria-hidden /> Already said hi
+            </Button>
           </div>
         </div>
       )}

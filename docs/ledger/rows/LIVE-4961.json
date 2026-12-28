@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4961",
+  "title": "The member and admin pages are near-white: the tan sand canvas, cream glass and brown shadows are gone",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/themes/frequency.css",
+    "ref": "owner 2026-12-28: \"Do a full styles sweep of every page and get rid of all the old dawn colors. There's a tan / canvas behind the main area when that should be closer to white. The feed page looks a little muddy. The aim is to have almost white background with tasteful gradients placed here and there for a little light texture.\" (thread \"Brighten every page to near-white\")"
+  },
+  "detail": "FOUND 2026-12-28 on production signed in (/feed, /cart, /circles, /journeys, /admin) by walking computed backgrounds: the member rooms still drew the Commons export's warm ramp (--fq-sand-50 #FBF7F0, -100 #F5EDE1, -200 #EADDCA, --fq-linen #FFFDF9), its cream glass panel (rgba(255,252,246,.7) to rgba(255,248,238,.34)) under every .panel, post and hero, brown-cast card and dock shadows, a tan photo placeholder (#EFE6D9) on Circles, Journeys and feed explore tiles, a cream Space chip in the admin console, a peach haze in the hero auras and an orchid ambient orb; plus a 6% overlay grain that read as grey speckle. Fix, CSS only, day member skin wrapper only (never :root, so Space websites keep the export sand; Stage and night untouched): one NEAR-WHITE ROOM block in app/themes/frequency.css turns the ramp cool near-white (#FBFCFD / #F2F5F8 / #E4EAEF / #FFFFFF), the glass white with a cool shadow, the haze sky, the sage and the orchid orb seaglass; the generated kit sheets are overridden from that file (placeholder, hover, Space chip, card/dock/drawer shadows, grain .035), never edited. After the fix no member or admin route scanned (18 + 5) paints a warm light background. Texture stays: the sky / aqua / seaglass wash, orbs and auras.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4961.mjs",
+    "note": "Passes once the member skin wrapper sets the near-white ramp and white glass, the photo placeholder reads the sunken token, and nothing of it is on :root."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
