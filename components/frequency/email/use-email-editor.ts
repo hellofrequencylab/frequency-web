@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { checkSpaceEmailDraft, saveSpaceEmailDraft, sendSpaceTestEmail } from '@/lib/spaces/email-drafts'
 import { setSpaceCampaignLook } from '@/lib/spaces/campaigns-actions'
 import { checkSequenceStepDesign, saveSequenceStepDesign, sendSequenceStepDesignTest } from '@/lib/spaces/sequence-step-design-actions'
+import { checkNurtureStepDesign, saveNurtureStepDesign, sendNurtureStepTest } from '@/lib/nurture/design-actions'
 import type { CampaignLook } from '@/lib/spaces/campaign-look'
 import {
   SAVE_AFTER_MS,
@@ -44,13 +45,15 @@ export interface EditorInput {
   readOnly: boolean
   /** EMAIL-202: the writer edits one sequence step (`id` is the step's). It saves, checks and tests through the step's
    *  own actions; a step has no list and no look of its own, so Review and send and Plain or Theme do not apply. */
-  step?: boolean
+  step?: boolean | 'nurture'
 }
 
-const keepKey = (id: string, step = false) => `fq-email-editor:${step ? 'step:' : ''}${id}`
+const keepKey = (id: string, step: boolean | 'nurture' = false) => `fq-email-editor:${step ? 'step:' : ''}${id}`
 
 /** The three server calls the writer makes, for a campaign or for a sequence step. */
-function actionsFor(step: boolean) {
+function actionsFor(step: boolean | 'nurture') {
+  // EMAIL-203: a Frequency subscriber series email (nurture_steps), edited with the marketing gate.
+  if (step === 'nurture') return { save: saveNurtureStepDesign, check: checkNurtureStepDesign, test: (spaceId: string, id: string) => sendNurtureStepTest(spaceId, id) }
   return step
     ? { save: saveSequenceStepDesign, check: checkSequenceStepDesign, test: (spaceId: string, id: string) => sendSequenceStepDesignTest(spaceId, id) }
     : { save: saveSpaceEmailDraft, check: checkSpaceEmailDraft, test: (spaceId: string, id: string) => sendSpaceTestEmail(spaceId, id) }
@@ -58,7 +61,7 @@ function actionsFor(step: boolean) {
 
 export function useEmailEditor(input: EditorInput) {
   const { spaceId, slug, id, readOnly } = input
-  const step = input.step === true
+  const step = input.step ?? false
   const act = useMemo(() => actionsFor(step), [step])
   const [now, setNow] = useState<Snapshot>({ blocks: input.blocks, subject: input.subject, preheader: input.preheader })
   const [past, setPast] = useState<Snapshot[]>([])
@@ -322,6 +325,7 @@ export function useEmailEditor(input: EditorInput) {
     canRedo: future.length > 0,
     readOnly,
     step,
+    noPreheader: step === 'nurture',
     change,
     undo,
     redo,
