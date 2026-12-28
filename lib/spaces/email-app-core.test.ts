@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { comingUpWhen, emailAppHref, emailAppTabOf, emailNeedsCount, emailTabHref, needsLine, spaceInitial } from './email-app-core'
+import { comingUpWhen, emailAppHref, emailAppTabOf, emailNeedsCount, emailTabHref, emailWriteHref, needsLine, spaceInitial } from './email-app-core'
 
 describe('email app core (EMAIL-190)', () => {
   it('addresses each place, Home at the root', () => {
@@ -14,9 +14,12 @@ describe('email app core (EMAIL-190)', () => {
   it('sends a place not built yet to its old page', () => {
     expect(emailTabHref('hq', 'home')).toBe('/spaces/hq/email')
     expect(emailTabHref('hq', 'emails')).toBe('/spaces/hq/email/emails')
-    expect(emailTabHref('hq', 'audiences')).toBe('/spaces/hq/settings/email?view=audiences')
+    expect(emailTabHref('hq', 'audiences')).toBe('/spaces/hq/email/audiences')
     expect(emailTabHref('hq', 'sequences')).toBe('/spaces/hq/email/sequences')
     expect(emailTabHref('hq', 'results')).toBe('/spaces/hq/settings/email?view=results')
+  })
+  it('opens a new email with a list picked', () => {
+    expect(emailWriteHref('hq', { to: 'tag:Course leads' })).toBe('/spaces/hq/email/write?to=tag%3ACourse%20leads')
   })
   it('counts what needs the owner and says it plainly', () => {
     expect(emailNeedsCount({ waiting: 0, failed: null })).toBe(0)

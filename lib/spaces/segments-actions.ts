@@ -22,6 +22,8 @@ import { fail, type ActionResult } from '@/lib/action-result'
 // list in the picker reflects a create / update / delete.
 function revalidateEmail(slug: string) {
   revalidatePath(`/spaces/${slug}/settings/email`)
+  // EMAIL-195: the Audiences screen in the Email app reads the same segments.
+  revalidatePath(`/spaces/${slug}/email`, 'layout')
 }
 
 /** Save the current filter as a named segment. Gated on canEditProfile (see the implementation). */

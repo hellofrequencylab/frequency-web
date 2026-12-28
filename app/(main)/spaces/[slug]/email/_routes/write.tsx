@@ -15,12 +15,14 @@ import { EmailEditorFailed, EmailEditorStart } from '@/components/frequency/emai
 
 /** A NEW EMAIL (/email/write). The page draws "Opening an email" and the browser makes the draft, so a link that
  *  is only prefetched never makes one. A start from Home (?start=event) fills the first words. */
-export async function EmailWriteNew({ slug, start }: { slug: string; start?: string | string[] }) {
+export async function EmailWriteNew({ slug, start, to }: { slug: string; start?: string | string[]; to?: string | string[] }) {
   const app = await resolveEmailApp(slug)
   if (!app) notFound()
   if (app.locked) redirect(`/spaces/${slug}/settings/email`)
   if (app.readOnly) redirect(emailTabHref(app.space.slug, 'emails'))
-  return <EmailEditorStart spaceId={app.space.id} slug={app.space.slug} start={asEmailStart(start)} />
+  // "Email these people" (?to=<list>) picks the list, which the server checks is one of this Space's.
+  const list = typeof to === 'string' && to.length <= 160 ? to : null
+  return <EmailEditorStart spaceId={app.space.id} slug={app.space.slug} start={asEmailStart(start)} to={list} />
 }
 
 /** WRITE ONE EMAIL (/email/write/<id>). The editor opens a draft or a failed email; one that has gone out or is

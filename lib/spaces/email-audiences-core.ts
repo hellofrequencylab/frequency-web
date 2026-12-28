@@ -159,3 +159,19 @@ export function personInitials(name: string | null, email: string): string {
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase()
   return email.slice(0, 2).toUpperCase()
 }
+
+/** The Audiences screen in the Email app (EMAIL-195, D7 / P10) for one list, or the list of lists. Pure. */
+export function audienceAppHref(slug: string, key?: string | null): string {
+  const base = `/spaces/${encodeURIComponent(slug)}/email/audiences`
+  return key ? `${base}?aud=${encodeURIComponent(key)}` : base
+}
+
+/** The rule rows a list opens with when it is duplicated into a new audience. Null for a list no rule can say
+ *  (everyone in your contacts, or a saved audience with rules the editor does not draw). Pure. */
+export function duplicateRulesFor(key: string): { kind: 'event' | 'circle' | 'membership' | 'tag'; value: string }[] | null {
+  if (key.startsWith('tag:')) return [{ kind: 'tag', value: key.slice(4) }]
+  if (key.startsWith('event:')) return [{ kind: 'event', value: key }]
+  if (key.startsWith('circle:')) return [{ kind: 'circle', value: key }]
+  if (key === 'members' || key.startsWith('tier:')) return [{ kind: 'membership', value: key }]
+  return null
+}

@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { emailAppHref } from '@/lib/spaces/email-app-core'
 import { Icon, type EmailIconName } from './icons'
+import { Suspense } from 'react'
 import { EmailNavLinks, EmailTabBar } from './frame-nav'
 import { EmailSpaceSwitch, type SwitchSpace } from './space-switch'
 import { EmailSendQueue } from './send-queue'
@@ -40,7 +41,7 @@ export function EmailFrame({ slug, spaces, needs, children }: { slug: string; sp
           <EmailSpaceSwitch spaces={spaces} needs={needs} />
         </nav>
         <EmailSendQueue>{children}</EmailSendQueue>
-        <EmailTabBar slug={slug} />
+        <Suspense fallback={null}><EmailTabBar slug={slug} /></Suspense>
       </div>
     </div>
   )

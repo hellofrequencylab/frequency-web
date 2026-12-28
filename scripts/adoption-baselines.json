@@ -2165,6 +2165,13 @@
         {
           "at": "2026-12-28",
           "from": 78,
+          "to": 79,
+          "direction": "raised",
+          "reason": "EMAIL-195 Audiences: the new audience name field is the canvas D7 bare h2 input, styled by the email kit"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 79,
           "to": 60,
           "direction": "lowered",
           "reason": "EMAIL Email app: bare inputs go through the kit primitive (kit-field.tsx)"
@@ -2176,7 +2183,7 @@
         "direction": "lowered",
         "basis": "a76a8556a0ed",
         "reason": "EMAIL Email app: bare inputs go through the kit primitive (kit-field.tsx)",
-        "from": 78
+        "from": 79
       }
     },
     {
