@@ -111,6 +111,32 @@ export function followUpEmails(sends: readonly OneEmailSend[], events: readonly 
   return new Set(fold.clickers.filter((p) => !link || (fold.clickedLinks.get(p.email) ?? []).includes(link)).map((p) => p.email))
 }
 
+/** EMAIL-222 (D8 / P8c "Where people clicked"): the email as it went out, with a count beside each link people
+ *  clicked (the same words linkLabel gives the list). Scripts and event handlers are dropped, links go nowhere (the
+ *  map is a picture), and a link nobody clicked gets no badge. The colors are written in the email's own inline style,
+ *  like every email the shell compiles. Pure. */
+export function markClicks(html: string, counts: ReadonlyMap<string, number>): string {
+  // Repeat until nothing changes, so a removal cannot stitch a new <script or on= together. The map also renders in
+  // an iframe with an empty sandbox, so nothing in it can run either way.
+  let safe = html
+  for (let prev = ''; prev !== safe; ) {
+    prev = safe
+    safe = safe
+      .replace(/<script\b[\s\S]*?<\/script\b[^>]*>/gi, '')
+      .replace(/<\/?script\b[^>]*>?/gi, '')
+      .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+  }
+  return safe.replace(/<a\b([^>]*?)\bhref\s*=\s*("([^"]*)"|'([^']*)')([^>]*)>([\s\S]*?)<\/a>/gi, (_m, pre: string, _q: string, dq: string | undefined, sq: string | undefined, post: string, inner: string) => {
+    const url = (dq ?? sq ?? '').replace(/&amp;/g, '&')
+    const n = /^https?:/i.test(url) ? counts.get(linkLabel(url)) ?? 0 : 0
+    const link = `<a${pre}${post} aria-disabled="true" tabindex="-1">${inner}</a>`
+    if (!n) return link
+    // token-ok: email HTML carries its own inline colors (no stylesheet reaches a sandboxed email), like the shell's
+    const badge = `<span style="display:inline-block;vertical-align:middle;margin-left:8px;min-width:30px;height:28px;padding:0 11px;border-radius:999px;background:rgb(30,27,24);color:rgb(255,255,255);font:600 14px/28px Arial,sans-serif;text-align:center;box-shadow:0 0 0 3px rgb(255,255,255)" aria-label="${n} ${n === 1 ? 'person' : 'people'} clicked">${n}</span>`
+    return `${link}${badge}`
+  })
+}
+
 /** "Sent Dec 18 to 248 people". Pure. */
 export function sentLine(sentAt: string | null, recipients: number, timeZone: string): string {
   const who = `${recipients.toLocaleString('en-US')} ${recipients === 1 ? 'person' : 'people'}`

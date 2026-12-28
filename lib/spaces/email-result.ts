@@ -7,8 +7,13 @@ import { HOME_TZ } from '@/lib/time/home-zone'
 
 import { listSpaceCampaigns } from '@/lib/spaces/campaigns'
 import { loadSpaceEmailOutcomes } from '@/lib/spaces/email-outcomes'
-import { oneCampaignLedger } from '@/lib/spaces/email-analytics'
-import { foldOneEmail, sentLine, type OneEmailPerson } from '@/lib/spaces/email-result-core'
+import { oneCampaignLedger, sentCampaignContent } from '@/lib/spaces/email-analytics'
+import { foldOneEmail, markClicks, sentLine, type OneEmailPerson } from '@/lib/spaces/email-result-core'
+import { compileBlockCampaign } from '@/lib/spaces/block-campaign'
+import { renderCampaignHtml } from '@/lib/spaces/campaign-html'
+import { normalizeCampaignLook } from '@/lib/spaces/campaign-look'
+import { spaceEmailBrand } from '@/lib/spaces/email-colors'
+import { getSpaceById } from '@/lib/spaces/store'
 
 export interface ResultPerson {
   email: string
@@ -35,6 +40,26 @@ export interface EmailResultView {
   people: { clicked: ResultPerson[]; quiet: ResultPerson[]; bounced: ResultPerson[]; replied: ResultPerson[] | null }
   /** EMAIL-221: everyone it reached who did not click (bounces left out), whole, for "Send it again". */
   quietCount: number
+  /** EMAIL-222 (D8 / P8c): the email as it went out, with a count beside each clicked link. Null when it cannot be drawn. */
+  mapHtml: string | null
+}
+
+/** EMAIL-222: draw one sent email the way it went out (designed or plain, the Space's brand and look), then mark
+ *  its clicked links. Null when it cannot be read or compiles to nothing. Never throws. */
+async function clickMap(spaceId: string, id: string, links: { label: string; count: number }[]): Promise<string | null> {
+  try {
+    const [content, space] = await Promise.all([sentCampaignContent(spaceId, id), getSpaceById(spaceId)])
+    if (!content) return null
+    const brand = space ? spaceEmailBrand(space) : undefined
+    const look = normalizeCampaignLook(content.look)
+    const designed = !content.body.trim() && content.blockJson
+      ? await compileBlockCampaign({ blockJson: content.blockJson, subject: content.subject, preheader: content.preheader, brand, look })
+      : null
+    const html = designed?.html ?? (content.body.trim() ? renderCampaignHtml(content.body, { brand, preheader: content.preheader, look }) : '')
+    return html ? markClicks(html, new Map(links.map((l) => [l.label, l.count]))) : null
+  } catch {
+    return null
+  }
 }
 
 export async function loadEmailResult(spaceId: string, id: string, withReplies: boolean, timeZone: string | null): Promise<EmailResultView | null> {
@@ -49,6 +74,7 @@ export async function loadEmailResult(spaceId: string, id: string, withReplies: 
   ])
   if (!ledger) return null
   const fold = foldOneEmail(ledger.sends, ledger.events)
+  const mapHtml = await clickMap(spaceId, id, fold.links)
   const quietCount = foldOneEmail(ledger.sends, ledger.events, Infinity).quiet.length
   const o = outcomes.rows.find((r) => r.campaignId === id)
   const person = (what: (p: OneEmailPerson) => string) => (p: OneEmailPerson): ResultPerson => ({ email: p.email, name: ledger.names.get(p.email) ?? null, what: what(p) })
@@ -71,5 +97,6 @@ export async function loadEmailResult(spaceId: string, id: string, withReplies: 
       replied: repliers ? repliers.map((r) => ({ email: r.email, name: r.name ?? ledger.names.get(r.email) ?? null, what: 'Replied. It is in Messages', conversationId: r.conversationId })) : null,
     },
     quietCount,
+    mapHtml,
   }
 }

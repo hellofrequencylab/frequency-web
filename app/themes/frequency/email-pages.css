@@ -642,3 +642,7 @@
 [data-design="frequency"] [data-kit="email"] .em-rsheet{padding:0 24px}
 [data-design="frequency"] [data-kit="email"] .em-rmsgbody{min-height:132px;resize:vertical}
 [data-design="frequency"] [data-kit="email"] .toast.em-rtoast{bottom:36px;position:fixed;white-space:normal;max-width:calc(100vw - 32px)}
+/* EMAIL-222: Where people clicked, drawn as the email with a count beside each link (canvas D8 / P8c). */
+[data-design="frequency"] [data-kit="email"] .sand.em-rmap{padding:24px;display:flex;justify-content:center;margin:0 0 16px}
+[data-design="frequency"] [data-kit="email"] .em-rmapf{width:100%;max-width:600px;height:560px;border:0;border-radius:16px;background:var(--fq-surface-card)}
+@media (max-width:767px){[data-design="frequency"] [data-kit="email"] .sand.em-rmap{padding:12px}[data-design="frequency"] [data-kit="email"] .em-rmapf{height:480px}}

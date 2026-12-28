@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-222",
+  "title": "Where people clicked is the email itself with a count beside each link",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/results.tsx",
+    "ref": "Owner 2026-12-28 18:02Z \"Build out every element of the email system\"; audit 2026-12-28 gap P8c (click map)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Where people clicked was a list of link addresses; canvas D8 and P8c draw the email itself with a dark count pill beside each clicked link. BUILT: sentCampaignContent (gated canReadSpaceEmail, pinned to the Space, sent or sending only) reads what went out; email-result compiles it the way the send does (designed blocks through compileBlockCampaign, plain words through renderCampaignHtml, the Space's brand and look); markClicks (pure, tested) drops scripts and event handlers, takes the href off every link, and puts the count beside each clicked one (matched by linkLabel, the list's own words). Drawn in a sandbox=\"\" iframe above the link list, which stays as the tap target that shows a link's people (EMAIL-221). No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-222.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main. Passes after; vitest email-result-core covers markClicks."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
