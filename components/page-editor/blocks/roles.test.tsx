@@ -54,8 +54,8 @@ const cssFor = (id: RoleId) => ROLE_CSS_CHUNKS.base + ROLE_CSS_CHUNKS[id]
 const varsRead = (css: string) => [...new Set([...css.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]))].filter((v) => !v.startsWith('--rb-')).sort()
 
 describe('role registry', () => {
-  it('ships twenty-three roles with two or three layouts each, registered as page-editor blocks', () => {
-    expect(ROLE_IDS).toHaveLength(23)
+  it('ships twenty-four roles with two or three layouts each, registered as page-editor blocks', () => {
+    expect(ROLE_IDS).toHaveLength(24)
     for (const id of ROLE_IDS) {
       const def = ROLES[id]
       expect(Object.keys(def.variants).length, id).toBeGreaterThanOrEqual(2)
@@ -63,10 +63,11 @@ describe('role registry', () => {
       expect(config.components[def.type], `${def.type} is in the editor config`).toBeTruthy()
       expect(def.sample.sample, `${id} sample is flagged`).toBe(true)
       // Give (LIVE-4896) is the one role born after the legacy blocks: no theme ever shipped a donation block for it to replace.
-      if (id === 'give') expect(def.replaces, 'give stands in for no legacy block').toEqual([])
+      // Recording (LIVE-4933) too: the one legacy recording block (Nocturne's recording panel) is a buy panel, not a player.
+      if (id === 'give' || id === 'recording') expect(def.replaces, `${id} stands in for no legacy block`).toEqual([])
       else expect(def.replaces.length, `${id} names the legacy blocks it stands in for`).toBeGreaterThan(0)
     }
-    expect(ROLE_CATEGORY_COMPONENTS).toHaveLength(23)
+    expect(ROLE_CATEGORY_COMPONENTS).toHaveLength(24)
     expect(config.categories?.roles?.components).toEqual(ROLE_CATEGORY_COMPONENTS)
   })
 
