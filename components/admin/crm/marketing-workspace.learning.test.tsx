@@ -9,7 +9,6 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh }
 vi.mock('@/app/(main)/admin/email-studio/actions', () => ({ deleteEmailDraft: vi.fn(), analyzeCampaignLearningAction: mocks.analyze, applyCampaignLearningRevisionAction: mocks.apply }))
 vi.mock('@/components/admin/messaging/messaging-console', () => ({ MessagingConsole: () => null, FunnelCard: () => null }))
 vi.mock('@/components/admin/crm/marketing-sent-list', () => ({ MarketingSentList: () => null }))
-vi.mock('@/components/admin/crm/marketing-compose-popup', () => ({ MarketingComposePopup: ({ open, onClose }: { open: boolean; onClose: () => void }) => open ? <div data-testid="compose-popup"><button onClick={onClose}>Close mock composer</button></div> : null }))
 vi.mock('@/modules/email-design/client', () => ({ CampaignLearningPanel: ({ targetCampaignId, sourceCampaigns }: { targetCampaignId: string; sourceCampaigns: Array<{ id: string }> }) => <div data-testid="learning-panel" data-target={targetCampaignId} data-sources={JSON.stringify(sourceCampaigns.map((source) => source.id))} /> }))
 
 import { MarketingWorkspace } from './marketing-workspace'
@@ -22,7 +21,7 @@ beforeEach(() => {
   host = document.createElement('div'); document.body.append(host); root = createRoot(host)
 })
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals() })
-const render = async (campaigns: MessagingCampaignItem[], openCampaignId?: string) => act(async () => root.render(<MarketingWorkspace campaigns={campaigns} funnels={[]} segments={[]} initialView="drafts" openCampaignId={openCampaignId} />))
+const render = async (campaigns: MessagingCampaignItem[]) => act(async () => root.render(<MarketingWorkspace campaigns={campaigns} funnels={[]} segments={[]} initialView="drafts" />))
 const choose = async (id: string) => act(async () => {
   const select = host.querySelector('select')!
   select.value = id; select.dispatchEvent(new Event('change', { bubbles: true }))
@@ -40,22 +39,14 @@ it('offers only eligible upcoming targets and only sent source campaigns', async
   expect(mocks.apply).not.toHaveBeenCalled()
 })
 
-it('hides learning while the composer is open, including deep-linked composition', async () => {
-  const rows = [campaign('past', 'sent'), campaign('next', 'draft')]
-  await render(rows)
+it('opens no old composer: without the Email app, New email says where Frequency email is written (EMAIL-210)', async () => {
+  await render([campaign('past', 'sent'), campaign('next', 'draft')])
   await choose('next')
-  expect(host.querySelector('[data-testid="learning-panel"]')).not.toBeNull()
   const newEmail = [...host.querySelectorAll('button')].find((button) => button.textContent?.includes('New email'))!
   await act(async () => newEmail.click())
-  expect(host.querySelector('[data-testid="compose-popup"]')).not.toBeNull()
-  expect(host.querySelector('[aria-label="Learn from a past email"]')).toBeNull()
-  expect(host.querySelector('[data-testid="learning-panel"]')).toBeNull()
-})
-
-it('does not expose learning on a deep-linked composer mount', async () => {
-  await render([campaign('past', 'sent'), campaign('next', 'draft')], 'next')
-  expect(host.querySelector('[data-testid="compose-popup"]')).not.toBeNull()
-  expect(host.querySelector('[aria-label="Learn from a past email"]')).toBeNull()
+  expect(host.querySelector('[role="dialog"]')).toBeNull()
+  expect(host.textContent).toContain('only its email managers can open')
+  expect(host.querySelector('[data-testid="learning-panel"]')).not.toBeNull()
 })
 
 it('removes a selected learning target when a server refresh says it has already sent', async () => {

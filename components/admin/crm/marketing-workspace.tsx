@@ -11,7 +11,7 @@
 // generator. Voice canon: no em dashes.
 
 import { askConfirm } from '@/lib/ui/ask'
-import { useCallback, useEffect, useRef, useState, useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowUpRight, Send, Sparkles, Trash2 } from 'lucide-react'
@@ -20,7 +20,6 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import { StatusChip } from '@/components/admin/status'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FunnelCard } from '@/components/admin/messaging/messaging-console'
-import { MarketingComposePopup } from '@/components/admin/crm/marketing-compose-popup'
 import { emailWriteHref } from '@/lib/spaces/email-app-core'
 import { MarketingSentList } from '@/components/admin/crm/marketing-sent-list'
 import { deleteEmailDraft, analyzeCampaignLearningAction, applyCampaignLearningRevisionAction } from '@/app/(main)/admin/email-studio/actions'
@@ -47,18 +46,17 @@ const countLabel = (label: string, n: number) => (
 export function MarketingWorkspace({
   campaigns: initialCampaigns,
   funnels,
-  segments,
   sent = [],
   audienceById = {},
   waiting = null,
   waitingCount = 0,
   initialView = 'sent',
-  openCampaignId,
   emailAppSlug = null,
 }: {
   campaigns: MessagingCampaignItem[]
   funnels: MessagingFunnelItem[]
-  segments: SegmentOption[]
+  /** Unused since the composer popup left (EMAIL-210); kept so callers need no change. */
+  segments?: SegmentOption[]
   /** Everything that went out (lib/messaging/sent-log.ts). */
   sent?: SentItem[]
   /** Each campaign's audience in plain words. */
@@ -67,18 +65,13 @@ export function MarketingWorkspace({
   waiting?: React.ReactNode
   waitingCount?: number
   initialView?: MarketingView
-  /** When present (the `?open=<id>` param), open that campaign straight into the composer on mount. The
-   *  guided generator routes here after Vera drafts a single campaign, so the operator lands on their draft. */
-  openCampaignId?: string
   /** EMAIL-201: the root Space's address when the Email app writes Frequency's emails. Then New email, a draft or a
-   *  sent email, and the Sent and Drafts views open the app; the old composer popup is never mounted. */
+   *  sent email, and the Sent and Drafts views open the app. EMAIL-210: there is no other composer; without the app
+   *  (a viewer who is not one of Frequency's email managers) those buttons say where email is written. */
   emailAppSlug?: string | null
 }) {
   const router = useRouter()
   const [view, setView] = useState<MarketingView>(initialView)
-  const [composeOpen, setComposeOpen] = useState(false)
-  // undefined = compose a NEW email; a string = open THAT existing campaign in the popup.
-  const [composeCampaignId, setComposeCampaignId] = useState<string | undefined>(undefined)
   const [campaigns, setCampaigns] = useState(initialCampaigns)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -111,35 +104,16 @@ export function MarketingWorkspace({
     }
   }
 
+  const NO_APP = 'Frequency\'s emails are written in Email, which only its email managers can open.'
   function openNew() {
     if (emailAppSlug) return router.push(emailWriteHref(emailAppSlug))
-    setComposeCampaignId(undefined)
-    setComposeOpen(true)
+    setError(NO_APP)
   }
 
   function openExisting(id: string) {
     if (emailAppSlug) return router.push(emailWriteHref(emailAppSlug, { edit: id }))
-    setComposeCampaignId(id)
-    setComposeOpen(true)
+    setError(NO_APP)
   }
-
-  // STABLE close identity: the popup's Dialog runs a focus-trap effect keyed on [open, onClose], so a fresh onClose
-  // on every render would yank focus mid-compose. On close, re-pull the server data so a new draft or a just-sent
-  // status shows at once.
-  const closeCompose = useCallback(() => {
-    setComposeOpen(false)
-    router.refresh()
-  }, [router])
-
-  // Deep-link open (`?open=<id>`): open that campaign into the composer once.
-  const openedDeepLink = useRef(false)
-  useEffect(() => {
-    if (openCampaignId && !openedDeepLink.current) {
-      openedDeepLink.current = true
-      setComposeCampaignId(openCampaignId)
-      setComposeOpen(true)
-    }
-  }, [openCampaignId])
 
   async function handleDelete(id: string) {
     const target = campaigns.find((c) => c.id === id)
@@ -242,7 +216,7 @@ export function MarketingWorkspace({
             </ul>
           )}
 
-          {!composeOpen && sentCampaigns.length > 0 && drafts.length > 0 && (
+          {sentCampaigns.length > 0 && drafts.length > 0 && (
             <section className="space-y-3 rounded-card border border-border bg-surface p-4" aria-label="Learn from a past email">
               <h2 className="text-body font-semibold text-text">Improve a draft from a past email</h2>
               <p className="text-body-sm text-muted">Pick a draft and Vera reviews it against how a past send did. Applying a revision returns it to draft for fresh approval.</p>
@@ -286,7 +260,6 @@ export function MarketingWorkspace({
           </div>
         ))}
 
-      {!emailAppSlug && <MarketingComposePopup open={composeOpen} onClose={closeCompose} segments={segments} campaignId={composeCampaignId} />}
     </div>
   )
 }

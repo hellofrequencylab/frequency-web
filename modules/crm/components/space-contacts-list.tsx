@@ -1,18 +1,19 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useTransition } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { ChevronRight, Mail, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog } from '@/components/ui/dialog'
-import { SpaceMemberComposer } from './space-member-composer'
+import { isError } from '@/lib/action-result'
+import { startSpacePickedEmailInApp } from './space-member-composer-actions'
 
 // THE SPACE CRM ROSTER with "Email selected" (SCAN-1221). The People list the owner already had, plus a
-// checkbox per person and a calm bar that appears once anyone is picked. "Email selected" opens the SAME
-// composer the member viewer uses, pre-filled with the picked people as removable chips, so a designed email
-// can go to a handful of contacts as 1:1 conversations. Nothing sends on its own: the owner writes the note
-// and presses Send now, which asks to confirm, and the server re-gates the Space editor + consent per person.
+// checkbox per person and a calm bar that appears once anyone is picked. "Email selected" opens the Email app's
+// writer (EMAIL-210) on a draft aimed at exactly the picked people, so a designed email can go to a handful of
+// contacts as 1:1 conversations. Nothing sends on its own: the owner writes it and sends from Review, and the
+// server re-gates the Space editor + consent per person.
 // Editors only (`canEmail`); everyone else keeps the plain linked list. No em or en dashes (voice canon).
 
 export interface RosterContact {
@@ -22,14 +23,14 @@ export interface RosterContact {
 }
 
 export function SpaceContactsList({
-  spaceId,
   slug,
   contacts,
   selectedContactId,
   base,
   canEmail,
 }: {
-  spaceId: string
+  /** Kept for callers; the app door resolves the Space from its slug. */
+  spaceId?: string
   slug: string
   contacts: RosterContact[]
   selectedContactId: string | null
@@ -37,8 +38,9 @@ export function SpaceContactsList({
   canEmail: boolean
 }) {
   const [picked, setPicked] = useState<Set<string>>(new Set())
-  const [open, setOpen] = useState(false)
-  const [draftId, setDraftId] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
+  const [opening, startOpening] = useTransition()
+  const router = useRouter()
 
   const toggle = (id: string) =>
     setPicked((prev) => {
@@ -50,14 +52,21 @@ export function SpaceContactsList({
 
   // Only people with an email can be mailed; a contact without one is simply not offered a box.
   const chosen = contacts.filter((c) => picked.has(c.id) && c.email)
-  const recipients = chosen.map((c) => ({ email: c.email, label: c.displayName || c.email }))
+  const emailChosen = () =>
+    startOpening(async () => {
+      setNote(null)
+      const res = await startSpacePickedEmailInApp(slug, chosen.map((c) => c.id))
+      if (isError(res)) return setNote(res.error)
+      if (res.data.href) return router.push(res.data.href)
+      setNote(res.data.locked ? 'Email is not part of this Space\'s plan yet. The Email page says how to turn it on.' : 'Email is not open to you in this Space.')
+    })
 
   return (
     <>
       {canEmail && picked.size > 0 && (
         <div className="mb-2 flex flex-wrap items-center gap-2 rounded-card border border-border bg-surface px-4 py-2 lift-1">
           <span className="text-body-sm font-medium text-text">{picked.size} selected</span>
-          <Button size="sm" onClick={() => setOpen(true)} disabled={chosen.length === 0}>
+          <Button size="sm" onClick={emailChosen} disabled={chosen.length === 0 || opening}>
             <Mail className="h-3.5 w-3.5" aria-hidden /> Email selected
           </Button>
           <Button size="sm" variant="secondary" onClick={() => setPicked(new Set())}>
@@ -95,24 +104,10 @@ export function SpaceContactsList({
         })}
       </ul>
 
-      {canEmail && (
-        <Dialog open={open} onClose={() => setOpen(false)} ariaLabel="Email selected people" className="max-w-3xl">
-          <div className="max-h-[85vh] overflow-y-auto rounded-card bg-surface p-4">
-            <SpaceMemberComposer
-              spaceId={spaceId}
-              slug={slug}
-              profileId=""
-              email={recipients[0]?.email ?? ''}
-              initialRecipients={recipients}
-              initialCampaignId={draftId ?? undefined}
-              onDraftReady={setDraftId}
-              onSent={() => {
-                setDraftId(null)
-                setPicked(new Set())
-              }}
-            />
-          </div>
-        </Dialog>
+      {note && (
+        <p role="status" className="mt-2 text-meta text-muted">
+          {note} <Link className="font-semibold text-primary-strong underline" href={`/spaces/${slug}/email`}>Open Email</Link>
+        </p>
       )}
     </>
   )
