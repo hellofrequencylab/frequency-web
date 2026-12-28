@@ -153,8 +153,11 @@ const Prefs = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/spaces/store', () => ({
   patchSpacePreferences: async (spaceId: string, patch: Record<string, unknown>) => {
-    Prefs.beforePatch?.(spaceId)
-    if (Prefs.refuse) return false
+    // SEC-082: the seed lease (one key, seedLeaseUntil) is its own patch; `refuse` and `patches` are about
+    // the importer's content patch, so the lease passes through and is not recorded.
+    const lease = Object.keys(patch).length === 1 && 'seedLeaseUntil' in patch
+    if (!lease) Prefs.beforePatch?.(spaceId)
+    if (Prefs.refuse && !lease) return false
     const row = H.tables.spaces.find((r) => r.id === spaceId)
     if (!row) return false
     const prefs = { ...((row.preferences as Record<string, unknown>) ?? {}) }
@@ -163,7 +166,7 @@ vi.mock('@/lib/spaces/store', () => ({
       else prefs[k] = v
     }
     row.preferences = prefs
-    Prefs.patches.push({ spaceId, patch })
+    if (!lease) Prefs.patches.push({ spaceId, patch })
     return true
   },
   loadRootSpaceId: async () => 'root-space',
@@ -192,6 +195,7 @@ const Claim = vi.hoisted(() => ({
   onRead: null as ((id: string) => boolean) | null,
 }))
 vi.mock('@/lib/spaces/claim', () => ({
+  SEED_LEASE_KEY: 'seedLeaseUntil',
   isSpaceClaimed: async (id: string) => (Claim.onRead ? Claim.onRead(id) : Claim.claimed.has(id)),
 }))
 
@@ -682,6 +686,8 @@ describe('materializeBusiness — preferences are a key-scoped patch', () => {
     expect(prefs.mode).toBe('studio')
     expect(prefs.isDemo).toBe(true)
     expect((prefs.profileData as Record<string, unknown>).phone).toBe('(503) 555-0142')
+    // SEC-082: the re-seed released its lease when it finished.
+    expect(prefs.seedLeaseUntil).toBeUndefined()
   })
 
   it('reports nothing written when the patch is refused', async () => {

@@ -1,0 +1,15 @@
+{
+  "id": "SEC-082",
+  "title": "A Space re-seed holds the Space so a claim cannot land halfway through",
+  "status": "done",
+  "priority": "P2",
+  "lane": "hygiene",
+  "size": "S",
+  "detail": "Aikido AI code audit issue 1579651765, still partial after SEC-068: the importer re-apply checks 'unclaimed' and then makes many separate writes, so a claim committing between them leaves a just-claimed Space partly overwritten. No migration: the re-apply now writes a lease (preferences.seedLeaseUntil, 10 minutes) through set_space_preferences, re-checks the claim after it lands, and releases it in a finally; claimSpace's compare-and-set adds .or(no live lease), so a claim during a re-seed is refused and can be retried. A crashed seed frees the Space when the lease expires.\n\nRe-applies hold a seed lease; claimSpace refuses while it is live.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-082.mjs"
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

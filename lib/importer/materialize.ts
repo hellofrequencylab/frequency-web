@@ -41,6 +41,7 @@ import { withImageOrder } from './media-order'
 import { buildSourceExcerpt } from './excerpt'
 import { addSpaceMember } from '@/lib/spaces/membership'
 import { isSpaceClaimed } from '@/lib/spaces/claim'
+import { acquireSeedLease, releaseSeedLease } from '@/lib/spaces/seed-lease'
 import { spaceBirthConfig, finishSpaceBirth } from '@/lib/spaces/provision-core'
 import { DEFAULT_SPACE_SKIN } from '@/lib/spaces/profile-config'
 import { normalizeWindow } from '@/lib/spaces/booking'
@@ -177,6 +178,26 @@ export async function materializeBusiness(
   profile: BusinessProfile,
   target: MaterializeTarget,
   options: MaterializeOptions = {},
+): Promise<MaterializeResult> {
+  if (target.kind === 'create') return materializeBusinessUnleased(profile, target, options)
+  // SEC-082: a re-apply holds the seed lease for all of its writes, so the owner cannot claim the
+  // Space halfway through and then have their hours, FAQs and profile rewritten.
+  const lease = await acquireSeedLease(target.spaceId)
+  if (lease === 'claimed') {
+    return { ok: false, error: 'This Space has been claimed by its owner, so it cannot be re-seeded. Ask them to edit it.' }
+  }
+  if (lease === 'unavailable') return { ok: false, error: 'Could not hold the Space for re-seeding. Try again.' }
+  try {
+    return await materializeBusinessUnleased(profile, target, options)
+  } finally {
+    await releaseSeedLease(target.spaceId)
+  }
+}
+
+async function materializeBusinessUnleased(
+  profile: BusinessProfile,
+  target: MaterializeTarget,
+  options: MaterializeOptions,
 ): Promise<MaterializeResult> {
   // FAIL-CLOSED: the commercial-fact gate. A ledger (P1) drives a per-field re-derivation; else the
   // coarse flag; else, when the caller gives NEITHER, withhold (a forgotten flag cannot leak, §4.3).
