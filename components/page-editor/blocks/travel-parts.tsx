@@ -484,12 +484,10 @@ function FacetGroup({ id, facet, legend, values }: { id: string; facet: 'm' | 'p
   return (
     <fieldset className="tv-filter">
       <legend>{legend}</legend>
-      <input type="radio" id={`${name}-0`} name={name} defaultChecked />
-      <label htmlFor={`${name}-0`} className="tv-chip">All</label>
-      {values.map((v, i) => (
+      {[{ key: 'all', label: 'All' }, ...values].map((v, i) => (
         <Fragment key={v.key}>
-          <input type="radio" id={`${name}-${i + 1}`} name={name} />
-          <label htmlFor={`${name}-${i + 1}`} className="tv-chip">{v.label}</label>
+          <input type="radio" id={`${name}-${i}`} name={name} defaultChecked={i === 0} />
+          <label htmlFor={`${name}-${i}`} className="tv-chip">{v.label}</label>
         </Fragment>
       ))}
     </fieldset>
