@@ -1972,7 +1972,7 @@
           "from": 4,
           "to": 5,
           "direction": "raised",
-          "reason": "EMAIL-194 the RSVP check's Yes target in the canvas sand box (D6)"
+          "reason": "EMAIL-194 Sequences: the RSVP check's Yes target is a plain select inside the handoff canvas sand box (screen D6), drawn as the kit draws it"
         }
       ],
       "frozen": {
@@ -1980,7 +1980,7 @@
         "value": 5,
         "direction": "raised",
         "basis": "d05cddf02065",
-        "reason": "EMAIL-194 the RSVP check's Yes target in the canvas sand box (D6)",
+        "reason": "EMAIL-194 Sequences: the RSVP check's Yes target is a plain select inside the handoff canvas sand box (screen D6), drawn as the kit draws it",
         "from": 4
       }
     },
@@ -2256,14 +2256,14 @@
           "from": 2,
           "to": 4,
           "direction": "raised",
-          "reason": "EMAIL-192 email editor Vera ask and Design textareas are the canvas kit .in (D4)"
+          "reason": "EMAIL-192 email editor: the Vera ask box and the Design text boxes are the handoff canvas kit .in textarea (screen D4), not a ui primitive"
         },
         {
           "at": "2026-12-28",
           "from": 4,
           "to": 5,
           "direction": "raised",
-          "reason": "EMAIL-194 a sequence email's words (kit .in, D6)"
+          "reason": "EMAIL-194 Sequences: a sequence email's words are edited in the handoff canvas kit .in textarea beside the flow (screen D6), not a ui primitive"
         }
       ],
       "frozen": {
@@ -2271,7 +2271,7 @@
         "value": 5,
         "direction": "raised",
         "basis": "14f50a1abe56",
-        "reason": "EMAIL-194 a sequence email's words (kit .in, D6)",
+        "reason": "EMAIL-194 Sequences: a sequence email's words are edited in the handoff canvas kit .in textarea beside the flow (screen D6), not a ui primitive",
         "from": 4
       }
     },
