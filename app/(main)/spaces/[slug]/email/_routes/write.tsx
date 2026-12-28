@@ -9,6 +9,7 @@ import { audienceWords } from '@/lib/spaces/email-editor-core'
 import { emailSequenceHref, emailTabHref } from '@/lib/spaces/email-app-core'
 import { spaceEmailBrand } from '@/lib/spaces/email-colors'
 import { countSpaceAudience } from '@/lib/spaces/campaigns-actions'
+import { isPlatformSpace, loadPlatformReview } from '@/lib/spaces/platform-email'
 import { EmailEditorScreen } from '@/components/frequency/email/editor'
 import { EmailEditorFailed, EmailEditorStart } from '@/components/frequency/email/editor-states'
 
@@ -38,7 +39,12 @@ export async function EmailWriteOne({ slug, id }: { slug: string; id: string }) 
   const email = await loadEmailForEditor(space.id, id).catch(() => null)
   if (!email) return <EmailEditorFailed backHref={emailTabHref(space.slug, 'emails')} />
   if (!email.editable && !readOnly) redirect(emailTabHref(space.slug, 'emails'))
-  const count = readOnly ? null : await countSpaceAudience(space.id, email.filter).catch(() => null)
+  // EMAIL-232: Frequency's own emails go to a platform list (EMAIL-200), so To names that list and its reach, the
+  // same words and number Review shows, never the root Space's own contacts.
+  const platform = await isPlatformSpace(space.id)
+  const root = platform && !readOnly ? await loadPlatformReview(space.id, email.id).catch(() => null) : null
+  const count = readOnly ? null : root ? root.summary.eligible : await countSpaceAudience(space.id, email.filter).catch(() => null)
+  const toLabel = root ? root.label : audienceWords(email.filter)
   const brand = spaceEmailBrand(space)
   return (
     <EmailEditorScreen
@@ -53,7 +59,7 @@ export async function EmailWriteOne({ slug, id }: { slug: string; id: string }) 
       bench={email.bench}
       readOnly={readOnly || !email.editable}
       brand={{ name: space.brandName ?? space.name, logo: brand.logoUrl ?? null, address: brand.address ?? null }}
-      audience={{ label: audienceWords(email.filter), count: typeof count === 'number' ? count : null }}
+      audience={{ label: toLabel, count: typeof count === 'number' ? count : null }}
       backHref={emailTabHref(space.slug, 'emails')}
       veraOn={envFlag('EMAIL_VERA_COMPOSE_ENABLED') && envFlag('EMAIL_DESIGNER_VERA_ENABLED')}
     />
