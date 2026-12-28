@@ -1,0 +1,20 @@
+{
+  "id": "SEC-065",
+  "title": "A listing seeder operator can open, edit, publish or delete only their own intake, and a published one keeps its photos",
+  "lane": "hygiene",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/listing-seeder/actions.ts",
+    "ref": "Aikido AI code audit 2026-12-28, split from SEC-061 (owner 2026-12-28: \"Fix everythign\")"
+  },
+  "detail": "BEFORE: every per-row listing seeder action (review, duplicate check, edit, photo upload, photo remove, primary photo, publish, delete) read the intake by id alone after the console's staff gate, so any operator who held another operator's intake id could read, edit, publish or delete it (IDOR). The delete also removed the staged photos of an APPLIED intake, and publish reuses those exact URLs on the live listing, so deleting a published seed stripped its listing's photos.\n\nFIX: every per-row action reads through readOwnedRow: the caller's own intake (created_by), or any intake for a platform admin (web_role admin / janitor), the same rule the event and business seeders already use. A refusal reads as 'not found'. The delete refuses an applied intake, deletes with .neq('status', 'applied') BEFORE removing photos (so a publish landing in between keeps its photos), and dropping a photo from an applied intake no longer deletes the stored file. row-ownership.test.ts covers owner, stranger, admin, janitor and applied cases.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-065.mjs",
+    "note": "Fails while any exported per-row listing seeder action reads an intake by id alone, the owned read admits more than the owner and platform admins, or a published intake can be deleted or lose a stored photo. Fails on main before this change; passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

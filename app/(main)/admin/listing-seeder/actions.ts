@@ -23,7 +23,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { requireStaffCap } from '@/lib/staff'
-import { getMyProfileId } from '@/lib/auth'
+import { getMyProfileId, getCallerProfile } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ingestImageBytes } from '@/lib/library/ingest'
 import type { LedgerEntry, ProvenanceLedger } from '@/lib/importer/schema'
@@ -59,7 +59,13 @@ function intakeTable() {
         select: (cols: string) => { maybeSingle: () => Promise<{ data: Record<string, unknown> | null; error: unknown }> }
       }
       update: (v: Record<string, unknown>) => { eq: (c: string, v: string) => Promise<{ error: unknown }> }
-      delete: () => { eq: (c: string, v: string) => Promise<{ error: unknown }> }
+      delete: () => {
+        eq: (c: string, v: string) => {
+          neq: (c: string, v: string) => {
+            select: (cols: string) => Promise<{ data: Record<string, unknown>[] | null; error: unknown }>
+          }
+        }
+      }
       select: (cols: string) => {
         eq: (c: string, v: string) => {
           maybeSingle: () => Promise<{ data: Record<string, unknown> | null; error: unknown }>
@@ -107,6 +113,23 @@ async function getRow(intakeId: string): Promise<ListingIntake | null> {
   } catch {
     return null
   }
+}
+
+/**
+ * Read ONE intake the CALLER may act on (SEC-065): their own row (created_by, which is exactly what
+ * the list shows them), or any row when the caller is a platform admin (web_role admin / janitor).
+ * The staff gate answers "may you use this console", not "may you act on THAT row", so every per-row
+ * action reads through here, as the event and business seeders already do. A refusal is null, the
+ * same "not found" a missing row gets, so a stranger's row is never confirmed.
+ */
+async function readOwnedRow(intakeId: string): Promise<ListingIntake | null> {
+  const caller = await getCallerProfile().catch(() => null)
+  if (!caller) return null
+  const row = await getRow(intakeId)
+  if (!row) return null
+  if (row.createdBy && row.createdBy === caller.id) return row
+  const isPlatformAdmin = caller.webRole === 'admin' || caller.webRole === 'janitor'
+  return isPlatformAdmin ? row : null
 }
 
 // ── Start (capture + extract + coerce, one shot) ──────────────────────────────────
@@ -251,7 +274,7 @@ function isListingDraft(draft: unknown): draft is ListingDraft {
 /** Load the review model for one intake. Fail-safe null (the page shows a clear state). */
 export async function getListingIntakeReview(intakeId: string): Promise<ListingIntakeReview | null> {
   await requireStaffCap('structure', 'write')
-  const row = await getRow(intakeId)
+  const row = await readOwnedRow(intakeId)
   if (!row) return null
   const draft: ListingDraft = isListingDraft(row.draft)
     ? row.draft
@@ -280,7 +303,7 @@ export async function getListingIntakeReview(intakeId: string): Promise<ListingI
  */
 export async function checkListingDuplicatesAction(intakeId: string): Promise<SimilarSeededListing[]> {
   await requireStaffCap('structure', 'write')
-  const row = await getRow(intakeId)
+  const row = await readOwnedRow(intakeId)
   if (!row || !isListingDraft(row.draft)) return []
   const title = (row.draft.title ?? '').trim()
   if (!title) return []
@@ -319,7 +342,7 @@ function ledgerKeyFor(path: string): string {
  */
 export async function updateListingDraft(intakeId: string, patch: ListingDraftPatch): Promise<UpdateListingDraftResult> {
   await requireStaffCap('structure', 'write')
-  const row = await getRow(intakeId)
+  const row = await readOwnedRow(intakeId)
   if (!row) return { ok: false, error: 'Seed not found.' }
   if (row.status !== 'review' && row.status !== 'applied') {
     return { ok: false, error: `This seed is '${row.status}', not open for edits.` }
@@ -370,19 +393,24 @@ export type DeleteListingIntakeResult = { ok: true } | { ok: false; error: strin
 /** Delete one intake (and best-effort its staged photos). Bound to the intake id. */
 export async function deleteListingIntake(intakeId: string): Promise<DeleteListingIntakeResult> {
   await requireStaffCap('structure', 'write')
-  const row = await getRow(intakeId)
+  const row = await readOwnedRow(intakeId)
   if (!row) return { ok: false, error: 'Seed not found.' }
+  // A published seed's listing shows these exact photo URLs (publish reuses inputs.images), so an
+  // applied seed is never deleted here: that would strip the live listing's photos (SEC-065).
+  if (row.status === 'applied') return { ok: false, error: 'This seed is published. Its listing keeps it.' }
 
-  // Best-effort remove the staged photos under the intake prefix.
+  // Delete the row FIRST, and only while it is still unpublished, then remove its photos. In the
+  // other order a publish landing between the two would leave a live listing with no photos.
   const images = Array.isArray(row.inputs.images) ? row.inputs.images.filter((u): u is string => typeof u === 'string') : []
-  await removeStoredImages(intakeId, images)
-
   try {
-    const { error } = await intakeTable().delete().eq('id', intakeId)
+    const { data, error } = await intakeTable().delete().eq('id', intakeId).neq('status', 'applied').select('id')
     if (error) return { ok: false, error: 'Could not delete the seed. Try again.' }
+    if (!data || data.length === 0) return { ok: false, error: 'This seed is published. Its listing keeps it.' }
   } catch {
     return { ok: false, error: 'Could not delete the seed. Try again.' }
   }
+  // Best-effort remove the staged photos under the intake prefix.
+  await removeStoredImages(intakeId, images)
   revalidatePath(BASE)
   return { ok: true }
 }
@@ -432,7 +460,7 @@ async function removeStoredImages(intakeId: string, urls: string[]): Promise<voi
  */
 export async function uploadListingImages(intakeId: string, formData: FormData): Promise<ListingImagesResult> {
   await requireStaffCap('structure', 'write')
-  const row = await getRow(intakeId)
+  const row = await readOwnedRow(intakeId)
   if (!row) return { ok: false, error: 'Seed not found.' }
 
   const current = Array.isArray(row.inputs.images) ? row.inputs.images.filter((u): u is string => typeof u === 'string') : []
@@ -484,14 +512,15 @@ export async function uploadListingImages(intakeId: string, formData: FormData):
 /** Drop one staged photo (by URL) and best-effort remove the stored object. Bound to the intake id. */
 export async function removeListingImage(intakeId: string, url: string): Promise<ListingImagesResult> {
   await requireStaffCap('structure', 'write')
-  const row = await getRow(intakeId)
+  const row = await readOwnedRow(intakeId)
   if (!row) return { ok: false, error: 'Seed not found.' }
   const current = Array.isArray(row.inputs.images) ? row.inputs.images.filter((u): u is string => typeof u === 'string') : []
   const images = current.filter((u) => u !== url)
   if (images.length === current.length) return { ok: true, images }
   const saved = await setImages(intakeId, row.inputs, images)
   if (!saved) return { ok: false, error: 'Could not remove the photo. Try again.' }
-  await removeStoredImages(intakeId, [url])
+  // An applied seed's listing still shows the photo, so only an unpublished seed deletes the file.
+  if (row.status !== 'applied') await removeStoredImages(intakeId, [url])
   revalidatePath(`${BASE}/${intakeId}`)
   return { ok: true, images }
 }
@@ -499,7 +528,7 @@ export async function removeListingImage(intakeId: string, url: string): Promise
 /** Move one staged photo to the front (make it the primary). Bound to the intake id. */
 export async function setPrimaryListingImage(intakeId: string, url: string): Promise<ListingImagesResult> {
   await requireStaffCap('structure', 'write')
-  const row = await getRow(intakeId)
+  const row = await readOwnedRow(intakeId)
   if (!row) return { ok: false, error: 'Seed not found.' }
   const current = Array.isArray(row.inputs.images) ? row.inputs.images.filter((u): u is string => typeof u === 'string') : []
   if (!current.includes(url)) return { ok: false, error: 'That photo is not staged on this seed.' }
@@ -524,6 +553,7 @@ export type PublishListingResult =
  */
 export async function publishListingIntakeAction(intakeId: string): Promise<PublishListingResult> {
   await requireStaffCap('structure', 'write')
+  if (!(await readOwnedRow(intakeId))) return { ok: false, error: 'This intake could not be found.' }
   const res = await publishListingIntake(intakeId)
   if (!res.ok) return { ok: false, error: res.error }
 
