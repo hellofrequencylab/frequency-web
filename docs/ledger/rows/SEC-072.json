@@ -1,0 +1,20 @@
+{
+  "id": "SEC-072",
+  "title": "A reviewer can reject only a crew completion that is waiting for review",
+  "lane": "hygiene",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/actions.ts",
+    "ref": "Aikido AI code audit 2026-12-28, split from SEC-061 (owner 2026-12-28: \"Fix everythign\")"
+  },
+  "detail": "BEFORE: rejectVerification deleted any crew completion with verified_at null. A task without requires_verification credits its Zaps the moment it is completed and never stamps verified_at (the hold trigger only holds when coalesce(requires_verification, false)), so a reviewer could delete an already credited completion and leave its Zap ledger row behind. A reject racing an approval also reported success though it deleted nothing.\n\nFIX: loadCompletionScope reads the task's requires_verification (only true holds); rejectVerification refuses 'This task does not need checking' before any write when it is not true, and the delete returns its rows, reporting 'already checked' when it removed none. reject-verification.test.ts covers both; verification-scope.test.ts fixtures name their task as needing verification.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-072.mjs",
+    "note": "Fails while rejectVerification can delete a completion whose task does not require verification, or a reject that removed nothing reports success. Fails on main before this change; passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

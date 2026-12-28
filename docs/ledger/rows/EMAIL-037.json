@@ -1,0 +1,13 @@
+{
+  "id": "EMAIL-037",
+  "patch": {
+    "source": {
+      "file": "components/frequency/email/editor.tsx",
+      "ref": "Moved 2026-12-28 (EMAIL-216): the old canvas editor was deleted; the Email app writer stands in."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-216): the old canvas editor is deleted; this row's check never read it, so it keeps its probe with the app writer as its source."
+  },
+  "wave": "W7"
+}
