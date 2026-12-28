@@ -19,6 +19,8 @@ import { SiteProduct, readSiteProduct } from '@/components/sites/site-product'
 import { SiteJournal } from '@/components/sites/site-journal'
 import { SITE_JOURNAL_PATH, docHasLibraryRole, siteJournalRows } from '@/lib/sites/site-journal'
 import { loadSiteJournal, readSiteJournalEntry } from '@/lib/sites/site-journal-load'
+import { docRecordingIds } from '@/lib/sites/site-recordings'
+import { loadSiteRecordings } from '@/lib/sites/site-recordings-load'
 import { SiteJoin, readSiteJoinTier } from '@/components/sites/site-join'
 import { SiteGive } from '@/components/sites/site-give'
 import { SITE_GIVE_SLUG, readSiteGive } from '@/lib/sites/site-give'
@@ -672,7 +674,8 @@ export async function SitePage({
   const mwPlan = mwBlocks ? planMensworkPage(mwBlocks) : null
   // The live rows, the bound domain, the editor content and its feature data are independent reads, so
   // they run together: a cache miss after every owner save pays for the slowest one, not the sum.
-  const [mwLive, boundDomain, websiteContent, websiteFeatures, newWorldLive, siteJournal] = await Promise.all([
+  const recordingIds = websitePage ? docRecordingIds(websitePage.doc) : []
+  const [mwLive, boundDomain, websiteContent, websiteFeatures, newWorldLive, siteJournal, siteRecordings] = await Promise.all([
     skin || websitePage || mwPlan
       ? loadMensworkLive(space.id, {
           events: true,
@@ -697,9 +700,12 @@ export async function SitePage({
     websitePage ? (docHasLivePlanRoles(websitePage.doc) || docHasLiveShopRoles(websitePage.doc) || docHasNewWorldBlocks(websitePage.doc) ? loadNewWorldLive(space.id, space.slug, docHasNewWorldWall(websitePage.doc)) : null) : null,
     // The Library role block draws the Space's own posts, Journeys and Practices (LIVE-3883); read only when the page draws one.
     websitePage && docHasLibraryRole(websitePage.doc) ? loadSiteJournal(space.id) : null,
+    // The Recording role block plays the Airwaves recordings it picked (LIVE-4933), resolved here as a stranger; read only when the page draws one.
+    recordingIds.length ? loadSiteRecordings(recordingIds) : null,
   ])
   const withNewWorld = websiteContent ? (newWorldLive ? { ...websiteContent, newWorld: newWorldLive } : websiteContent) : undefined
-  const websiteSpace = withNewWorld && siteJournal ? { ...withNewWorld, journal: { rows: siteJournalRows(siteJournal) } } : withNewWorld
+  const withJournal = withNewWorld && siteJournal ? { ...withNewWorld, journal: { rows: siteJournalRows(siteJournal) } } : withNewWorld
+  const websiteSpace = withJournal && siteRecordings ? { ...withJournal, recordings: siteRecordings } : withJournal
   // Bold's season bar names the module now and the next Circle Night; Wildheart's date line names the sky
   // and the Space's next event, whatever it is called.
   const seasonNow = boldSite

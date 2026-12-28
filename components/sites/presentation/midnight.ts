@@ -9,6 +9,7 @@ export default {
   steps: 'timeline',
   statement: 'pull',
   cta: 'band',
+  recording: 'band',
   give: 'band',
   faq: 'stack',
   gallery: 'mosaic',

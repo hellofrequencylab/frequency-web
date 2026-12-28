@@ -256,6 +256,15 @@ To ask for gifts on any page, add the **Give** section in the website builder (u
 opens your Give page with that amount already picked. It wears whatever theme your site wears, and
 it hides itself while your fund is closed.
 
+## Play a recording on your website
+
+To share one of your Airwaves recordings, add the **Recording** section in the website builder
+(under **More**, "Play a recording"). Pick the recording, then add a heading and a line or two if
+you like. Visitors listen or watch right on your site, and it wears whatever theme your site wears.
+A public recording plays for anyone. A Members-only or paid recording shows its title and a short
+note instead, so the file never reaches someone who cannot play it. If you remove the recording or
+unpublish it, the section hides itself.
+
 ## Related
 
 - [Your menu and logo](/help/spaces/menu-and-logo)

@@ -593,6 +593,22 @@ const GIVE = `
 [data-role="give"][data-variant="band"] [data-part="cta"]{background:var(--c-on-band);border-color:var(--c-on-band);color:var(--c-band)}
 `
 
+const RECORDING = `
+[data-role="recording"] [data-part="player"]{min-width:0;width:100%;overflow:hidden;border:1px solid var(--c-line);border-radius:var(--r-card);background:var(--c-surface);color:var(--c-text);box-shadow:var(--shadow-card)}
+[data-role="recording"] [data-part="notice"]{margin:0;display:grid;gap:calc(var(--sp-gap) * .4);justify-items:center;text-align:center;padding:calc(var(--sp-gap) * 2);font-family:var(--f-label);color:var(--c-text-muted)}
+[data-role="recording"] [data-part="notice"] strong{font-family:var(--f-display);font-weight:var(--w-display);color:var(--c-text)}
+[data-role="recording"][data-variant="card"] [data-part="inner"]{max-width:48rem;justify-items:center}
+[data-role="recording"][data-variant="card"] [data-part="heading"]{text-align:center;justify-items:center;margin-inline:auto}
+[data-role="recording"][data-variant="split"] [data-part="inner"]{align-items:center}
+@container (min-width:48rem){[data-role="recording"][data-variant="split"] [data-part="inner"]{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
+[data-role="recording"][data-variant="band"]{background:var(--c-band);color:var(--c-on-band)}
+[data-role="recording"][data-variant="band"] [data-part="inner"]{max-width:56rem;justify-items:center}
+[data-role="recording"][data-variant="band"] [data-part="heading"]{text-align:center;justify-items:center;margin-inline:auto}
+[data-role="recording"][data-variant="band"] [data-part="eyebrow"],[data-role="recording"][data-variant="band"] [data-part="title"] em{color:inherit}
+[data-role="recording"][data-variant="band"] [data-part="lead"]{color:inherit;opacity:.85}
+[data-role="recording"][data-variant="band"] [data-part="player"]{border-color:var(--c-on-band)}
+`
+
 const STORY = `
 [data-role="story"] [data-part="inner"]{align-items:center}
 [data-role="story"] [data-part="copy"]{display:grid;gap:calc(var(--sp-gap) * 1.5);min-width:0}
@@ -611,7 +627,7 @@ const STORY = `
 `
 
 
-export const ROLE_CSS_CHUNKS: Readonly<Record<string, string>> = { base: BASE, hero: HERO, steps: STEPS, offerings: OFFERINGS, gatherings: GATHERINGS, membership: MEMBERSHIP, proof: PROOF, faq: FAQ, cta: CTA, statement: STATEMENT, letter: LETTER, contact: CONTACT, stats: STATS, shop: SHOP, library: LIBRARY, people: PEOPLE, gallery: GALLERY, chapters: CHAPTERS, firstvisit: FIRSTVISIT, booking: BOOKING, locations: LOCATIONS, business: BUSINESS, story: STORY, give: GIVE }
+export const ROLE_CSS_CHUNKS: Readonly<Record<string, string>> = { base: BASE, hero: HERO, steps: STEPS, offerings: OFFERINGS, gatherings: GATHERINGS, membership: MEMBERSHIP, proof: PROOF, faq: FAQ, cta: CTA, statement: STATEMENT, letter: LETTER, contact: CONTACT, stats: STATS, shop: SHOP, library: LIBRARY, people: PEOPLE, gallery: GALLERY, chapters: CHAPTERS, firstvisit: FIRSTVISIT, booking: BOOKING, locations: LOCATIONS, business: BUSINESS, story: STORY, recording: RECORDING, give: GIVE }
 
 /** Editor theme id to the contract theme whose mapping it wears. */
 const CONTRACT_OF: Partial<Record<WebsiteTheme, ContractThemeId>> = {
