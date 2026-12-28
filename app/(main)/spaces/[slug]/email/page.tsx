@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { envFlag } from '@/lib/env/string'
 import { EmailVoice } from '@/components/frequency/email/vera-voice'
+import { EmailSendMeter } from '@/components/frequency/email/meter'
 import { emailHomeFor, emailNow, resolveEmailApp } from '@/lib/spaces/email-app'
 import { loadEmailMoments } from '@/lib/spaces/email-moments'
 import { loadEmailResults } from '@/lib/spaces/email-results'
@@ -64,6 +65,7 @@ export default async function EmailAppHomePage({ params }: { params: Promise<{ s
         timeZone={space.timeZone ?? null}
         nowMs={nowMs}
         emailOff={!data.emailOn}
+        meter={readOnly ? null : <EmailSendMeter spaceId={space.id} slug={space.slug} plan={space.plan} />}
       />
     </EmailVoice>
   )

@@ -27,6 +27,8 @@ export interface EmailHomeProps {
   last30: HomeLast30 | null
   moments: EmailMoment[] | null
   vera: boolean
+  /** EMAIL-206: this month's sends when they near the plan's allowance (server rendered; null below 80%). */
+  meter?: React.ReactNode
   readOnly: boolean
   timeZone: string | null
   nowMs: number
@@ -179,6 +181,7 @@ export function EmailHomeScreen(p: EmailHomeProps) {
       <main className="main em-donly">
         <DeskHead slug={slug} readOnly={readOnly} />
         {p.emailOff && <EmailOffNote slug={slug} />}
+        {!readOnly && p.meter}
         {failed && (
           <section className="card pad em-fail" aria-labelledby="em-fail">
             <div className="f">
@@ -264,6 +267,7 @@ export function EmailHomeScreen(p: EmailHomeProps) {
         <PhoneHead slug={slug} spaces={p.spaces} needs={needs} readOnly={readOnly} />
         <div className="em-pbody">
           {p.emailOff && <EmailOffNote slug={slug} />}
+          {!readOnly && p.meter}
           {failed && (
             <section className="card" aria-labelledby="em-pfail">
               <div className="v em-pfail">

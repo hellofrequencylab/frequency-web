@@ -7,6 +7,7 @@ import { duplicateSpaceCampaign } from '@/lib/spaces/campaigns-actions'
 import { emailResultHref, emailTabHref, emailWriteHref } from '@/lib/spaces/email-app-core'
 import { personInitials } from '@/lib/spaces/email-audiences-core'
 import type { EmailResultView, ResultPerson } from '@/lib/spaces/email-result'
+import type { SendingHealth } from '@/lib/spaces/email-health-core'
 import { Icon } from './icons'
 
 // RESULTS (EMAIL-197, canvas D8 "All results" / "Results of one email", P8h / P8). Results lead with what emails
@@ -34,7 +35,9 @@ function phoneLine(r: ResultsListRow): string {
   return parts.filter(Boolean).slice(0, 2).join(', ') || 'Nothing yet'
 }
 
-export function ResultsScreen({ slug, rows, totals }: { slug: string; rows: ResultsListRow[]; totals: { brought: number; clicked: number; replied: number | null } }) {
+export function ResultsScreen({ slug, rows, totals, health }: { slug: string; rows: ResultsListRow[]; totals: { brought: number; clicked: number; replied: number | null }; health?: SendingHealth | null }) {
+  // EMAIL-206: the Space's sending health (complaints against the 0.1% line), under the list.
+  const healthNote = health ? <p className={health.warn ? 'note bad' : 'note'} role={health.warn ? 'alert' : undefined}><Icon name={health.warn ? 'alert' : 'shield'} /><span>{health.line}</span></p> : null
   const empty = (
     <section className="card em-empty">
       <div className="v em-err">
@@ -85,6 +88,7 @@ export function ResultsScreen({ slug, rows, totals }: { slug: string; rows: Resu
                 </tbody>
               </table>
             </div>
+            {healthNote}
           </>
         )}
       </main>
@@ -105,6 +109,7 @@ export function ResultsScreen({ slug, rows, totals }: { slug: string; rows: Resu
                   <Icon name="chevright" />
                 </Link>
               ))}
+              {healthNote}
             </>
           )}
         </div>
