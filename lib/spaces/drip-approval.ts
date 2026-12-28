@@ -274,3 +274,60 @@ export async function recentLetGo(spaceId: string): Promise<number> {
     return 0
   }
 }
+
+/** One held email, as Look before sending draws it. `state` says whether it still waits or was let go. */
+export interface WaitingOne {
+  enrollmentId: string
+  state: 'waiting' | 'gone'
+  to: string
+  sequenceId: string
+  sequenceName: string
+  stepOrder: number
+  subject: string
+  preheader: string | null
+  body: string
+  waitingSince: string | null
+}
+
+/** EMAIL-217 (S4b / S4c): one held or let-go email for the Email app's Look before sending. Null when the
+ *  enrollment is not this Space's. FAIL-SAFE to null. */
+export async function loadWaitingOne(spaceId: string, enrollmentId: string): Promise<WaitingOne | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(enrollmentId)) return null
+  try {
+    const client = db()
+    const { data: en } = await client
+      .from('space_drip_enrollments')
+      .select('id, email, contact_id, sequence_id, current_step, context')
+      .eq('space_id', spaceId)
+      .eq('id', enrollmentId)
+      .maybeSingle()
+    if (!en) return null
+    const ctx = asCtx(en.context)
+    const hold = asCtx(ctx.approval_hold)
+    const letGo = asCtx(ctx.let_go)
+    const held = typeof hold.step === 'number'
+    const step = held ? (hold.step as number) : typeof letGo.step === 'number' ? (letGo.step as number) : Number(en.current_step ?? 0)
+    const [seq, stepRow, contact] = await Promise.all([
+      client.from('space_drip_sequences').select('name').eq('space_id', spaceId).eq('id', String(en.sequence_id)).maybeSingle(),
+      client.from('space_drip_steps').select('subject, preheader, body').eq('sequence_id', String(en.sequence_id)).eq('step_order', String(step)).maybeSingle(),
+      en.contact_id ? client.from('contacts').select('display_name').eq('space_id', spaceId).eq('id', String(en.contact_id)).maybeSingle() : Promise.resolve({ data: null }),
+    ])
+    const name = str((contact.data as Row | null)?.display_name)
+    const email = String(en.email ?? '')
+    return {
+      enrollmentId: String(en.id),
+      state: held ? 'waiting' : 'gone',
+      to: name ?? email,
+      sequenceId: String(en.sequence_id),
+      sequenceName: str(seq.data?.name) ?? 'Sequence',
+      stepOrder: step,
+      subject: String(stepRow.data?.subject ?? ''),
+      preheader: str(stepRow.data?.preheader),
+      body: String(stepRow.data?.body ?? ''),
+      waitingSince: held && typeof hold.at === 'string' ? hold.at : null,
+    }
+  } catch (err) {
+    log.error('spaces.email_autopilot.one_failed', { spaceId, error: briefError(err) })
+    return null
+  }
+}

@@ -163,7 +163,7 @@ export function EmailHomeScreen(p: EmailHomeProps) {
     ...(home.waiting > 0
       ? [{
           key: 'waiting', tone: 'wait', t1: `${plural(home.waiting, 'Autopilot email')} waiting for your OK`,
-          t2: 'Each one waits up to 48 hours, then it is let go.', act: 'Review', ink: true, href: `${automation}#waiting`,
+          t2: 'Each one waits up to 48 hours, then it is let go.', act: 'Review', ink: true, href: `/spaces/${slug}/email/autopilot`,
         }]
       : []),
     ...(failed

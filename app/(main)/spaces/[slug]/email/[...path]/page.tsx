@@ -7,6 +7,7 @@ import { EmailsLoading } from '@/components/frequency/email/emails'
 import { EmailAudiences, EmailAudiencesLoading } from '../_routes/audiences'
 import { EmailResultOne, EmailResultsList, EmailResultsLoading } from '../_routes/results'
 import { EmailSettings } from '../_routes/settings'
+import { EmailAutopilot, EmailAutopilotOne } from '../_routes/autopilot'
 
 // THE EMAIL APP'S PATH ROUTE. Home (/email) and Emails (/email/emails) keep their own pages; every other screen
 // of the app is drawn here, one case per address, so the whole app costs the deploy three functions instead of
@@ -16,7 +17,7 @@ import { EmailSettings } from '../_routes/settings'
 type Params = { slug: string; path: string[] }
 type Search = Record<string, string | string[] | undefined>
 
-const TITLES: Record<string, string> = { write: 'Write an email', sequences: 'Sequences', audiences: 'Audiences', results: 'Results', settings: 'Email settings' }
+const TITLES: Record<string, string> = { write: 'Write an email', sequences: 'Sequences', audiences: 'Audiences', results: 'Results', settings: 'Email settings', autopilot: 'Autopilot' }
 
 export async function generateMetadata({ params }: { params: Promise<Params> }) {
   const { path } = await params
@@ -59,6 +60,9 @@ export default async function EmailAppPath({ params, searchParams }: { params: P
   }
   if (head === 'results') {
     return <Suspense fallback={<EmailResultsLoading />}>{id ? <EmailResultOne slug={slug} id={id} /> : <EmailResultsList slug={slug} />}</Suspense>
+  }
+  if (head === 'autopilot') {
+    return <Suspense fallback={<EmailsLoading />}>{id ? <EmailAutopilotOne slug={slug} id={id} /> : <EmailAutopilot slug={slug} />}</Suspense>
   }
   if (head === 'settings' && !id) {
     return <Suspense fallback={<EmailsLoading />}><EmailSettings slug={slug} /></Suspense>

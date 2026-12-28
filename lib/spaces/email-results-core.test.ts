@@ -20,7 +20,7 @@ describe('email results (EMAIL-153)', () => {
     expect(rows.map((r) => r.key)).toEqual(['b', 'a', 'automatic'])
     expect(rows[1]).toMatchObject({ brought: 7, broughtLine: '1 RSVP, 6 bookings', clicked: 14, replied: 4 })
     expect(rows[0]).toMatchObject({ brought: 0, broughtLine: '', clicked: 3, replied: 0 })
-    expect(rows[2]).toMatchObject({ subject: 'Automatic emails', brought: 4, clicked: null, href: '/spaces/cedar/settings/automation' })
+    expect(rows[2]).toMatchObject({ subject: 'Automatic emails', brought: 4, clicked: null, href: '/spaces/cedar/email/autopilot' })
   })
 
   it('totals what emails brought, clicks and replies', () => {

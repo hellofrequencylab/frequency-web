@@ -1,0 +1,15 @@
+{
+  "id": "EMAIL-141",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-217.mjs",
+      "checked": "2026-12-28",
+      "evidence": "EMAIL-217 keeps this row's notice checks (one push and bell row per Space behind the switch, through the router) and moves where the notice opens, to Autopilot in the Email app."
+    }
+  },
+  "append": {
+    "detail": "2026-12-28 (EMAIL-217): the push and bell now open Autopilot in the Email app (the one email's Look before sending when a pass held one), not the old Automation page; verify moved to EMAIL-217's probe."
+  },
+  "wave": "W7"
+}
