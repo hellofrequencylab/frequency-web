@@ -12,6 +12,7 @@ import { loadAutopilot } from '@/lib/spaces/autopilot-page'
 import { listSpaceSequences } from '@/lib/spaces/automation'
 import { audienceCount } from '@/lib/spaces/audiences'
 import { envFlag } from '@/lib/env/string'
+import { listHeldDripEmails } from '@/lib/spaces/drip-held'
 
 const FAILED_WINDOW_MS = 14 * 86_400_000
 
@@ -24,6 +25,8 @@ export interface EmailHome {
   failed: { id: string; subject: string; reason: string | null } | null
   /** Autopilot emails waiting for the owner's yes. */
   waiting: number
+  /** EMAIL-228: sequence emails the email check held back. */
+  held: number
   /** EMAIL-218 (D5d): Frequency emails a writer asked this approver to approve (the root Space only). */
   approvals: { id: string; subject: string }[]
   /** Scheduled campaigns, soonest first, at most three. */
@@ -38,12 +41,13 @@ export interface EmailHome {
 
 export async function loadEmailHome(spaceId: string, nowMs: number = Date.now()): Promise<EmailHome> {
   const autopilotLive = envFlag('SPACE_AUTOPILOT_ENABLED')
-  const [campaigns, awaiting, outcomes, autopilot, sequenceRows] = await Promise.all([
+  const [campaigns, awaiting, outcomes, autopilot, sequenceRows, held] = await Promise.all([
     listSpaceCampaigns(spaceId),
     listAwaitingApproval(spaceId),
     loadSpaceEmailOutcomes(spaceId),
     autopilotLive ? loadAutopilot(spaceId) : Promise.resolve(null),
     listSpaceSequences(spaceId).catch(() => []),
+    listHeldDripEmails(spaceId).catch(() => []),
   ])
   const approvals = (await isPlatformSpace(spaceId).catch(() => false)) && (await approverGate()).ok
     ? await listCampaignsAwaitingApproval(spaceId)
@@ -71,6 +75,7 @@ export async function loadEmailHome(spaceId: string, nowMs: number = Date.now())
     reach,
     failed: failedRow ? { id: failedRow.id, subject: failedRow.subject, reason: failedRow.sendError } : null,
     waiting: awaiting.length,
+    held: held.length,
     approvals,
     comingUp,
     sequences: sequenceRows

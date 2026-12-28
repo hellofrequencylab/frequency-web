@@ -559,6 +559,11 @@
 [data-design="frequency"] [data-kit="email"] .em-apbody{gap:16px}
 [data-design="frequency"] [data-kit="email"] .em-apintro{padding:0 4px}
 [data-design="frequency"] [data-kit="email"] .rows.em-aprows{gap:0}
+/* EMAIL-228: an email held by the email check, fixable in place. */
+[data-design="frequency"] [data-kit="email"] .em-held{padding:16px 0;align-items:stretch}
+[data-design="frequency"] [data-kit="email"] .em-held + .em-held{border-top:1px solid var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="email"] .em-held .in{width:100%}
+[data-design="frequency"] [data-kit="email"] .em-ok{display:flex;align-items:center;gap:6px;color:var(--fq-success)}
 [data-design="frequency"] [data-kit="email"] .em-apw{gap:10px;padding:16px 0;border-top:1px solid var(--fq-border-subtle)}
 [data-design="frequency"] [data-kit="email"] .em-apw:first-child{border-top:0}
 [data-design="frequency"] [data-kit="email"] .em-apact{gap:12px;align-items:center}

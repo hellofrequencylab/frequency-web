@@ -166,6 +166,13 @@ export function EmailHomeScreen(p: EmailHomeProps) {
           t2: 'Each one waits up to 48 hours, then it is let go.', act: 'Review', ink: true, href: `/spaces/${slug}/email/autopilot`,
         }]
       : []),
+    // EMAIL-228: emails the email check held back open on Autopilot, where each one is fixed or stopped.
+    ...((home.held ?? 0) > 0
+      ? [{
+          key: 'held', tone: 'bad', t1: `${plural(home.held, 'email')} held by the email check`,
+          t2: 'Fix the words and it sends on schedule, or stop emails to that person.', act: 'Fix', ink: true, href: `/spaces/${slug}/email/autopilot#held`,
+        }]
+      : []),
     // EMAIL-218 (D5d): each Frequency email a writer asked you to approve opens in the writer, where Review sends it.
     ...home.approvals.map((a) => ({
       key: `approve-${a.id}`, tone: 'wait', t1: `${a.subject || 'An email'} needs your approval`,

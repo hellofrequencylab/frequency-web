@@ -3,6 +3,7 @@ import { envFlag } from '@/lib/env/string'
 import { listAwaitingApproval, recentLetGo, type AwaitingApprovalEmail } from '@/lib/spaces/drip-approval'
 export { loadWaitingOne, type WaitingOne } from '@/lib/spaces/drip-approval'
 import { loadAutopilot, type AutopilotPage } from '@/lib/spaces/autopilot-page'
+import { listHeldDripEmails, type HeldDripEmail } from '@/lib/spaces/drip-held'
 
 // AUTOPILOT IN THE EMAIL APP (EMAIL-217, canvas S2 / S4). One read for /email/autopilot: the emails waiting for the
 // owner's OK, the Autopilot rows with their mode, and how many were let go this week. One read for
@@ -19,14 +20,17 @@ export interface AutopilotScreen {
   autopilot: AutopilotPage | null
   /** SPACE_AUTOPILOT_SEND_OWN_ENABLED: Send on its own may be chosen. */
   ownOpen: boolean
+  /** EMAIL-228: sequence emails the email check held back, each fixable here (was only on the old Automation page). */
+  held: HeldDripEmail[]
 }
 
 export async function loadAutopilotScreen(spaceId: string, spaceType: string): Promise<AutopilotScreen> {
   const offered = envFlag('SPACE_AUTOPILOT_ENABLED') && spaceType !== 'root'
-  const [waiting, letGo, autopilot] = await Promise.all([
+  const [waiting, letGo, autopilot, held] = await Promise.all([
     listAwaitingApproval(spaceId),
     recentLetGo(spaceId),
     offered ? loadAutopilot(spaceId).catch(() => null) : Promise.resolve(null),
+    listHeldDripEmails(spaceId).catch(() => []),
   ])
-  return { waiting, letGo, autopilot, ownOpen: envFlag('SPACE_AUTOPILOT_SEND_OWN_ENABLED') }
+  return { waiting, letGo, autopilot, ownOpen: envFlag('SPACE_AUTOPILOT_SEND_OWN_ENABLED'), held }
 }
