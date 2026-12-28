@@ -8,6 +8,7 @@ import { EMAIL_STARTS } from '@/lib/spaces/email-starts'
 import { emailWriteHref } from '@/lib/spaces/email-app-core'
 import { Icon } from './icons'
 import { KitInput } from './kit-field'
+import { VeraVoice } from './vera-voice'
 
 // "TELL VERA WHAT YOU WANT TO SEND" (EMAIL-190, canvas D1 `section.vera`, P1 `section.vera.v`; ADR-2044). One
 // sentence in, a draft out: the action saves Vera's first draft and the writer opens it, where the owner reads
@@ -33,7 +34,8 @@ function useAsk(spaceId: string, slug: string) {
       router.push(emailWriteHref(slug, { edit: res.data.id }))
     })
   }
-  return { ask, setAsk, error, pending, submit, ready: ask.trim().length >= 3 }
+  const hear = (text: string) => setAsk((cur) => (cur.trim() ? `${cur.trim()} ${text}` : text).slice(0, 400))
+  return { ask, setAsk, hear, error, pending, submit, ready: ask.trim().length >= 3 }
 }
 
 /** The "Or start from" pills: each opens the writer on that start. */
@@ -77,6 +79,7 @@ export function EmailVeraAsk({ spaceId, slug, look, placeholder }: { spaceId: st
         </div>
         <div className="f">
           <span className="g">{input('')}</span>
+          <VeraVoice phone onText={a.hear} disabled={a.pending} />
           <button className="ib t ask" type="submit" aria-label="Draft it" disabled={!a.ready || a.pending}>
             <Icon name="send" />
           </button>
@@ -110,6 +113,7 @@ export function EmailVeraAsk({ spaceId, slug, look, placeholder }: { spaceId: st
           <label className="lab" htmlFor={id}>{label}</label>
           {input('')}
         </span>
+        <VeraVoice onText={a.hear} disabled={a.pending} />
         <button className="btn pa lg" type="submit" disabled={!a.ready || a.pending}>{a.pending ? 'Vera is writing' : 'Draft it'}</button>
       </div>
       <EmailStarts slug={slug} look={look} />

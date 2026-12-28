@@ -25,7 +25,7 @@ The first time, you'll see **Turn on email**. Read the Space email policy linked
 When you open **Email**, you may land on **Home** first. It shows what to do next, in this order:
 
 - **Tell Vera what you want to send.** Type one sentence, like "Invite last month's guests to Sunday circle", and tap **Draft it**. Vera writes a first draft from your words and your Space's details (your next events, your about text) and opens it for you. Change anything, then send or schedule it yourself.
-- **Speak it instead.** Hold **Hold to speak** under the Vera box and say what you want to send. Let go when you are done and your words appear in the box, ready to read and change before you tap **Draft it**. Your phone or browser turns your voice into text; we do not keep a recording. If your browser cannot listen, the button does not show.
+- **Speak it instead.** Hold the microphone beside **Draft it** in the Vera box and say what you want to send. Let go when you are done and your words appear in the box, ready to read and change before you tap **Draft it**. Your phone or browser turns your voice into text; we do not keep a recording. If your browser cannot listen, the button does not show.
 - **Start an email.** Tap **New email**, or start from **Event invite**, **News note**, **Welcome** or **Win back** for a short first draft in your Space's name. Change any word before it goes.
 - **Needs you.** Autopilot emails waiting for your OK, and any email that did not send, with a button to open it.
 - **Coming up.** Emails you scheduled, with the day and time.
