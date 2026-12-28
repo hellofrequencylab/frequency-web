@@ -13,17 +13,17 @@ import { createSpaceEmailDraft, saveSpaceEmailDraft } from '@/lib/spaces/email-d
 import { asEmailStart, emailStartDraft } from '@/lib/spaces/email-starts'
 import { listSpaceEventSnapshots, type EventCardSnapshot } from '@/lib/email-studio/data-blocks'
 import { blocksFromText, editorDoc } from '@/lib/spaces/email-editor-core'
-import { sendSpaceEmailDraft, setSpaceEmailAudience } from '@/lib/spaces/email-drafts'
+import { sendSpaceEmailDraft, sendSpaceEmailDraftAsConversations, setSpaceEmailAudience } from '@/lib/spaces/email-drafts'
 import { cancelScheduledSpaceCampaign, scheduleSpaceCampaign } from '@/lib/spaces/campaigns-actions'
 import { revalidatePath } from 'next/cache'
 import { loadEditableSpaceCampaign } from '@/lib/spaces/campaigns'
-import { listAudienceTags } from '@/lib/spaces/audiences'
+import { listAudienceTags, resolveAudience } from '@/lib/spaces/audiences'
 import { listSpaceSegments } from '@/lib/spaces/segments'
 import { loadSpaceBroadcastSegments } from '@/lib/spaces/broadcast-audience'
 import { readAudienceEligibility } from '@/lib/spaces/audience-readiness'
 import { unavailableAudienceEligibility, type AudienceEligibilitySummary } from '@/lib/spaces/audience-eligibility'
 import { audienceFilterForKey, buildAudienceEntries } from '@/lib/spaces/email-audiences-core'
-import { filterKey } from '@/lib/spaces/email-review-core'
+import { filterKey, pickedLabel } from '@/lib/spaces/email-review-core'
 import { isPlatformSpace, loadPlatformReview, pickPlatformList } from '@/lib/spaces/platform-email'
 import { readCampaignSegment } from '@/lib/spaces/campaigns'
 import { scheduleCampaignAction, sendNowAction } from '@/app/(main)/admin/email-studio/send-actions'
@@ -106,7 +106,9 @@ export async function loadSpaceEmailReview(spaceId: string, id: string): Promise
   const key = filterKey(email.filter)
   const hit = lists.find((l) => l.key === key) ?? null
   const summary = await readAudienceEligibility(space.id, email.filter ?? {}, 'marketing').catch(() => unavailableAudienceEligibility())
-  return { lists, key: hit?.key ?? null, label: hit?.label ?? 'A list this Space no longer has', summary, timeZone: space.timeZone ?? null }
+  // LIVE-4960: a message to people picked in the CRM names them as that, never as a list.
+  const picked = Array.isArray(email.filter?.contacts) ? pickedLabel(email.filter.contacts.length) : null
+  return { lists, key: hit?.key ?? null, label: picked ?? hit?.label ?? 'A list this Space no longer has', summary, timeZone: space.timeZone ?? null }
 }
 
 /** Change who an email goes to (D5 "Change"): one of the Space's own lists, stored on the draft, then counted. */
@@ -134,6 +136,16 @@ export async function sendSpaceEmailNow(spaceId: string, slug: string, id: strin
     revalidatePath(`/spaces/${slug}/email`, 'layout')
     return 'error' in sent ? sent : ok({ recipientCount: sent.data.recipientCount })
   }
+  // LIVE-4960: a message to people picked in the CRM goes the 1:1 way the old member composer sent it (a reply-able
+  // conversation per person, the Space's email switch, plan, role and daily cap, the 1:1 consent stack), to
+  // exactly the contacts stored on the draft.
+  if (Array.isArray(email.filter?.contacts)) {
+    const people = await resolveAudience(spaceId, { contacts: email.filter.contacts })
+    if (people.length === 0) return fail('The person you picked has no email address in this Space.')
+    const sent = await sendSpaceEmailDraftAsConversations(spaceId, id, people.map((p) => ({ contactId: p.contactId, email: p.email })))
+    revalidatePath(`/spaces/${slug}/email`, 'layout')
+    return 'error' in sent ? sent : ok({ recipientCount: sent.data.recipientCount })
+  }
   const res = await sendSpaceEmailDraft(spaceId, id, email.filter ?? {})
   revalidatePath(`/spaces/${slug}/email`, 'layout')
   return res
@@ -152,6 +164,8 @@ export async function scheduleSpaceEmail(spaceId: string, slug: string, id: stri
     revalidatePath(`/spaces/${slug}/email`, 'layout')
     return 'error' in scheduled ? scheduled : ok()
   }
+  // LIVE-4960: a message to people you picked sends now, the 1:1 way; the schedule cron only sends lists.
+  if (Array.isArray(email.filter?.contacts)) return fail('A message to people you picked sends now. Use Send now, or pick a list to schedule it.')
   const res = await scheduleSpaceCampaign(spaceId, slug, id, iso, email.filter ?? {})
   revalidatePath(`/spaces/${slug}/email`, 'layout')
   return res

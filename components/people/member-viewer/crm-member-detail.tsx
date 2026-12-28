@@ -34,7 +34,7 @@ import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
 import type { MemberNetwork, NetworkItem } from '@/lib/crm/member-network'
 import { MessagePathFold } from './message-path'
 import { MemberComposer } from '@/components/admin/crm/member-composer'
-import { SpaceMemberComposer } from '@/modules/crm/client'
+import { SpaceMemberComposer, startSpaceMemberEmailInApp } from '@/modules/crm/client'
 import { discardDraftIfEmpty } from '@/app/(main)/admin/email-studio/actions'
 import { discardSpaceEmailDraftIfEmpty } from '@/lib/spaces/email-drafts'
 import { startMemberEmailInApp } from '@/lib/spaces/platform-email-actions'
@@ -263,7 +263,18 @@ export function CrmMemberDetailPane({
   // EMAIL-201: on the platform, Message Member opens the Email app's writer when the app is on for this viewer
   // (a Frequency email to this one member); otherwise the composer popup opens as before.
   function openCompose() {
-    if (scope || !detail.profileId) return setComposeOpen(true)
+    // LIVE-4960: in a Space, Message member opens the app's writer aimed at this one member when the app is on.
+    if (scope) {
+      const { slug } = scope
+      const address = detail.email
+      if (!address) return setComposeOpen(true)
+      return startOpening(async () => {
+        const res = await startSpaceMemberEmailInApp(slug, address)
+        if (!isError(res) && res.data.href) router.push(res.data.href)
+        else setComposeOpen(true)
+      })
+    }
+    if (!detail.profileId) return setComposeOpen(true)
     const profileId = detail.profileId
     startOpening(async () => {
       const res = await startMemberEmailInApp(profileId)
