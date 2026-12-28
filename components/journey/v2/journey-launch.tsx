@@ -57,6 +57,8 @@ export interface LaunchAccessView {
   canBuildFunnel: boolean
   /** The one quiet upsell sentence, when something is held back. */
   upsell: string | null
+  /** EMAIL-227: the Space's Email app (its Emails list), when it is on. A scheduled send lives there. */
+  emailHref?: string | null
 }
 
 /** "Tue, Aug 4 at 9:00 AM" in the reader's own zone. Falls back to the raw value if unparseable. */
@@ -268,6 +270,11 @@ export function JourneyLaunch({
                   />
                 </label>
 
+                {done && access.emailHref && (
+                  <Link href={access.emailHref} className="inline-flex min-h-11 items-center text-meta font-medium text-primary-strong underline-offset-4 hover:underline">
+                    See it in Email
+                  </Link>
+                )}
                 {!done && (
                   <Button
                     type="button"

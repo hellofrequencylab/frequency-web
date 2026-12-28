@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-227",
+  "title": "Journey launch: a scheduled launch send points at the Space Email app",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/journey/v2/journey-launch.tsx",
+    "ref": "Owner 2026-12-28 18:02Z \"Build out every element of the email system\"; audit 2026-12-28 old composers (journey launch)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. The Journey Launch it page schedules ordinary Space campaigns (createSpaceCampaign + scheduleSpaceCampaign) but, once scheduled, the card went quiet with no way to the email, its look, checks or results. BUILT: when the Journey's Space has the Email app on (emailAppTakesOver), each scheduled card shows See it in Email (the app's Emails list, where a scheduled email opens). The launch drafting stays (it is the series builder, not an email editor); sends ride the same campaigns rows, gates and cron. No switch beyond EMAIL_APP_ENABLED, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-227.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main. Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

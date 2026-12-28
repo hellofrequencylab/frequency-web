@@ -95,7 +95,7 @@ Publishing drops you on the launch page, because a Journey nobody hears about is
 - **Last call**, a couple of days before you start.
 - **Kickoff**, on day one.
 
-Edit any of them, change when they send, and schedule them one at a time or all at once. You can also message the people already enrolled from the same page. Sending on a schedule needs a Space with a contact list behind it. Without one you still get the drafts to copy and send yourself.
+Edit any of them, change when they send, and schedule them one at a time or all at once. You can also message the people already enrolled from the same page. Sending on a schedule needs a Space with a contact list behind it. Without one you still get the drafts to copy and send yourself. Once a send is scheduled and your Space has Email turned on, **See it in Email** opens it there with your other emails.
 
 ## Let Vera check it for rank
 
