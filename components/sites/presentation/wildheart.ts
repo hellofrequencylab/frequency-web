@@ -16,6 +16,7 @@ export default {
   gatherings: 'cards',
   faq: 'grid',
   cta: 'split',
+  give: 'split',
   statement: 'pull',
   letter: 'card',
   contact: 'center',
