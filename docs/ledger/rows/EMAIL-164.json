@@ -6,15 +6,15 @@
   "size": "M",
   "status": "done",
   "source": {
-    "file": "components/spaces/email/desktop-writer.tsx",
-    "ref": "Smart email plan 4.3 (desktop refresh); screens D3, D5"
+    "file": "components/frequency/email/editor.tsx",
+    "ref": "Smart email plan 4.3 (desktop refresh); screens D3, D5 Was components/spaces/email/desktop-writer.tsx, deleted 2026-12-28 (EMAIL-208)."
   },
-  "detail": "Premise re-tested (ADR-1082): true. On a computer the Space email writer was ComposerShell: a template picker, a subject and message form, then topic, audience picker and a datetime-local schedule row, with Send now behind two confirms. BUILT behind EMAIL_EDITOR_V2_ENABLED (the EMAIL-163 switch), from 768px up and on the server render: a top bar (back, name, Draft and save state, Send me a test, Review and send); the envelope inside the email (From = the Space name, To with the live count opening the audience picker and topic inline, Subject); the words and the footer note; Checks beside the email (the 8 EMAIL-163 checks, live) and Templates under them. Review and send opens a right drawer (Dialog align drawer): Goes to with the count and a Left out line by reason from the audience preview (unsubscribed, bounced or marked spam, never said yes, turned this kind off, bad address, listed twice; leftOutLine, pure, tested), When (Now / Tomorrow 8 AM / Pick a time), inbox preview, checks, one button that says what and to how many, then a 10 second Undo. Phone and desktop now share one hook (use-email-writer.ts) and one review panel (writer-review.tsx); the phone writer keeps its layout. Server gates unchanged. Not built here: the Preview line, Plain or Theme, the slash menu and inline Vera (D3/D4) on this plain composer. No migration.",
+  "detail": "Premise re-tested (ADR-1082): true. On a computer the Space email writer was ComposerShell: a template picker, a subject and message form, then topic, audience picker and a datetime-local schedule row, with Send now behind two confirms. BUILT behind EMAIL_EDITOR_V2_ENABLED (the EMAIL-163 switch), from 768px up and on the server render: a top bar (back, name, Draft and save state, Send me a test, Review and send); the envelope inside the email (From = the Space name, To with the live count opening the audience picker and topic inline, Subject); the words and the footer note; Checks beside the email (the 8 EMAIL-163 checks, live) and Templates under them. Review and send opens a right drawer (Dialog align drawer): Goes to with the count and a Left out line by reason from the audience preview (unsubscribed, bounced or marked spam, never said yes, turned this kind off, bad address, listed twice; leftOutLine, pure, tested), When (Now / Tomorrow 8 AM / Pick a time), inbox preview, checks, one button that says what and to how many, then a 10 second Undo. Phone and desktop now share one hook (use-email-writer.ts) and one review panel (writer-review.tsx); the phone writer keeps its layout. Server gates unchanged. Not built here: the Preview line, Plain or Theme, the slash menu and inline Vera (D3/D4) on this plain composer. No migration.\n\n2026-12-28 (EMAIL-208): the old Space email writer this row built or pinned is deleted; the Email app stands in. The desktop writer is deleted; the Email app writer is the desktop writer (D3/D5), with Review and send and the undo send queue. The row now holds EMAIL-208's probe.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/EMAIL-164.mjs",
-    "checked": "2026-12-27",
-    "evidence": "Fails on main (no desktop writer). Passes after; vitest desktop-writer (2), email-writer-left-out (3), phone-writer (2), email-writer-core (5) and all of components/spaces/email passed; eslint, subset typecheck and the repo guards pass."
+    "cmd": "node scripts/probes/EMAIL-208.mjs",
+    "evidence": "The desktop writer is deleted; the Email app writer is the desktop writer (D3/D5), with Review and send and the undo send queue.",
+    "checked": "2026-12-28"
   },
   "closed": "2026-12-27",
   "wave": "W7"

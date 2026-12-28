@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-703",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-208.mjs",
+      "evidence": "The old composer this row fixed is deleted; the Email app writer (components/frequency/email/editor.tsx) is the one Space email writer.",
+      "checked": "2026-12-28"
+    },
+    "source": {
+      "file": "components/frequency/email/editor.tsx",
+      "ref": "found 2026-10-05 by the scan-seven spaces finder; confirmed by an independent skeptic. Was components/spaces/email/composer-shell.tsx, deleted 2026-12-28 (EMAIL-208)."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-208): the old Space email screen this row built is deleted; the Email app stands in. The old composer this row fixed is deleted; the Email app writer (components/frequency/email/editor.tsx) is the one Space email writer. The row now holds EMAIL-208's probe."
+  },
+  "wave": "W7"
+}
