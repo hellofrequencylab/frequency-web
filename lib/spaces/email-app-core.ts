@@ -44,7 +44,7 @@ export function spaceInitial(name: string): string {
 
 /** The places this app already draws. A place not built yet opens its old page, so the nav never dead-ends
  *  while the rest of the screens land one PR at a time (each PR adds its key here). */
-export const EMAIL_APP_BUILT: ReadonlySet<EmailAppTab> = new Set<EmailAppTab>(['home'])
+export const EMAIL_APP_BUILT: ReadonlySet<EmailAppTab> = new Set<EmailAppTab>(['home', 'emails'])
 
 const OLD: Record<EmailAppTab, (slug: string) => string> = {
   home: (s) => `/spaces/${s}/settings/email`,
@@ -92,3 +92,39 @@ export function comingUpWhen(iso: string, timeZone: string | null, nowMs: number
 }
 
 export const plural = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
+
+/** The status pill on an Emails row (canvas `st` classes) and its words. */
+export function rowStatusPill(status: 'draft' | 'failed' | 'scheduled' | 'sending' | 'sent' | 'on' | 'off'): { cls: string; label: string } {
+  switch (status) {
+    case 'failed': return { cls: 'st bad', label: 'Did not send' }
+    case 'scheduled': return { cls: 'st plan', label: 'Scheduled' }
+    case 'sending': return { cls: 'st plan', label: 'Sending' }
+    case 'sent': return { cls: 'st sent', label: 'Sent' }
+    case 'on': return { cls: 'st on', label: 'On' }
+    case 'off': return { cls: 'st', label: 'Off' }
+    default: return { cls: 'st', label: 'Draft' }
+  }
+}
+
+/** The When column: "Edited yesterday" for a draft, the send time, the sent day, "Ongoing" in a sequence. */
+export function rowWhen(status: string, at: string | null, timeZone: string | null, nowMs: number): string {
+  if (status === 'on' || status === 'off') return 'Ongoing'
+  if (!at) return ''
+  const t = Date.parse(at)
+  if (!Number.isFinite(t)) return ''
+  const tz = timeZone ? { timeZone } : {}
+  const day = (ms: number) => new Date(ms).toLocaleDateString('en-CA', tz)
+  if (status === 'scheduled' || status === 'sending') return comingUpWhen(at, timeZone, nowMs)
+  const dated = new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...tz })
+  if (status === 'draft' || status === 'failed') {
+    if (day(t) === day(nowMs)) return 'Edited today'
+    if (day(t) === day(nowMs - 86_400_000)) return 'Edited yesterday'
+    return `Edited ${dated}`
+  }
+  return dated
+}
+
+/** The phone row's second line for a sent email: "61 clicked, 14 replied". */
+export function rowNumbers(clicked: number | null, replied: number | null): string {
+  return [clicked !== null ? `${clicked.toLocaleString('en-US')} clicked` : '', replied ? `${replied.toLocaleString('en-US')} replied` : ''].filter(Boolean).join(', ')
+}

@@ -13,7 +13,8 @@ describe('email app core (EMAIL-190)', () => {
   })
   it('sends a place not built yet to its old page', () => {
     expect(emailTabHref('hq', 'home')).toBe('/spaces/hq/email')
-    expect(emailTabHref('hq', 'emails')).toBe('/spaces/hq/settings/email?view=emails')
+    expect(emailTabHref('hq', 'emails')).toBe('/spaces/hq/email/emails')
+    expect(emailTabHref('hq', 'audiences')).toBe('/spaces/hq/settings/email?view=audiences')
     expect(emailTabHref('hq', 'sequences')).toBe('/spaces/hq/settings/automation')
   })
   it('counts what needs the owner and says it plainly', () => {
@@ -29,5 +30,19 @@ describe('email app core (EMAIL-190)', () => {
     expect(comingUpWhen('2027-01-05T16:00:00Z', 'UTC', now)).toBe('Tue 4:00 PM')
     expect(comingUpWhen('2027-01-05T16:00:00Z', 'UTC', now, true)).toBe('Tue 4 PM')
     expect(comingUpWhen('2027-01-20T16:00:00Z', 'UTC', now)).toBe('Jan 20 4:00 PM')
+  })
+})
+
+describe('emails rows (EMAIL-190, D2)', () => {
+  it('words the When column and the pill', async () => {
+    const { rowWhen, rowStatusPill, rowNumbers } = await import('./email-app-core')
+    const now = Date.parse('2027-01-04T12:00:00Z')
+    expect(rowWhen('draft', '2027-01-04T09:00:00Z', 'UTC', now)).toBe('Edited today')
+    expect(rowWhen('draft', '2027-01-03T09:00:00Z', 'UTC', now)).toBe('Edited yesterday')
+    expect(rowWhen('sent', '2026-12-18T09:00:00Z', 'UTC', now)).toBe('Dec 18')
+    expect(rowWhen('on', null, 'UTC', now)).toBe('Ongoing')
+    expect(rowStatusPill('scheduled')).toEqual({ cls: 'st plan', label: 'Scheduled' })
+    expect(rowNumbers(61, 14)).toBe('61 clicked, 14 replied')
+    expect(rowNumbers(7, 0)).toBe('7 clicked')
   })
 })
