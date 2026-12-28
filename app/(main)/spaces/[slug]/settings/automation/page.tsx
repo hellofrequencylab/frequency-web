@@ -42,7 +42,8 @@ export default async function SpaceAutomationPage({
   const seqParam = (await searchParams).sequence
   const sequence = typeof seqParam === 'string' ? seqParam : undefined
   // EMAIL-199: with the Email app on, one sequence opens in the app (the rules and Autopilot stay on this page).
-  if (sequence && /^[0-9a-f-]{36}$/i.test(sequence) && (await emailAppTakesOver(slug))) redirect(`/spaces/${slug}/email/sequences/${sequence}`)
+  const inApp = await emailAppTakesOver(slug)
+  if (sequence && /^[0-9a-f-]{36}$/i.test(sequence) && inApp) redirect(`/spaces/${slug}/email/sequences/${sequence}`)
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -83,12 +84,13 @@ export default async function SpaceAutomationPage({
       back={consoleBack(slug, 'resonance')}
       eyebrow={brandName}
       title="Automation"
-      description="Set up rules that fire on a trigger, and drip sequences that email your own contacts on a schedule."
+      description={inApp ? 'Rules that fire on a trigger. Your email sequences and Autopilot are in Email.' : 'Set up rules that fire on a trigger, and drip sequences that email your own contacts on a schedule.'}
       width="wide"
     >
-      {/* EMAIL-156 (plan 3.7): behind the Email Home switch, Sequences is one of the six Email tabs. */}
-      {envFlag('EMAIL_HOME_V2_ENABLED') && <SpaceEmailTabs slug={slug} view="sequences" />}
-      <AutomationBody slug={slug} sequence={sequence} />
+      {/* EMAIL-156 (plan 3.7): behind the Email Home switch, Sequences is one of the six Email tabs. EMAIL-224: not once
+          the Email app is on, where this page is no longer part of Email. */}
+      {envFlag('EMAIL_HOME_V2_ENABLED') && !inApp && <SpaceEmailTabs slug={slug} view="sequences" />}
+      <AutomationBody slug={slug} sequence={sequence} inApp={inApp} />
     </ConsoleFocusTemplate>
   )
 }
