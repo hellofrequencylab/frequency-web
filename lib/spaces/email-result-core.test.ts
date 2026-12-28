@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { foldOneEmail, linkLabel, sentLine } from './email-result-core'
+import { foldOneEmail, followUpEmails, linkLabel, sentLine } from './email-result-core'
 
 describe('one email results (EMAIL-197)', () => {
   it('words a link without tracking tags', () => {
@@ -26,5 +26,27 @@ describe('one email results (EMAIL-197)', () => {
   it('says when and to how many', () => {
     expect(sentLine('2026-12-18T17:00:00Z', 248, 'America/Los_Angeles')).toBe('Sent Dec 18 to 248 people')
     expect(sentLine(null, 1, 'UTC')).toBe('Sent to 1 person')
+  })
+})
+
+describe('follow-up audiences (EMAIL-221)', () => {
+  const sends = [{ email: 'a@x.com', status: 'sent' }, { email: 'b@x.com', status: 'sent' }, { email: 'c@x.com', status: 'bounced' }, { email: 'd@x.com', status: 'sent' }]
+  const events = [
+    { email: 'a@x.com', kind: 'click', url: 'https://x.com/seat?utm_source=e' },
+    { email: 'd@x.com', kind: 'click', url: 'https://x.com/circle' },
+    { email: 'd@x.com', kind: 'click', url: 'https://x.com/seat' },
+  ]
+  it('reaches only people the first email reached who did not click, never a bounce', () => {
+    expect([...followUpEmails(sends, events, 'quiet', null)]).toEqual(['b@x.com'])
+  })
+  it('reaches the people who clicked one link, or any link', () => {
+    expect([...followUpEmails(sends, events, 'clicked', 'x.com/seat')].sort()).toEqual(['a@x.com', 'd@x.com'])
+    expect([...followUpEmails(sends, events, 'clicked', 'x.com/circle')]).toEqual(['d@x.com'])
+    expect([...followUpEmails(sends, events, 'clicked', 'x.com/nowhere')]).toEqual([])
+    expect(foldOneEmail(sends, events).clickedLinks.get('d@x.com')?.sort()).toEqual(['x.com/circle', 'x.com/seat'])
+  })
+  it('is not cut to the 50 a list shows', () => {
+    const many = Array.from({ length: 80 }, (_, i) => ({ email: `p${i}@x.com`, status: 'sent' }))
+    expect(followUpEmails(many, [], 'quiet', null).size).toBe(80)
   })
 })

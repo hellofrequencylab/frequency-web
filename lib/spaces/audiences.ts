@@ -128,6 +128,32 @@ export interface AudienceFilter {
    *  malformed list narrows to nobody. Kept by definitionToFilter so a stored draft can never widen to the
    *  Space's whole contact book. */
   contacts?: string[] | null
+  /** FOLLOW-UP (EMAIL-221, canvas D8c / D8d / P8d / P8e): the people one of this Space's SENT emails reached who
+   *  did not click it (`quiet`), or who clicked it (`clicked`, one link when `link` is set). Read from that email's
+   *  own delivery ledger at send time, so it never reaches anyone the first email did not. When the key is present
+   *  and the email cannot be read, it narrows to nobody, never everybody. Consent and suppression still apply. */
+  followUp?: FollowUp | null
+}
+
+/** Who a follow-up email goes to (EMAIL-221). */
+export interface FollowUp {
+  campaign: string
+  who: 'quiet' | 'clicked'
+  /** One link, in words (linkLabel), for "Email these 38 people" under a link. */
+  link?: string | null
+}
+
+const FOLLOW_UP_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** A follow-up audience, or null when the value is not one. Pure. A follow-up with a bad email id still comes back
+ *  (narrowing to nobody), so a malformed stored filter can never widen to the Space's whole list. */
+export function normalizeFollowUp(raw: unknown): FollowUp | null {
+  if (!raw || typeof raw !== 'object') return null
+  const d = raw as Record<string, unknown>
+  const campaign = typeof d.campaign === 'string' && FOLLOW_UP_ID_RE.test(d.campaign.trim()) ? d.campaign.trim().toLowerCase() : 'invalid'
+  const who = d.who === 'clicked' ? 'clicked' : 'quiet'
+  const link = who === 'clicked' && typeof d.link === 'string' && d.link.trim() ? d.link.trim().slice(0, 300) : null
+  return link ? { campaign, who, link } : { campaign, who }
 }
 
 /** The most people one hand-picked message may name. */
@@ -247,6 +273,11 @@ export function definitionToFilter(raw: unknown): AudienceFilter {
   // Picked by hand (LIVE-4960): kept for the same reason. Dropping it would send a one-person message to everyone.
   const contacts = normalizeContactIds(d.contacts)
   if (contacts) filter.contacts = contacts
+  // Follow-up (EMAIL-221): kept for the same reason. Dropping it would send a "did you miss it" to everyone.
+  if (d.followUp != null) {
+    const followUp = normalizeFollowUp(d.followUp)
+    if (followUp) filter.followUp = followUp
+  }
   // Intentionally NO segmentId: a segment definition never nests another segment.
   return filter
 }
@@ -564,6 +595,19 @@ async function resolveCandidatesFromEffective(
   if (tag) {
     const tagged = await contactIdsWithTag(spaceId, tag, strict)
     chosen = contacts.filter((c) => tagged.has(c.id))
+  }
+  // FOLLOW-UP (EMAIL-221): only people the first email reached, read from its own ledger (dynamic import: this
+  // module is type-imported by client code). An email that cannot be read, or another Space's, is nobody.
+  if (effective.followUp != null) {
+    const followUp = normalizeFollowUp(effective.followUp)
+    if (!followUp) return []
+    const { followUpAudienceEmails } = await import('@/lib/spaces/email-analytics')
+    const emails = await followUpAudienceEmails(spaceId, followUp)
+    if (!emails) {
+      if (strict) throw new AudienceReadError('follow-up')
+      return []
+    }
+    chosen = chosen.filter((c) => typeof c.email === 'string' && emails.has(c.email.trim().toLowerCase()))
   }
 
   // CONSENT FACET (activated Phase 5): 'subscribed' narrows to contacts whose consent_state is

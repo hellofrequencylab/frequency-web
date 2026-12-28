@@ -30,6 +30,8 @@ export interface OneEmailFold {
   clickers: OneEmailPerson[]
   quiet: OneEmailPerson[]
   bouncers: OneEmailPerson[]
+  /** EMAIL-221: every link each clicker clicked, in words, so the list can show one link's people (D8c). */
+  clickedLinks: Map<string, string[]>
 }
 
 const PLATFORM_KIND: Record<string, string> = { clicked: 'click', opened: 'open', delivery_delayed: 'delayed' }
@@ -51,7 +53,7 @@ export function linkLabel(url: string): string {
 }
 
 /** Fold one email's ledgers. Each person counts once per number. Pure. */
-export function foldOneEmail(sends: readonly OneEmailSend[], events: readonly OneEmailEvent[]): OneEmailFold {
+export function foldOneEmail(sends: readonly OneEmailSend[], events: readonly OneEmailEvent[], shown: number = PEOPLE_SHOWN): OneEmailFold {
   const reached = new Set<string>()
   const bounced = new Set<string>()
   const delivered = new Set<string>()
@@ -83,6 +85,8 @@ export function foldOneEmail(sends: readonly OneEmailSend[], events: readonly On
     }
   }
   const links = [...linkPeople.entries()].map(([label, set]) => ({ label, count: set.size })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+  const clickedBy = new Map<string, string[]>()
+  for (const [label, set] of linkPeople) for (const e of set) clickedBy.set(e, [...(clickedBy.get(e) ?? []), label])
   const clickers = [...firstLink.entries()].map(([email, link]) => ({ email, link }))
   const quiet = [...reached].filter((e) => !firstLink.has(e) && !bounced.has(e)).map((email) => ({ email, link: null }))
   const bouncers = [...bounced].map((email) => ({ email, link: null }))
@@ -92,10 +96,19 @@ export function foldOneEmail(sends: readonly OneEmailSend[], events: readonly On
     bounced: bounced.size,
     clicked: firstLink.size,
     links,
-    clickers: clickers.slice(0, PEOPLE_SHOWN),
-    quiet: quiet.slice(0, PEOPLE_SHOWN),
-    bouncers: bouncers.slice(0, PEOPLE_SHOWN),
+    clickers: clickers.slice(0, shown),
+    quiet: quiet.slice(0, shown),
+    bouncers: bouncers.slice(0, shown),
+    clickedLinks: clickedBy,
   }
+}
+
+/** EMAIL-221 (D8c / D8d): everyone a follow-up reaches, whole (not the 50 a list shows). `quiet` = reached, did not
+ *  click, did not bounce; `clicked` = clicked, or clicked `link` when it is named. Lowercased. Pure. */
+export function followUpEmails(sends: readonly OneEmailSend[], events: readonly OneEmailEvent[], who: 'quiet' | 'clicked', link: string | null): Set<string> {
+  const fold = foldOneEmail(sends, events, Infinity)
+  if (who === 'quiet') return new Set(fold.quiet.map((p) => p.email))
+  return new Set(fold.clickers.filter((p) => !link || (fold.clickedLinks.get(p.email) ?? []).includes(link)).map((p) => p.email))
 }
 
 /** "Sent Dec 18 to 248 people". Pure. */

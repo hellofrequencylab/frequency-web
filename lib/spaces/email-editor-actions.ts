@@ -16,14 +16,14 @@ import { blocksFromText, editorDoc } from '@/lib/spaces/email-editor-core'
 import { sendSpaceEmailDraft, sendSpaceEmailDraftAsConversations, setSpaceEmailAudience } from '@/lib/spaces/email-drafts'
 import { cancelScheduledSpaceCampaign, scheduleSpaceCampaign } from '@/lib/spaces/campaigns-actions'
 import { revalidatePath } from 'next/cache'
-import { loadEditableSpaceCampaign } from '@/lib/spaces/campaigns'
+import { followUpSpaceCampaign, loadEditableSpaceCampaign } from '@/lib/spaces/campaigns'
 import { listAudienceTags, resolveAudience } from '@/lib/spaces/audiences'
 import { listSpaceSegments } from '@/lib/spaces/segments'
 import { loadSpaceBroadcastSegments } from '@/lib/spaces/broadcast-audience'
 import { readAudienceEligibility } from '@/lib/spaces/audience-readiness'
 import { unavailableAudienceEligibility, type AudienceEligibilitySummary } from '@/lib/spaces/audience-eligibility'
 import { audienceFilterForKey, buildAudienceEntries } from '@/lib/spaces/email-audiences-core'
-import { filterKey, pickedLabel } from '@/lib/spaces/email-review-core'
+import { filterKey, followUpLabel, pickedLabel } from '@/lib/spaces/email-review-core'
 import { isPlatformSpace, loadPlatformReview, pickPlatformList, platformApproval } from '@/lib/spaces/platform-email'
 import { listEmailApprovers, markCampaignAwaitingApproval } from '@/lib/spaces/campaigns'
 import { writerGate } from '@/lib/outbound/guard'
@@ -118,7 +118,7 @@ export async function loadSpaceEmailReview(spaceId: string, id: string): Promise
   const hit = lists.find((l) => l.key === key) ?? null
   const summary = await readAudienceEligibility(space.id, email.filter ?? {}, 'marketing').catch(() => unavailableAudienceEligibility())
   // LIVE-4960: a message to people picked in the CRM names them as that, never as a list.
-  const picked = Array.isArray(email.filter?.contacts) ? pickedLabel(email.filter.contacts.length) : null
+  const picked = email.filter?.followUp ? followUpLabel(email.filter.followUp) : Array.isArray(email.filter?.contacts) ? pickedLabel(email.filter.contacts.length) : null
   return { lists, key: hit?.key ?? null, label: picked ?? hit?.label ?? 'A list this Space no longer has', summary, timeZone: space.timeZone ?? null }
 }
 
@@ -218,4 +218,19 @@ export async function requestSpaceEmailApproval(spaceId: string, slug: string, i
   }
   revalidatePath(`/spaces/${slug}/email`, 'layout')
   return ok()
+}
+
+/** EMAIL-221 (D8c "Email these 38 people", D8d / P8e "Make the draft"): a new draft aimed at one sent email's own
+ *  people (who did not click it, or who clicked one link). Not for Frequency's own emails: those send to platform
+ *  lists, never a Space audience, so a follow-up there would reach the wrong people. Nothing sends from here. */
+export async function followUpSpaceEmail(
+  spaceId: string,
+  slug: string,
+  sourceId: string,
+  input: { who: 'quiet' | 'clicked'; link: string | null; subject: string; copy: boolean },
+): Promise<ActionResult<{ id: string }>> {
+  if (await isPlatformSpace(spaceId)) return fail('Frequency emails pick a list in Review. Duplicate it instead.')
+  const res = await followUpSpaceCampaign(spaceId, sourceId, input)
+  if (!('error' in res)) revalidatePath(`/spaces/${slug}/email`, 'layout')
+  return res
 }

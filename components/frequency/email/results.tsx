@@ -1,9 +1,14 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { duplicateSpaceCampaign } from '@/lib/spaces/campaigns-actions'
+import { followUpSpaceEmail } from '@/lib/spaces/email-editor-actions'
+import { startSpaceConversationAction } from '@/app/(main)/spaces/[slug]/crm/conversations-actions'
+import { useDialogFocusTrap } from '@/components/ui/use-dialog-focus-trap'
+import { KitInput, KitTextarea } from './kit-field'
+import { useIsPhone } from './use-phone'
 import { emailResultHref, emailTabHref, emailWriteHref } from '@/lib/spaces/email-app-core'
 import { personInitials } from '@/lib/spaces/email-audiences-core'
 import type { EmailResultView, ResultPerson } from '@/lib/spaces/email-result'
@@ -118,39 +123,69 @@ export function ResultsScreen({ slug, rows, totals, health }: { slug: string; ro
   )
 }
 
-type PeopleTab = 'clicked' | 'quiet' | 'bounced'
-const TAB_WORD: Record<PeopleTab, string> = { clicked: 'Clicked', quiet: 'Did not click', bounced: 'Bounced' }
+type PeopleTab = 'clicked' | 'replied' | 'quiet' | 'bounced'
+const TAB_WORD: Record<PeopleTab, string> = { clicked: 'Clicked', replied: 'Replied', quiet: 'Did not click', bounced: 'Bounced' }
+const NONE: Record<PeopleTab, string> = { clicked: 'Nobody has clicked yet.', replied: 'Nobody has replied yet.', quiet: 'Everyone it reached clicked.', bounced: 'Nothing bounced.' }
 
-function People({ view }: { view: EmailResultView }) {
+/** EMAIL-221 (D8c / P8d): who did what. Pick a link above and the Clicked list shows that link's people. Message
+ *  opens a reply's conversation, or writes a one-to-one note to anyone else. */
+function People({ view, slug, link, clearLink, onMessage, onEmailThese, canFollowUp, phone }: {
+  view: EmailResultView; slug: string; link: string | null; clearLink: () => void; onMessage: ((p: ResultPerson) => void) | null
+  onEmailThese: () => void; canFollowUp: boolean; phone?: boolean
+}) {
   const [tab, setTab] = useState<PeopleTab>('clicked')
-  const list: ResultPerson[] = view.people[tab]
+  const tabs = (Object.keys(TAB_WORD) as PeopleTab[]).filter((t) => t !== 'replied' || view.people.replied !== null)
+  const shown = link && tab === 'clicked'
+  const all: ResultPerson[] = (tab === 'replied' ? view.people.replied : view.people[tab]) ?? []
+  const list = shown ? all.filter((p) => (p.links ?? []).includes(link)) : all
+  const linkCount = link ? view.links.find((l) => l.label === link)?.count ?? list.length : 0
   return (
-    <section className="card open em-rpeople" aria-label="Who it reached">
-      <div className="f w em-g12 em-rpills" role="group" aria-label="Show">
-        {(Object.keys(TAB_WORD) as PeopleTab[]).map((t) => (
-          <button key={t} type="button" className={tab === t ? 'pill on' : 'pill'} aria-pressed={tab === t} onClick={() => setTab(t)}>{TAB_WORD[t]}</button>
-        ))}
-      </div>
-      {list.length === 0 ? (
-        <p className="t2 em-rnone">{tab === 'clicked' ? 'Nobody has clicked yet.' : tab === 'bounced' ? 'Nothing bounced.' : 'Everyone it reached clicked.'}</p>
-      ) : (
-        <ul className="rows em-rlist">
-          {list.map((p) => (
-            <li key={p.email} className="f">
-              <span className="av" aria-hidden="true">{personInitials(p.name, p.email)}</span>
-              <span className="g em-min0"><span className="t1 em-blk2 cut">{p.name ?? p.email}</span><span className="t2 cut em-blk2">{p.what}</span></span>
-            </li>
+    <>
+      <section className="card open em-rpeople" aria-label="Who it reached">
+        <div className={phone ? 'f em-ptabs' : 'f w em-g12 em-rpills'} role="group" aria-label="Show">
+          {tabs.map((t) => (
+            <button key={t} type="button" className={tab === t ? 'pill on' : 'pill'} aria-pressed={tab === t} onClick={() => setTab(t)}>{TAB_WORD[t]}</button>
           ))}
-        </ul>
+        </div>
+        {shown && (
+          <div className="f em-rlinknote">
+            <div className="note" role="status"><span className="g">{phone ? `${fmt(linkCount)} ${linkCount === 1 ? 'person' : 'people'} clicked` : `Showing ${fmt(linkCount)} ${linkCount === 1 ? 'person' : 'people'} who clicked`} <b>{link}</b></span><button className="lnk nb" type="button" onClick={clearLink}>Show all</button></div>
+          </div>
+        )}
+        {list.length === 0 ? (
+          <p className="t2 em-rnone">{NONE[tab]}</p>
+        ) : (
+          <ul className="rows em-rlist">
+            {list.map((p) => {
+              const who = p.name ?? p.email
+              const message = p.conversationId
+                ? <Link className={phone ? 'ib t' : 'btn sm'} href={`/spaces/${slug}/email/messages/${p.conversationId}`} aria-label={phone ? `Message ${who}` : undefined}>{phone ? <Icon name="chat" /> : 'Message'}</Link>
+                : onMessage && tab !== 'bounced'
+                  ? <button className={phone ? 'ib t' : 'btn sm'} type="button" onClick={() => onMessage(p)} aria-label={phone ? `Message ${who}` : undefined}>{phone ? <Icon name="chat" /> : 'Message'}</button>
+                  : null
+              return (
+                <li key={p.email} className="f">
+                  <span className="av" aria-hidden="true">{personInitials(p.name, p.email)}</span>
+                  <span className="g em-min0"><span className="t1 em-blk2 cut">{who}</span><span className="t2 cut em-blk2">{p.what}</span></span>
+                  {message}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </section>
+      {shown && canFollowUp && linkCount > 0 && !phone && (
+        <div><button className="btn ink" type="button" onClick={onEmailThese}>Email these {fmt(linkCount)} {linkCount === 1 ? 'person' : 'people'}</button></div>
       )}
-    </section>
+    </>
   )
 }
 
-function Links({ view }: { view: EmailResultView }) {
+/** Where people clicked (D8 / D8c): each link with how many people clicked it. Pick one to see who. */
+function Links({ view, link, pick }: { view: EmailResultView; link: string | null; pick: (l: string | null) => void }) {
   return (
     <section className="card open em-rlinks">
-      <div className="f sb em-rch"><h2 className="h2">Where people clicked</h2></div>
+      <div className="f sb em-rch"><h2 className="h2">Where people clicked</h2>{view.links.length > 0 && <span className="t2">Tap a link to see who</span>}</div>
       {view.links.length === 0 ? (
         <div className="v em-err em-rnoclick">
           <span className="ic"><Icon name="clock" /></span>
@@ -160,9 +195,11 @@ function Links({ view }: { view: EmailResultView }) {
       ) : (
         <ul className="rows em-rlist">
           {view.links.map((l) => (
-            <li key={l.label} className="f sb">
-              <span className="t1 em-min0 cut">{l.label}</span>
-              <span className="em-rbadge">{fmt(l.count)}</span>
+            <li key={l.label}>
+              <button type="button" className={link === l.label ? 'f sb em-rlinkrow on' : 'f sb em-rlinkrow'} aria-pressed={link === l.label} onClick={() => pick(link === l.label ? null : l.label)}>
+                <span className="t1 em-min0 cut">{l.label}</span>
+                <span className="em-rbadge">{fmt(l.count)}</span>
+              </button>
             </li>
           ))}
         </ul>
@@ -171,15 +208,124 @@ function Links({ view }: { view: EmailResultView }) {
   )
 }
 
-export function EmailResultScreen({ spaceId, slug, view, readOnly }: { spaceId: string; slug: string; view: EmailResultView; readOnly: boolean }) {
+/** EMAIL-221 (D8d dialog / P8e sheet): send it again to the people who did not click, under a fresh subject. It only
+ *  makes a draft, which opens in the writer; nothing sends from here. */
+function ResendDialog({ view, phone, busy, error, onMake, onClose }: { view: EmailResultView; phone: boolean; busy: boolean; error: string | null; onMake: (subject: string) => void; onClose: () => void }) {
+  const panel = useRef<HTMLElement>(null)
+  const field = useRef<HTMLInputElement>(null)
+  const [subject, setSubject] = useState(`In case you missed it: ${view.subject}`.slice(0, 200))
+  useDialogFocusTrap(true, panel)
+  useEffect(() => {
+    field.current?.focus()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  const n = view.quietCount
+  const words = <>This makes a new draft for <b>{fmt(n)} {n === 1 ? 'person' : 'people'}</b>{phone ? ' who did not click' : ''}. The {fmt(view.clicked)} who clicked are left out, and so is anyone who unsubscribed or bounced. A fresh subject helps.</>
+  const form = (
+    <form className="v em-g20" onSubmit={(e) => { e.preventDefault(); if (subject.trim()) onMake(subject.trim()) }}>
+      <p>{words}</p>
+      <label className="v em-g12"><span className="lab">New subject</span><KitInput ref={field} className="in" type="text" value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} /></label>
+      {error && <p role="alert" className="t2 em-rerr">{error}</p>}
+      {phone ? (
+        <button className="btn ink lg full" type="submit" disabled={busy || !subject.trim() || n === 0}>{busy ? 'Making the draft' : 'Make the draft'}</button>
+      ) : (
+        <div className="f em-rsend">
+          <button className="btn" type="button" onClick={onClose}>Cancel</button>
+          <button className="btn ink" type="submit" disabled={busy || !subject.trim() || n === 0}>{busy ? 'Making the draft' : 'Make the draft'}</button>
+        </div>
+      )}
+    </form>
+  )
+  if (phone) {
+    return (
+      <div className="em-sheet">
+        <div className="scrim" onClick={onClose} aria-hidden="true" />
+        <section ref={panel} className="sheet" role="dialog" aria-modal="true" aria-label="Send it again">
+          <span className="grab" aria-hidden="true" />
+          <header className="f sb"><h2 className="h2">Send it again</h2><button className="ib t" type="button" aria-label="Close" onClick={onClose}><Icon name="close" /></button></header>
+          <div className="v em-rsheet">{form}</div>
+          <div className="em-gap" />
+        </section>
+      </div>
+    )
+  }
+  return (
+    <div className="scrim em-rscrim em-rcenter" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <section ref={panel} className="em-rdialog" role="dialog" aria-modal="true" aria-labelledby="em-resend-title">
+        <h2 className="h2 em-rdh" id="em-resend-title">Send it again to people who did not click</h2>
+        {form}
+      </section>
+    </div>
+  )
+}
+
+/** EMAIL-221 (D8 / P8d "Message"): a one-to-one note to someone this email reached. It starts a conversation that
+ *  lands in Messages, through the inbox's own gates (consent, mutes, the Space's sender). */
+function MessageSheet({ slug, person, onClose, onSent }: { slug: string; person: ResultPerson; onClose: () => void; onSent: (ref: string) => void }) {
+  const panel = useRef<HTMLElement>(null)
+  const field = useRef<HTMLInputElement>(null)
+  const [subject, setSubject] = useState('')
+  const [body, setBody] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, start] = useTransition()
+  useDialogFocusTrap(true, panel)
+  useEffect(() => {
+    field.current?.focus()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  const who = person.name ?? person.email
+  const send = () => start(async () => {
+    setError(null)
+    const res = await startSpaceConversationAction(slug, { email: person.email, subject, body })
+    if ('error' in res) return setError(res.error)
+    onSent(res.data.ref)
+  })
+  return (
+    <div className="em-sheet em-rmsg">
+      <div className="scrim" onClick={onClose} aria-hidden="true" />
+      <section ref={panel} className="sheet" role="dialog" aria-modal="true" aria-label={`Message ${who}`}>
+        <span className="grab" aria-hidden="true" />
+        <header className="f sb"><h2 className="h2">Message {who}</h2><button className="ib t" type="button" aria-label="Close" onClick={onClose}><Icon name="close" /></button></header>
+        <form className="v em-g20 em-rsheet" onSubmit={(e) => { e.preventDefault(); send() }}>
+          <p className="t2">Just to them. Their reply comes back to Messages.</p>
+          <label className="v em-g12"><span className="lab">Subject</span><KitInput ref={field} className="in" type="text" value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} /></label>
+          <label className="v em-g12"><span className="lab">Message</span><KitTextarea className="in em-rmsgbody" rows={5} value={body} onChange={(e) => setBody(e.target.value)} /></label>
+          {error && <p role="alert" className="t2 em-rerr">{error}</p>}
+          <button className="btn ink lg full" type="submit" disabled={busy || !subject.trim() || !body.trim()}>{busy ? 'Sending' : `Send to ${who}`}</button>
+        </form>
+        <div className="em-gap" />
+      </section>
+    </div>
+  )
+}
+
+export function EmailResultScreen({ spaceId, slug, view, readOnly, canFollowUp }: { spaceId: string; slug: string; view: EmailResultView; readOnly: boolean; canFollowUp: boolean }) {
   const router = useRouter()
+  const phone = useIsPhone()
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const [link, setLink] = useState<string | null>(null)
+  const [resend, setResend] = useState(false)
+  const [messaging, setMessaging] = useState<ResultPerson | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
+  const follow = canFollowUp && !readOnly
   const duplicate = () => start(async () => {
     const res = await duplicateSpaceCampaign(spaceId, slug, view.id)
     if ('error' in res) return setError(res.error)
     router.push(emailWriteHref(slug, { edit: res.data.id }))
   })
+  const followUp = (input: { who: 'quiet' | 'clicked'; link: string | null; subject: string; copy: boolean }) => start(async () => {
+    setError(null)
+    const res = await followUpSpaceEmail(spaceId, slug, view.id, input)
+    if ('error' in res) return setError(res.error)
+    router.push(emailWriteHref(slug, { edit: res.data.id }))
+  })
+  const emailThese = () => link && followUp({ who: 'clicked', link, subject: view.subject, copy: false })
+  const onMessage = readOnly ? null : (p: ResultPerson) => setMessaging(p)
   const brought = (
     <dl className="em-rbig">
       <div className="v"><dd className="num">{fmt(view.brought.rsvps)}</dd><dt>Said yes to an event</dt></div>
@@ -194,6 +340,8 @@ export function EmailResultScreen({ spaceId, slug, view, readOnly }: { spaceId: 
     { k: 'Delivered', v: view.delivered },
     { k: 'Bounced', v: view.bounced },
   ].filter((x) => x.v !== null)
+  const people = (ph: boolean) => <People view={view} slug={slug} link={link} clearLink={() => setLink(null)} onMessage={onMessage} onEmailThese={emailThese} canFollowUp={follow} phone={ph} />
+  const linkCount = link ? view.links.find((l) => l.label === link)?.count ?? 0 : 0
   return (
     <>
       <main className="main em-donly" aria-busy={pending}>
@@ -203,9 +351,14 @@ export function EmailResultScreen({ spaceId, slug, view, readOnly }: { spaceId: 
             <h1 className="h1">{view.subject}</h1>
             <p>{view.sentLine}</p>
           </div>
-          {!readOnly && <div className="f"><button className="btn" type="button" onClick={duplicate} disabled={pending}><Icon name="copy" />Duplicate</button></div>}
+          {!readOnly && (
+            <div className="f">
+              <button className="btn" type="button" onClick={duplicate} disabled={pending}><Icon name="copy" />Duplicate</button>
+              {follow && !view.sending && <button className="btn" type="button" onClick={() => setResend(true)} disabled={pending}><Icon name="send" />Resend</button>}
+            </div>
+          )}
         </header>
-        {error && <p role="alert" className="t2 em-rerr">{error}</p>}
+        {error && !resend && <p role="alert" className="t2 em-rerr">{error}</p>}
         <section className="card em-rbrought" aria-label="What it brought">
           <h2 className="h2">What it brought</h2>
           {brought}
@@ -214,9 +367,9 @@ export function EmailResultScreen({ spaceId, slug, view, readOnly }: { spaceId: 
           </dl>
         </section>
         <div className="cols em-rcols">
-          <Links view={view} />
+          <Links view={view} link={link} pick={setLink} />
           <div className="v em-g40">
-            <People view={view} />
+            {people(false)}
             <p className="t2">{OPENS_NOTE}</p>
           </div>
         </div>
@@ -224,17 +377,28 @@ export function EmailResultScreen({ spaceId, slug, view, readOnly }: { spaceId: 
       <main className="ph em-ph em-ponly">
         <header className="bar">
           <Link className="ib t" href={emailTabHref(slug, 'results')} aria-label="Back"><Icon name="back" /></Link>
-          <div className="g"><h1 className="t1 cut em-pedt">{view.subject}</h1><span className="t2 cut em-blk2" role="status">{view.sentLine}</span></div>
+          <div className="g"><h1 className="t1 cut em-pedt">{view.subject}</h1><span className="t2 cut em-blk2" role="status">{link ? 'Tap to message someone' : view.sentLine}</span></div>
         </header>
         <div className="body em-rpbody">
           <section className="card v em-rpbrought"><h2 className="h2">What it brought</h2>{brought}</section>
           <section className="card"><dl className="rows em-rpsmall">{small.map((x) => <div key={x.k} className="f sb"><dt>{x.k}</dt><dd className="t1">{fmt(x.v)}</dd></div>)}</dl></section>
-          <Links view={view} />
-          <People view={view} />
+          <Links view={view} link={link} pick={setLink} />
+          {people(true)}
           <p className="t2">{OPENS_NOTE}</p>
         </div>
-        {!readOnly && <div className="bot"><button className="btn full" type="button" onClick={duplicate} disabled={pending}><Icon name="copy" />Duplicate this email</button></div>}
+        {!readOnly && (
+          <div className="bot">
+            {link && follow && linkCount > 0
+              ? <button className="btn ink lg full" type="button" onClick={emailThese} disabled={pending}>Email these {fmt(linkCount)} {linkCount === 1 ? 'person' : 'people'}</button>
+              : follow && !view.sending
+                ? <button className="btn full" type="button" onClick={() => setResend(true)} disabled={pending}>Resend to people who did not click</button>
+                : <button className="btn full" type="button" onClick={duplicate} disabled={pending}><Icon name="copy" />Duplicate this email</button>}
+          </div>
+        )}
       </main>
+      {resend && <ResendDialog view={view} phone={phone} busy={pending} error={error} onClose={() => { setResend(false); setError(null) }} onMake={(subject) => followUp({ who: 'quiet', link: null, subject, copy: true })} />}
+      {messaging && <MessageSheet slug={slug} person={messaging} onClose={() => setMessaging(null)} onSent={() => { setToast(`Sent to ${messaging.name ?? messaging.email}. Their reply comes to Messages.`); setMessaging(null) }} />}
+      {toast && <div className="toast em-rtoast" role="status"><span className="g">{toast}</span><button className="lnk nb" type="button" onClick={() => setToast(null)}>OK</button></div>}
     </>
   )
 }

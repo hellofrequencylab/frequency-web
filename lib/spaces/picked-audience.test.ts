@@ -32,3 +32,14 @@ describe('LIVE-4960 picked by hand', () => {
     expect(pickedLabel(3)).toBe('3 people you picked')
   })
 })
+
+describe('a follow-up audience never widens (EMAIL-221)', () => {
+  it('keeps the follow-up on a stored draft, and a bad one narrows to nobody', async () => {
+    const { definitionToFilter, normalizeFollowUp } = await import('./audiences')
+    const id = '3f2b9c1e-1111-4222-8333-444455556666'
+    expect(definitionToFilter({ followUp: { campaign: id, who: 'quiet' } })).toEqual({ followUp: { campaign: id, who: 'quiet' } })
+    expect(definitionToFilter({ followUp: { campaign: 'nope', who: 'clicked', link: 'x.com/a' } }).followUp).toEqual({ campaign: 'invalid', who: 'clicked', link: 'x.com/a' })
+    expect(normalizeFollowUp('everyone')).toBeNull()
+    expect(filterKey({ followUp: { campaign: id, who: 'quiet' } })).toBe('followup')
+  })
+})
