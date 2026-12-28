@@ -6,7 +6,7 @@
   "size": "S",
   "status": "done",
   "source": {
-    "file": "supabase/migrations/20270405120000_member_card_prints.sql",
+    "file": "supabase/migrations/20270405140000_member_card_prints.sql",
     "ref": "Printed card ordering build (owner asked 2026-12-04: start the build; 2026-12-27: finish it); rules in LIVE-3110"
   },
   "detail": "Second of the printed card ordering build. member_card_prints: one row per physical card (a member's first card or replacement, a Business's regulars cards, a Collective's member cards) with design, reason, status (requested, submitted, shipped, cancelled, failed), price, mailing address and the vendor's ids. Service role only. A partial unique index keeps one live first card per member and design. lib/member-cards/print-store.ts reads the facts the LIVE-3110 rules need: Crew by effective tier, summed Crew dues from financial_transactions, the Founder badge via foundingRecognized, the top plan among owned Spaces, and live prints; any read error answers no card. Nothing orders or charges yet.",
