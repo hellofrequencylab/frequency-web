@@ -175,3 +175,18 @@ export function duplicateRulesFor(key: string): { kind: 'event' | 'circle' | 'me
   if (key === 'members' || key.startsWith('tier:')) return [{ kind: 'membership', value: key }]
   return null
 }
+
+/** EMAIL-223 (D7d / P10d "A very large audience"): the note when one list is more than a day of sending. Everyone in
+ *  your contacts gets its own first line. Null when the list fits in a day. Pure. */
+export function bigAudienceNote(key: string, eligible: number | null, dailyLimit: number, phone = false): { lead: string; rest: string } | null {
+  if (eligible === null || dailyLimit <= 0 || eligible <= dailyLimit) return null
+  const days = Math.ceil(eligible / dailyLimit)
+  const lead = key === ALL_CONTACTS_KEY ? 'This is everyone you have ever met.' : 'This is a very big list.'
+  const pace = `Your plan sends up to ${dailyLimit.toLocaleString('en-US')} a day, so this would take ${days} days`
+  return { lead, rest: phone ? `${pace}.` : `${pace}, people you know best first. A smaller group usually gets more replies.` }
+}
+
+/** EMAIL-223: up to three smaller lists to try instead, the biggest first, each with people in it. Pure. */
+export function smallerAudiences<T extends { key: string; label: string; eligible: number | null }>(entries: readonly T[], key: string, eligible: number): T[] {
+  return entries.filter((e) => e.key !== key && e.eligible !== null && e.eligible > 0 && e.eligible < eligible).sort((a, b) => (b.eligible ?? 0) - (a.eligible ?? 0)).slice(0, 3)
+}

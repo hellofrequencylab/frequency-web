@@ -645,3 +645,12 @@
 [data-design="frequency"] [data-kit="email"] .sand.em-rmap{padding:24px;display:flex;justify-content:center;margin:0 0 16px}
 [data-design="frequency"] [data-kit="email"] .em-rmapf{width:100%;max-width:600px;height:560px;border:0;border-radius:16px;background:var(--fq-surface-card)}
 @media (max-width:767px){[data-design="frequency"] [data-kit="email"] .sand.em-rmap{padding:12px}[data-design="frequency"] [data-kit="email"] .em-rmapf{height:480px}}
+[data-design="frequency"] [data-kit="email"] .row.em-aualt{min-height:56px}
+/* EMAIL-223: swipe a row left on a phone (canvas P2f). */
+[data-design="frequency"] [data-kit="email"] .em-swipe{position:relative;border-radius:24px;background:var(--fq-bg-sunken);touch-action:pan-y}
+[data-design="frequency"] [data-kit="email"] .em-swacts{position:absolute;right:0;top:0;bottom:0;gap:0}
+[data-design="frequency"] [data-kit="email"] .em-swacts .act{width:84px;height:100%;border:0;background:var(--fq-surface-card);color:var(--fq-text-strong);font:600 14px/1.2 var(--fq-font-sans)}
+[data-design="frequency"] [data-kit="email"] .em-swacts .act.em-swdel{background:var(--fq-danger);color:var(--fq-text-on-danger,var(--fq-surface-card));border-radius:0 24px 24px 0}
+[data-design="frequency"] [data-kit="email"] .em-swcard{position:relative;transition:transform .18s ease}
+@media (prefers-reduced-motion:reduce){[data-design="frequency"] [data-kit="email"] .em-swcard{transition:none}}
+[data-design="frequency"] [data-kit="email"] .em-sbounced{list-style:none;margin:4px 0 0;padding:12px 16px;border-radius:12px;background:var(--fq-bg-sunken);display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}

@@ -5,7 +5,7 @@ import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { previewSpaceAudience } from '@/lib/spaces/campaigns-actions'
 import { createSpaceSegment, deleteSpaceSegment, updateSpaceSegment } from '@/lib/spaces/segments-actions'
-import { ALWAYS_LEFT_OUT, AUDIENCE_KIND_LABEL, audienceAppHref, duplicateRulesFor, personInitials } from '@/lib/spaces/email-audiences-core'
+import { ALWAYS_LEFT_OUT, AUDIENCE_KIND_LABEL, audienceAppHref, bigAudienceNote, duplicateRulesFor, personInitials, smallerAudiences } from '@/lib/spaces/email-audiences-core'
 import { kindsLeft, optionsFor, ruleSentence, rulesToFilter, RULE_KIND_LABEL, type AudienceRuleChoices, type AudienceRuleKind, type AudienceRuleRow } from '@/lib/spaces/email-audience-rules'
 import { emailWriteHref } from '@/lib/spaces/email-app-core'
 import type { EmailAudiencesView } from '@/lib/spaces/email-audiences'
@@ -251,6 +251,9 @@ function Detail({ spaceId, slug, view, readOnly, phone }: { spaceId: string; slu
   const n = countOf(p)
   const dup = p.edit ? p.edit.rows : duplicateRulesFor(p.key)
   const editable = !readOnly && p.edit !== null && p.edit.rows.length > 0 && p.edit.rows.length === p.rules.length
+  // EMAIL-223 (D7d / P10d): a list bigger than a day of sending says so, and offers smaller ones.
+  const big = bigAudienceNote(p.key, n, view.dailyLimit, phone)
+  const others = big && n !== null ? smallerAudiences(view.entries, p.key, n) : []
   const emailBtn = readOnly ? null : n === 0 || n === null
     ? <button className="btn sm" type="button" disabled><Icon name="mail" />Email these people</button>
     : <Link className="btn sm ink" href={emailWriteHref(slug, { to: p.key })}><Icon name="mail" />Email these people</Link>
@@ -286,7 +289,25 @@ function Detail({ spaceId, slug, view, readOnly, phone }: { spaceId: string; slu
           )}
         </>
       )}
-      {p.summary.state === 'capped' && (
+      {big && (
+        <>
+          <div className="note wait" role="note">
+            <Icon name="alert" />
+            <span className="g"><b>{big.lead}</b> {big.rest}</span>
+          </div>
+          {others.length > 0 && (
+            <div className="v em-g12">
+              <h3 className="lab">Try one of these instead</h3>
+              {phone ? (
+                <section className="card"><div className="rows">{others.map((o) => <Link key={o.key} className="row em-aualt" href={audienceAppHref(slug, o.key)}><span className="t1 g">{o.label}</span><span className="t1">{fmt(o.eligible ?? 0)}</span></Link>)}</div></section>
+              ) : (
+                <div className="f w em-g12">{others.map((o) => <Link key={o.key} className="pill" href={audienceAppHref(slug, o.key)}>{o.label} <b>{fmt(o.eligible ?? 0)}</b></Link>)}</div>
+              )}
+            </div>
+          )}
+        </>
+      )}
+      {!big && p.summary.state === 'capped' && (
         <div className="note wait">
           <Icon name="alert" />
           <span className="g"><b>This is a very big list.</b> One send reads the first {fmt(p.summary.cappedAt ?? 0)} contacts. A smaller group usually gets more replies.</span>

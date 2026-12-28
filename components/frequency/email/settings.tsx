@@ -131,6 +131,18 @@ function Look({ slug, look, readOnly, onSave }: { slug: string; look: EmailSetti
   )
 }
 
+/** EMAIL-223 (D9 "See the 6 addresses"): the addresses that bounced on a paused inbox, to clean the list. */
+function Bounced({ list }: { list: string[] }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  return (
+    <>
+      <button className="lnk em-sres" type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>{open ? 'Hide the addresses' : `See the ${list.length} ${list.length === 1 ? 'address' : 'addresses'}`}</button>
+      {open && <ul id={id} className="em-sbounced">{list.map((e) => <li key={e} className="t2 cut">{e}</li>)}</ul>}
+    </>
+  )
+}
+
 function Inboxes({ slug, list, canResume }: { slug: string; list: OutreachInboxView[]; canResume: boolean }) {
   const router = useRouter()
   const [pending, start] = useTransition()
@@ -149,6 +161,7 @@ function Inboxes({ slug, list, canResume }: { slug: string; list: OutreachInboxV
                   <span className="t1">{i.address}</span>
                   {on && i.capToday > 0 && <span className="meter" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.round((i.sentToday / i.capToday) * 100))}%` }} /></span>}
                   <span className="t2">{inboxLine(i)}</span>
+                  {!on && i.bounced && i.bounced.length > 0 && <Bounced list={i.bounced} />}
                   {!on && canResume && i.state === 'paused' && (
                     <button className="lnk em-sres" type="button" disabled={pending} onClick={() => start(async () => {
                       const res = await resumeOutreachInbox(slug, i.id)

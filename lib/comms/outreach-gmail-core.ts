@@ -179,6 +179,8 @@ export interface OutreachInboxView {
   state: 'active' | 'paused' | 'not_started'
   /** Plain words: why it is paused or not started. Null while it sends. */
   why: string | null
+  /** EMAIL-223 (D9 "See the 6 addresses"): the addresses that bounced lately, for a paused inbox. */
+  bounced?: string[]
 }
 
 /** EMAIL-112: the panel row for one inbox. The table keeps no pause reason, so it is read back from the
@@ -206,7 +208,9 @@ export function outreachInboxView(
   }
   if (row.active) return { ...base, state: 'active', why: null }
   if (health && outreachMailboxUnhealthy(health)) {
-    return { ...base, state: 'paused', why: `Paused by the bounce guard: ${health.bounced} bounces from ${health.sent} sends in ${OUTREACH_HEALTH_WINDOW_DAYS} days.` }
+    // EMAIL-223 (D9): the canvas words. How many bounced of how many, against the line, and what to do next.
+    const per100 = Math.max(1, Math.round(OUTREACH_BOUNCE_PAUSE_RATE * 100))
+    return { ...base, state: 'paused', why: `Paused. ${health.bounced} of ${Math.max(health.sent, health.bounced)} emails bounced in ${OUTREACH_HEALTH_WINDOW_DAYS} days, over the limit of ${per100} in 100. Clean the list, then turn it back on.` }
   }
   return { ...base, state: 'paused', why: 'Turned off by a person.' }
 }

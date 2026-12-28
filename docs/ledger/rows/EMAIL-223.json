@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-223",
+  "title": "Email small pieces: very large audience note, phone swipe, warm-up weeks and bounced addresses",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/audiences.tsx",
+    "ref": "Owner 2026-12-28 18:02Z \"Build out every element of the email system\"; audit 2026-12-28 gaps D7d, P10d, P2f, D9 inboxes"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. BUILT: (D7d / P10d) an audience bigger than the Space's daily send limit (DAILY_SEND_CAP, carried on the Audiences view) shows \"This is everyone you have ever met\" (or \"a very big list\") with how many days it would take, and up to three smaller lists to try (pills on desktop, rows on a phone); bigAudienceNote / smallerAudiences are pure and tested. (P2f) Emails on a phone: swipe a row left for Duplicate and Delete (or Move to drafts), the same actions as the ··· sheet, inert until open, no motion under reduced motion. (D9) an outreach inbox reads \"Warming up, week 2 of 4\" (the ramp's weeks), a paused one says \"Paused. 5 of 40 emails bounced in 14 days, over the limit of 4 in 100. Clean the list, then turn it back on.\", and \"See the N addresses\" lists them (readOutreachMailboxBounces, staff panel only). Heading font and sign-off are their own row. No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-223.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (4 reasons). Passes after; vitest email-audiences-core, email-settings-core, outreach-gmail-core pass."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

@@ -50,9 +50,14 @@ export function styleWithButtonColor(
   return next
 }
 
-/** "Warming up, day 9 of 14. Up to 25 a day" / the paused reason (EMAIL-198, D9 Sending inboxes). Pure. */
+/** The warm-up's length in weeks: the ramp's steps (5, 10, 20, then 30 a day from week 4). */
+const WARMUP_WEEKS = 4
+
+/** "Warming up, week 2 of 4. Up to 25 a day" / the paused reason (EMAIL-198, D9 Sending inboxes). Pure. */
 export function inboxLine(i: { state: 'active' | 'paused' | 'not_started'; warmupDay: number; capToday: number; why: string | null }): string {
   if (i.state !== 'active') return i.why ?? (i.state === 'paused' ? 'Paused.' : 'Not started yet.')
   const cap = `Up to ${i.capToday.toLocaleString('en-US')} a day`
-  return i.warmupDay >= 1 && i.warmupDay <= 14 ? `Warming up, day ${i.warmupDay} of 14. ${cap}` : cap
+  // EMAIL-223 (D9 "Warming up, week 3 of 5"): the ramp climbs by the week, so the line counts weeks.
+  const week = i.warmupDay >= 1 ? Math.floor((i.warmupDay - 1) / 7) + 1 : 0
+  return week >= 1 && week <= WARMUP_WEEKS ? `Warming up, week ${week} of ${WARMUP_WEEKS}. ${cap}` : cap
 }
