@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4956",
+  "title": "Business pages (for-your-type doors, comparisons, builders) wear the Spaces colour and mood, not the People one",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/frequency/site-pages.ts",
+    "ref": "Daniel 2026-12-28 card: 'Keep strip-down, add detail' after the page-by-page check against the design system's website mockups (guidelines/website-strategy.md rule 1, 'Two wings, never mixed')."
+  },
+  "detail": "The design's page table gives every marketing page one wing: People pages wear the aqua side colour, Spaces pages the sun side colour with the Spaces mood (Spaces.html: flow, sun / magenta / violet hues). In production only /spaces, /pricing and the niche doors (after hydration) were on the Spaces wing; /for, every /vs comparison and all eight builders and the walkthrough fell through to DEFAULT_PAGE and wore the People aqua eyebrows, orbs and halos. A new SPACES_WING row now carries them: /for and /vs (with their Open your Space header) and ACTION_PAGE (builders, walkthrough, no header button). The server renders data-side=\"e\" in the first paint, so nothing flashes. /themes keeps the default (its kit pages paint their own looks; theme threads own it). Member and reading pages (/the-community, the how-to guides, /about, /loneliness) stay on People. Checked by injecting the new attributes on /vs/meetup in production: eyebrow, hero sphere and jewels turn sun and magenta like /spaces; the pastel button is unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4956.mjs",
+    "evidence": "probe fails on main (no Spaces wing row, /for and /vs and the builders on People), passes on this branch; lib/frequency/site-pages.test.ts adds the wing cases",
+    "checked": "2026-12-28"
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

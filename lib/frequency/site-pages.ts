@@ -76,8 +76,15 @@ export const OPERATOR_DOOR = '/spaces/new'
  *  landed on "Find circles and events near you" with no way to a Space. */
 const OPERATOR_HEADER: HeaderCta = { href: OPERATOR_DOOR, label: 'Open your Space' }
 
-/** A page whose body IS the action (a builder, the walkthrough booking): no header button pulling the other way. */
-const ACTION_PAGE: SitePageState = { ...DEFAULT_PAGE, cta: 'none' }
+/** The Spaces wing (LIVE-4956). website-strategy.md: "Two wings, never mixed": every page serves People or Spaces, and a
+ *  Spaces page wears the sun side colour and the Spaces mood (Spaces.html: flow, sun / magenta / violet hues). Business
+ *  pages that fell through to DEFAULT_PAGE wore the People aqua, so a coach comparing tools or opening a builder read
+ *  as a member page. */
+const SPACES_WING: SitePageState = { mood: 'spaces', energy: 'flow', hues: ['s', 'm', 'v'], side: 'e', locked: true }
+
+/** A page whose body IS the action (a builder, the walkthrough booking): no header button pulling the other way. Every
+ *  one of them builds or books for a host, so they sit on the Spaces wing. */
+const ACTION_PAGE: SitePageState = { ...SPACES_WING, cta: 'none' }
 
 /** The README's table, by route. The Features row joins when its route does. */
 export const SITE_PAGES: Record<string, SitePageState> = {
@@ -99,9 +106,10 @@ export const SITE_PAGES: Record<string, SitePageState> = {
     : {}),
   [ROUTES.pricing]: { mood: 'pricing', energy: 'still', hues: ['s', 'v', 'a'], side: 'e', locked: true, quiet: 1, cta: OPERATOR_HEADER },
   // Business pages carry the operator door in the header (SCAN-1622). A niche door's own <SitePage cta> still wins.
-  '/for': { ...DEFAULT_PAGE, cta: OPERATOR_HEADER },
+  // They are the Spaces wing (LIVE-4956); /themes keeps the default look, its kit pages paint their own.
+  '/for': { ...SPACES_WING, cta: OPERATOR_HEADER },
   '/themes': { ...DEFAULT_PAGE, cta: OPERATOR_HEADER },
-  '/vs': { ...DEFAULT_PAGE, cta: OPERATOR_HEADER },
+  '/vs': { ...SPACES_WING, cta: OPERATOR_HEADER },
   // The builders and the walkthrough booking: the page is the action (SCAN-1622).
   [ROUTES.createSpace]: ACTION_PAGE,
   [ROUTES.launchBusiness]: ACTION_PAGE,
