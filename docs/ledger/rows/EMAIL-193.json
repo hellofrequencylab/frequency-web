@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-193",
+  "title": "Email app Review and send from the handoff canvas, and designed emails can be scheduled",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/review.tsx",
+    "ref": "Owner 2026-12-28 03:27Z \"FOLLOW THOSE DESIGNS\" and 04:18Z \"No old screens\"; canvas D5 / P6 (Email system redesign)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. The writer's Review and send opened the old designer's review, and a designed (block) email could not be scheduled at all: scheduleSpaceCampaign refused an empty plain body and the scheduled-send cron only rendered campaigns.body. FIX: Review is canvas D5 (drawer: Goes to with the left-out line and Change, When as Now / Tomorrow 8:00 AM / Pick a time in the Space's zone, How it looks, the checks note with Fix it, the button that says what happens and to how many, Send me a test) and P6 (its own phone screen), plus Counting people, A check fails, It did not send. Send now holds 10 seconds in a toast that lives in the Email frame (D5 Sent with a 10 second undo) and only then sends to the stored list through sendSpaceEmailDraft. Schedule stores the time with the stored list; the cron compiles block_json for designed emails (lib/spaces/block-campaign.ts). Behind EMAIL_APP_ENABLED (off). Not drawn: Needs approval (Space emails have no approval step).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-193.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (no Review screen; the cron cannot send a designed email). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

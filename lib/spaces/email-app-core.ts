@@ -71,12 +71,6 @@ export function emailWriteHref(slug: string, open: { edit?: string; start?: stri
   return base
 }
 
-/** Review and send for one email. Until the Review screen lands in the app (D5 / P6), it opens the designer's
- *  review of the same draft, which sends through the same block send. */
-export function emailReviewHref(slug: string, id: string): string {
-  return `/spaces/${slug}/marketing?open=${encodeURIComponent(id)}`
-}
-
 /** One sequence (its builder), until the Sequences screens land in the app. */
 export function emailSequenceHref(slug: string, id: string): string {
   return `/spaces/${slug}/settings/automation?sequence=${encodeURIComponent(id)}`

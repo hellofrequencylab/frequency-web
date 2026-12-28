@@ -4,6 +4,7 @@ import { emailAppHref } from '@/lib/spaces/email-app-core'
 import { Icon, type EmailIconName } from './icons'
 import { EmailNavLinks, EmailTabBar } from './frame-nav'
 import { EmailSpaceSwitch, type SwitchSpace } from './space-switch'
+import { EmailSendQueue } from './send-queue'
 
 // THE EMAIL APP FRAME (EMAIL-190, canvas C02 "Frame", every D screen's `.em.app`). Email is its own full-screen
 // app: the Frequency icon rail, the Email nav with the Home count and the Space switcher, then the page's own
@@ -38,7 +39,7 @@ export function EmailFrame({ slug, spaces, needs, children }: { slug: string; sp
           <EmailNavLinks slug={slug} needs={needs} />
           <EmailSpaceSwitch spaces={spaces} needs={needs} />
         </nav>
-        {children}
+        <EmailSendQueue>{children}</EmailSendQueue>
         <EmailTabBar slug={slug} />
       </div>
     </div>

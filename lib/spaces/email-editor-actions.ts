@@ -3,6 +3,7 @@
 // THE EMAIL EDITOR'S OWN ACTIONS (EMAIL-192, canvas D3 / D4 / P3 / P4). Starting an email and listing the events a
 // live Event block can show. Words are saved through the one draft save (saveSpaceEmailDraft), tests through the
 // one test send and checks through checkSpaceEmailDraft, so every server gate stays where it was. Nothing sends.
+// EMAIL-193 adds Review's reads: which lists the Space can email, who the picked one reaches, and changing it.
 
 import { getMyProfileId } from '@/lib/auth'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
@@ -12,6 +13,17 @@ import { createSpaceEmailDraft, saveSpaceEmailDraft } from '@/lib/spaces/email-d
 import { asEmailStart, emailStartDraft } from '@/lib/spaces/email-starts'
 import { listSpaceEventSnapshots, type EventCardSnapshot } from '@/lib/email-studio/data-blocks'
 import { blocksFromText, editorDoc } from '@/lib/spaces/email-editor-core'
+import { sendSpaceEmailDraft, setSpaceEmailAudience } from '@/lib/spaces/email-drafts'
+import { cancelScheduledSpaceCampaign, scheduleSpaceCampaign } from '@/lib/spaces/campaigns-actions'
+import { revalidatePath } from 'next/cache'
+import { loadEditableSpaceCampaign } from '@/lib/spaces/campaigns'
+import { listAudienceTags } from '@/lib/spaces/audiences'
+import { listSpaceSegments } from '@/lib/spaces/segments'
+import { loadSpaceBroadcastSegments } from '@/lib/spaces/broadcast-audience'
+import { readAudienceEligibility } from '@/lib/spaces/audience-readiness'
+import { unavailableAudienceEligibility, type AudienceEligibilitySummary } from '@/lib/spaces/audience-eligibility'
+import { audienceFilterForKey, buildAudienceEntries } from '@/lib/spaces/email-audiences-core'
+import { filterKey } from '@/lib/spaces/email-review-core'
 
 async function canWrite(spaceId: string) {
   const profileId = await getMyProfileId()
@@ -47,4 +59,86 @@ export async function listEditorEvents(spaceId: string): Promise<EditorEvent[]> 
   const space = await canWrite(spaceId)
   if (!space) return []
   return listSpaceEventSnapshots(space.id, 12)
+}
+
+interface ReviewList {
+  key: string
+  label: string
+}
+
+export interface EmailReview {
+  lists: ReviewList[]
+  /** The picked list's key, or null when the stored audience is not one this Space lists any more. */
+  key: string | null
+  label: string
+  summary: AudienceEligibilitySummary
+  /** The Space's zone, for "Tomorrow, 8:00 AM" and a picked time. */
+  timeZone: string | null
+}
+
+async function reviewLists(spaceId: string): Promise<ReviewList[]> {
+  const [memberSegments, saved, tags] = await Promise.all([
+    loadSpaceBroadcastSegments(spaceId).catch(() => []),
+    listSpaceSegments(spaceId).catch(() => []),
+    listAudienceTags(spaceId).catch(() => []),
+  ])
+  return buildAudienceEntries({
+    memberSegments: memberSegments.map((m) => ({ key: m.key, label: m.label })),
+    saved: saved.map((x) => ({ id: x.id, name: x.name })),
+    tags,
+  }).map((e) => ({ key: e.key, label: e.key === 'all' ? 'Subscribed members' : e.label }))
+}
+
+/** Review's read (D5 / P6): every list the Space can email, the picked one, and who it reaches today. Editor gated;
+ *  the count is the send's own eligibility read, so it already leaves out unsubscribed, bounced and spam-marked
+ *  people and anyone on the do not contact list. Null when the email cannot be read or changed. */
+export async function loadSpaceEmailReview(spaceId: string, id: string): Promise<EmailReview | null> {
+  const space = await canWrite(spaceId)
+  if (!space) return null
+  const email = await loadEditableSpaceCampaign(spaceId, id)
+  if (!email) return null
+  const lists = await reviewLists(space.id)
+  const key = filterKey(email.filter)
+  const hit = lists.find((l) => l.key === key) ?? null
+  const summary = await readAudienceEligibility(space.id, email.filter ?? {}, 'marketing').catch(() => unavailableAudienceEligibility())
+  return { lists, key: hit?.key ?? null, label: hit?.label ?? 'A list this Space no longer has', summary, timeZone: space.timeZone ?? null }
+}
+
+/** Change who an email goes to (D5 "Change"): one of the Space's own lists, stored on the draft, then counted. */
+export async function pickSpaceEmailAudience(spaceId: string, id: string, key: string): Promise<ActionResult<{ summary: AudienceEligibilitySummary }>> {
+  const space = await canWrite(spaceId)
+  if (!space) return fail('You cannot write emails for this Space.')
+  const lists = await reviewLists(space.id)
+  const filter = lists.some((l) => l.key === key) ? audienceFilterForKey(key) : null
+  if (!filter) return fail('That list is not one of this Space\'s.')
+  const set = await setSpaceEmailAudience(space.id, id, filter)
+  if ('error' in set) return set
+  return ok({ summary: await readAudienceEligibility(space.id, filter, 'marketing').catch(() => unavailableAudienceEligibility()) })
+}
+
+/** Send now (D5 "Send now, to 214 people"), after the browser's 10 second undo has run out. Always to the list
+ *  stored on the draft, the one Review showed, never a wider one; every gate is sendSpaceEmailDraft's. */
+export async function sendSpaceEmailNow(spaceId: string, slug: string, id: string): Promise<ActionResult<{ recipientCount: number }>> {
+  const email = await loadEditableSpaceCampaign(spaceId, id)
+  if (!email) return fail('This email can no longer be sent from here.')
+  const res = await sendSpaceEmailDraft(spaceId, id, email.filter ?? {})
+  revalidatePath(`/spaces/${slug}/email`, 'layout')
+  return res
+}
+
+/** Schedule (D5 "Schedule for tomorrow 8:00 AM"): the stored list, at the picked instant. The cron sends it with
+ *  every gate, designed or plain. A time in the past is refused by scheduleSpaceCampaign. */
+export async function scheduleSpaceEmail(spaceId: string, slug: string, id: string, iso: string): Promise<ActionResult> {
+  const email = await loadEditableSpaceCampaign(spaceId, id)
+  if (!email) return fail('This email can no longer be scheduled from here.')
+  const res = await scheduleSpaceCampaign(spaceId, slug, id, iso, email.filter ?? {})
+  revalidatePath(`/spaces/${slug}/email`, 'layout')
+  return res
+}
+
+/** Undo a schedule from the toast: back to a draft with no time. */
+export async function unscheduleSpaceEmail(spaceId: string, slug: string, id: string): Promise<ActionResult> {
+  const res = await cancelScheduledSpaceCampaign(spaceId, slug, id)
+  revalidatePath(`/spaces/${slug}/email`, 'layout')
+  return res
 }

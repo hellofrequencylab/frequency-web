@@ -4,7 +4,7 @@ import { resolveEmailApp } from '@/lib/spaces/email-app'
 import { asEmailStart } from '@/lib/spaces/email-starts'
 import { loadEmailForEditor } from '@/lib/spaces/email-editor'
 import { audienceWords } from '@/lib/spaces/email-editor-core'
-import { emailReviewHref, emailTabHref } from '@/lib/spaces/email-app-core'
+import { emailTabHref } from '@/lib/spaces/email-app-core'
 import { spaceEmailBrand } from '@/lib/spaces/email-colors'
 import { countSpaceAudience } from '@/lib/spaces/campaigns-actions'
 import { EmailEditorScreen } from '@/components/frequency/email/editor'
@@ -50,7 +50,6 @@ export async function EmailWriteOne({ slug, id }: { slug: string; id: string }) 
       readOnly={readOnly || !email.editable}
       brand={{ name: space.brandName ?? space.name, logo: brand.logoUrl ?? null, address: brand.address ?? null }}
       audience={{ label: audienceWords(email.filter), count: typeof count === 'number' ? count : null }}
-      reviewHref={emailReviewHref(space.slug, email.id)}
       backHref={emailTabHref(space.slug, 'emails')}
       veraOn={envFlag('EMAIL_VERA_COMPOSE_ENABLED') && envFlag('EMAIL_DESIGNER_VERA_ENABLED')}
     />

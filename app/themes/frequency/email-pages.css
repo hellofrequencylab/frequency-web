@@ -345,3 +345,59 @@
 [data-design="frequency"] [data-kit="email"] .em-fail.em-pfailp{padding:40px 24px}
 }
 }
+/* REVIEW AND SEND (EMAIL-193, canvas D5 / P6): a drawer over the editor on a desktop, its own screen on a phone, and
+   the 10 second undo toast that keeps counting across Email pages. */
+[data-design="frequency"] [data-kit="email"] .scrim.em-rscrim{position:fixed;z-index:50}
+[data-design="frequency"] [data-kit="email"] .drawer.em-rdrawer{position:fixed;z-index:51;max-width:100vw}
+[data-design="frequency"] [data-kit="email"] .em-rhead{padding:24px 24px 20px 40px}
+[data-design="frequency"] [data-kit="email"] .em-rbody{padding:4px 40px 24px;gap:28px;overflow:auto}
+[data-design="frequency"] [data-kit="email"] .em-rfoot{padding:20px 40px 28px;gap:14px;border-top:1px solid var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="email"] .em-rlab{display:block;padding-bottom:12px}
+[data-design="frequency"] [data-kit="email"] .em-rleg{padding:0 0 12px}
+[data-design="frequency"] [data-kit="email"] .sand.em-rsand{padding:20px}
+[data-design="frequency"] [data-kit="email"] .em-rskel{display:flex;flex-direction:column;gap:10px}
+[data-design="frequency"] [data-kit="email"] .em-rskel .sk{height:16px;width:60%}
+[data-design="frequency"] [data-kit="email"] .em-rskel .em-sk2{width:40%}
+[data-design="frequency"] [data-kit="email"] .em-r155{font-size:15.5px}
+[data-design="frequency"] [data-kit="email"] .em-rleft{margin-top:12px;padding-top:12px;border-top:1px solid var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="email"] .em-rlists{margin-top:12px;display:flex;flex-direction:column;gap:8px;max-height:280px;overflow:auto;list-style:none;padding:0}
+[data-design="frequency"] [data-kit="email"] .radio.em-rlist{width:100%;min-height:48px;padding:12px 20px;align-items:center;border:0;text-align:left;font:inherit;color:inherit}
+[data-design="frequency"] [data-kit="email"] .em-rwhen{gap:12px;border:0;padding:0;margin:0}
+[data-design="frequency"] [data-kit="email"] .radio.em-rradio{align-items:center;min-height:48px;padding:12px 20px}
+[data-design="frequency"] [data-kit="email"] .em-rr{text-align:right}
+[data-design="frequency"] [data-kit="email"] .em-rpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-top:4px}
+[data-design="frequency"] [data-kit="email"] .em-rpf{gap:8px}
+[data-design="frequency"] [data-kit="email"] .em-rlooks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-rlook{gap:12px;border:0;background:none;padding:0;align-items:stretch;cursor:pointer;font:inherit;color:inherit}
+[data-design="frequency"] [data-kit="email"] .em-rth{height:136px;border-radius:16px;background:var(--fq-surface-card);box-shadow:inset 0 0 0 1px var(--fq-border-strong);padding:12px;overflow:hidden;display:flex;flex-direction:column;gap:8px;color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .em-rth.em-rthd{background:var(--fq-ink);color:var(--fq-sand-50)}
+[data-design="frequency"] [data-kit="email"] .em-rth1{gap:8px}
+[data-design="frequency"] [data-kit="email"] .em-rav{width:18px;height:18px;flex:none;display:inline-grid;place-items:center;border-radius:999px;background:var(--fq-sand-300);color:var(--fq-ink);font:700 13px/1 var(--fq-font-sans)}
+[data-design="frequency"] [data-kit="email"] .em-rthn{font:700 13px/1.2 var(--fq-font-sans)}
+[data-design="frequency"] [data-kit="email"] .em-rths{font:600 13px/1.2 var(--fq-font-sans)}
+[data-design="frequency"] [data-kit="email"] .em-rthp{font:400 13px/1.2 var(--fq-font-sans);opacity:.75}
+[data-design="frequency"] [data-kit="email"] .em-rthl{height:1px;background:currentColor;opacity:.12;margin:4px 0}
+[data-design="frequency"] [data-kit="email"] .em-rthb{height:6px;border-radius:3px;background:currentColor;opacity:.12}
+[data-design="frequency"] [data-kit="email"] .em-w60{width:60%}
+[data-design="frequency"] [data-kit="email"] .em-w85{width:85%}
+[data-design="frequency"] [data-kit="email"] .em-rdesk{height:136px;border-radius:16px;background:var(--fq-sand-50);box-shadow:inset 0 0 0 1px var(--fq-border-strong);padding:12px 24px 0;overflow:hidden}
+[data-design="frequency"] [data-kit="email"] .em-rpeek{background:var(--fq-surface-card);height:150px;padding:12px;border-radius:6px 6px 0 0;display:flex;flex-direction:column;gap:8px}
+[data-design="frequency"] [data-kit="email"] .em-rpk1{font:700 13px/1 var(--fq-font-sans);color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .em-rpk2{height:7px;width:80%;border-radius:3px;background:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .em-rpk3{height:34px;width:100%;border-radius:4px;background:var(--fq-sand-300)}
+[data-design="frequency"] [data-kit="email"] .em-rpk4{height:9px;width:34px;border-radius:5px;background:var(--fq-ink)}
+[data-design="frequency"] [data-kit="email"] .em-rcap{text-align:center;color:var(--fq-text-body)}
+[data-design="frequency"] [data-kit="email"] .btn.em-rtest{margin-left:-12px}
+[data-design="frequency"] [data-kit="email"] .em-rerr{color:var(--fq-danger)}
+[data-design="frequency"] [data-kit="email"] .em-rphone{display:none}
+[data-design="frequency"] [data-kit="email"] .toast.em-qtoast{position:fixed;bottom:28px;z-index:60}
+[data-design="frequency"] [data-kit="email"] .em-qbtn{display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:999px;background:var(--fq-surface-card);color:var(--fq-ink);font:600 15px/1 var(--fq-font-sans);text-decoration:none;white-space:nowrap}
+@media (max-width:767px){
+[data-design="frequency"] [data-kit="email"] .ph.em-ph.em-ponly.em-rphone{display:flex;position:fixed;inset:0;z-index:50;background:var(--fq-surface-card)}
+[data-design="frequency"] [data-kit="email"] .em-rpt{margin:0;font-size:18px;font-weight:700}
+[data-design="frequency"] [data-kit="email"] .body.em-rpbody{gap:20px}
+[data-design="frequency"] [data-kit="email"] .sand.row.em-rprow{width:100%;padding:16px 20px;border:0;text-align:left;font:inherit;color:inherit;display:flex;align-items:center;gap:12px}
+[data-design="frequency"] [data-kit="email"] .bot.em-rpbot{flex-direction:column;align-items:stretch;gap:8px;padding:16px 20px 28px}
+[data-design="frequency"] [data-kit="email"] .note .lnk.em-rfix{min-height:44px;margin:-10px 0}
+[data-design="frequency"] [data-kit="email"] .toast.em-qtoast{bottom:96px}
+}

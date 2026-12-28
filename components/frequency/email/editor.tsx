@@ -26,11 +26,13 @@ import { LoomImagePopup, SpaceEmailImages } from '@/modules/email-design/client'
 import { useEmailEditor, type EditorInput, type EmailEditor } from './use-email-editor'
 import { BlockBody, BlockTip, FormatTip, SlashMenu, choiceGlyph, slashCount, slashPick } from './editor-blocks'
 import { Icon } from './icons'
+import { EmailReviewPanel } from './review'
 import { KitInput } from './kit-field'
 import { useDialogFocusTrap } from '@/components/ui/use-dialog-focus-trap'
 
 // THE EMAIL EDITOR (EMAIL-192, canvas D3 Write + states, D4 blocks + Vera, P3 / P4 / P5 phone). One editor for every
-// Space email. Desktop: the header (back, title, save words, undo, redo, Plain or Theme, Preview, Review and send),
+// Space email. Desktop: the header (back, title, save words, undo, redo, Plain or Theme, Preview, Review and send
+// which opens Review over the editor, EMAIL-193),
 // the email on its stage, the Checks / Design / Vera panel. Phone: the bar, the email, the bottom bar that changes
 // with what is picked, and the sheets. Both read one state (use-email-editor.ts). Class names are the canvas's.
 
@@ -50,7 +52,7 @@ interface VeraState {
   ask: string
 }
 
-export function EmailEditorScreen(props: EditorInput & { brand: EditorBrand; audience: { label: string; count: number | null }; reviewHref: string; backHref: string; veraOn: boolean }) {
+export function EmailEditorScreen(props: EditorInput & { brand: EditorBrand; audience: { label: string; count: number | null }; backHref: string; veraOn: boolean }) {
   return (
     <SpaceEmailImages spaceId={props.spaceId}>
       <EditorInner {...props} />
@@ -58,7 +60,7 @@ export function EmailEditorScreen(props: EditorInput & { brand: EditorBrand; aud
   )
 }
 
-function EditorInner({ brand, audience, reviewHref, backHref, veraOn, ...input }: EditorInput & { brand: EditorBrand; audience: { label: string; count: number | null }; reviewHref: string; backHref: string; veraOn: boolean }) {
+function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInput & { brand: EditorBrand; audience: { label: string; count: number | null }; backHref: string; veraOn: boolean }) {
   const ed = useEmailEditor(input)
   const [tab, setTab] = useState<Tab>('checks')
   const [preview, setPreview] = useState(false)
@@ -67,6 +69,7 @@ function EditorInner({ brand, audience, reviewHref, backHref, veraOn, ...input }
   const [vera, setVera] = useState<VeraState | null>(null)
   const [veraAsk, setVeraAsk] = useState('')
   const [sheet, setSheet] = useState<Sheet>(null)
+  const [review, setReview] = useState(false)
   const sheetPanel = useRef<HTMLElement>(null)
   useDialogFocusTrap(sheet !== null, sheetPanel)
   const [photoFor, setPhotoFor] = useState<string | null>(null)
@@ -220,10 +223,10 @@ function EditorInner({ brand, audience, reviewHref, backHref, veraOn, ...input }
       </div>
       <div>
         <span className="l">To</span>
-        <Link className="chip" href={reviewHref}>
+        <button className="chip" type="button" onClick={() => !ed.readOnly && setReview(true)}>
           {audience.label}
           {audience.count !== null && <b>{audience.count.toLocaleString('en-US')} {audience.count === 1 ? 'person' : 'people'}</b>}
-        </Link>
+        </button>
       </div>
       <div>
         <label className="l" htmlFor="em-subject">Subject</label>
@@ -457,7 +460,7 @@ function EditorInner({ brand, audience, reviewHref, backHref, veraOn, ...input }
           <button className="ib" type="button" aria-label="Redo" onClick={ed.redo} disabled={!ed.canRedo || ed.readOnly}><Icon name="redo" /></button>
           {lookSeg}
           <button className={preview ? 'btn ink' : 'btn'} type="button" aria-pressed={preview} onClick={() => { setPreview(!preview); ed.setSelected(null); setTyping(null) }}><Icon name="eye" />{preview ? 'Back to writing' : 'Preview'}</button>
-          {!ed.readOnly && (offline ? <button className="btn" type="button" disabled>Review and send</button> : <Link className="btn ink" href={reviewHref} onClick={() => void ed.flush()}>Review and send</Link>)}
+          {!ed.readOnly && (offline ? <button className="btn" type="button" disabled>Review and send</button> : <button className="btn ink" type="button" onClick={() => setReview(true)}>Review and send</button>)}
         </header>
         <div className="f em-edrow">
           <div className="stage em-stage" onClick={(e) => { if (e.target === e.currentTarget) { ed.setSelected(null); setTyping(null) } }}>
@@ -525,7 +528,7 @@ function EditorInner({ brand, audience, reviewHref, backHref, veraOn, ...input }
               {line.state !== 'pass' && <span className={line.state === 'fix' ? 'em-dot em-dotbad' : 'em-dot'} aria-label={line.state === 'fix' ? 'Something to fix' : 'Something to look at'} />}
             </button>
             <span className="g" />
-            {!ed.readOnly && (offline ? <button className="btn" type="button" disabled>Review</button> : <Link className="btn ink" href={reviewHref} onClick={() => void ed.flush()}>Review</Link>)}
+            {!ed.readOnly && (offline ? <button className="btn" type="button" disabled>Review</button> : <button className="btn ink" type="button" onClick={() => setReview(true)}>Review</button>)}
           </div>
         )}
         {toast}
@@ -603,7 +606,7 @@ function EditorInner({ brand, audience, reviewHref, backHref, veraOn, ...input }
                 <div className="v em-envs">
                   <label className="v em-g12"><span className="lab">Subject</span><KitInput className="in" value={ed.subject} onChange={(e) => ed.change({ subject: e.target.value }, { typing: 'subject' })} /></label>
                   <label className="v em-g12"><span className="lab">Preview line</span><KitInput className="in" value={ed.preheader} onChange={(e) => ed.change({ preheader: e.target.value }, { typing: 'preheader' })} /></label>
-                  <Link className="btn full" href={reviewHref}>Change who gets it</Link>
+                  <button className="btn full" type="button" onClick={() => { setSheet(null); setReview(true) }}>Change who gets it</button>
                 </div>
               )}
               {sheet === 'event' && picked && (
@@ -621,6 +624,19 @@ function EditorInner({ brand, audience, reviewHref, backHref, veraOn, ...input }
           </div>
         )}
       </main>
+
+      {review && !ed.readOnly && (
+        <EmailReviewPanel
+          ed={ed}
+          spaceId={input.spaceId}
+          slug={input.slug}
+          id={input.id}
+          brand={brand}
+          onClose={() => setReview(false)}
+          onFix={fixCheck}
+          onPreview={() => { setReview(false); setSheet(null); setPreview(true); ed.setSelected(null); setTyping(null) }}
+        />
+      )}
 
       {photoFor && (
         <LoomImagePopup
