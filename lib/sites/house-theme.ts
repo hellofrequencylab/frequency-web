@@ -291,6 +291,8 @@ export interface SiteLinkMap {
   email: string | null
   /** A page of the site that holds its contact form when it has no reserved Contact page (LIVE-3884), else null or unset. */
   formHref?: string | null
+  /** The site's Give page (LIVE-4895) while the Space has an open fund that can take a gift, else null or unset. */
+  giveHref?: string | null
 }
 
 // A pasted URL can contain a bare percent sign or a truncated escape.
@@ -344,6 +346,9 @@ export function siteLocalHref(url: unknown, m: SiteLinkMap): { href: string; ext
   // Joining a membership happens on the website itself too (LIVE-3880): `/join/<tier id>`.
   const join = /^\/join\/([0-9a-f-]{36})\/?(?:[?#].*)?$/.exec(path)
   if (join) return { href: `${m.siteBase}/join/${join[1]}`, external: false }
+  // Giving happens on the website itself too (LIVE-4896): `/give`, with an amount picked when the link carries one.
+  const give = /^\/give\/?(\?amount=\d{1,7})?$/.exec(path)
+  if (give && m.giveHref) return { href: `${m.giveHref}${give[1] ?? ''}`, external: false }
   const match = /^\/spaces\/([^/?#]+)(?:\/([^/?#]+))?\/?(?:[?#].*)?$/.exec(path)
   if (!match || siteSegment(match[1]) !== m.slug) return null
   const seg = match[2] ? siteSegment(match[2]) : null

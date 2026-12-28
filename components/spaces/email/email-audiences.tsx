@@ -5,15 +5,32 @@ import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ALWAYS_LEFT_OUT, AUDIENCE_KIND_LABEL, audienceCountLine, audienceViewHref, emailAudienceHref, personInitials } from '@/lib/spaces/email-audiences-core'
 import type { EmailAudiencesView } from '@/lib/spaces/email-audiences'
+import { AudienceEditor } from '@/components/spaces/email/audience-editor'
 
 // EMAIL AUDIENCES (EMAIL-154, plan 3.4, screens D7 / D7a / D7f / P10). Every list this Space can email on
 // the left, the picked one on the right: how many people get it today, what the list is, who is always left
 // out, and "Email these people". Every count is the send's own eligibility read, so it already leaves out
-// unsubscribed, bounced, spam-marked and do-not-contact people. Read only; saving a new audience stays in
-// the writer's picker. Composed from Badge, EmptyState and button tokens; plain words, no dashes.
+// unsubscribed, bounced, spam-marked and do-not-contact people. EMAIL-186 adds New audience and Edit rules (D7b)
+// behind EMAIL_AUDIENCE_EDITOR_ENABLED. Composed from Badge, EmptyState and button tokens; plain words, no dashes.
 
-export function EmailAudiences({ slug, view, readOnly }: { slug: string; view: EmailAudiencesView; readOnly: boolean }) {
+export function EmailAudiences({
+  slug,
+  view,
+  readOnly,
+  editor,
+}: {
+  slug: string
+  view: EmailAudiencesView
+  readOnly: boolean
+  /** EMAIL-186 (D7b): set when the New audience editor is on and the viewer may save audiences. */
+  editor?: { spaceId: string }
+}) {
   const { entries, picked } = view
+  const newAudience = editor && !readOnly ? (
+    <div className="mb-6 flex justify-end">
+      <AudienceEditor spaceId={editor.spaceId} slug={slug} choices={view.choices} trigger="new" />
+    </div>
+  ) : null
   if (entries.length === 0 || !picked) {
     return <EmptyState icon={Users} title="No audiences yet" description="Once people join, follow or come to an event, your lists show here." />
   }
@@ -23,6 +40,8 @@ export function EmailAudiences({ slug, view, readOnly }: { slug: string; view: E
   const bad = counted ? s.excluded.invalid + s.excluded.duplicate : 0
   const hasSaved = entries.some((e) => e.kind === 'saved')
   return (
+    <>
+    {newAudience}
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
       <nav aria-label="Audiences" className="space-y-3">
         <ul className="divide-y divide-border rounded-card border border-border bg-surface lift-1">
@@ -75,6 +94,16 @@ export function EmailAudiences({ slug, view, readOnly }: { slug: string; view: E
             </Link>
           )}
         </div>
+        {editor && !readOnly && picked.edit && (
+          <AudienceEditor
+            key={picked.key}
+            spaceId={editor.spaceId}
+            slug={slug}
+            choices={view.choices}
+            initial={{ id: picked.edit.id, name: picked.label, rows: picked.edit.rows }}
+            trigger="edit"
+          />
+        )}
         {picked.rules.length > 0 ? (
           <ul aria-label="Who is in it" className="divide-y divide-border border-y border-border">
             {picked.rules.map((r) => (
@@ -120,5 +149,6 @@ export function EmailAudiences({ slug, view, readOnly }: { slug: string; view: E
         )}
       </section>
     </div>
+    </>
   )
 }

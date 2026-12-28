@@ -3,7 +3,7 @@ import { ROLES, ROLE_IDS } from './roles'
 
 // BLD-215: every role says where it appears. Site and profile draw it, Spotlight gets a door, and email either draws it, hides it
 // (no email form) or freezes it (the rows are fixed at send, never live). The freeze rule is the audit's (v3-review-and-needs.md).
-const HIDDEN = ['faq', 'gallery', 'business', 'contact', 'locations']
+const HIDDEN = ['faq', 'gallery', 'business', 'contact', 'locations', 'give']
 const FROZEN = ['stats', 'gatherings', 'membership', 'booking', 'offerings', 'chapters']
 
 describe('role surfaces', () => {

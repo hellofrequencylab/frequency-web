@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4896",
+  "title": "Every theme gets a Give section that opens the website's own Give page",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/blocks/roles/give.role.json",
+    "ref": "Theme Kit handoff 2026-12-08 (Claude Doc VHEMYbTaYmMPP9VmNn8xTx) role table: Give (no role yet) and the 'By piece' gap 'Give role: a new role for donations'; owner 2026-12-27 \"finish all of these\"."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Twenty-two any-theme role blocks existed (lib/blocks/roles); donations was the one feature row with no role, so no theme could draw a gift ask on a page. BUILT (no migration): role 23, Give (RoleGive, lib/blocks/roles/give.role.json; group More, icon giveback, layouts card / band / split, email hide). components/page-editor/blocks/roles.tsx GiveBlock draws the owner's eyebrow, heading and lead, up to six whole-dollar amount chips and one button; each opens the website Give page (LIVE-4895), a chip with ?amount=<cents> so components/sites/site-give-form.tsx starts with it picked. On a live website it draws only while the link map carries giveHref (lib/sites/site-link-map.ts: an open fund that can take a gift, and no owner page named give) or the site has its own give page; on the Space page it draws nothing (the Space page has its Donate tab); on the editor canvas it draws. siteLocalHref keeps /give (and ?amount=) on the site. Styles: components/sites/role-blocks-css.ts GIVE chunk, contract tokens only (theme-conformance passes for every theme). Builder: lib/builder/add.ts offers it after Shop. siteChromeBasics now reads giveHref from the link map instead of a second fund read. Test registries extended for a new role: roles.test count 22 to 23 with Give named as the one role that replaces no legacy block (no theme ever shipped a donation block), surfaces HIDDEN gains give, site-block-themes PAGE_OWN_RENDER gains RoleGive. Help: content/help/spaces/your-website.md.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4896-give-role.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (no Give role contract). Passes on this branch; vitest roles.test, theme-conformance, lib/blocks/roles, lib/builder, site-block-themes, house-theme, site-link-map, site-give and components/page-editor (82 files, 1154 tests) pass; check:roles, check:blocks, check:stored-blocks, check:block-baselines, check:email-blocks and puck-document-safety pass; eslint clean; scoped tsc clean."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

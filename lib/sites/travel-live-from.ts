@@ -136,6 +136,20 @@ const shortDate = (iso: string): string => {
 }
 
 /** PURE: the bag from the Space's rows and switches. */
+/** The Space's gift cards and products as every Travel surface reads them: the website bag here and the Space's Travel Spotlight
+ *  (LIVE-4913), so the two cannot drift. `cards` are the active gift card products with a price, cheapest first, and `amounts`
+ *  their prices as printed; `shop` the other active products. A journey product is never a shop row. */
+export function travelShopRows(products: readonly CommerceProduct[]): { cards: CommerceProduct[]; amounts: string[]; shop: TravelLiveRow[] } {
+  const active = products.filter((p) => p.status === 'active' && p.productKind !== 'journey' && p.title.trim())
+  const isGift = (p: CommerceProduct) => readDelivery(p.productKind, p.metadata)?.mode === 'gift_card'
+  const cards = active.filter((p) => isGift(p) && p.priceCents > 0).sort((a, b) => a.priceCents - b.priceCents)
+  const amounts = [...new Set(cards.map((p) => formatPriceCents(p.priceCents, p.currency)))]
+  const shop: TravelLiveRow[] = active
+    .filter((p) => !isGift(p))
+    .map((p) => ({ id: p.id, name: p.title.trim(), body: (p.description ?? '').trim(), price: p.priceCents > 0 ? formatPriceCents(p.priceCents, p.currency) : 'Free', meta: p.category ?? '', href: `/market/${p.id}`, image: p.images[0] ?? null }))
+  return { cards, amounts, shop }
+}
+
 export function travelLiveFrom(input: TravelLiveInput): TravelLive {
   const upcoming = input.events.filter((e) => !e.isCancelled)
   const next = upcoming[0]
@@ -160,13 +174,7 @@ export function travelLiveFrom(input: TravelLiveInput): TravelLive {
     .filter((t) => t.isActive !== false && t.name.trim())
     .map((t, i) => ({ id: t.id ?? `tier-${i}`, name: t.name.trim(), body: (t.description ?? '').trim() || t.benefits.filter(Boolean).slice(0, 3).join(' · '), price: planPriceLabel(t), meta: '', href: plansHref, image: null }))
 
-  const active = input.products.filter((p) => p.status === 'active' && p.productKind !== 'journey' && p.title.trim())
-  const isGift = (p: CommerceProduct) => readDelivery(p.productKind, p.metadata)?.mode === 'gift_card'
-  const cards = active.filter((p) => isGift(p) && p.priceCents > 0).sort((a, b) => a.priceCents - b.priceCents)
-  const amounts = [...new Set(cards.map((p) => formatPriceCents(p.priceCents, p.currency)))]
-  const shop: TravelLiveRow[] = active
-    .filter((p) => !isGift(p))
-    .map((p) => ({ id: p.id, name: p.title.trim(), body: (p.description ?? '').trim(), price: p.priceCents > 0 ? formatPriceCents(p.priceCents, p.currency) : 'Free', meta: p.category ?? '', href: `/market/${p.id}`, image: p.images[0] ?? null }))
+  const { cards, amounts, shop } = travelShopRows(input.products)
 
   const wallHref = input.slug ? `/spaces/${input.slug}/community` : null
   const posts: TravelLiveRow[] = (input.posts ?? [])
