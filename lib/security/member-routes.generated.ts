@@ -316,6 +316,8 @@ export const MEMBER_ROUTE_PATTERNS: readonly string[] = [
   "^/spaces/[^/]+/email$",
   "^/spaces/[^/]+/email/audiences$",
   "^/spaces/[^/]+/email/emails$",
+  "^/spaces/[^/]+/email/results$",
+  "^/spaces/[^/]+/email/results/[^/]+$",
   "^/spaces/[^/]+/email/sequences$",
   "^/spaces/[^/]+/email/sequences/[^/]+$",
   "^/spaces/[^/]+/email/sequences/new$",
