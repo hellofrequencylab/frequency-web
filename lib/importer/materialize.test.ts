@@ -66,11 +66,23 @@ function makeBuilder(table: string) {
     },
     update(patch: Record<string, unknown>) {
       return {
-        eq: async (col: string, val: string) => {
-          for (const r of rows()) {
-            if ((r as Record<string, unknown>)[col] === val) Object.assign(r, patch)
+        // `await update(p).eq(c, v)` writes every match; `update(p).eq(c, v).is(c2, null).select()` is the
+        // compare-and-set shape (SEC-068): it writes only rows whose c2 is still null and returns them.
+        eq: (col: string, val: string) => {
+          const write = (extra?: (r: Record<string, unknown>) => boolean) => {
+            const hit = rows().filter((r) => (r as Record<string, unknown>)[col] === val && (!extra || extra(r as Record<string, unknown>)))
+            for (const r of hit) Object.assign(r, patch)
+            return hit
           }
-          return { error: null }
+          return {
+            then: (resolve: (v: { error: null }) => unknown) => {
+              write()
+              return Promise.resolve(resolve({ error: null }))
+            },
+            is: (isCol: string, _null: null) => ({
+              select: async () => ({ data: write((r) => r[isCol] == null), error: null }),
+            }),
+          }
         },
       }
     },
@@ -174,8 +186,14 @@ vi.mock('@/lib/spaces/store', () => ({
 }))
 
 // Whether the real owner has claimed the Space; a claimed Space must never be re-seeded.
-const Claim = vi.hoisted(() => ({ claimed: new Set<string>() }))
-vi.mock('@/lib/spaces/claim', () => ({ isSpaceClaimed: async (id: string) => Claim.claimed.has(id) }))
+const Claim = vi.hoisted(() => ({
+  claimed: new Set<string>(),
+  /** When set, decides each claim read (a claim landing part way through a re-apply). */
+  onRead: null as ((id: string) => boolean) | null,
+}))
+vi.mock('@/lib/spaces/claim', () => ({
+  isSpaceClaimed: async (id: string) => (Claim.onRead ? Claim.onRead(id) : Claim.claimed.has(id)),
+}))
 
 // The shared birth steps read the operator's tool defaults and write bundles/stages; the seeder's
 // own test stubs them (they are covered by lib/spaces/provision-core.test.ts).
@@ -335,6 +353,40 @@ describe('materializeBusiness — idempotent re-run (update)', () => {
 
     // Exactly one business space exists (the re-run did not create a second).
     expect(H.tables.spaces.filter((s) => s.type === 'business').length).toBe(1)
+  })
+})
+
+describe('materializeBusiness — a claim that lands mid re-apply (SEC-068)', () => {
+  it('an owner who claims between the check and the write keeps their Space untouched', async () => {
+    const created = await materializeBusiness(wellnessStudioFixture, { kind: 'create', ownerProfileId: 'owner-1' }, { verificationPolicy: 'allow' })
+    const spaceId = created.spaceId!
+    const space = H.tables.spaces.find((r) => r.id === spaceId) as Record<string, unknown>
+    space.name = 'Owner renamed it'
+    const faqsBefore = H.tables.space_faqs.filter((r) => r.space_id === spaceId).map((r) => r.id)
+
+    // The pre-check still reads unclaimed (the claim lands after it), but the row is claimed by write time.
+    space.claimed_at = '2026-12-28T00:00:00Z'
+    const res = await materializeBusiness(wellnessStudioFixture, { kind: 'update', spaceId }, { verificationPolicy: 'allow' })
+
+    expect(res.ok).toBe(false)
+    expect(space.name).toBe('Owner renamed it')
+    expect(H.tables.space_faqs.filter((r) => r.space_id === spaceId).map((r) => r.id)).toEqual(faqsBefore)
+  })
+
+  it('stops before replacing FAQs when the claim lands after the identity write', async () => {
+    const created = await materializeBusiness(wellnessStudioFixture, { kind: 'create', ownerProfileId: 'owner-1' }, { verificationPolicy: 'allow' })
+    const spaceId = created.spaceId!
+    const faqsBefore = H.tables.space_faqs.filter((r) => r.space_id === spaceId).map((r) => r.id)
+    let reads = 0
+    // Unclaimed at the pre-check, claimed from the first re-check on.
+    Claim.onRead = (id) => id === spaceId && ++reads > 1
+    try {
+      const res = await materializeBusiness(wellnessStudioFixture, { kind: 'update', spaceId }, { verificationPolicy: 'allow' })
+      expect(res.ok).toBe(false)
+      expect(H.tables.space_faqs.filter((r) => r.space_id === spaceId).map((r) => r.id)).toEqual(faqsBefore)
+    } finally {
+      Claim.onRead = null
+    }
   })
 })
 

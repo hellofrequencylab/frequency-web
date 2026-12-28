@@ -168,6 +168,28 @@ export async function setJourneyFeaturedAction(id: string, featured: boolean): P
 
 // --- Practices -----------------------------------------------------------------
 
+// SEC-060 (Aikido AI code audit 2026-12-28): only an approved practice may be public. Every write
+// that turns is_public on is narrowed to the ids whose status is 'approved', so a pending or
+// rejected proposal can never reach the member library through a flag toggle.
+async function approvedOnly(ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return []
+  const { data, error } = await createAdminClient().from('practices').select('id').in('id', ids).eq('status', 'approved')
+  if (error) throw new Error(error.message)
+  return (data ?? []).map((r) => r.id as string)
+}
+
+// SEC-060: rejecting a practice takes it down. setPracticeStatus leaves is_public as it was, so a
+// practice that was public and is then rejected would stay in the library without this write.
+async function unpublishRejected(ids: string[]): Promise<void> {
+  if (ids.length === 0) return
+  const { error } = await createAdminClient()
+    .from('practices')
+    .update({ is_public: false })
+    .in('id', ids)
+    .eq('status', 'rejected')
+  if (error) throw new Error(error.message)
+}
+
 export async function setPracticeFlagsAction(
   id: string,
   flags: { is_public?: boolean; is_template?: boolean },
@@ -178,6 +200,9 @@ export async function setPracticeFlagsAction(
     return fail('You need curation access for this.')
   }
   try {
+    if (flags.is_public === true && (await approvedOnly([id])).length === 0) {
+      return fail('Approve this practice before you make it public.')
+    }
     await setPracticeFlags(id, flags)
   } catch (e) {
     return fail(e instanceof Error ? e.message : 'Could not update the practice.')
@@ -205,10 +230,12 @@ export async function setAllPracticeFlagsAction(
     // Build the patch by branch (no computed key): the flag union isn't enforced at
     // runtime, so a literal object per case avoids remote property injection (CodeQL).
     const patch = flag === 'is_public' ? { is_public: value } : { is_template: value }
+    const target = flag === 'is_public' && value ? await approvedOnly(ids.slice(0, 500)) : ids.slice(0, 500)
+    if (target.length === 0) return ok()
     const { error } = await admin
       .from('practices')
       .update(patch)
-      .in('id', ids.slice(0, 500))
+      .in('id', target)
     if (error) return fail(error.message)
   } catch (e) {
     return fail(e instanceof Error ? e.message : 'Could not update the practices.')
@@ -263,7 +290,9 @@ export async function bulkUpdatePracticesAction(
 
   try {
     const admin = createAdminClient()
-    const { error } = await admin.from('practices').update(update).in('id', cleanIds)
+    const target = update.is_public === true ? await approvedOnly(cleanIds) : cleanIds
+    if (target.length === 0) return fail('Only approved practices can be made public.')
+    const { error } = await admin.from('practices').update(update).in('id', target)
     if (error) return fail(error.message)
   } catch (e) {
     return fail(e instanceof Error ? e.message : 'Could not update the practices.')
@@ -396,6 +425,7 @@ export async function bulkPracticesByFilterAction(
         await setPracticeStatus(id, status, caller.id)
         count += 1
       }
+      if (status === 'rejected') await unpublishRejected(ids)
       revalidateContent('practices')
       revalidatePath('/practices', 'layout')
       return ok({ count, capped })
@@ -408,10 +438,13 @@ export async function bulkPracticesByFilterAction(
           ? { is_public: op.value }
           : { is_template: op.value }
         : { weight_class: op.weightClass }
-    const { error } = await admin.from('practices').update(update).in('id', ids)
+    const publishing = op.kind === 'setFlag' && op.flag === 'is_public' && op.value
+    const target = publishing ? await approvedOnly(ids) : ids
+    if (target.length === 0) return ok({ count: 0, capped })
+    const { error } = await admin.from('practices').update(update).in('id', target)
     if (error) return fail(error.message)
     revalidateContent('practices')
-    return ok({ count: ids.length, capped })
+    return ok({ count: target.length, capped })
   } catch (e) {
     return fail(e instanceof Error ? e.message : 'Could not update the practices.')
   }
@@ -514,6 +547,7 @@ export async function bulkReviewAction(
     for (const id of cleanIds) {
       await setPracticeStatus(id, decision, caller.id)
     }
+    if (decision === 'rejected') await unpublishRejected(cleanIds)
   } catch (e) {
     return fail(e instanceof Error ? e.message : 'Could not update the practices.')
   }
@@ -692,6 +726,7 @@ export async function setPracticeStatusAction(
   }
   try {
     await setPracticeStatus(id, status, caller.id)
+    if (status === 'rejected') await unpublishRejected([id])
   } catch (e) {
     return fail(e instanceof Error ? e.message : 'Could not update the practice.')
   }
