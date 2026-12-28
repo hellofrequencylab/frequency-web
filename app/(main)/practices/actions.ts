@@ -548,7 +548,11 @@ export async function setPracticeTemplateAction(id: string, value: boolean): Pro
 // Show/hide a practice in the public library (is_public).
 export async function setPracticeVisibilityAction(id: string, value: boolean): Promise<ActionResult> {
   if (!(await requirePracticeAdmin())) return fail('Not allowed')
-  await setPracticeFlags(id, { is_public: value })
+  try {
+    await setPracticeFlags(id, { is_public: value }) // SEC-078: refuses public for a practice that is not approved
+  } catch (e) {
+    return fail(e instanceof Error ? e.message : 'Could not update the practice.')
+  }
   revalidatePractice(id)
   return ok()
 }
