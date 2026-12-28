@@ -39,6 +39,7 @@ interface Query extends PromiseLike<Res> {
   insert: (rows: Row[]) => Query
   update: (row: Row) => Query
   eq: (k: string, v: unknown) => Query
+  in: (k: string, v: readonly unknown[]) => Query
   order: (k: string, o: { ascending: boolean }) => Query
   limit: (n: number) => Query
 }
@@ -168,7 +169,7 @@ export async function loadDecisionsSummary(now: Date = new Date()): Promise<Deci
 // Each is called only by a gated server action that has parsed its input with the schemas in
 // decisions-core.ts and writes the audit line. Each returns what changed, for that line.
 
-type DecisionWrite<T> = { ok: true; changed: T } | { ok: false; reason: 'off' | 'failed' | 'gone' | 'locked' }
+type DecisionWrite<T> = { ok: true; changed: T } | { ok: false; reason: 'off' | 'failed' | 'gone' | 'locked' | 'signer' }
 
 const failed = (what: string, err: unknown): { ok: false; reason: 'off' | 'failed' } => {
   if (isMissingTable(err)) return { ok: false, reason: 'off' }
@@ -176,12 +177,28 @@ const failed = (what: string, err: unknown): { ok: false; reason: 'off' | 'faile
   return { ok: false, reason: 'failed' }
 }
 
+/**
+ * SIGNERS ARE REAL PEOPLE ON THE TEAM (SEC-069). The form posts profile ids, and a posted form is not a
+ * gate: without this a decision could be recorded as signed by anyone, a member, or an id that is no one.
+ * Each signer must be on the Team today (lib/ops/people.ts, the same list the form offers), or already a
+ * signer of THIS decision (a past signer who has since left keeps their name on an edit). Reading the Team
+ * throws when it fails, so an unreadable Team refuses the save rather than accepting any id.
+ */
+async function signersAllowed(db: Db, signers: readonly string[], kept: readonly string[]): Promise<boolean> {
+  const unknown = signers.filter((id) => !kept.includes(id))
+  if (unknown.length === 0) return true
+  const team = new Set((await readOpsPeople(db)).map((p) => p.id))
+  return unknown.every((id) => team.has(id))
+}
+
 /** Add a decision (no id) or change one. A reversed decision is locked: its record stays as it was. */
 export async function saveDecision(input: DecisionInput, actorId: string, now: Date = new Date()): Promise<DecisionWrite<{ id: string; before: Row | null; after: Row }>> {
   try {
     const db = createAdminClient() as unknown as Db
     const after = decisionColumns(input)
+    const signers = Array.isArray(after.decided_by) ? (after.decided_by as string[]) : []
     if (!input.id) {
+      if (!(await signersAllowed(db, signers, []))) return { ok: false, reason: 'signer' }
       const [made] = await rows(db.from(TABLE).insert([{ ...after, created_by: actorId, updated_by: actorId }]).select('id'))
       if (!made?.id) throw new Error('the decision was not written')
       return { ok: true, changed: { id: String(made.id), before: null, after } }
@@ -189,7 +206,13 @@ export async function saveDecision(input: DecisionInput, actorId: string, now: D
     const [before] = await rows(db.from(TABLE).select(COLS).eq('id', input.id).limit(1))
     if (!before) return { ok: false, reason: 'gone' }
     if (before.status === 'reversed') return { ok: false, reason: 'locked' }
-    await rows(db.from(TABLE).update({ ...after, updated_by: actorId, updated_at: now.toISOString() }).eq('id', input.id).select('id'))
+    const kept = Array.isArray(before.decided_by) ? before.decided_by.filter((id): id is string => typeof id === 'string') : []
+    if (!(await signersAllowed(db, signers, kept))) return { ok: false, reason: 'signer' }
+    // Compare-and-set (SEC-069): a decision reversed between the read above and this write stays locked.
+    const changed = await rows(
+      db.from(TABLE).update({ ...after, updated_by: actorId, updated_at: now.toISOString() }).eq('id', input.id).in('status', ['proposed', 'decided']).select('id'),
+    )
+    if (changed.length === 0) return { ok: false, reason: 'locked' }
     return { ok: true, changed: { id: input.id, before, after } }
   } catch (err) {
     return failed('saving a decision', err)
@@ -205,7 +228,9 @@ export async function reverseDecision(input: ReversalInput, actorId: string, now
     if (!before) return { ok: false, reason: 'gone' }
     if (before.status !== 'decided') return { ok: false, reason: 'locked' }
     const reversal: Row = { status: 'reversed', reversed_on: input.reversedOn, reversed_by: actorId, reversal_note: input.note }
-    await rows(db.from(TABLE).update({ ...reversal, updated_by: actorId, updated_at: now.toISOString() }).eq('id', input.id).eq('status', 'decided').select('id'))
+    const changed = await rows(db.from(TABLE).update({ ...reversal, updated_by: actorId, updated_at: now.toISOString() }).eq('id', input.id).eq('status', 'decided').select('id'))
+    // Two staff reversing at once: the second write matches no row, so it reports locked, not a reversal.
+    if (changed.length === 0) return { ok: false, reason: 'locked' }
     return { ok: true, changed: { id: input.id, before, reversal } }
   } catch (err) {
     return failed('reversing a decision', err)
