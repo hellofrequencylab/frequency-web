@@ -4,7 +4,7 @@ import { emailHomeFor, emailNow, resolveEmailApp } from '@/lib/spaces/email-app'
 import { loadEmailMoments } from '@/lib/spaces/email-moments'
 import { loadEmailResults } from '@/lib/spaces/email-results'
 import { isSpaceEmailEnabled } from '@/lib/spaces/email-toggle'
-import { EmailHomeError, EmailHomeScreen, type HomeLast30 } from '@/components/frequency/email/home'
+import { EmailHomeScreen, EmailLoadFailed, type HomeLast30 } from '@/components/frequency/email/home'
 
 // EMAIL HOME (EMAIL-190, canvas D1 / P1). The reads are the ones the old Home used (loadEmailHome, Moments,
 // Results); a read that fails draws the canvas's "Could not load" state, never a broken page.
@@ -36,14 +36,7 @@ export default async function EmailAppHomePage({ params }: { params: Promise<{ s
     data = null
   }
 
-  if (!data) {
-    return (
-      <>
-        <main className="main em-donly"><header className="head"><div className="v em-hv"><h1 className="h1">Email</h1></div></header><EmailHomeError /></main>
-        <main className="main em-ponly"><div className="em-pbody"><EmailHomeError phone /></div></main>
-      </>
-    )
-  }
+  if (!data) return <EmailLoadFailed title="Email" what="your email home" />
 
   const recent = (data.results ?? []).filter((r) => r.sentAt && nowMs - Date.parse(r.sentAt) <= 30 * DAY)
   const last30: HomeLast30 | null = recent.length
