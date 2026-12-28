@@ -596,6 +596,11 @@ const CONTENT_FIELDS: Readonly<Record<string, readonly FieldDef[]>> = {
     { key: 'image', label: 'Image', type: 'url', placeholder: 'https://', upload: true },
     { key: 'url', label: 'Link', type: 'url', placeholder: 'https://' },
     { key: 'ctaLabel', label: 'Button label', type: 'text', placeholder: 'RSVP' },
+    // EMAIL-192 (canvas D4 "A live Event card with its settings"): what the card shows. Absent = shown.
+    { key: 'showImage', label: 'Photo', type: 'toggle', default: true },
+    { key: 'showWhen', label: 'Date and time', type: 'toggle', default: true },
+    { key: 'showWhere', label: 'Place', type: 'toggle', default: true },
+    { key: 'buttonOn', label: 'Button', type: 'toggle', default: true },
   ],
   circleCard: [
     { key: 'circle', label: 'Circle', type: 'circle' },

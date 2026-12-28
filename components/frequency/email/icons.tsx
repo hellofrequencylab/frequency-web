@@ -62,9 +62,9 @@ export const EMAIL_ICONS = {
 export type EmailIconName = keyof typeof EMAIL_ICONS
 
 /** One kit icon. `size` maps to the kit's `.i.s` (16px) and `.i.l` (24px); the default is 20px. Decorative by default. */
-export function Icon({ name, size, label }: { name: EmailIconName; size?: 's' | 'l'; label?: string }) {
+export function Icon({ name, size, label, tone }: { name: EmailIconName; size?: 's' | 'l'; label?: string; tone?: 'ok' | 'warn' | 'dng' }) {
   return (
-    <svg className={size ? `i ${size}` : 'i'} viewBox="0 0 24 24" aria-hidden={label ? undefined : true} role={label ? 'img' : undefined} aria-label={label}>
+    <svg className={['i', size, tone].filter(Boolean).join(' ')} viewBox="0 0 24 24" aria-hidden={label ? undefined : true} role={label ? 'img' : undefined} aria-label={label}>
       {EMAIL_ICONS[name]}
     </svg>
   )

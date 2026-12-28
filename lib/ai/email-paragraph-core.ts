@@ -2,11 +2,20 @@
 // in Email"). Prompt and checks, no IO. Vera suggests and the person decides: the words show in a dashed card
 // ("not in your email yet") and only land in the email when the owner taps Use this. Nothing sends from here.
 
-export type ParagraphTone = 'shorter' | 'warmer' | 'clearer'
+export type ParagraphTone = 'shorter' | 'warmer' | 'clearer' | 'spelling' | 'voice'
 
-export const PARAGRAPH_TONES: readonly ParagraphTone[] = ['shorter', 'warmer', 'clearer']
+export const PARAGRAPH_TONES: readonly ParagraphTone[] = ['shorter', 'warmer', 'clearer', 'spelling', 'voice']
 
-export const TONE_LABEL: Record<ParagraphTone, string> = { shorter: 'Shorter', warmer: 'Warmer', clearer: 'Clearer' }
+// EMAIL-192 adds the editor's last two pills (canvas D4 / P5): Fix spelling and In my voice.
+export const TONE_LABEL: Record<ParagraphTone, string> = { shorter: 'Shorter', warmer: 'Warmer', clearer: 'Clearer', spelling: 'Fix spelling', voice: 'In my voice' }
+
+const TONE_ASK: Record<ParagraphTone, string> = {
+  shorter: 'to be shorter',
+  warmer: 'to be warmer',
+  clearer: 'to be clearer',
+  spelling: 'with only its spelling and grammar fixed, every other word kept',
+  voice: 'so it sounds like the sender talking, plain and personal',
+}
 
 export interface ParagraphFacts {
   spaceName: string
@@ -52,7 +61,7 @@ export function paragraphPrompt(f: ParagraphFacts): string {
     `From: ${clean(f.spaceName, 80) || 'the host'}`,
     f.subject ? `Subject: ${clean(f.subject, 150)}` : null,
     f.current ? `Email so far: ${clean(f.current, 1500)}` : null,
-    f.previous && f.tone ? `Rewrite this paragraph to be ${f.tone}: ${clean(f.previous, 800)}` : null,
+    f.previous && f.tone ? `Rewrite this paragraph ${TONE_ASK[f.tone]}: ${clean(f.previous, 800)}` : null,
   ]
   return lines.filter(Boolean).join('\n')
 }
