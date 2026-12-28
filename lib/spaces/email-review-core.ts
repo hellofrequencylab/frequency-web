@@ -4,6 +4,7 @@
 // re-checks everything on send (consent, caps, email check, footer, unsubscribe, the kill switch).
 
 import { zonedWallClockToInstant } from '@/lib/time/zone'
+import { HOME_TZ } from '@/lib/time/home-zone'
 import type { AudienceFilter } from '@/lib/spaces/audiences'
 import { ALL_CONTACTS_KEY } from '@/lib/spaces/email-audiences-core'
 
@@ -14,7 +15,7 @@ export const UNDO_SECONDS = 10
 /** The usual morning hour a scheduled email goes at, in the Space's zone. */
 const USUAL_HOUR = 8
 
-const DEFAULT_ZONE = 'America/Los_Angeles'
+const DEFAULT_ZONE = HOME_TZ
 
 function zoneOf(tz: string | null | undefined): string {
   if (!tz) return DEFAULT_ZONE
