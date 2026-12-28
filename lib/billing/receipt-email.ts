@@ -165,6 +165,20 @@ interface MoneyReceiptOptions {
   logTag: string
   /** Identifiers printed beside any miss, so an operator can find the row that went unreceipted. */
   context?: Record<string, unknown>
+  /** The receipt in the Space's website theme letter (LIVE-4898), given the resolved address. Null, absent, or a builder
+   *  that throws: the platform receipt from `content` is sent, unchanged. */
+  themed?: ((to: string) => { html: string; text: string } | null) | null
+}
+
+/** The themed body, or null. A throw falls back to the platform receipt and says so. */
+function themedBody(opts: MoneyReceiptOptions, to: string): { html: string; text: string } | null {
+  if (!opts.themed) return null
+  try {
+    return opts.themed(to)
+  } catch (err) {
+    console.error(`${opts.logTag} themed receipt failed; sending the platform receipt`, { ...(opts.context ?? {}), err })
+    return null
+  }
 }
 
 /**
@@ -196,11 +210,12 @@ export async function sendMoneyReceipt(opts: MoneyReceiptOptions): Promise<boole
       }
     }
 
+    const themed = themedBody(opts, to)
     await enqueueEmail({
       to,
       subject: opts.subject,
-      html: await receiptHtml(opts.content),
-      text: receiptText(opts.content),
+      html: themed ? themed.html : await receiptHtml(opts.content),
+      text: themed ? themed.text : receiptText(opts.content),
     }, opts.dedupeKey ? { dedupeKey: opts.dedupeKey } : undefined)
     return true
   } catch (err) {

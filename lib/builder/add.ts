@@ -27,7 +27,7 @@ export interface AddCard {
 
 /** The theme's page order from the spec (§7), in our role ids: what "Suggested for this page" walks. */
 const PAGE_ORDER: readonly RoleId[] = ['hero', 'stats', 'story', 'statement', 'chapters', 'gatherings', 'firstvisit', 'proof', 'people',
-  'offerings', 'membership', 'booking', 'gallery', 'library', 'shop', 'steps', 'locations', 'contact', 'letter', 'faq', 'business', 'cta']
+  'offerings', 'membership', 'booking', 'gallery', 'library', 'shop', 'give', 'steps', 'locations', 'contact', 'letter', 'faq', 'business', 'cta']
 
 /** Every role the builder may add here, in page order, with a reason on the ones the page cannot take. */
 export function addCards(config: Config, doc: Data, opts: { surface: Surface; theme?: string | null }): AddCard[] {

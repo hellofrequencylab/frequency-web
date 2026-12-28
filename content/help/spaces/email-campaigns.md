@@ -55,7 +55,7 @@ It's a floor, not the whole story: someone who read your email and came back ano
 
 On **Results**, every email you sent is listed with what it brought first, then how many people clicked and replied. Your automatic emails share one row. Tap a row to open that email. How each email landed (sent, delivered, bounced) and your last ten sends sit folded under **Delivery details**, with times in your own time zone.
 
-On **Audiences**, every list you can email is in one place: everyone in your contacts, all members, each membership tier, your saved audiences, each Circle, each upcoming event's guests and your tags. Pick one to see how many people get it today, then tap **Email these people** to start an email to just them. Anyone who unsubscribed, bounced, marked you as spam or is on the do not contact list is always left out, so the number you see is the number who get it. A saved audience shows its rules in plain words, and every list shows a few of the people on it.
+On **Audiences**, every list you can email is in one place: everyone in your contacts, all members, each membership tier, your saved audiences, each Circle, each upcoming event's guests and your tags. Pick one to see how many people get it today, then tap **Email these people** to start an email to just them. Anyone who unsubscribed, bounced, marked you as spam or is on the do not contact list is always left out, so the number you see is the number who get it. A saved audience shows its rules in plain words, and every list shows a few of the people on it. To make your own, tap **New audience**, give it a name and add rules: people who went to an event, are in a Circle or on a membership, and who have a tag. The count updates as you go. Tap **Save** and it joins your lists. Open a saved audience and tap **Edit rules** to change it.
 
 On **Settings**, you set how your emails look (colors and heading font), who they come from, and see the safety rules that always hold: people who said no are left out, every email can be left with one tap, and Autopilot never sends on its own overnight. The Look card shows a small email in your colors, and the switch for your whole Space sits at the end of Safety. Turning email off asks first, then stops scheduled emails and sequences; nobody loses their place, and you can turn it back on any time.
 
@@ -70,6 +70,8 @@ Each email on the **Emails** tab has a **···** menu. A sent email offers **Se
 Email has three tabs: **Campaigns** to write and send, **Design** to build a branded email block by block, and **Style** to set the brand colors every campaign picks up. To send from your own address, like `hello@yourname.com`, see [Send Space email from your own domain](/help/spaces/email-domain).
 
 ## Look at each automatic email first
+
+Open a sequence to see each email in order. Each email card says how many people clicked it, and the email you pick shows how many it was sent to, clicked and replied. A click in the first two minutes is usually a mail filter checking the link, so it does not count.
 
 Sequences send on their own once someone joins, RSVPs or books. If you want to see each one before it goes, open **Manage**, then **Automation**, and tick **Ask me first** on that sequence.
 

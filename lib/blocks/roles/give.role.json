@@ -1,0 +1,123 @@
+{
+  "role": "Give",
+  "type": "RoleGive",
+  "label": "Give (all themes)",
+  "intent": "Ask for a gift",
+  "why": "Invite people to give to your fund, right on your site.",
+  "group": "More",
+  "icon": "giveback",
+  "live": false,
+  "replaces": [],
+  "slots": {
+    "required": {
+      "title": "text<=120"
+    },
+    "optional": {
+      "eyebrow": "text<=40",
+      "lead": "text<=280",
+      "amounts": "text<=80",
+      "primaryLabel": "text<=40"
+    },
+    "labels": {
+      "title": {
+        "label": "Heading",
+        "hint": "What a gift makes possible, in your own words."
+      },
+      "eyebrow": {
+        "label": "Small line above",
+        "hint": "A few words that set the scene. You can leave it out."
+      },
+      "lead": {
+        "label": "Intro",
+        "hint": "A sentence or two under the heading."
+      },
+      "amounts": {
+        "label": "Amounts to suggest",
+        "hint": "Whole dollars, separated by commas, like 25, 50, 100. Each opens your Give page with that amount picked."
+      },
+      "primaryLabel": {
+        "label": "Button",
+        "hint": "Opens your Give page. Leave empty for Give."
+      }
+    }
+  },
+  "variants": {
+    "band": {
+      "label": "Full-width band",
+      "thumb": "band"
+    },
+    "card": {
+      "label": "Card",
+      "thumb": "card"
+    },
+    "split": {
+      "label": "Words beside the amounts",
+      "thumb": "split"
+    }
+  },
+  "default": "card",
+  "data": null,
+  "sample": {
+    "sample": true,
+    "eyebrow": "Give",
+    "title": "Help keep the *doors open*",
+    "lead": "Every gift goes straight to the work. Pick an amount or choose your own.",
+    "amounts": "25, 50, 100",
+    "primaryLabel": "Give"
+  },
+  "tokens": [
+    "c-accent",
+    "c-accent-bg",
+    "c-accent-hover",
+    "c-accent-text",
+    "c-band",
+    "c-canvas",
+    "c-focus",
+    "c-line",
+    "c-line-strong",
+    "c-on-accent",
+    "c-on-band",
+    "c-raised",
+    "c-sunken",
+    "c-surface",
+    "c-text",
+    "c-text-muted",
+    "c-text-subtle",
+    "case-heading",
+    "dur-fast",
+    "ease",
+    "f-body",
+    "f-display",
+    "f-label",
+    "f-voice",
+    "frame",
+    "lead-display",
+    "measure",
+    "r-card",
+    "r-control",
+    "r-media",
+    "shadow-card",
+    "sp-gap",
+    "sp-gutter",
+    "sp-section",
+    "track-display",
+    "w-display"
+  ],
+  "parts": [
+    "actions",
+    "amount",
+    "amounts",
+    "copy",
+    "cta",
+    "eyebrow",
+    "inner",
+    "lead",
+    "title"
+  ],
+  "surfaces": {
+    "site": "draw",
+    "profile": "draw",
+    "spotlight": "door",
+    "email": "hide"
+  }
+}

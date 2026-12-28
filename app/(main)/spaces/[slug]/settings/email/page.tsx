@@ -139,7 +139,12 @@ export default async function SpaceEmailPage({
     return (
       <ConsoleFocusTemplate back={consoleBack(slug, 'marketing')} eyebrow={brandName} title="Audiences" description="Who you can email, and how many get it today." width="wide">
         <SpaceEmailTabs slug={slug} view="audiences" />
-        <EmailAudiences slug={slug} view={audiences} readOnly={staffViewing || !caps.canEditProfile} />
+        <EmailAudiences
+          slug={slug}
+          view={audiences}
+          readOnly={staffViewing || !caps.canEditProfile}
+          editor={envFlag('EMAIL_AUDIENCE_EDITOR_ENABLED') ? { spaceId: space.id } : undefined}
+        />
       </ConsoleFocusTemplate>
     )
   }

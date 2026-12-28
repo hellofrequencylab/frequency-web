@@ -25,6 +25,10 @@ import {
   sendMoneyReceipt,
   spaceReceiptTarget,
 } from './receipt-email'
+import { hasKitGiftReceipt, kitGiftReceipt } from './kit-gift-receipt'
+import { buildSpaceUnsubscribeUrl } from '@/lib/unsubscribe-tokens'
+import { siteSubdomainHost } from '@/lib/sites/host'
+import { readWebsitePublished } from '@/lib/spaces/website'
 
 const LOG = '[space-donation receipt]'
 
@@ -70,6 +74,20 @@ async function fundLabel(askId: string | null): Promise<string> {
   }
 }
 
+/** The Space's saved preferences, for its website theme (LIVE-4898). Best-effort: a miss sends the platform receipt. */
+async function spacePreferences(spaceId: string): Promise<unknown> {
+  try {
+    const { data, error } = await createAdminClient().from('spaces').select('preferences').eq('id', spaceId).maybeSingle()
+    if (error) {
+      console.warn(`${LOG} space preferences unreadable; the platform receipt goes`, { spaceId, error: error.message })
+      return undefined
+    }
+    return (data as { preferences?: unknown } | null)?.preferences
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * Tell the donor their gift went through, and tell the Space it arrived.
  *
@@ -94,13 +112,28 @@ export async function sendDonationReceipts(gift: SettledDonation): Promise<void>
 
     // ── The donor's receipt ──────────────────────────────────────────────────────────────────
     // A missing donor address must not prevent a valid owner notice.
+    // A Space whose website wears a theme with a letter builder sends it in that theme's receipt letter (LIVE-4898,
+    // lib/billing/kit-gift-receipt.ts); every other Space sends the platform receipt below, unchanged.
+    const greetingName = await displayNameFor(gift.donorProfileId)
+    const preferences = await spacePreferences(gift.spaceId)
+    const themed = hasKitGiftReceipt(preferences, space.slug)
+      ? (to: string) => {
+        const base = appUrl()
+        const siteHost = readWebsitePublished(preferences) ? siteSubdomainHost(space.slug) : null
+        return kitGiftReceipt({
+          preferences, slug: space.slug, spaceName: space.name, fund, amount, date: when, note, greetingName,
+          siteUrl: siteHost ? `https://${siteHost}` : spaceUrl,
+          unsubscribeUrl: buildSpaceUnsubscribeUrl({ baseUrl: base, spaceId: gift.spaceId, email: to }),
+        })
+      }
+      : null
     const donorQueued = await sendMoneyReceipt({
       dedupeKey: `space-donation:${gift.id}:donor`,
       to: gift.donorEmail ?? null,
       profileId: gift.donorProfileId,
       subject: `Your gift to ${space.name}`,
       content: {
-        greetingName: await displayNameFor(gift.donorProfileId),
+        greetingName,
         lead: amount
           ? `Your ${amount} gift to ${fund} at ${space.name} went through.`
           : `Your gift to ${fund} at ${space.name} went through.`,
@@ -120,6 +153,7 @@ export async function sendDonationReceipts(gift: SettledDonation): Promise<void>
       },
       logTag: LOG,
       context: { donationId: gift.id, side: 'donor' },
+      themed,
     })
 
     // ── The Space's notice ───────────────────────────────────────────────────────────────────

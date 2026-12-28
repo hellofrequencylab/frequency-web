@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-186",
+  "title": "Email Audiences get New audience and Edit rules",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/email/audience-editor.tsx",
+    "ref": "Owner 2026-12-27 22:58Z \"I swear this is exactly the same as before\"; screen D7b Audience add rule"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. The Audiences view (EMAIL-154, EMAIL-179) was read only: a saved audience could only be made from the writer's picker and its rules could not be changed. Screen D7b puts New audience in the Audiences header and an editor card with a name, rule rows (People who went to [event], and are not in [Circle]), Remove, Add a rule, a live count and Save. FIX: components/spaces/email/audience-editor.tsx, one card for New audience and Edit rules. Rules are only the ones a send can resolve today: one of an event, a Circle or a membership (AudienceFilter.memberSegment) plus a tag (lib/spaces/email-audience-rules.ts, pure, tested). Lives near, Clicked or replied and the 'and are not in' exclusion wait for the resolver to read them, so the editor never saves a rule that does nothing. It saves a Space segment through createSpaceSegment / updateSpaceSegment (no new table) and counts with previewSpaceAudience at the marketing bar, so unsubscribed, bounced, spam and do not contact people stay out. Behind EMAIL_AUDIENCE_EDITOR_ENABLED. No migration, nothing sends.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-186.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (no editor). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

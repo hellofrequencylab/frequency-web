@@ -18,6 +18,7 @@ export default {
   membership: 'table',
   faq: 'stack',
   cta: 'band',
+  give: 'band',
   letter: 'inline',
   contact: 'split',
   stats: 'band',

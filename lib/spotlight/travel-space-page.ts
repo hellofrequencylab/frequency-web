@@ -65,6 +65,10 @@ export interface TravelSpaceLive {
   circles: boolean
   reviews: boolean
   programs: boolean
+  /** The Space's cheapest gift card as its product prints it, while the shop is on (LIVE-4913), else null. */
+  gift?: TravelSpotlightContent['gift']
+  /** The Space's first products while the shop is on (LIVE-4913): names, picture and page. */
+  shop?: TravelSpotlightContent['shop']
 }
 
 /** The Travel Spotlight for this Space, or null when the Space does not wear (or may not wear) the theme. With no live read
@@ -83,14 +87,18 @@ export function travelSpacePage(
     const def = spaceFunctionDef(SWITCH[id] ?? '')
     return !!def && spaceFunctionEnabled(space, def)
   }
-  // The rows the live read can vouch for. Posts, gift cards, plans and products have no reader on this page yet, so their
-  // doors stay shut rather than open onto an empty tab.
+  // The rows the live read can vouch for. Gift cards and products are read with the shop on (LIVE-4913); posts and plans have
+  // no reader on this page yet, so their doors stay shut rather than open onto an empty tab.
+  const gift = switchedOn('gift') ? (live?.gift ?? null) : null
+  const shop = switchedOn('shop') ? (live?.shop ?? []) : []
   const has = (need: TravelSpotlightNeed) =>
-    need === 'team' ? (live?.hosts.length ?? 0) > 0 : need === 'booking' ? !!live?.bookHref : need === 'groups' ? !!live?.circles : need === 'programs' ? !!live?.programs : false
+    need === 'team' ? (live?.hosts.length ?? 0) > 0 : need === 'booking' ? !!live?.bookHref : need === 'groups' ? !!live?.circles : need === 'programs' ? !!live?.programs : need === 'giftCards' ? !!gift : need === 'products' ? shop.length > 0 : false
   const doors = travelSpotlightDoors(switchedOn, has, (fn) => {
     if (fn.id === 'trips') return trips.length ? `${base}/calendar` : null
     if (fn.id === 'reviews') return live?.reviews ? `${base}/reviews` : null
     if (fn.id === 'call') return live?.bookHref ?? null
+    // The gift door opens the cheapest gift card's own page, where it is bought.
+    if (fn.id === 'gift') return gift?.href ?? null
     // The letter is signed up for on the Spotlight itself (the export's own `#letter`).
     if (fn.id === 'letter') return '#letter'
     const path = TAB_PATH[fn.space]
@@ -109,8 +117,8 @@ export function travelSpacePage(
     doors,
     trips,
     hosts: live?.hosts ?? [],
-    gift: null,
-    shop: [],
+    gift,
+    shop,
     letterSlug: space.slug,
   }
 }

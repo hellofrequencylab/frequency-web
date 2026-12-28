@@ -1,7 +1,9 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
 import { BarChart3, Home, Mail, Settings, Users, Workflow, type LucideIcon } from 'lucide-react'
 import { UnderlineTabs } from '@/components/ui/underline-tabs'
 import { envFlag } from '@/lib/env/string'
+import { EmailSpaceSwitcher } from './email-space-switcher'
 
 // THE SPACE EMAIL TABS (SCAN-1445). Email is one place with three views: Campaigns (write and send),
 // Design (the canvas editor) and Style (the default colors). Each view keeps its own address, so every
@@ -80,6 +82,10 @@ export function SpaceEmailTabs({ slug, view }: { slug: string; view?: SpaceEmail
             </Link>
           )
         })}
+        {/* EMAIL-185: the foot of the nav names the Space and switches to another one you run (D1-D9). */}
+        <Suspense fallback={null}>
+          <EmailSpaceSwitcher slug={slug} />
+        </Suspense>
       </nav>
     </>
   )
