@@ -531,7 +531,8 @@ export async function checkSpaceEmailDraft(
   if (!row) return null
   try {
     const brand = spaceBrand(gate.space)
-    const layout = parseEmailRenderLayout(row.block_json) ?? starterEmailLayout()
+    const stored = row.block_json
+    const layout = parseEmailRenderLayout(stored) ?? starterEmailLayout()
     const compiled = compileEmailDoc(
       { layout: await resolveDataBlockRefs(layout), subject: row.subject ?? '', preheader: row.preheader ?? '' },
       { colors: brand.colors, brand, unsubscribeUrl: SPACE_UNSUBSCRIBE_PLACEHOLDER, plain: (await getSpaceCampaignLook(spaceId, id)) === 'plain' },
