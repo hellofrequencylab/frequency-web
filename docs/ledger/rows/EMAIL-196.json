@@ -1,5 +1,5 @@
 {
-  "id": "EMAIL-191",
+  "id": "EMAIL-196",
   "title": "Email app Emails list from the handoff canvas",
   "lane": "live",
   "priority": "P1",
@@ -12,7 +12,7 @@
   "detail": "Premise re-tested (ADR-1082): true. The live Emails list (EMAIL-151/157/175) is the old table restyled inside the Space console. FIX, second screen group: /spaces/<slug>/email/emails draws canvas D2 (Ask Vera to draft, New email, All/Drafts/Scheduled/Sent/In a sequence pills, search, the kit table with Status / When / Clicked / Replied and a row menu) and P2 (row cards, search header with Cancel, the row menu as a sheet), plus Nothing here yet, No emails match, Loading and Could not load, class names verbatim. Same read (loadEmailList) and the same guarded actions (duplicate, move to drafts, delete); When is worded on the server in the Space's zone. Nav Emails now opens it (EMAIL_APP_BUILT). Behind EMAIL_APP_ENABLED (off). Not built yet: Resend to people who did not click (D8), swipe on a phone row (P2f).",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/EMAIL-191.mjs",
+    "cmd": "node scripts/probes/EMAIL-196.mjs",
     "checked": "2026-12-28",
     "evidence": "Fails on main (no Emails screen in the app). Passes after."
   },
