@@ -1999,7 +1999,7 @@
         "components/ui/field.tsx",
         "components/ui/checkbox.tsx"
       ],
-      "baseline": 79,
+      "baseline": 81,
       "history": [
         {
           "at": "2026-08-05",
@@ -2168,15 +2168,22 @@
           "to": 79,
           "direction": "raised",
           "reason": "EMAIL-195 Audiences: the new audience name field is the canvas D7 bare h2 input, styled by the email kit"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 79,
+          "to": 81,
+          "direction": "raised",
+          "reason": "EMAIL-198 Settings: the turn-on promise checkbox and the own-domain sender fields are the canvas D9 kit .radio and .in inputs"
         }
       ],
       "frozen": {
         "at": "2026-12-28",
-        "value": 79,
+        "value": 81,
         "direction": "raised",
         "basis": "a76a8556a0ed",
-        "reason": "EMAIL-195 Audiences: the new audience name field is the canvas D7 bare h2 input, styled by the email kit",
-        "from": 78
+        "reason": "EMAIL-198 Settings: the turn-on promise checkbox and the own-domain sender fields are the canvas D9 kit .radio and .in inputs",
+        "from": 79
       }
     },
     {

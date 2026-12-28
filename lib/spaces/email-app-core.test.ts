@@ -17,6 +17,7 @@ describe('email app core (EMAIL-190)', () => {
     expect(emailTabHref('hq', 'audiences')).toBe('/spaces/hq/email/audiences')
     expect(emailTabHref('hq', 'sequences')).toBe('/spaces/hq/email/sequences')
     expect(emailTabHref('hq', 'results')).toBe('/spaces/hq/email/results')
+    expect(emailTabHref('hq', 'settings')).toBe('/spaces/hq/email/settings')
   })
   it('opens a new email with a list picked', () => {
     expect(emailWriteHref('hq', { to: 'tag:Course leads' })).toBe('/spaces/hq/email/write?to=tag%3ACourse%20leads')
