@@ -18,10 +18,14 @@ import { AttendanceComparison, CampaignOutcomeCharts, MemberOutcomeGraphic, Clas
 import { StatusChip } from '@/components/admin/status'
 import { UserFlowPanel } from './user-flow-panel'
 import { CampaignLinkBuilder } from './campaign-link-builder'
+import { ExperimentPanel } from './experiment-panel'
 
 export function GrowthTab() {
   return <>
     <Suspense fallback={<TableSkeleton rows={6} cols={4} />}><GrowthContent /></Suspense>
+    {/* The bounded heading pilot's draft, start and pause controls (SCAN-1650). It sat on the old Growth
+        tab; the Members merge (LIVE-4521) dropped it, so staff could no longer run the pilot. */}
+    <Suspense fallback={<p className="text-body-sm text-muted">Loading the experiment pilot...</p>}><ExperimentPanel /></Suspense>
     <AdminSection title="Campaign links" description="Create consistent links for email, partners, printed material and social campaigns."><CampaignLinkBuilder /></AdminSection>
   </>
 }
