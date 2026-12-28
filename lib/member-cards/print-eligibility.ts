@@ -80,3 +80,17 @@ export function collectiveMemberCardsPriceCents(usedThisYear: number, count: num
   const free = Math.max(0, COLLECTIVE_INCLUDED_PER_YEAR - used)
   return Math.max(0, n - free) * COLLECTIVE_EXTRA_CENTS
 }
+
+/** The record an included own card writes to member_card_prints (LIVE-4885): its design, reason and
+ *  price, so the order path reads the price from here and never names it. Null when the card costs the
+ *  member money (that waits for member checkout) or the rules give no card. */
+export function includedOwnCardRecord(offer: OwnCardOffer): { design: PrintDesign; reason: 'first' | 'replacement'; price_cents: 0 } | null {
+  return offer.ok && offer.priceCents === 0 ? { design: offer.design, reason: offer.reason, price_cents: 0 } : null
+}
+
+/** Why the rules give a member no own card, in plain words for the staff queue. Null when it is included. */
+export function noCardReason(offer: OwnCardOffer): string | null {
+  if (offer.ok) return offer.priceCents === 0 ? null : 'This card costs the member money, and member checkout for cards is not built yet.'
+  if (offer.why === 'free_member') return 'Free members do not get a printed card.'
+  return `Their Crew payments have not reached $${CREW_CARD_THRESHOLD_CENTS / 100} yet.`
+}

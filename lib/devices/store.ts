@@ -724,6 +724,51 @@ export async function abandonConsoleCard(spaceId: string | null, cardId: string)
 }
 
 /**
+ * Mint the card link a PRINTED card carries (LIVE-4886): the InstantCard QR prints `SITE_URL/c/<token>`.
+ * Staff only (consoleStaffGate), from the printed card queue. A Frequency-wide card (space_id null) or,
+ * for a Business card, the owner's Space card (space_id and face_space_id both the Space). Same
+ * numbering writer and per-member cap as the console; no console_minted_by, because no chip is being
+ * written at this computer, so it never shows as an unfinished console card. Null on any refusal.
+ */
+export async function mintPrintedCardLink(profileId: string, spaceId: string | null): Promise<{ cardId: string; token: string; cardNumber: number } | null> {
+  if (!(await consoleStaffGate())) return null
+  try {
+    const db = createAdminClient()
+    const live = db.from('member_cards').select('id', { count: 'exact', head: true }).eq('profile_id', profileId).eq('active', true)
+    const { count } = await (spaceId ? live.eq('space_id', spaceId) : live.is('space_id', null))
+    if ((count ?? 0) >= SCANNER_LIMITS.cardsPerMember) return null
+    const { data: num, error: numError } = await db.rpc('next_member_card_number')
+    const cardNumber = Number(num)
+    if (numError || !Number.isInteger(cardNumber) || cardNumber < 1) return null
+    const token = newCardToken()
+    const { data, error } = await db
+      .from('member_cards')
+      .insert({ profile_id: profileId, space_id: spaceId, face_space_id: spaceId, card_number: cardNumber, token_hash: sha256Hex(token), issued_by: null } as never)
+      .select('id')
+      .maybeSingle()
+    return error || !data ? null : { cardId: String((data as { id: string }).id), token, cardNumber }
+  } catch {
+    return null
+  }
+}
+
+/** Switch off the link of a printed card that was cancelled before it was sent (never printed, never
+ *  handed out). Staff only. Only a card nobody has tapped yet. */
+export async function retirePrintedCardLink(cardId: string): Promise<boolean> {
+  if (!(await consoleStaffGate())) return false
+  try {
+    const { error } = await createAdminClient()
+      .from('member_cards')
+      .update({ active: false, revoked_at: new Date().toISOString() } as never)
+      .eq('id', cardId)
+      .is('last_used_at', null)
+    return !error
+  } catch {
+    return false
+  }
+}
+
+/**
  * Register a counter scanner for any Space from the CyberUnicorn console, so staff can make the board
  * plugged into their computer that Space's scanner and hand it the secret over USB (build plan phase 3).
  * Staff only (consoleStaffGate). Same per-Space cap and one-time secret as the owner path.
