@@ -26,7 +26,10 @@ function back(saved: Saved, anchor = 'decisions-log'): never {
   redirect(`${DECISIONS_HREF}?saved=${saved}#${anchor}`)
 }
 
-const outcome = (reason: 'off' | 'failed' | 'gone' | 'locked'): Saved => (reason === 'failed' ? 'no' : reason)
+// A signer who is not on the Team (SEC-069) reads as 'check': the form only offers Team names, so a
+// stranger's id means the form was not used as shown.
+const outcome = (reason: 'off' | 'failed' | 'gone' | 'locked' | 'signer'): Saved =>
+  reason === 'failed' ? 'no' : reason === 'signer' ? 'check' : reason
 
 export async function saveDecisionAction(formData: FormData): Promise<void> {
   const admin = await requireAdmin('admin')

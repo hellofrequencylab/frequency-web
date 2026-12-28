@@ -155,6 +155,43 @@ export async function setDisputeStatus(
   if (error) throw new Error(error.message)
 }
 
+/**
+ * CLAIM a dispute for resolution (SEC-071): move it to a terminal status ONLY while it is still in the
+ * queue (open / reviewing). True when this call moved it; false when another operator resolved it first.
+ * The resolver claims BEFORE any refund, so two approvals at once cannot both send money back.
+ */
+export async function claimDisputeResolution(
+  id: string,
+  status: 'resolved_refund' | 'resolved_denied',
+  opts: { resolvedBy?: string | null; resolutionNote?: string | null } = {},
+): Promise<boolean> {
+  const now = new Date().toISOString()
+  const { data, error } = await db()
+    .from('commerce_disputes')
+    .update({
+      status,
+      updated_at: now,
+      resolved_at: now,
+      resolved_by: opts.resolvedBy ?? null,
+      resolution_note: opts.resolutionNote?.trim().slice(0, 2000) || null,
+    })
+    .eq('id', id)
+    .in('status', [...OPEN_DISPUTE_STATUSES])
+    .select('id')
+  if (error) throw new Error(error.message)
+  return Array.isArray(data) && data.length > 0
+}
+
+/** Put a claimed dispute back in the queue when its refund failed, so it can be tried again. Best-effort. */
+export async function releaseDisputeClaim(id: string): Promise<void> {
+  await db()
+    .from('commerce_disputes')
+    .update({ status: 'reviewing', updated_at: new Date().toISOString(), resolved_at: null, resolved_by: null, resolution_note: null })
+    .eq('id', id)
+    .eq('status', 'resolved_refund')
+    .then(() => {}, () => {})
+}
+
 /** The order behind a dispute (id, owner, status) — the operator resolver needs owner_kind + status
  *  to decide whether a refund can move money. Returns null if missing. */
 export async function orderForDispute(

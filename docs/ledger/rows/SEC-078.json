@@ -1,0 +1,19 @@
+{
+  "id": "SEC-078",
+  "title": "Only an approved practice can be public, whichever button or path sets it",
+  "lane": "hygiene",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/practices.ts",
+    "ref": "Aikido AI code audit retest 2026-12-28 after SEC-060: setPracticeVisibilityAction publishes any practice, and reviewContent's reject leaves is_public set (Aikido issue 1579651670)"
+  },
+  "detail": "BEFORE: SEC-060 hardened the admin/content wrappers only. setPracticeVisibilityAction (practices/actions.ts) wrote is_public: true on any practice, the Library review queue's reject left a public practice public, setPracticeStatus could move a public practice to draft or pending and leave it public, and createPractice defaulted isPublic to true whatever status it was born with. Not live today: prod has 0 unapproved public practices.\n\nFIX: the rule lives in the shared service. setPracticeFlags writes is_public: true only with .eq('status','approved') and throws when nothing matched; reviewContent writes is_public: approved in the same update as the status; setPracticeStatus writes is_public false for any status but approved; createPractice is public only when born approved.\n\nService-level rule on all four write paths.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-078.mjs"
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "SEC-081",
+  "title": "A practice sent back for review is private until a leader approves it",
+  "status": "done",
+  "priority": "P2",
+  "lane": "hygiene",
+  "size": "S",
+  "detail": "Aikido AI code audit issue 1579651670, retest 2026-12-28 after SEC-078: submitToLibrary (app/(main)/library/actions.ts) moved an already-public practice to pending without clearing is_public, and public readers filter on is_public alone, so a pending practice stayed in the public library. Fix: the submit write sets is_public false with status pending.\n\nsubmitToLibrary now writes is_public false with status pending.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-081.mjs"
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

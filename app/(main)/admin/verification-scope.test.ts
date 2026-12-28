@@ -38,7 +38,7 @@ vi.mock('@/lib/supabase/admin', () => ({
         mocks.writes.push(`${table}.${kind}`)
         const chain: Record<string, unknown> = {}
         chain.eq = () => chain
-        chain.is = async () => ({ error: null })
+        chain.is = () => ({ select: async () => ({ data: [{ id: 'c1' }], error: null }) })
         chain.then = (res: (v: unknown) => void) => res({ error: null })
         return chain
       }
@@ -71,7 +71,7 @@ function fd(entries: Record<string, string>) {
 
 beforeEach(() => {
   mocks.caller = { ...host }
-  mocks.completion = { id: 'c1', profile_id: 'member-9', task_id: 't1', task: { circle_id: null } }
+  mocks.completion = { id: 'c1', profile_id: 'member-9', task_id: 't1', task: { circle_id: null, requires_verification: true } }
   mocks.memberships = [{ circle_id: 'circle-a' }]
   mocks.capsByCircle = { 'circle-a': ['circle.assignTask'] }
   mocks.staffRole = null
@@ -106,7 +106,7 @@ describe('approveVerification / rejectVerification scope (SCAN-753)', () => {
   })
 
   it('scopes a circle-task completion to that task\'s circle only', async () => {
-    mocks.completion = { ...mocks.completion, task: { circle_id: 'circle-b' } }
+    mocks.completion = { ...mocks.completion, task: { circle_id: 'circle-b', requires_verification: true } }
     mocks.capsByCircle = { 'circle-a': ['circle.assignTask'] }
     await expect(approveVerification('c1')).rejects.toThrow('Unauthorized')
     expect(mocks.capCalls).toEqual(['circle-b'])

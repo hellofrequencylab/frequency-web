@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-216",
+  "title": "Delete the old canvas email editor and its pickers",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "modules/email-design/client.ts",
+    "ref": "Owner 2026-12-28 04:18Z \"No old screens\", 16:34Z \"Fix everything get it done\""
+  },
+  "detail": "Premise re-tested (ADR-1082): true. After EMAIL-215 removed the shell that mounted it, the old canvas editor (email-canvas-editor, its node model, the canvas block and editable slot, the merge tag, data and product pickers and their server actions) had no screen left. FIX: deleted with their tests; the email-design client stops exporting NodeEmailCanvasEditor and NodeSeeder; the admin-client baseline drops the two deleted picker actions; lifecycle-voice.test drops its picker-editor case. Five lib email exports the deleted files were the last to read lose their export keyword (emailHeaderHtml and the SavedLibrary type, read by nothing, are deleted) so the SCAN-502 dead-export cap holds. The renderer, the send-time card refresh, the stock hero and the Email Studio send actions are untouched. Rows that pinned the deleted files (EMAIL-025, EMAIL-029, EMAIL-032, EMAIL-033, EMAIL-034, EMAIL-162, LIVE-1058, LIVE-1317, LIVE-2336) now hold this probe, which keeps each consequence where the Email app or the send path carries it; EMAIL-035..041 keep their own checks with a new source file. No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-216.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (the old canvas editor files remain). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

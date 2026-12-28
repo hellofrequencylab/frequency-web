@@ -24,6 +24,9 @@ import { assignTraining } from '@/lib/onboarding/training'
 import { markWalkthroughPending } from '@/lib/walkthroughs/progress'
 import { promotionStepsCrossed, ROLE_PROMOTION_SLUG } from '@/lib/walkthroughs/role-promotion'
 import { authorizeAction } from '@/lib/admin/guard'
+import { callerMayWriteRoles } from '@/lib/admin/roles-gate'
+import { getCapabilityOverrides } from '@/lib/permissions'
+import { requireStaffAal2 } from '@/lib/auth/mfa'
 import { logAdminAction } from '@/lib/admin/audit'
 import { CIRCLE_REMOVED_MESSAGE, isCircleRemovedRaise } from '@/lib/circles/removal'
 import { circleInviteToken } from '@/lib/circles/join'
@@ -59,9 +62,16 @@ async function requireScopedManage<T extends { community_role: CommunityRole; we
 ): Promise<T> {
   if (!caller) throw new Error('Unauthorized')
   if (hasScopeCap) return caller // manages this specific scope
-  if (isStaff(caller.webRole)) return caller // platform staff (web_role admin/janitor, ADR-208) — global
+  // Global staff reach needs the two-step session too (SEC-057); a scope manager is not staff.
+  if (isStaff(caller.webRole)) {
+    await requireStaffAal2({ mode: 'throw' })
+    return caller // platform staff (web_role admin/janitor, ADR-208) — global
+  }
   const staff = await getStaffMember().catch(() => null)
-  if (staffCan(staff?.role ?? null, staffDomain, 'write')) return caller // staff operator — global
+  if (staffCan(staff?.role ?? null, staffDomain, 'write', await getCapabilityOverrides())) {
+    await requireStaffAal2({ mode: 'throw' })
+    return caller // staff operator — global (SEC-058: saved limits hold)
+  }
   throw new Error('Unauthorized')
 }
 
@@ -73,14 +83,12 @@ export async function assignRole(profileId: string, role: CommunityRole) {
   // endpoint and must gate itself (P1.2 — closes a privilege-escalation hole where a
   // host could grant itself janitor by calling the action directly).
   const caller = await getCallerProfile()
-  const staff = await getStaffMember().catch(() => null)
-  // "Super" = Executive Admin on the STAFF axis (web_role janitor, ADR-208) or a
-  // team_members owner — the only granters of the top tiers.
-  const isSuper = !!caller && (isJanitor(caller.webRole) || staff?.role === 'owner')
-  // Full granters (janitor / owner) OR a staff member with the 'roles' capability (admin).
-  if (!caller || (!isSuper && !staffCan(staff?.role ?? null, 'roles', 'write'))) {
+  // SEC-080 (ADR-2050): the Janitor and a team Owner always; everyone else, a Site Admin included,
+  // only while the saved Roles grid gives their staff role write on 'roles'.
+  if (!caller || !(await callerMayWriteRoles(caller))) {
     throw new Error('Unauthorized')
   }
+  await requireStaffAal2({ mode: 'throw' }) // SEC-057
   // 'admin' / 'janitor' on the community ladder open nothing (ADR-208: staff is web_role +
   // team_members). Granting them used to save a dead label that looked like an admin grant
   // (LIVE-3820). Refuse with the way to the real door instead.
@@ -115,9 +123,9 @@ export async function assignRole(profileId: string, role: CommunityRole) {
  *  team owner only. Never overwrites admin/janitor. Never a self-grant. */
 export async function assignWebRole(profileId: string, role: 'none' | 'moderator') {
   const caller = await getCallerProfile()
-  const staff = await getStaffMember().catch(() => null)
-  const isSuper = !!caller && (isJanitor(caller.webRole) || staff?.role === 'owner')
-  if (!caller || !isSuper) throw new Error('Unauthorized')
+  // SEC-080 (ADR-2050): a Site Admin follows the Roles grid here too.
+  if (!caller || !(await callerMayWriteRoles(caller))) throw new Error('Unauthorized')
+  await requireStaffAal2({ mode: 'throw' }) // SEC-057
   if (role !== 'none' && role !== 'moderator') {
     throw new Error('This grant only sets or clears Platform moderator.')
   }
@@ -128,10 +136,15 @@ export async function assignWebRole(profileId: string, role: 'none' | 'moderator
     .select('web_role')
     .eq('id', profileId)
     .maybeSingle()
-  const current = asWebRole((prior as { web_role?: string | null } | null)?.web_role)
+  const stored = (prior as { web_role?: string | null } | null)?.web_role ?? null
+  const current = asWebRole(stored)
   if (isStaff(current)) throw new Error('This grant cannot overwrite a staff web_role.')
-  const { error } = await admin.from('profiles').update({ web_role: role }).eq('id', profileId)
+  // Compare-and-set on the web_role just checked (SEC-073): a staff grant (a Janitor making them Site
+  // Admin or Owner) landing between the check and this write must not be overwritten by a moderator flip.
+  const write = admin.from('profiles').update({ web_role: role }).eq('id', profileId)
+  const { data: changed, error } = await (stored === null ? write.is('web_role', null) : write.eq('web_role', stored)).select('id')
   if (error) throw new Error(error.message)
+  if (!changed || changed.length === 0) throw new Error('Their role changed while you were editing it. Refresh and try again.')
   await logAdminAction({
     actorId: caller.id,
     action: 'web_role.assign',
@@ -161,6 +174,7 @@ export async function deactivateMember(profileId: string) {
   // circle disable ANY account platform-wide via a crafted profileId.
   const caller = await getCallerProfile()
   if (!caller || !isJanitor(caller.webRole)) throw new Error('Unauthorized')
+  await requireStaffAal2({ mode: 'throw' }) // SEC-057: the proxy's /admin check is not the only lock
   await refuseJanitorTarget(caller.webRole, profileId)
   const admin = createAdminClient()
   const { error } = await admin.from('profiles').update({ is_active: false }).eq('id', profileId)
@@ -171,6 +185,7 @@ export async function deactivateMember(profileId: string) {
 export async function updateMemberProfile(profileId: string, fd: FormData) {
   const caller = await getCallerProfile()
   if (!caller || !isJanitor(caller.webRole)) throw new Error('Unauthorized')
+  await requireStaffAal2({ mode: 'throw' }) // SEC-057: the proxy's /admin check is not the only lock
   await refuseJanitorTarget(caller.webRole, profileId)
   const admin = createAdminClient()
 
@@ -199,6 +214,7 @@ export async function updateMemberProfile(profileId: string, fd: FormData) {
 export async function reactivateMember(profileId: string) {
   const caller = await getCallerProfile()
   if (!caller || !isJanitor(caller.webRole)) throw new Error('Unauthorized')
+  await requireStaffAal2({ mode: 'throw' }) // SEC-057: the proxy's /admin check is not the only lock
   const admin = createAdminClient()
   const { error } = await admin.from('profiles').update({ is_active: true }).eq('id', profileId)
   if (error) throw new Error(error.message)
@@ -209,6 +225,7 @@ export async function reactivateMember(profileId: string) {
 export async function sendMagicLink(profileId: string) {
   const caller = await getCallerProfile()
   if (!caller || !isJanitor(caller.webRole)) throw new Error('Unauthorized')
+  await requireStaffAal2({ mode: 'throw' }) // SEC-057: the proxy's /admin check is not the only lock
 
   const admin = createAdminClient()
   const { data: profile } = await admin
@@ -241,6 +258,7 @@ export async function sendMagicLink(profileId: string) {
 export async function deleteUserAccount(profileId: string) {
   const caller = await getCallerProfile()
   if (!caller || !isJanitor(caller.webRole)) throw new Error('Unauthorized')
+  await requireStaffAal2({ mode: 'throw' }) // SEC-057: the proxy's /admin check is not the only lock
   await refuseJanitorTarget(caller.webRole, profileId)
 
   const admin = createAdminClient()
@@ -1007,16 +1025,22 @@ export async function cancelEventSeriesScoped(id: string): Promise<{
 /** The scope of a HELD crew completion (SCAN-753): the member who logged it and whether the caller
  *  manages a circle it belongs to. That is the task's own circle for a circle-scoped task, or, for
  *  a global-catalogue task, any circle the member is active in. Throws when the completion is gone. */
-async function loadCompletionScope(completionId: string): Promise<{ profile_id: string; hasScopeCap: boolean }> {
+async function loadCompletionScope(
+  completionId: string,
+): Promise<{ profile_id: string; hasScopeCap: boolean; requiresVerification: boolean }> {
   // Untyped handle: crew_tasks.circle_id is not in the generated types yet (see lib/crew/circle-tasks.ts).
   const admin: SupabaseClient = createAdminClient()
   const { data: completion, error } = await admin
     .from('crew_completions')
-    .select('id, profile_id, task_id, task:crew_tasks!task_id ( circle_id )')
+    .select('id, profile_id, task_id, task:crew_tasks!task_id ( circle_id, requires_verification )')
     .eq('id', completionId)
     .maybeSingle()
   if (error) throw new Error(error.message)
-  const row = completion as { id: string; profile_id: string; task: { circle_id: string | null } | null } | null
+  const row = completion as {
+    id: string
+    profile_id: string
+    task: { circle_id: string | null; requires_verification?: boolean | null } | null
+  } | null
   if (!row) throw new Error('That completion is gone.')
 
   const circleIds: string[] = []
@@ -1035,7 +1059,7 @@ async function loadCompletionScope(completionId: string): Promise<{ profile_id: 
   for (const circleId of circleIds) {
     if ((await getCircleCapabilities(circleId)).has('circle.assignTask')) { hasScopeCap = true; break }
   }
-  return { profile_id: row.profile_id, hasScopeCap }
+  return { profile_id: row.profile_id, hasScopeCap, requiresVerification: row.task?.requires_verification === true }
 }
 
 export async function approveVerification(completionId: string) {
@@ -1059,18 +1083,26 @@ export async function rejectVerification(completionId: string) {
   // Same gate as approveVerification (SCAN-753): not your own, and only inside a circle you manage.
   const caller = await getCallerProfile()
   if (!caller) throw new Error('Unauthorized')
-  const { profile_id, hasScopeCap } = await loadCompletionScope(completionId)
+  const { profile_id, hasScopeCap, requiresVerification } = await loadCompletionScope(completionId)
   if (profile_id === caller.id) throw new Error('You cannot reject your own completion.')
   await requireScopedManage(caller, hasScopeCap, 'community')
+  // SEC-072: only a completion that is WAITING for review can be rejected. A task that needs no
+  // verification never holds its completion (its Zaps were credited at once) and its verified_at stays
+  // null, so the held filter below alone would let a reviewer delete a credited completion and leave
+  // its ledger row behind. Refused before any write.
+  if (!requiresVerification) throw new Error('This task does not need checking, so there is nothing to reject.')
   const admin = createAdminClient()
   // Only a still-HELD completion (verified_at null) may be rejected. verified_by is not the held
   // marker: the auto-methods (timer / location / code) stamp verified_at alone, so keying on
   // verified_by would let a credited completion be deleted while its ledger row stays (SCAN-752).
-  const { error } = await admin
+  const { data: removed, error } = await admin
     .from('crew_completions')
     .delete()
     .eq('id', completionId)
     .is('verified_at', null)
+    .select('id')
   if (error) throw new Error(error.message)
+  // Approved by someone else between the read and this delete: say so instead of a silent no-op.
+  if (!removed || removed.length === 0) throw new Error('This completion was already checked, so it was not rejected.')
   revalidatePath('/admin/crew-tasks')
 }

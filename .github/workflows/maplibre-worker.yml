@@ -72,6 +72,8 @@ jobs:
         with:
           ref: ${{ github.head_ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
+          # Not left in .git/config: the commit step hands the token to git itself.
+          persist-credentials: false
 
       - name: Did this bump touch maplibre-gl?
         id: bump
@@ -114,6 +116,7 @@ jobs:
         if: steps.bump.outputs.hit == 'true'
         env:
           BRANCH: ${{ github.head_ref }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -126,6 +129,7 @@ jobs:
           fi
           VERSION=$(node -p "require('./node_modules/maplibre-gl/package.json').version")
           git commit -m "Refresh the self-hosted MapLibre worker for maplibre-gl ${VERSION}"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git pull --rebase origin "$BRANCH"
           git push origin "HEAD:${BRANCH}"
           echo "pushed=true" >> "$GITHUB_OUTPUT"

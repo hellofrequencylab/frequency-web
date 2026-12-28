@@ -150,6 +150,49 @@ describe('the decision log, switched on', () => {
   })
 })
 
+describe('who can sign a decision (SEC-069)', () => {
+  const STRANGER = '66666666-6666-4666-8666-666666666666'
+  const made = (over: Row = {}) =>
+    decisionFormSchema.parse({ id: null, title: 'x', decision: 'y', why: '', level: 1, area: 'money', status: 'decided', decidedBy: [ANA], decidedOn: '2026-12-14', amountCents: null, reviewOn: '', links: [], ...over })
+
+  beforeEach(() => {
+    db.tables.ops_decisions = [decision({ decided_by: [GONE] })]
+  })
+
+  it('logs a decision signed by people on the Team', async () => {
+    expect((await saveDecision(made({ decidedBy: [ANA, BEN] }), ANA, NOW)).ok).toBe(true)
+  })
+
+  it('refuses a signer who is not on the Team, and writes nothing', async () => {
+    expect(await saveDecision(made({ decidedBy: [ANA, STRANGER] }), ANA, NOW)).toEqual({ ok: false, reason: 'signer' })
+    expect(await saveDecision(made({ decidedBy: [GONE] }), ANA, NOW)).toEqual({ ok: false, reason: 'signer' })
+    expect(db.writes).toEqual([])
+  })
+
+  it('keeps a past signer who has left on an edit of their own decision, but adds no stranger', async () => {
+    expect((await saveDecision(made({ id: D1, decidedBy: [GONE, ANA] }), ANA, NOW)).ok).toBe(true)
+    expect(await saveDecision(made({ id: D1, decidedBy: [GONE, STRANGER] }), ANA, NOW)).toEqual({ ok: false, reason: 'signer' })
+  })
+
+  it('a second reversal racing the first reports locked, not a reversal', async () => {
+    db.tables.ops_decisions = [decision()]
+    // The read sees 'decided', but by write time the row was reversed: the status filter matches nothing.
+    const read = db.tables.ops_decisions as Row[]
+    let first = true
+    Object.defineProperty(read[0], 'status', {
+      get: () => {
+        if (first) {
+          first = false
+          return 'decided'
+        }
+        return 'reversed'
+      },
+      configurable: true,
+    })
+    expect(await reverseDecision({ id: D1, reversedOn: '2026-12-14', note: 'no' }, BEN, NOW)).toEqual({ ok: false, reason: 'locked' })
+  })
+})
+
 describe('the vendor register, switched on', () => {
   beforeEach(() => {
     db.tables.ops_vendors = [vendor(), vendor({ id: 'v2', name: 'Stripe', owner_profile_id: null, access: [], renews_on: null, monthly_cost_cents: null })]
