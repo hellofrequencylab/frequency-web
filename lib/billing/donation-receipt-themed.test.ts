@@ -86,6 +86,8 @@ describe('the donor receipt wears the website theme letter (LIVE-4898)', () => {
   })
 
   it('an unthemed Space sends exactly the platform receipt', async () => {
+    // The platform shell picks its hero picture at random (lib/theme/email-type.ts); hold it still so both sends match.
+    vi.spyOn(Math, 'random').mockReturnValue(0)
     space(undefined)
     await sendDonationReceipts(gift)
     const plain = m.enqueueEmail.mock.calls[0][0] as Record<string, string>
@@ -96,5 +98,6 @@ describe('the donor receipt wears the website theme letter (LIVE-4898)', () => {
     expect(freq.html).toBe(plain.html)
     expect(freq.text).toBe(plain.text)
     expect(plain.text).toContain('Keep this email as your record of it.')
+    vi.restoreAllMocks()
   })
 })
