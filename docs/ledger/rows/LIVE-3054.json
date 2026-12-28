@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-3054",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-213.mjs",
+      "evidence": "The admin compose popup is deleted (EMAIL-213); Frequency's own emails are written in the Email app, and a saved draft still loads the audience it was saved with. EMAIL-213's probe checks it.",
+      "checked": "2026-12-28"
+    },
+    "source": {
+      "file": "app/(main)/admin/email-studio/actions.ts",
+      "ref": "Owner 2026-12-03 20:54Z screenshot: personal list draft showed Audience 'All members', preview size 83. Was components/admin/crm/marketing-compose-popup.tsx, deleted 2026-12-28 (EMAIL-213)."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-213): The admin compose popup is deleted (EMAIL-213); Frequency's own emails are written in the Email app, and a saved draft still loads the audience it was saved with. EMAIL-213's probe checks it. The row now holds EMAIL-213's probe."
+  },
+  "wave": "W7"
+}
