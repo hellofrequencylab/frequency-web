@@ -1,6 +1,7 @@
 'use client'
 
 import { formatDateShort } from '@/lib/format-date'
+import type { VeraSuggest } from './designer/vera-panel'
 import type { NodeLayout } from '@/lib/entity-blocks/node-tree'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from 'react'
 import Link from 'next/link'
@@ -44,6 +45,8 @@ export interface EmailWorkspaceActions {
   ) => Promise<{ error?: string }>
   /** Test-send to the operator (injected into the compose toolbar). */
   sendTest: (id: string, to?: string) => Promise<ActionResult<{ to: string }>>
+  /** EMAIL-187 (D3): Vera's paragraph suggester. Omit for no Vera tab (the admin bundle has none). */
+  vera?: VeraSuggest
 }
 
 /** The default action bundle: the admin Email Studio's server actions (unchanged behavior). */
@@ -369,6 +372,7 @@ export function EmailStudioWorkspace({
               colors={colors}
               saveCampaign={act.save}
               sendTest={act.sendTest}
+              vera={act.vera}
               // The team's shared saved sections are staff-gated: only the admin bundle (no injected actions)
               // gets them. A Space workspace keeps its saved sections in the browser (LIVE-2523).
               savedLibrary={actions ? undefined : SHARED_SAVED_LIBRARY}
