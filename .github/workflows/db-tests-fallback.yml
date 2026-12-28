@@ -166,6 +166,23 @@ jobs:
           echo "base_sha=${base_sha}" >> "$GITHUB_OUTPUT"
           echo "::notice::PR #${PR_NUMBER} is open against ${base}; head is ${head}."
 
+      # SEC-076: the decision script runs from the BASE commit, never from the pull request. This job
+      # holds statuses: write, and the script's exit code decides whether a green db-tests is posted,
+      # so a pull request that edited scripts/db-paths.mjs (or the paths it reads) to exit 1 could
+      # otherwise post a green migration gate over its own schema change. The PR checkout above is
+      # only ever read by git; no code from it runs in this job.
+      - name: Check out the decision script from the base commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.pr.outputs.base_sha }}
+          path: .trusted-base
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/db-paths.mjs
+            scripts/workflow-paths.mjs
+            .github/workflows/db-tests.yml
+          sparse-checkout-cone-mode: false
+
       - name: Decide whether db-tests already owns this PR
         id: decide
         env:
@@ -265,7 +282,8 @@ jobs:
           # that exits 1–125, so the exit-1 arm below would be unreachable and this job would fail on
           # every no-migration PR — the only PRs it exists for. That shipped once already, in the
           # pr-compare fallback, and nothing noticed until PR #2116.
-          if node scripts/db-paths.mjs --files /tmp/changed.txt; then
+          # Base-commit copy, run without the token in its environment (SEC-076).
+          if (cd .trusted-base && env -u GH_TOKEN node scripts/db-paths.mjs --files /tmp/changed.txt); then
             echo "db=true" >> "$GITHUB_OUTPUT"
             echo "::notice::A changed file can change the database. db-tests.yml owns this PR; posting nothing."
           else

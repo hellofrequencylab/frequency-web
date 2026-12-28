@@ -1,0 +1,19 @@
+{
+  "id": "SEC-076",
+  "title": "The db-tests fallback decides with main's script, not the pull request's",
+  "lane": "hygiene",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": ".github/workflows/db-tests-fallback.yml",
+    "ref": "Aikido AI code audit 2026-12-28: Pull-request-controlled Node code executes with a statuses:write GitHub token (db-tests-fallback.yml)"
+  },
+  "detail": "BEFORE: the fallback job holds statuses: write and ran `node scripts/db-paths.mjs` from the pull request's own checkout with GH_TOKEN in its environment. Its exit code decides whether a green db-tests is posted, so a pull request that edited that script could post a green migration gate over its own schema change, or read the token.\n\nFIX: a sparse checkout of the base commit (.trusted-base: db-paths.mjs, workflow-paths.mjs, db-tests.yml, no persisted credentials) supplies the script, and it runs with GH_TOKEN removed from its environment. The pull request's checkout is only read by git.\n\nLIMIT: a pull_request run still uses the pull request's copy of the workflow file itself, so a writer who edits the workflow is out of this fix's reach. Same-repo writers today are the owner and his agents; fork pull requests get no write token.\n\nBase-commit script, token removed from its environment.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-076.mjs"
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
