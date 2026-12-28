@@ -1,0 +1,20 @@
+{
+  "id": "SEC-063",
+  "title": "Staff get an email the moment Aikido finds a critical or high security issue",
+  "lane": "hygiene",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "docs/RUNBOOKS.md",
+    "ref": "Owner 2026-12-28: \"deeply integrate with our Aikido account and get us set up with auto protection, live alerts, API integrations\"; plan https://claude.ai/artifact/7DcL4bjAABvtSK4Pnouiuq"
+  },
+  "detail": "BEFORE: Aikido findings were only visible by opening its dashboard. Aikido's own email and Slack alerts are paid-plan only (its Email Forwarding integration says so even during the trial, checked 2026-12-28).\n\nFIX: /api/webhooks/aikido takes Aikido's webhooks (free on every plan). It verifies X-Aikido-Webhook-Signature (HMAC-SHA256 over the body, raw or re-serialised as Aikido's docs sign it) against AIKIDO_WEBHOOK_SECRET, refuses a delivery older than five minutes, and for a new or overdue critical/high finding, a failed CI gate or a Zen attack queues one email per active janitor/admin (cap 5, deduped per finding). Fail-closed with no secret; nobody is emailed until AIKIDO_ALERTS_ENABLED is on. Gate in docs/RUNBOOKS.md \"Aikido security alerts\".",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-063.mjs",
+    "note": "Fails while the route is missing, can email before verifying the signature, has no switch, or the env vars and RUNBOOKS gate are not declared. Fails on main before this change; passes after."
+  },
+  "wave": "W7",
+  "closed": "2026-12-28"
+}
