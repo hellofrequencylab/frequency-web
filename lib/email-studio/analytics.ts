@@ -30,12 +30,6 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { readAllPages } from '@/lib/studio/campaigns'
 import { groupEventsByEmail, tallyDelivery, type DeliveryTally } from '@/lib/email-studio/campaign-delivery'
 
-const DAY_MS = 24 * 60 * 60 * 1000
-
-/** How many days of the send the engagement timeline draws (a display cap, not an attribution rule —
- *  attribution is now by campaign id, so this only bounds how far the sparkline extends). */
-const TIMELINE_WINDOW_DAYS = 30
-
 /** The Resend event types we tally, as stored in `email_events.event_type` (the webhook strips
  *  the `email.` prefix). `unsubscribed` is included for forward-compatibility: Resend does not
  *  emit it and the webhook does not record it today, so it is ~0 until instrumented (real opt-outs
@@ -148,7 +142,7 @@ async function loadCampaignSendInfo(campaignId: string): Promise<CampaignSendInf
   }
 }
 
-/** One campaign-tagged event, the minimal shape the metrics + timeline need. */
+/** One campaign-tagged event, the minimal shape the metrics need. */
 interface TaggedEvent {
   eventType: string
   email: string
@@ -328,78 +322,6 @@ export async function getMarketingEmailOverview(): Promise<MarketingEmailOvervie
     }
   } catch {
     return ZERO_OVERVIEW
-  }
-}
-
-/** One day of the engagement timeline: an ISO date (YYYY-MM-DD) with that day's open + click tallies. */
-interface CampaignTimelinePoint {
-  day: string
-  opened: number
-  clicked: number
-}
-
-/** A campaign's engagement over daily buckets, for a small sparkline. `opens` / `clicks` are the
- *  per-day series (oldest → newest) aligned to `days`; empty when the campaign has not sent or has
- *  no tagged engagement (e.g. a legacy send). */
-export interface CampaignTimeline {
-  days: string[]
-  opens: number[]
-  clicks: number[]
-  points: CampaignTimelinePoint[]
-}
-
-const EMPTY_TIMELINE: CampaignTimeline = { days: [], opens: [], clicks: [], points: [] }
-
-/**
- * Daily open/click buckets across the campaign's send window (up to today, capped at
- * TIMELINE_WINDOW_DAYS). EXACT attribution: only this campaign's tagged events feed the buckets.
- * FAIL-SOFT to an empty timeline for an unsent campaign or a legacy send with no tagged events, so
- * a sparkline simply renders nothing.
- */
-export async function getCampaignTimeline(campaignId: string): Promise<CampaignTimeline> {
-  const info = await loadCampaignSendInfo(campaignId)
-  if (!info || !info.sentAt) return EMPTY_TIMELINE
-
-  const sentAt = new Date(info.sentAt)
-  if (Number.isNaN(sentAt.getTime())) return EMPTY_TIMELINE
-
-  const events = await fetchCampaignEvents(campaignId)
-  if (events.length === 0) return EMPTY_TIMELINE
-
-  // Cap the visible span at "today" (and at the display window), so we do not draw empty future days.
-  const windowEnd = sentAt.getTime() + TIMELINE_WINDOW_DAYS * DAY_MS
-  const end = new Date(Math.min(Date.now(), windowEnd))
-  const dayKey = (d: Date) => d.toISOString().slice(0, 10)
-
-  // Seed one bucket per calendar day from send day → today (inclusive), so gaps read as zeros.
-  const buckets = new Map<string, { opened: number; clicked: number }>()
-  for (
-    let t = Date.UTC(sentAt.getUTCFullYear(), sentAt.getUTCMonth(), sentAt.getUTCDate());
-    t <= end.getTime();
-    t += DAY_MS
-  ) {
-    buckets.set(dayKey(new Date(t)), { opened: 0, clicked: 0 })
-  }
-
-  for (const e of events) {
-    if (e.eventType !== 'opened' && e.eventType !== 'clicked') continue
-    const key = dayKey(new Date(e.createdAt))
-    const b = buckets.get(key)
-    if (!b) continue
-    if (e.eventType === 'opened') b.opened += 1
-    else b.clicked += 1
-  }
-
-  const points: CampaignTimelinePoint[] = [...buckets.entries()].map(([day, v]) => ({
-    day,
-    opened: v.opened,
-    clicked: v.clicked,
-  }))
-  return {
-    days: points.map((p) => p.day),
-    opens: points.map((p) => p.opened),
-    clicks: points.map((p) => p.clicked),
-    points,
   }
 }
 

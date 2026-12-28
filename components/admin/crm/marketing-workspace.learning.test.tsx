@@ -9,7 +9,6 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh }
 vi.mock('@/app/(main)/admin/email-studio/actions', () => ({ deleteEmailDraft: vi.fn(), analyzeCampaignLearningAction: mocks.analyze, applyCampaignLearningRevisionAction: mocks.apply }))
 vi.mock('@/components/admin/messaging/messaging-console', () => ({ MessagingConsole: () => null, FunnelCard: () => null }))
 vi.mock('@/components/admin/crm/marketing-sent-list', () => ({ MarketingSentList: () => null }))
-vi.mock('@/components/admin/crm/campaign-analytics-expansion', () => ({ CampaignAnalyticsExpansion: () => null }))
 vi.mock('@/components/admin/crm/marketing-compose-popup', () => ({ MarketingComposePopup: ({ open, onClose }: { open: boolean; onClose: () => void }) => open ? <div data-testid="compose-popup"><button onClick={onClose}>Close mock composer</button></div> : null }))
 vi.mock('@/modules/email-design/client', () => ({ CampaignLearningPanel: ({ targetCampaignId, sourceCampaigns }: { targetCampaignId: string; sourceCampaigns: Array<{ id: string }> }) => <div data-testid="learning-panel" data-target={targetCampaignId} data-sources={JSON.stringify(sourceCampaigns.map((source) => source.id))} /> }))
 
