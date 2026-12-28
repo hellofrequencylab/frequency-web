@@ -1992,7 +1992,7 @@
         "components/ui/field.tsx",
         "components/ui/checkbox.tsx"
       ],
-      "baseline": 72,
+      "baseline": 75,
       "history": [
         {
           "at": "2026-08-05",
@@ -2140,15 +2140,22 @@
           "to": 72,
           "direction": "raised",
           "reason": "EMAIL-192 email editor reproduces the handoff canvas inputs (kit .in / .env fields, D3-P5)"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 72,
+          "to": 75,
+          "direction": "raised",
+          "reason": "EMAIL-193 Review and send reproduces the canvas When radios and the Pick a time day and time fields (kit .radio / .in, D5-P6)"
         }
       ],
       "frozen": {
         "at": "2026-12-28",
-        "value": 72,
+        "value": 75,
         "direction": "raised",
         "basis": "a76a8556a0ed",
-        "reason": "EMAIL-192 email editor reproduces the handoff canvas inputs (kit .in / .env fields, D3-P5)",
-        "from": 62
+        "reason": "EMAIL-193 Review and send reproduces the canvas When radios and the Pick a time day and time fields (kit .radio / .in, D5-P6)",
+        "from": 72
       }
     },
     {

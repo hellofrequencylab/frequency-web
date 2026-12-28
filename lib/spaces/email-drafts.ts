@@ -516,6 +516,30 @@ export async function saveSpaceEmailDraft(
 }
 
 /**
+ * WHO A DRAFT GOES TO (EMAIL-193, canvas D5 "Goes to, Change"). Stores the picked list on the draft so Review, the
+ * send and a later schedule all read the same people. Editor gated, pinned to the Space, and only while the email
+ * can still change (a draft or a failed one), so a send in flight never changes audience underneath it.
+ */
+export async function setSpaceEmailAudience(spaceId: string, id: string, filter: AudienceFilter): Promise<ActionResult> {
+  const gate = await requireSpaceEditor(spaceId)
+  if (!gate.ok) return fail(gate.error)
+  try {
+    const { data, error } = await campaignsTable()
+      .update({ audience_filter: filter as unknown as Json })
+      .eq('id', id)
+      .eq('space_id', spaceId)
+      .in('status', ['draft', 'failed'])
+      .select('id')
+      .maybeSingle()
+    if (error) return fail('Could not change who gets it. Try again.')
+    if (!data) return fail('This email can no longer change.')
+  } catch {
+    return fail('Could not change who gets it. Try again.')
+  }
+  return ok()
+}
+
+/**
  * THE EDITOR'S EMAIL CHECK (EMAIL-192, canvas D3 Checks). Compiles the stored draft exactly as it would go out
  * (live cards refreshed, the Space's look) and runs the same email check every send runs (lib/email-studio/
  * send-check.ts), so the side panel says early what the send would refuse or flag, and how big the message is.

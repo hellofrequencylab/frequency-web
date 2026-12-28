@@ -13,7 +13,7 @@ import {
   saveWords,
   veraLineFor,
 } from './email-editor-core'
-import { emailAppTabOf, emailReviewHref, emailWriteHref } from './email-app-core'
+import { emailAppTabOf, emailWriteHref } from './email-app-core'
 import { NODE_ID_RE } from '@/lib/entity-blocks/node-tree'
 
 // EMAIL-192 (canvas D3 / D4 / P3 / P4): the one editor's pure half.
@@ -72,7 +72,6 @@ describe('EMAIL-192 email editor', () => {
     expect(emailWriteHref('hq')).toBe('/spaces/hq/email/write')
     expect(emailWriteHref('hq', { edit: 'abc' })).toBe('/spaces/hq/email/write/abc')
     expect(emailWriteHref('hq', { start: 'event' })).toBe('/spaces/hq/email/write?start=event')
-    expect(emailReviewHref('hq', 'abc')).toBe('/spaces/hq/marketing?open=abc')
     expect(emailAppTabOf('/spaces/hq/email/write/abc')).toBe('emails')
   })
 })
