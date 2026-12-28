@@ -24,6 +24,7 @@ import { assignTraining } from '@/lib/onboarding/training'
 import { markWalkthroughPending } from '@/lib/walkthroughs/progress'
 import { promotionStepsCrossed, ROLE_PROMOTION_SLUG } from '@/lib/walkthroughs/role-promotion'
 import { authorizeAction } from '@/lib/admin/guard'
+import { getCapabilityOverrides } from '@/lib/permissions'
 import { logAdminAction } from '@/lib/admin/audit'
 import { CIRCLE_REMOVED_MESSAGE, isCircleRemovedRaise } from '@/lib/circles/removal'
 import { circleInviteToken } from '@/lib/circles/join'
@@ -61,7 +62,7 @@ async function requireScopedManage<T extends { community_role: CommunityRole; we
   if (hasScopeCap) return caller // manages this specific scope
   if (isStaff(caller.webRole)) return caller // platform staff (web_role admin/janitor, ADR-208) — global
   const staff = await getStaffMember().catch(() => null)
-  if (staffCan(staff?.role ?? null, staffDomain, 'write')) return caller // staff operator — global
+  if (staffCan(staff?.role ?? null, staffDomain, 'write', await getCapabilityOverrides())) return caller // staff operator — global (SEC-058: saved limits hold)
   throw new Error('Unauthorized')
 }
 
@@ -78,7 +79,8 @@ export async function assignRole(profileId: string, role: CommunityRole) {
   // team_members owner — the only granters of the top tiers.
   const isSuper = !!caller && (isJanitor(caller.webRole) || staff?.role === 'owner')
   // Full granters (janitor / owner) OR a staff member with the 'roles' capability (admin).
-  if (!caller || (!isSuper && !staffCan(staff?.role ?? null, 'roles', 'write'))) {
+  // SEC-058: a saved Roles limit at /admin/roles holds here too.
+  if (!caller || (!isSuper && !staffCan(staff?.role ?? null, 'roles', 'write', await getCapabilityOverrides()))) {
     throw new Error('Unauthorized')
   }
   // 'admin' / 'janitor' on the community ladder open nothing (ADR-208: staff is web_role +

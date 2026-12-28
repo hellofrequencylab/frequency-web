@@ -1,0 +1,14 @@
+{
+  "id": "SEC-058",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-28",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/SEC-058.mjs"
+    }
+  },
+  "append": {
+    "detail": "\n\ngetCapabilityOverrides now checks the read error and, on any failure, denies every team role every domain (fail closed) instead of answering the code defaults; /admin/roles reads through readCapabilityOverrides, which throws, so it never loads and re-saves a grid it did not read. resolveModerator, assignRole and requireScopedManage pass the saved overrides to staffCan."
+  }
+}
