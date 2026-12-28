@@ -1714,3 +1714,16 @@ It also turns on the Chemistry panel for Space admins on their own projects (`li
 
 **Reading findings from a cloud session.** `AIKIDO_CLIENT_ID` and `AIKIDO_CLIENT_SECRET` (a read-only API client: issues, repositories, pentests) live in the Claude Code cloud environment, with `app.aikido.dev` allowed. Token: `POST https://app.aikido.dev/api/oauth/token` with basic auth and `{"grant_type":"client_credentials"}`; then `GET /api/public/v1/open-issue-groups?page=N`.
 
+## InstantCard ordering (LIVE-4886)
+
+`INSTANTCARD_ORDERING` defaults off. Same `envFlag` contract. While it is off, the printed card queue on `/admin/cyberunicorn` can add a member's card and prepare it (InstantCard card + print job + InstantCard's own preview, which costs nothing), but **Send to print** is disabled and `submitPrintJob` refuses. Nothing else reads it: no cron, no member action, no schedule ever submits a print job.
+
+**What it spends.** Send to print submits one InstantCard print job, about $16.25 a card mailed ($12 card, $2.50 NTAG 216 chip, $1.75 USPS). Before sending it reads the job back (a job past Created is never sent twice) and asks InstantCard's `check_balance`; the submit refuses unless the reply says, in a field the code knows (`sufficient`, `sufficient_balance`, `enough`, `has_balance`, `can_print`), that the balance covers it. If the first real reply uses another field name, the button keeps refusing: read the reply and add the name in `lib/cards/instantcard-order.ts` `balanceCovers`.
+
+**Gate before turning it on.** (1) Migration `20270405140000_member_card_prints` applied. (2) The InstantCard API signs in: the "Printed cards (InstantCard)" panel on the same page shows the account, not "sign-in was refused (HTTP 401)". InstantCard's API needs a prepaid account and a login with exactly one role (owner or admin). (3) InstantCard support confirmed the chip can carry each card's own `/c/<token>` link (the QR does today). (4) The owner's go, because this spends money. Then set `INSTANTCARD_ORDERING` to `1` in Vercel (Production) and redeploy, prepare one card for a staff member, check the preview, and send it.
+
+**Reading it.** `select status, design, reason, count(*) from member_card_prints group by 1, 2, 3;` A sent card has `vendor_print_job_id` and `meta.vendor_status`.
+
+**Cancel.** Before sending: the queue's Cancel button (the minted card link is switched off). After sending: call InstantCard, 888-980-6179, then `update member_card_prints set status = 'cancelled', updated_at = now() where id = '<row id>';`.
+
+**Turn it off.** Blank the variable and redeploy. Queued and prepared cards stay where they are.

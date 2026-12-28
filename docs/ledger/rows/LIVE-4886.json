@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-4886",
+  "title": "Staff can queue, prepare and send a printed member card to InstantCard, behind an off-by-default switch",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/member-cards/print-actions.ts",
+    "ref": "Printed card ordering build (owner asked 2026-12-04: start the build; 2026-12-27: finish it); rules in LIVE-3110, records in LIVE-4885"
+  },
+  "detail": "Third of the printed card ordering build. lib/cards/instantcard-order.ts: create and finalize an InstantCard card from the approved templates (Crew 42015, Business 42016, Founder 42017), put it in a print job with a one-off address, read InstantCard's preview, and submit. Submit refuses while INSTANTCARD_ORDERING is off, never resends a job past Created, and checks the balance first, failing closed. lib/member-cards/print-images.tsx draws the big number (Unbounded, Founder iridescent) and the Business logo as PNGs, loaded only on Prepare. lib/member-cards/print-actions.ts: staff-only add (the LIVE-3110 rules pick the design; a priced card refuses until member checkout exists), prepare (mints the card's /c/<token> link), preview, send, cancel. The queue sits on /admin/cyberunicorn under the InstantCard panel. Gate and spend in docs/RUNBOOKS.md (InstantCard ordering). Still to build: member Get my card with an address, member checkout for priced cards, Business regulars packs and Collective 25 a year.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4886.mjs"
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}
