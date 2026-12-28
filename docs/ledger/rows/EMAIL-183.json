@@ -9,12 +9,12 @@
     "file": "app/(main)/spaces/[slug]/marketing/page.tsx",
     "ref": "Screen-by-screen check 2026-12-27 of the live designer against screen D3 (canvas YCt22h6bfqobxkGmPeVz5r)"
   },
-  "detail": "Premise re-tested (ADR-1082): true. Live after EMAIL-174, a draft opened from Emails still had the page heading 'Email' with the Space eyebrow above the designer. Screen D3 has no page title: the designer header (back, subject, saved status) is the top. FIX: with ?open=, the v3 designer and the tabbed Email on, the page drops its title and the designer header shows the subject as the h1 plus the status in words. The bare designer page and the old designer keep the title. No migration.",
+  "detail": "Premise re-tested (ADR-1082): true. Live after EMAIL-174, a draft opened from Emails still had the page heading 'Email' with the Space eyebrow above the designer. Screen D3 has no page title: the designer header (back, subject, saved status) is the top. FIX: with ?open=, the v3 designer and the tabbed Email on, the page drops its title and the designer header shows the subject as the h1 plus the status in words. The bare designer page and the old designer keep the title. No migration.\n\n2026-12-28 (EMAIL-211): the old Space Marketing designer page this row built opens the Email app now. A draft opened in the Email app's writer has no page title over it (canvas D3); the old Marketing page opens the app. The row now holds EMAIL-211's probe.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/EMAIL-183.mjs",
-    "checked": "2026-12-27",
-    "evidence": "Fails on main (title shows, no h1 in the header). Passes after."
+    "cmd": "node scripts/probes/EMAIL-211.mjs",
+    "evidence": "A draft opened in the Email app's writer has no page title over it (canvas D3); the old Marketing page opens the app.",
+    "checked": "2026-12-28"
   },
   "closed": "2026-12-27",
   "wave": "W7"
