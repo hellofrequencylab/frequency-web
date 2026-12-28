@@ -6,6 +6,7 @@ const bad = []
 if (!/const SPACES_WING: SitePageState = \{[^}]*side: 'e'[^}]*\}/.test(src)) bad.push('no Spaces wing row')
 if (!/const ACTION_PAGE: SitePageState = \{ \.\.\.SPACES_WING/.test(src)) bad.push('the builders are not on the Spaces wing')
 for (const route of ['/for', '/vs']) if (!new RegExp(`'${route}': \\{ \\.\\.\\.SPACES_WING`).test(src)) bad.push(`${route} is not on the Spaces wing`)
+if (!/'\/courses': SPACES_WING/.test(src) || !/'\/launch-school': SPACES_WING/.test(src)) bad.push('the host courses are not on the Spaces wing')
 if (bad.length) {
   console.error('LIVE-4956: ' + bad.join(' | '))
   process.exit(1)

@@ -110,6 +110,9 @@ export const SITE_PAGES: Record<string, SitePageState> = {
   '/for': { ...SPACES_WING, cta: OPERATOR_HEADER },
   '/themes': { ...DEFAULT_PAGE, cta: OPERATOR_HEADER },
   '/vs': { ...SPACES_WING, cta: OPERATOR_HEADER },
+  // Creator Lab and Launch School teach hosts to run a business: the Spaces wing too (LIVE-4956).
+  '/courses': SPACES_WING,
+  '/launch-school': SPACES_WING,
   // The builders and the walkthrough booking: the page is the action (SCAN-1622).
   [ROUTES.createSpace]: ACTION_PAGE,
   [ROUTES.launchBusiness]: ACTION_PAGE,

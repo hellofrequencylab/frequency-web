@@ -35,7 +35,7 @@ describe('header action by page', () => {
   })
 
   // LIVE-4956: the two wings never mix (guidelines/website-strategy.md). Business pages wear the Spaces side.
-  it.each(['/for', '/for/studios', '/vs', '/vs/meetup', '/create-a-space', '/launch-your-business', '/free-spotlight', '/walkthrough'])(
+  it.each(['/for', '/for/studios', '/vs', '/vs/meetup', '/create-a-space', '/launch-your-business', '/free-spotlight', '/walkthrough', '/courses', '/courses/business-of-community', '/launch-school'])(
     '%s sits on the Spaces wing',
     (path) => {
       const row = resolveSitePage(path)
