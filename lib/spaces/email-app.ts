@@ -2,7 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { getCallerProfile } from '@/lib/auth'
 import { envFlag } from '@/lib/env/string'
-import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
+import { getSpaceById, getVisibleSpaceBySlug, loadRootSpaceId } from '@/lib/spaces/store'
 import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
 import { listOperatedSpaces } from '@/lib/spaces/operated'
@@ -81,4 +81,14 @@ export const emailNow = cache((): number => Date.now())
 export async function emailAppTakesOver(slug: string): Promise<boolean> {
   const app = await resolveEmailApp(slug)
   return Boolean(app && !app.locked)
+}
+
+/** EMAIL-201: the root Space's address when the Email app can write Frequency's own emails for this viewer (switch
+ *  on, a manager of the root Space, not read-only). Null keeps the admin email screens as they are. */
+export async function rootEmailAppSlug(): Promise<string | null> {
+  const rootId = await loadRootSpaceId().catch(() => null)
+  const root = rootId ? await getSpaceById(rootId).catch(() => null) : null
+  if (!root) return null
+  const app = await resolveEmailApp(root.slug)
+  return app && !app.locked && !app.readOnly ? root.slug : null
 }
