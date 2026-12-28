@@ -1,0 +1,15 @@
+{
+  "id": "LIVE-2340",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-212.mjs",
+      "evidence": "The member composer the welcome opened is deleted; the welcome glow opens the Email app writer (LIVE-4959). The row's welcome record, roster flag and gated send checks live on in EMAIL-212's probe.",
+      "checked": "2026-12-28"
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-212): The member composer the welcome opened is deleted; the welcome glow opens the Email app writer (LIVE-4959). The row's welcome record, roster flag and gated send checks live on in EMAIL-212's probe. The row now holds EMAIL-212's probe."
+  },
+  "wave": "W7"
+}
