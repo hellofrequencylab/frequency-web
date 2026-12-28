@@ -4,16 +4,17 @@
   "lane": "live",
   "priority": "P2",
   "size": "L",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "docs/EDITOR-ARCHITECTURE.md",
     "ref": "Found 2026-12-22 in the signed-in editor check after LIVE-2600 closed (owner ruling 2026-11-30: every element on every block moves)."
   },
-  "detail": "FOUND 2026-12-22 in Daniel's Chrome on danieltyack.com/admin/editor: the canvas shows the Daniel Tyack theme as a private draft preview panel (components/sites/daniel-tyack-site.tsx, drawn by canvas.tsx when danielTyackPreview is on). It has 0 layout roots and 0 named elements, so clicking the hero heading selects only the section, Layers lists no elements, and Position and size never appears. Copper Armory and Alloy previews are drawn the same way. On a registry site (alliraebuilddesign) the same check works: Layers lists Small label, Heading, Intro, Main button, Second button, and Design shows Position and size. These preview panels say their pages and words are not published from the panel, so moving elements there also needs a place to store placements for theme-drawn pages. Expected lift: Daniel's own site and two private client themes become editable by drag like every other site.",
+  "detail": "FOUND 2026-12-22 in Daniel's Chrome on danieltyack.com/admin/editor: the canvas shows the Daniel Tyack theme as a private draft preview panel (components/sites/daniel-tyack-site.tsx, drawn by canvas.tsx when danielTyackPreview is on). It has 0 layout roots and 0 named elements, so clicking the hero heading selects only the section, Layers lists no elements, and Position and size never appears. Copper Armory and Alloy previews are drawn the same way. On a registry site (alliraebuilddesign) the same check works: Layers lists Small label, Heading, Intro, Main button, Second button, and Design shows Position and size. These preview panels say their pages and words are not published from the panel, so moving elements there also needs a place to store placements for theme-drawn pages. Expected lift: Daniel's own site and two private client themes become editable by drag like every other site.\n\nDONE 2026-12-27: every section of the three private theme kits now carries a stable key (data-theme-section=\"kit-<page>-<part>\", lib/sites/theme-sections.ts), its layout root data-el-root and its movable parts data-el names, like registry blocks. Daniel Tyack names them in both the public site and the editor preview (same keys, pinned by lib/sites/theme-sections.test.ts); Copper Armory and Alloy name them inside their kit Hero, Section, PageHead and Closer (components/sites/kit-section.tsx gives the page), plus the product panel. Placements live in the HOME page's websiteLayout under the kit key (the kit's pages are not the editor's pages), so one place to write and one to read. Public: components/sites/kit-placements.tsx draws kitPlacementCss from the published snapshot on all three kit pages (nothing when no placement). Editor: components/sites/editor/kit-editing.ts picks a kit section and the element under a click, lists its elements, attaches the shared element handles and draws the draft sheet, on the Daniel Tyack preview (canvas root) and on the framed Copper Armory and Alloy public pages (same-origin document from the preview frames); KitSectionInspector shows the elements, Position and size, and Put this section back. The shell keeps kit keys when it drops stale layout ids. Help: content/help/spaces/your-website.md. Tests: lib/sites/theme-sections.test.ts, components/sites/editor/canvas.kit.test.tsx, components/sites/kit-section.test.tsx; no existing test or probe changed; no migration. Not run: a signed-in browser pass on danieltyack.com, the Copper Armory and an Alloy site (jsdom only).",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/builder/LIVE-4638.mjs",
-    "note": "Fails today: none of the three private theme site renderers draws a layout root or names an element."
+    "note": "Passes since 2026-12-27: all three private theme site renderers draw layout roots and name their elements."
   },
+  "closed": "2026-12-27",
   "wave": "W7"
 }

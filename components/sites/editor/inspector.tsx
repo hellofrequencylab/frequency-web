@@ -40,7 +40,7 @@ const BOX_FIELDS: { field: ElementBoxField; label: string; min: number; max: num
   { field: 'height', label: 'Height', min: 40, max: 1600, hint: 'px' },
 ]
 const PIN_LABEL: Record<PinAnchor, string> = { 'top-left': 'Top left corner', top: 'Top edge', 'top-right': 'Top right corner', left: 'Left edge', center: 'Centre', right: 'Right edge', 'bottom-left': 'Bottom left corner', bottom: 'Bottom edge', 'bottom-right': 'Bottom right corner' }
-function ElementPositionFields({ element, display, device, onDisplay }: { element: { name: string; label: string }; display: SectionDisplay; device: Device; onDisplay: (value: SectionDisplay) => void }) {
+export function ElementPositionFields({ element, display, device, onDisplay }: { element: { name: string; label: string }; display: SectionDisplay; device: Device; onDisplay: (value: SectionDisplay) => void }) {
   const pin = display.pins?.[element.name]
   const pinField = <label className={k('we-field')}>Pin to<Select wrapperClassName="!contents [&>svg]:hidden" className="we-select" aria-label={`Pin ${element.label}`} value={pin?.anchor ?? ''} onChange={(e) => onDisplay(setElementPin(display, element.name, e.target.value ? { anchor: e.target.value as PinAnchor, x: pin?.x ?? 0, y: pin?.y ?? 0 } : null))}><option value="">Nothing: sits in the grid</option>{PIN_ANCHORS.map((anchor) => <option key={anchor} value={anchor}>{PIN_LABEL[anchor]}</option>)}</Select></label>
   if (pin) return <div className={k('we-field')} role="group" aria-label={`${element.label}: pinned on ${DEVICE_LABEL[device].toLowerCase()}`} data-element-pin={element.name}>

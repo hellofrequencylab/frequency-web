@@ -59,6 +59,8 @@ interface CyberWitchKitEmailFacts {
   ctaUrl?: string
   ctaLabel?: string
   quote?: string
+  /** The opening line under the headline, in the Space's own words. Absent: the type's default. */
+  lead?: string
 }
 
 interface Spec {
@@ -150,7 +152,8 @@ function spec(type: CyberWitchEmailType, b: CyberWitchKitEmailBrand, f: CyberWit
 
 /** Build one of the eleven CyberWitch emails. Pure: same input, same bytes. */
 export function cyberwitchKitEmail(type: CyberWitchEmailType, brand: CyberWitchKitEmailBrand, facts: CyberWitchKitEmailFacts = {}): CyberWitchKitEmail {
-  const sp = spec(type, brand, facts)
+  const sp0 = spec(type, brand, facts)
+  const sp = facts.lead ? { ...sp0, lead: facts.lead } : sp0
   const first = brand.owner.split(' ')[0] || brand.owner
   const N = NIGHT
   const A = brand.accent.fill

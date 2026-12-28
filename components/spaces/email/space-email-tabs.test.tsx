@@ -23,4 +23,21 @@ describe('SpaceEmailTabs (EMAIL-156)', () => {
     const html = renderToStaticMarkup(<SpaceEmailTabs slug="cedar" view="sequences" />)
     expect(html).toMatch(/aria-current="page"[^>]*href="\/spaces\/cedar\/settings\/automation"|href="\/spaces\/cedar\/settings\/automation"[^>]*aria-current="page"/)
   })
+
+  it('stands as a side nav beside the page under the frame switch (EMAIL-176, C02)', () => {
+    vi.stubEnv('EMAIL_FRAME_V2_ENABLED', '1')
+    try {
+      const html = renderToStaticMarkup(<SpaceEmailTabs slug="cedar" view="emails" />)
+      expect(html).toContain('<nav data-email-frame-nav')
+      const nav = html.slice(html.indexOf('<nav data-email-frame-nav'))
+      expect(labels(nav)).toEqual(['Home', 'Emails', 'Sequences', 'Audiences', 'Results', 'Settings'])
+      expect(nav).toMatch(/aria-current="page"[^>]*href="\/spaces\/cedar\/settings\/email\?view=emails"|href="\/spaces\/cedar\/settings\/email\?view=emails"[^>]*aria-current="page"/)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
+  it('keeps the tab strip when the frame switch is off', () => {
+    expect(renderToStaticMarkup(<SpaceEmailTabs slug="cedar" view="emails" />)).not.toContain('<nav data-email-frame-nav')
+  })
 })

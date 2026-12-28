@@ -160,6 +160,12 @@
   [data-design="frequency"] [data-kit="site"][data-surface="commons"] main .crumbs:not(.phero *) a {
     color: var(--fq-text-body);
   }
+  /* The feature pills (.feats i) paint the neon wing hue on its own 14% wash: 1.2:1 on the Commons
+     light ground (Discover practice pages, SCAN-1659). On Commons the label is the body ink and the
+     wash keeps the hue. A photo hero stays dark, so its pills keep the neon. */
+  [data-design="frequency"] [data-kit="site"][data-surface="commons"] main .feats:not(.phero *) i {
+    color: var(--fq-text-body);
+  }
   [data-design="frequency"] [data-kit="site"][data-surface="commons"] main :is(a, button):focus-visible {
     outline-color: var(--fq-focus-ring);
   }

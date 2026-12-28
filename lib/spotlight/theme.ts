@@ -105,9 +105,10 @@ export const EMPTY_THEME: SpotlightTheme = {
 }
 
 /** A Spotlight preset read from a Mega Theme's flat token set. */
-function surfacePreset(id: 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple-kit' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'travel' | 'cowork' | 'celestial' | 'craftsman' | 'boutique', font: SpotlightTheme['font'], card: SpotlightCard): SpotlightTheme {
+function surfacePreset(id: 'bold' | 'wildheart' | 'network' | 'network-kit' | 'temple-kit' | 'free-human' | 'services' | 'new-world' | 'cyberwitch' | 'mindless' | 'travel' | 'cowork' | 'celestial' | 'craftsman' | 'boutique', font: SpotlightTheme['font'], card: SpotlightCard, kitLayout?: Pick<SpotlightTheme, 'layout' | 'kit'>): SpotlightTheme {
   const s = MEGA_SURFACES[id]!
   return {
+    ...kitLayout,
     accent: s.accent.accent.toLowerCase(), surface: s.raised.toLowerCase(), text: s.text.toLowerCase(), font, card,
     header: { show: true, height: 200, focusY: 50 }, bg: { kind: 'solid', color: s.canvas.toLowerCase() },
   }
@@ -171,8 +172,8 @@ export const THEME_PRESETS: { id: string; label: string; theme: SpotlightTheme }
   // only, so the nearest allowlisted faces stand in.
   { id: 'mindless', label: 'Mindless', theme: { ...surfacePreset('mindless', { heading: 'display', body: 'sans' }, { radius: 'lg', shadow: 'soft', style: 'solid' }), layout: 'mindless-kit:stack', kit: 'general' } },
   // Travel (lib/theme/travel.ts, LIVE-3440): Paper and sea, one sea accent, soft cards. Funnel Display and Funnel Sans load on websites only,
-  // so the nearest allowlisted faces stand in. No layout: the six Travel layouts draw a Space's trips (LIVE-3233) and stay Space-only.
-  { id: 'travel', label: 'Travel', theme: surfacePreset('travel', { heading: 'grotesk', body: 'sans' }, { radius: 'lg', shadow: 'soft', style: 'solid' }) },
+  // so the nearest allowlisted faces stand in. Its six layouts reach member Spotlights too (LIVE-4911), starting on the Stack.
+  { id: 'travel', label: 'Travel', theme: surfacePreset('travel', { heading: 'grotesk', body: 'sans' }, { radius: 'lg', shadow: 'soft', style: 'solid' }, { layout: 'travel-kit:stack', kit: 'general' }) },
   // Craftsman (lib/theme/craftsman.ts): bone ground, ink type, the walnut accent, nearly square cards. Like Bold and Wildheart its house
   // kit layouts (craftsman-kit:*) are picked in the layout step; Grenze Gotisch and Archivo load only there, so allowlisted faces stand in.
   { id: 'craftsman', label: 'Craftsman', theme: surfacePreset('craftsman', { heading: 'serif', body: 'sans' }, { radius: 'sm', shadow: 'soft', style: 'solid' }) },

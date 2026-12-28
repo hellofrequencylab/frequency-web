@@ -70,3 +70,21 @@ export function buildSequenceFlow(seq: Pick<SpaceDripSequence, 'id' | 'steps'>, 
   items.push({ kind: 'stop', label: STOP_RULE })
   return items
 }
+
+/** EMAIL-181 (D6): who is in a sequence now, and which email each person waits for. A live row (enrolled or
+ *  sending) waits for the first switched-on email at or after its current step (the runner's own pick). Pure. */
+export function sequencePeople(
+  steps: Pick<SpaceDripSequence['steps'][number], 'id' | 'order' | 'enabled' | 'kind'>[],
+  rows: readonly { status: string | null; current_step: number | null }[],
+): { inIt: number; waiting: Record<string, number> } {
+  const emails = steps.filter((s) => s.kind !== 'condition' && s.enabled !== false).sort((a, b) => a.order - b.order)
+  const waiting: Record<string, number> = {}
+  let inIt = 0
+  for (const r of rows) {
+    if (r.status !== 'enrolled' && r.status !== 'sending') continue
+    inIt++
+    const next = emails.find((s) => s.order >= (r.current_step ?? 0))
+    if (next) waiting[next.id] = (waiting[next.id] ?? 0) + 1
+  }
+  return { inIt, waiting }
+}

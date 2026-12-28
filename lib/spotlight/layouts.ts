@@ -94,9 +94,9 @@ const SPOTLIGHT_LAYOUTS_BY_THEME: Record<string, readonly SpotlightLayoutInfo[]>
  *  spaceLayoutId, so a stored member Spotlight can never name one (validateSpotlightTheme reads this set). */
 const PRIVATE_LAYOUT_PREFIXES = ['aiden-tyack-kit:'] as const
 /** The private Conscious Copper Armory (LIVE-3172) and Jack Up the Vibe (LIVE-3165) themes' layouts, kept out of member Spotlights the same way.
- *  Travel's (LIVE-3233) sit here too: the theme is public (LIVE-3245) but its layouts are drawn for a Space, never a member Spotlight.
+ *  Travel's left this list with LIVE-4911: a member Spotlight may store a Travel layout, drawn from the member's own parts.
  *  So do Alloy's (LIVE-4291): drawn for the Space that wears Alloy, never a member Spotlight. */
-const MORE_PRIVATE_LAYOUT_PREFIXES = ['copper-armory-kit:', 'alloy-kit:', 'jack-up-the-vibe-kit:', 'travel-kit:', 'celestial-kit:', 'shear-kit:', 'boutique-kit:', 'cowork-kit:', 'meld-kit:', 'hearts-on-fire-kit:', 'celestial-table-kit:'] as const
+const MORE_PRIVATE_LAYOUT_PREFIXES = ['copper-armory-kit:', 'alloy-kit:', 'jack-up-the-vibe-kit:', 'celestial-kit:', 'shear-kit:', 'boutique-kit:', 'cowork-kit:', 'meld-kit:', 'hearts-on-fire-kit:', 'celestial-table-kit:'] as const
 const ALL_IDS: ReadonlySet<string> = new Set(
   Object.values(SPOTLIGHT_LAYOUTS_BY_THEME).flatMap((l) => l.map((i) => i.id)).filter((id) => ![...PRIVATE_LAYOUT_PREFIXES, ...MORE_PRIVATE_LAYOUT_PREFIXES].some((p) => id.startsWith(p))),
 )

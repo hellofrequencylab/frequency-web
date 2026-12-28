@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { getCallerProfile, isPlatformStaff } from '@/lib/auth'
@@ -14,6 +15,7 @@ import { RecentSends } from '@/components/spaces/email/recent-sends'
 import { SpaceEmailTabs } from '@/components/spaces/email/space-email-tabs'
 import { consoleBack } from '@/lib/spaces/console-back'
 import { envFlag } from '@/lib/env/string'
+import { buttonClasses } from '@/components/ui/button'
 import { emailHomeView, asEmailStart } from '@/lib/spaces/email-starts'
 import { loadEmailHome } from '@/lib/spaces/email-home'
 import { EmailHome } from '@/components/spaces/email/email-home'
@@ -177,7 +179,14 @@ export default async function SpaceEmailPage({
       loadEmailMoments(space.id, space.preferences),
     ])
     return (
-      <ConsoleFocusTemplate back={consoleBack(slug, 'marketing')} eyebrow={brandName} title="Email" width="wide">
+      <ConsoleFocusTemplate
+        back={consoleBack(slug, 'marketing')}
+        eyebrow={brandName}
+        title="Email"
+        width="wide"
+        // EMAIL-177 (D1): New email sits in the page header, not as a second heading inside Home.
+        actions={staffViewing || !caps.canEditProfile || home.firstVisit ? undefined : <Link href={`/spaces/${slug}/settings/email?new=1`} className={buttonClasses('primary', 'md')}>New email</Link>}
+      >
         <SpaceEmailTabs slug={slug} view="home" />
         {!emailOn && <EmailEnableCard spaceId={space.id} slug={space.slug} readOnly={staffViewing} />}
         <EmailHome

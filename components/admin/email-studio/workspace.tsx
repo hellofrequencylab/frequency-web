@@ -75,6 +75,17 @@ function statusTone(status: string): string {
   return STATUS_TONE[status] ?? 'text-muted'
 }
 
+// EMAIL-183: the D3 header says where the email stands in words, not a status code.
+const STATUS_WORDS: Record<string, string> = {
+  draft: 'Draft. Saves as you go',
+  scheduled: 'Scheduled',
+  sent: 'Sent',
+}
+
+function statusWords(status: string): string {
+  return STATUS_WORDS[status] ?? 'Draft'
+}
+
 // The width at which the email list sits open beside the editor by default. Below it the list folds away so the
 // block rail and a full 600px email preview get the room; the "Emails" toggle opens it at any width.
 const LIST_WIDE_QUERY = '(min-width: 1600px)'
@@ -363,13 +374,24 @@ export function EmailStudioWorkspace({
               savedLibrary={actions ? undefined : SHARED_SAVED_LIBRARY}
               studioBar={
                 designerOwnsPage && backHref ? (
-                  <Link
-                    href={backHref}
-                    aria-label="Back to emails"
-                    className="inline-flex size-11 items-center justify-center rounded-control text-muted transition-colors hover:bg-surface-elevated hover:text-text"
-                  >
-                    <ChevronLeft className="h-5 w-5" aria-hidden />
-                  </Link>
+                  <>
+                    <Link
+                      href={backHref}
+                      aria-label="Back to emails"
+                      className="inline-flex size-11 shrink-0 items-center justify-center rounded-control text-muted transition-colors hover:bg-surface-elevated hover:text-text"
+                    >
+                      <ChevronLeft className="h-5 w-5" aria-hidden />
+                    </Link>
+                    {/* EMAIL-183: D3's header names the email; it is the page's h1 once the page title steps aside. */}
+                    <span className="min-w-0">
+                      <h1 className="truncate text-body font-semibold text-text">
+                        {selectedCard?.subject.trim() || 'Untitled'}
+                      </h1>
+                      <span className={`block text-body-sm ${statusTone(selectedCard?.status ?? 'draft')}`}>
+                        {statusWords(selectedCard?.status ?? 'draft')}
+                      </span>
+                    </span>
+                  </>
                 ) : arrangement === 'canvas' ? (
                   <>
                     <Button
