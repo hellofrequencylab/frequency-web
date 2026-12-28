@@ -1,0 +1,15 @@
+{
+  "id": "EMAIL-025",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-216.mjs",
+      "checked": "2026-12-28",
+      "evidence": "The canvas preview, rail pickers and picker actions are deleted; the Email app writer draws the Event and Circle cards, and the renderer and send-time refresh are unchanged."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-216): The canvas preview, rail pickers and picker actions are deleted; the Email app writer draws the Event and Circle cards, and the renderer and send-time refresh are unchanged. The row now holds EMAIL-216's probe."
+  },
+  "wave": "W7"
+}

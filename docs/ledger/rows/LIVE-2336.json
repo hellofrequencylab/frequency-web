@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2336",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-216.mjs",
+      "checked": "2026-12-28",
+      "evidence": "The canvas editor is deleted; a click in the Email app writer selects a block in place."
+    },
+    "source": {
+      "file": "components/frequency/email/editor.tsx",
+      "ref": "Moved 2026-12-28 (EMAIL-216): the old canvas editor was deleted; the Email app writer stands in."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-216): The canvas editor is deleted; a click in the Email app writer selects a block in place. The row now holds EMAIL-216's probe."
+  },
+  "wave": "W7"
+}

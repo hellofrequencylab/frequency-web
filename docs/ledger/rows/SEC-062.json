@@ -1,0 +1,14 @@
+{
+  "id": "SEC-062",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-28",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/SEC-062.mjs"
+    }
+  },
+  "append": {
+    "detail": "\n\nCrew-tasks queue: platform staff see all held completions, a host only their circles' (circle tasks by circle, catalogue tasks by the member's active membership), filtered in SQL before the limit. getCancelRefundCount counts only series dates the viewer holds event.editSettings on. Marketplace reports: 10 per member per hour, and a product, order (buyer only) or active profile must exist."
+  }
+}

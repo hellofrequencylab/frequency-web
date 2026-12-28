@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { logAdminAction } from '@/lib/admin/audit'
+import { requireStaffAal2 } from '@/lib/auth/mfa'
 import { isJanitor, asWebRole } from '@/lib/core/roles'
 import type { Database } from '@/lib/database.types'
 import { z } from 'zod'
@@ -24,6 +25,8 @@ async function requireJanitor(): Promise<{ id: string }> {
   if (!profile || !isJanitor(asWebRole(profile.web_role))) {
     throw new Error('Janitor only')
   }
+  // SEC-057: a server action runs by its id from any page, so prove the two-step session here too.
+  await requireStaffAal2({ mode: 'throw' })
   return { id: profile.id }
 }
 

@@ -45,7 +45,7 @@ export interface EventCardSnapshot {
 }
 
 /** What the Circle card stores and renders. */
-export interface CircleCardSnapshot {
+interface CircleCardSnapshot {
   title: string
   blurb: string
   image: string

@@ -385,7 +385,15 @@ export async function getCancelRefundCount(id: string, scope: EventDeleteScope =
   if (scope === 'thisDate') return countTicketsToRefund([id])
   try {
     const plan = await loadSeriesCancelPlan(id)
-    return plan.truncated ? null : await countTicketsToRefund(plan.upcoming.filter((o) => !o.isCancelled).map((o) => o.id))
+    if (plan.truncated) return null
+    // SEC-062: count only the dates this viewer may cancel, the same per-date check cancelEventSeries
+    // runs, so the sentence never reveals ticket counts for dates that are not theirs.
+    const mine: string[] = []
+    for (const o of plan.upcoming) {
+      if (o.isCancelled) continue
+      if (o.id === id || (await getEventCapabilities(o.id)).has('event.editSettings')) mine.push(o.id)
+    }
+    return await countTicketsToRefund(mine)
   } catch {
     return null
   }

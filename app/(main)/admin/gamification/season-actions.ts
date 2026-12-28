@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { getCallerProfile } from '@/lib/auth'
 import { isJanitor } from '@/lib/core/roles'
+import { requireStaffAal2 } from '@/lib/auth/mfa'
 import { endSeasonNow } from '@/lib/seasons'
 import { type ActionResult, ok, fail } from '@/lib/action-result'
 
@@ -14,6 +15,12 @@ export async function endSeasonAction(): Promise<ActionResult> {
   const me = await getCallerProfile()
   if (!me) return fail('Not signed in')
   if (!isJanitor(me.webRole)) return fail('Janitor only')
+  // SEC-057: a server action runs by its id from any page, so prove the two-step session here too.
+  try {
+    await requireStaffAal2({ mode: 'throw' })
+  } catch {
+    return fail('Enter your two-step code first.')
+  }
 
   await endSeasonNow()
   revalidatePath('/admin/gamification')

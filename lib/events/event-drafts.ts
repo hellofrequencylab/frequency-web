@@ -814,7 +814,7 @@ export async function claimEvent(
   // LIVE-3263: claiming a private draft is the organizer pressing Publish. It goes public under their
   // account in the same write, and its preview-only marker (with their photos) is dropped.
   const claimedAt = new Date().toISOString()
-  const { error } = await admin
+  const { data: won, error } = await admin
     .from('events')
     .update({
       host_id: claimerProfileId,
@@ -824,7 +824,12 @@ export async function claimEvent(
     .eq('id', eventId)
     .is('host_id', null)
     .is('claimed_at', null)
+    .select('id')
   if (error) return null
+  // SEC-067: the CAS above only helps if we READ its result. Two taps on the same link both pass the
+  // check above; the one whose write matched no row lost the race and must stop here, before the
+  // series, circle membership, poster bonus and notices run for an event that is not theirs.
+  if (!Array.isArray(won) || won.length === 0) return null
 
   // A claim takes the whole series, not one date (LIVE-2634). Best-effort: the claimed date is already theirs.
   await claimSeriesSiblings(admin, ev, claimerProfileId).catch(() => {})
