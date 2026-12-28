@@ -33,4 +33,18 @@ describe('header action by page', () => {
   it('keeps the people pages on Get started', () => {
     for (const path of ['/', '/the-community', '/how-to-start-a-circle', '/about']) expect(resolveSitePage(path).cta ?? 'side').toBe('side')
   })
+
+  // LIVE-4956: the two wings never mix (guidelines/website-strategy.md). Business pages wear the Spaces side.
+  it.each(['/for', '/for/studios', '/vs', '/vs/meetup', '/create-a-space', '/launch-your-business', '/free-spotlight', '/walkthrough', '/courses', '/courses/business-of-community', '/launch-school'])(
+    '%s sits on the Spaces wing',
+    (path) => {
+      const row = resolveSitePage(path)
+      expect(row.side).toBe('e')
+      expect(row.mood).toBe('spaces')
+    },
+  )
+
+  it('keeps member and reading pages on the People wing', () => {
+    for (const path of ['/the-community', '/how-to-start-a-circle', '/about', '/loneliness']) expect(resolveSitePage(path).side).toBe('p')
+  })
 })
