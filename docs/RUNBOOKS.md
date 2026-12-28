@@ -978,6 +978,17 @@ Then set `SMS_PROVISIONING_ENABLED` to `1`, `true` or `on` and redeploy. The fir
 
 **Turn it off.** Unset. Every `sendSms()` returns `not_provisioned`. In-flight Twilio posts that already left are not recalled.
 
+**Sent instead of Twilio (LIVE-4951).** `SMS_SENT_ENABLED` defaults off (same `envFlag` contract). On, every send goes to Sent (`POST https://api.sent.dm/v3/messages`, `lib/comms/sent.ts`) and `SENT_API_KEY` replaces `TWILIO_MESSAGING_SERVICE_SID` in `isSmsProvisioned()`. Everything else above still holds: the master switch, a registration, consent, preference, quiet hours, and the `/admin/sms` switch. Gate, in order, all **owner** unless tagged:
+
+1. A Sent account with a US SMS number. Sent files the 10DLC brand and campaign with TCR for us (its dashboard form: brand name, use case, opt-in flow, autoresponses, sample messages; usually 1 to 3 business days, TCR fees waived for the first 12 months). Copy the approved brand and campaign ids into `SMS_A2P_BRAND_ID` and `SMS_A2P_CAMPAIGN_ID`.
+2. `SENT_API_KEY` set in Vercel Production. `/admin/sms` shows it as Set once the switch is on.
+3. A Sent webhook endpoint at `https://frequencylocal.com/api/webhooks/sent` with its `whsec_` secret in `SENT_WEBHOOK_SECRET`. STOP (`contact.opt_out`, or the keyword on `message.received`) writes the global opt-out; START lifts it. **agent** can confirm a signed test event lands with `x-frequency-handled`.
+4. One consented test send to a staff number with `SMS_SENT_ENABLED` and `SMS_PROVISIONING_ENABLED` on.
+
+**WhatsApp through Sent.** `SENT_WHATSAPP_ENABLED` defaults off. Off, Sent sends plain SMS (`channel: ["sms"]`). On, Sent auto-picks WhatsApp when the number has it and SMS when it does not (`channel: ["sent"]`; the field is a broadcast list, so never list both). Gate: a WhatsApp Business Account connected in Sent, and the consent copy names WhatsApp (Meta wants opt-in that says so). Free text on WhatsApp only lands inside an open 24-hour conversation; first-touch messages need an approved template, which is the next build.
+
+**Turn Sent off.** Unset `SMS_SENT_ENABLED`; sends fall back to the Twilio path (which stays `not_provisioned` until Twilio is wired).
+
 ### Space picker (ADR-1883)
 
 `SPACE_PICKER_ENABLED` defaults off. Same `envFlag` contract (`1` / `true` / `on`). Off, `/spaces/new` opens on the setup wizard exactly as before; a niche named by a `/for` door (`?niche=` or the funnel cookie) is still saved on the new Space either way.

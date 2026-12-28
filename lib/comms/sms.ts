@@ -36,6 +36,8 @@
 //                               sender number in the Messaging Service.
 //   TWILIO_MESSAGING_SERVICE_SID — the Twilio Messaging Service the registration maps to.
 //   TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN — provider credentials (for the eventual sender).
+//     OR, with SMS_SENT_ENABLED on (LIVE-4951), Sent instead of Twilio:
+//   SENT_API_KEY              — the Sent (sent.dm) API key; replaces the Twilio Messaging Service.
 // When these exist AND the per-member gates pass, the send path is wired here
 // (today it is intentionally absent — there is no provider call in this file).
 // ───────────────────────────────────────────────────────────────────────────
@@ -121,17 +123,41 @@ export function smsSenderRegistration(): SmsSenderRegistration | null {
   return null
 }
 
+/** Which texting provider carries a send (LIVE-4951). */
+export type SmsProvider = 'twilio' | 'sent'
+
+/**
+ * The provider every send rides. `SMS_SENT_ENABLED` (envFlag, off by default) moves the
+ * channel from Twilio to Sent (sent.dm: one API for SMS, WhatsApp and RCS). Off, nothing
+ * changes: Twilio stays the provider, exactly as before.
+ */
+export function smsProvider(): SmsProvider {
+  return envFlag('SMS_SENT_ENABLED') ? 'sent' : 'twilio'
+}
+
+/**
+ * Is the chosen provider wired? Twilio needs its Messaging Service (the account pair is
+ * checked again at send time); Sent needs its API key. This is presence only, never a call.
+ */
+function isSmsProviderWired(): boolean {
+  return smsProvider() === 'sent'
+    ? !!process.env.SENT_API_KEY
+    : !!process.env.TWILIO_MESSAGING_SERVICE_SID
+}
+
 /**
  * Is the sender legally registered and the provider wired? This is the legal
  * kill-switch: until a carrier registration (an A2P 10DLC brand + campaign, or an
- * approved toll-free verification, ADR-1790) and the Twilio Messaging Service exist
- * and the master switch is on, EVERY send is refused.
+ * approved toll-free verification, ADR-1790) and the provider (the Twilio Messaging
+ * Service, or the Sent API key) exist and the master switch is on, EVERY send is refused.
+ * Sent files the 10DLC brand and campaign with TCR for us; its approved ids still go in
+ * SMS_A2P_BRAND_ID / SMS_A2P_CAMPAIGN_ID, so the lock reads the same for both providers.
  */
 export function isSmsProvisioned(): boolean {
   return (
     envFlag('SMS_PROVISIONING_ENABLED') &&
     smsSenderRegistration() !== null &&
-    !!process.env.TWILIO_MESSAGING_SERVICE_SID
+    isSmsProviderWired()
   )
 }
 
