@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-226",
+  "title": "Event guests: Message everyone writes email in the one writer when the Space Email app is on",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/events/[slug]/manage/broadcast-section.tsx",
+    "ref": "Owner 2026-12-28 18:02Z \"Build out every element of the email system\"; audit 2026-12-28 old composers (event guests)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. The event manage hub's Message everyone sent Space email through the old BroadcastComposer email chip, outside the Email app's look, checks and review. BUILT: when the event's hosting Space has the Email app on (emailAppTakesOver), the email chip turns off with a note and a Write the email card opens emailWriteHref(slug, {to: 'event:<id>'}) so the guests are already picked (the key the Space's own segment list carries, re-checked on the server). Chats, the event post and text stay in the composer. Platform-hosted events and Spaces without the app are unchanged. No switch beyond EMAIL_APP_ENABLED, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-226.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main. Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

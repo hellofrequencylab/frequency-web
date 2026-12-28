@@ -186,7 +186,7 @@ Open the event, tap **Manage**, then **Settings**.
 ### Run the day
 
 - **Manage** is one dashboard for your event, in tabs: **Home**, **Guests**, **Questions**, **Tickets**, **Updates**, and **Settings**.
-- **Home** opens with your numbers and a **Message everyone** box that reaches your whole guest list. You can also look up any attendee and message them directly.
+- **Home** opens with your numbers and a **Message everyone** box that reaches your whole guest list. You can also look up any attendee and message them directly. When your Space has Email turned on, **Write the email** opens the Email writer with your guest list already picked, so the email gets your look and a review before it sends.
 - **Guests** holds the full list, the waitlist, and approvals. **Questions** covers what you ask people when they RSVP, with an export.
 - **Announce to your guests.** Anyone who muted the event or turned off event notifications is skipped.
 - **Add photos.** Set a cover image, then add more. They show as a gallery on the event page, and your cover is the image people see when the link is shared.
