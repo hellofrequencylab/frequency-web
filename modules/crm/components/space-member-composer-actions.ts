@@ -211,3 +211,28 @@ export async function startSpaceMemberEmailInApp(slug: string, email: string): P
   if (isError(aimed)) return aimed
   return ok({ href: emailWriteHref(space.slug, { edit: created.data.id }) })
 }
+
+const CONTACT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** EMAIL-210: the Space CRM roster's Email selected door into the Email app. A draft aimed at exactly the picked
+ *  contacts (a hand-picked audience, resolved inside this Space only, so an id from elsewhere reaches nobody), opened
+ *  in the app's writer; Review sends it the 1:1 way, with the same consent and caps. `href: null` with a reason when
+ *  the app is not open to this editor here (a plan-locked Space reads its lock on the Email page). */
+export async function startSpacePickedEmailInApp(
+  slug: string,
+  contactIds: string[],
+): Promise<ActionResult<{ href: string | null; locked: boolean }>> {
+  const gate = await requireSpaceEditorBySlug(slug)
+  if (!gate.ok) return fail(gate.error)
+  const { space } = gate
+  const ids = [...new Set(contactIds.filter((id) => CONTACT_ID.test(id)))].slice(0, 200)
+  if (ids.length === 0) return fail('Pick at least one person with an email address.')
+  const app = await resolveEmailApp(space.slug)
+  if (!app || app.readOnly) return ok({ href: null, locked: false })
+  if (app.locked) return ok({ href: null, locked: true })
+  const created = await createSpaceEmailDraft(space.id)
+  if (isError(created)) return created
+  const aimed = await setSpaceEmailAudience(space.id, created.data.id, { contacts: ids })
+  if (isError(aimed)) return aimed
+  return ok({ href: emailWriteHref(space.slug, { edit: created.data.id }), locked: false })
+}
