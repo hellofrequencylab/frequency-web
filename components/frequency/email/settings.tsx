@@ -12,6 +12,7 @@ import { EMAIL_BUTTON_SWATCHES, EMAIL_SAFETY_RULES, emailOffLine, inboxLine, sty
 import type { OutreachInboxView } from '@/lib/comms/outreach-gmail-core'
 import { EmailSender, type SenderProps } from './settings-sender'
 import { Icon } from './icons'
+import { KitInput } from './kit-field'
 
 // EMAIL SETTINGS (EMAIL-198, canvas D9 / P11). How this Space's email looks, the sending inboxes (staff, root Space),
 // who it comes from, and the safety rules. The rules are facts that always hold, so they read "Always on" and have no
@@ -66,7 +67,7 @@ function TurnOn({ spaceId, slug, onDone }: { spaceId: string; slug: string; onDo
     <div className="v em-g16 em-ston">
       <p>Read the <Link className="lnk" href={SPACE_EMAIL_POLICY_HREF} target="_blank" rel="noopener noreferrer">Space email policy</Link> before you turn it on. It covers who you can email, what you can send, and the daily limit.</p>
       <label className={yes ? 'radio on' : 'radio'}>
-        <input type="checkbox" checked={yes} onChange={(e) => setYes(e.target.checked)} />
+        <KitInput type="checkbox" checked={yes} onChange={(e) => setYes(e.target.checked)} />
         <span className="g">I have permission to email these people and will follow anti-spam rules.</span>
       </label>
       {error && <p role="alert" className="t2 em-rerr">{error}</p>}

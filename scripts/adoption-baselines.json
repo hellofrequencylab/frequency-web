@@ -1999,7 +1999,7 @@
         "components/ui/field.tsx",
         "components/ui/checkbox.tsx"
       ],
-      "baseline": 81,
+      "baseline": 60,
       "history": [
         {
           "at": "2026-08-05",
@@ -2175,15 +2175,22 @@
           "to": 81,
           "direction": "raised",
           "reason": "EMAIL-198 Settings: the turn-on promise checkbox and the own-domain sender fields are the canvas D9 kit .radio and .in inputs"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 81,
+          "to": 60,
+          "direction": "lowered",
+          "reason": "EMAIL Email app: bare inputs go through the kit primitive (kit-field.tsx)"
         }
       ],
       "frozen": {
         "at": "2026-12-28",
-        "value": 81,
-        "direction": "raised",
+        "value": 60,
+        "direction": "lowered",
         "basis": "a76a8556a0ed",
-        "reason": "EMAIL-198 Settings: the turn-on promise checkbox and the own-domain sender fields are the canvas D9 kit .radio and .in inputs",
-        "from": 79
+        "reason": "EMAIL Email app: bare inputs go through the kit primitive (kit-field.tsx)",
+        "from": 81
       }
     },
     {

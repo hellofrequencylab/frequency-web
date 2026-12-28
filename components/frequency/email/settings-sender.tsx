@@ -8,6 +8,7 @@ import { checkEmailIdentity, prepareEmailIdentity, provisionEmailIdentity, reset
 import { checkSpaceInboxAddressAction, setUpSpaceInboxAddress } from '@/app/(main)/spaces/[slug]/settings/email/inbox-actions'
 import { inboxStateLabel, type SpaceInboxState } from '@/lib/comms/space-inbox-address-core'
 import type { emailDomainDnsInstructions } from '@/lib/spaces/email-domain-dns'
+import { KitInput } from './kit-field'
 
 // SENDER (EMAIL-198, canvas D9 Sender / P11b). Who this Space's email comes from and where replies go. Every Space
 // has a Space address (replies land in Messages); a paid plan can send from its own verified domain. Same owner-only
@@ -82,7 +83,7 @@ function OwnDomain({ spaceId, domain }: { spaceId: string; domain: string | null
   const field = (path: 'domain' | 'localPart' | 'displayName') => (
     <label className="v em-g8" htmlFor={`${id}-${path}`}>
       <span className="lab">{label(path)}</span>
-      <input id={`${id}-${path}`} className="in" type="text" value={values[path]} disabled={pending || !domain} onChange={(e) => {
+      <KitInput id={`${id}-${path}`} className="in" type="text" value={values[path]} disabled={pending || !domain} onChange={(e) => {
         setValues({ ...values, [path]: e.target.value })
         if (path === 'domain') { setProof(null); setSetup(null); setReady(false) }
       }} />

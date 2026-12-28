@@ -20,6 +20,7 @@ import { waitLabel, type FlowItem } from '@/lib/spaces/sequence-flow'
 import type { StepStat } from '@/lib/spaces/sequence-step-stats'
 import { SEQUENCE_STATUS_WORD, sendsAsNote, sequenceSubline, stepLine, type SequenceStatus } from '@/lib/spaces/email-sequences-core'
 import { Icon, type EmailIconName } from './icons'
+import { KitInput } from './kit-field'
 
 // ONE SEQUENCE (EMAIL-194, canvas D6 "Sequence", "Each step with its results", "Paused", "Sent as a broadcast"; P7).
 // Top to bottom: what starts it, each wait and email with what it brought, the RSVP check with its two ways, and
@@ -208,7 +209,7 @@ export function SequenceScreen({
       </div>
       <label className="v em-g8">
         <span className="lab">Subject</span>
-        <input className="in" value={draft.subject} maxLength={300} readOnly={readOnly} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} />
+        <KitInput className="in" value={draft.subject} maxLength={300} readOnly={readOnly} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} />
       </label>
       <label className="v em-g8">
         <span className="lab">The email</span>
@@ -216,7 +217,7 @@ export function SequenceScreen({
       </label>
       <label className="v em-g8">
         <span className="lab">Wait before it, in days</span>
-        <input className="in em-sqdays" type="number" min={0} max={365} value={draft.days} readOnly={readOnly} onChange={(e) => setDraft({ ...draft, days: e.target.value })} />
+        <KitInput className="in em-sqdays" type="number" min={0} max={365} value={draft.days} readOnly={readOnly} onChange={(e) => setDraft({ ...draft, days: e.target.value })} />
         <span className="t2">{waitLabel((Number.parseInt(draft.days, 10) || 0) * 24)}</span>
       </label>
       {!readOnly && (

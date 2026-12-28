@@ -7,6 +7,7 @@ import { createTriggeredSequence } from '@/lib/spaces/automation-actions'
 import { START_CHOICES, SEQUENCE_STATUS_WORD, type SequenceStatus } from '@/lib/spaces/email-sequences-core'
 import type { SequenceRow } from '@/lib/spaces/email-sequences'
 import { Icon } from './icons'
+import { KitInput } from './kit-field'
 
 // SEQUENCES (EMAIL-194, canvas D6 "All sequences" / "New and empty", P7). Every sequence in one table: what starts it,
 // whether it is on, how many people are in it, and what it brought. A new sequence starts from the moment that
@@ -120,7 +121,7 @@ export function NewSequenceScreen({ spaceId, slug }: { spaceId: string; slug: st
       <div className="em-sqgrid">
         {START_CHOICES.map((c) => (
           <label key={c.trigger} className={pick === c.trigger ? 'radio on em-sqc' : 'radio em-sqc'}>
-            <input type="radio" name="em-sq-start" checked={pick === c.trigger} onChange={() => setPick(c.trigger)} />
+            <KitInput type="radio" name="em-sq-start" checked={pick === c.trigger} onChange={() => setPick(c.trigger)} />
             <span className="g"><span className="t1 em-blk2">{c.title}</span><span className="t2">{c.about}</span></span>
           </label>
         ))}
