@@ -58,7 +58,7 @@ export function EmailSettings({
             <p className="text-body-sm text-muted">Starts from your Space brand. Plain emails skip the frame.</p>
             <div className="flex flex-wrap gap-3">
               <Link href={`${base}/settings/email-style`} className={buttonClasses('secondary', 'md')}>Colors and heading font</Link>
-              <Link href={`${base}/marketing`} className={buttonClasses('ghost', 'md')}>Design an email</Link>
+              <Link href={`${base}/settings/email?view=emails`} className={buttonClasses('ghost', 'md')}>Design an email</Link>
             </div>
           </div>
           {/* A small mail in the Space's own email colors (stored values, not literals in code). */}
