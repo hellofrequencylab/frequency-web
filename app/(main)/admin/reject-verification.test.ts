@@ -8,6 +8,8 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   filters: [] as unknown[][],
   caller: { id: 'staff-1', community_role: 'admin', webRole: 'admin' } as Record<string, unknown> | null,
+  requiresVerification: true as boolean | null,
+  held: true,
 }))
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
@@ -35,7 +37,7 @@ vi.mock('@/lib/supabase/admin', () => ({
         const chain: Record<string, unknown> = {}
         chain.eq = () => chain
         chain.maybeSingle = async () => ({
-          data: table === 'crew_completions' ? { id: 'c1', profile_id: 'member-9', task_id: 't1', task: { circle_id: null } } : null,
+          data: table === 'crew_completions' ? { id: 'c1', profile_id: 'member-9', task_id: 't1', task: { circle_id: null, requires_verification: mocks.requiresVerification } } : null,
           error: null,
         })
         chain.limit = async () => ({ data: [], error: null })
@@ -44,7 +46,10 @@ vi.mock('@/lib/supabase/admin', () => ({
       delete: () => {
         const chain = {
           eq: (...a: unknown[]) => { mocks.filters.push(['eq', ...a]); return chain },
-          is: async (...a: unknown[]) => { mocks.filters.push(['is', ...a]); return { error: null } },
+          is: (...a: unknown[]) => {
+            mocks.filters.push(['is', ...a])
+            return { select: async () => ({ data: mocks.held ? [{ id: 'c1' }] : [], error: null }) }
+          },
         }
         return chain
       },
@@ -57,6 +62,8 @@ import { rejectVerification } from './actions'
 beforeEach(() => {
   mocks.filters.length = 0
   mocks.caller = { id: 'staff-1', community_role: 'admin', webRole: 'admin' }
+  mocks.requiresVerification = true
+  mocks.held = true
 })
 
 describe('rejectVerification', () => {
@@ -71,5 +78,21 @@ describe('rejectVerification', () => {
     mocks.caller = { id: 'u1', community_role: 'member', webRole: 'member' }
     await expect(rejectVerification('c1')).rejects.toThrow('Unauthorized')
     expect(mocks.filters).toHaveLength(0)
+  })
+})
+
+describe('rejectVerification only rejects what is waiting for review (SEC-072)', () => {
+  it('refuses a completion of a task that needs no verification, before any write', async () => {
+    mocks.requiresVerification = false
+    await expect(rejectVerification('c1')).rejects.toThrow('does not need checking')
+    expect(mocks.filters).toHaveLength(0)
+    mocks.requiresVerification = null
+    await expect(rejectVerification('c1')).rejects.toThrow('does not need checking')
+    expect(mocks.filters).toHaveLength(0)
+  })
+
+  it('says so when another reviewer approved it first, instead of a silent no-op', async () => {
+    mocks.held = false
+    await expect(rejectVerification('c1')).rejects.toThrow('already checked')
   })
 })

@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-162",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-216.mjs",
+      "checked": "2026-12-28",
+      "evidence": "The canvas editor and its touch test are deleted; blocks in the Email app writer move up and down by tap (Move up / Move down and the picked-block Up / Down)."
+    },
+    "source": {
+      "file": "components/frequency/email/editor.tsx",
+      "ref": "Smart email plan 4.2 (Touch and keyboard moves); design handoff 'Moving blocks must work by touch and keyboard' Was components/admin/email-studio/email-canvas-editor.tsx, deleted 2026-12-28 (EMAIL-216)."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-216): The canvas editor is deleted; blocks in the Email app writer move up and down by tap. The row now holds EMAIL-216's probe."
+  },
+  "wave": "W7"
+}

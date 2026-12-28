@@ -128,7 +128,7 @@ function s(props: Record<string, unknown>, key: string): string {
 /** Render a RICH inline value (a `textarea` field authored on the canvas) to the SAME allowlisted inline HTML
  *  the save path stored, re-sanitized here so a tampered blob can never inject markup (defence in depth). The
  *  ONLY place email HTML emits un-escaped content; plain `text` fields stay fully escaped (escapeHtml). */
-export function renderInlineRich(value: unknown): string {
+function renderInlineRich(value: unknown): string {
   return sanitizeInlineHtml(value)
 }
 
