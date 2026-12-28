@@ -36,7 +36,8 @@ import { useDialogFocusTrap } from '@/components/ui/use-dialog-focus-trap'
 // the email on its stage, the Checks / Design / Vera panel. Phone: the bar, the email, the bottom bar that changes
 // with what is picked, and the sheets. Both read one state (use-email-editor.ts). Class names are the canvas's.
 // EMAIL-202: the same editor opens a sequence step (`step`): To reads "People in this sequence", there is no look to
-// pick and no Review and send (the sequence sends it), and Done goes back to the sequence.
+// pick and no Review and send (the sequence sends it), and Done goes back to the sequence. EMAIL-203: a Frequency
+// subscriber series email (`step="nurture"`) is the same, without a preview line (those emails have none).
 
 export interface EditorBrand {
   name: string
@@ -234,10 +235,12 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
         <label className="l" htmlFor="em-subject">Subject</label>
         <KitInput id="em-subject" className="g em-envin em-subj" value={ed.subject} placeholder="What is this email about?" readOnly={readOnly} maxLength={300} onChange={(e) => ed.change({ subject: e.target.value }, { typing: 'subject' })} />
       </div>
-      <div>
-        <label className="l" htmlFor="em-preview">Preview line</label>
-        <KitInput id="em-preview" className="g em-envin em-prev" value={ed.preheader} placeholder="The line people see after the subject" readOnly={readOnly} maxLength={300} onChange={(e) => ed.change({ preheader: e.target.value }, { typing: 'preheader' })} />
-      </div>
+      {!ed.noPreheader && (
+        <div>
+          <label className="l" htmlFor="em-preview">Preview line</label>
+          <KitInput id="em-preview" className="g em-envin em-prev" value={ed.preheader} placeholder="The line people see after the subject" readOnly={readOnly} maxLength={300} onChange={(e) => ed.change({ preheader: e.target.value }, { typing: 'preheader' })} />
+        </div>
+      )}
     </div>
   )
 
@@ -504,7 +507,7 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
           <button type="button" className="env em-penv" onClick={() => !readOnly && setSheet('envelope')}>
             <div><span className="l">To</span><span className="g cut em-b6">{audience.label}</span><span className="t2">{toCount}</span></div>
             <div><span className="l">Subject</span><span className="g cut">{ed.subject || 'Add a subject'}</span></div>
-            <div><span className="l">Preview</span><span className="g cut">{ed.preheader || 'Add a preview line'}</span></div>
+            {!ed.noPreheader && <div><span className="l">Preview</span><span className="g cut">{ed.preheader || 'Add a preview line'}</span></div>}
           </button>
           <article className="mail">
             {body(true)}
@@ -609,7 +612,7 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
               {sheet === 'envelope' && (
                 <div className="v em-envs">
                   <label className="v em-g12"><span className="lab">Subject</span><KitInput className="in" value={ed.subject} onChange={(e) => ed.change({ subject: e.target.value }, { typing: 'subject' })} /></label>
-                  <label className="v em-g12"><span className="lab">Preview line</span><KitInput className="in" value={ed.preheader} onChange={(e) => ed.change({ preheader: e.target.value }, { typing: 'preheader' })} /></label>
+                  {!ed.noPreheader && <label className="v em-g12"><span className="lab">Preview line</span><KitInput className="in" value={ed.preheader} onChange={(e) => ed.change({ preheader: e.target.value }, { typing: 'preheader' })} /></label>}
                   {!ed.step && <button className="btn full" type="button" onClick={() => { setSheet(null); setReview(true) }}>Change who gets it</button>}
                 </div>
               )}

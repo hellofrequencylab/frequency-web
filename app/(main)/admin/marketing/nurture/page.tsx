@@ -13,12 +13,17 @@ import { starterRows } from '@/lib/entity-blocks/layout'
 import { upgradeLayout } from '@/lib/entity-blocks/node-tree'
 import { renderPathEnabled } from '@/lib/platform-flags'
 import { NurtureManager, type PersonaRow } from './nurture-client'
+import { redirect } from 'next/navigation'
+import { rootEmailAppSlug } from '@/lib/spaces/email-app'
 
 export const metadata = { title: 'Nurture · Admin' }
 
 export const dynamic = 'force-dynamic'
 
 export default async function NurturePage() {
+  // EMAIL-203: with the Email app on for this viewer, Frequency's subscriber series live in its Sequences.
+  const appSlug = await rootEmailAppSlug()
+  if (appSlug) redirect(`/spaces/${appSlug}/email/sequences`)
   const stats = await listSequencesWithStats()
   // Behind render_path_email the step designer runs on node documents (a legacy body is upgraded in memory).
   const emailNodes = await renderPathEnabled('email')
