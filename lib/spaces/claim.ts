@@ -18,6 +18,15 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { addSpaceMember, removeSpaceMember } from '@/lib/spaces/membership'
 import { syncCrewSpaceEntitlements } from '@/lib/pricing/crew-space-sync'
 
+/** SEC-082: the preferences key a re-seed holds while it writes (lib/spaces/seed-lease.ts). A claim
+ *  waits for it: claimSpace's compare-and-set only matches when it is absent or past. */
+export const SEED_LEASE_KEY = 'seedLeaseUntil'
+
+/** PostgREST filter: no live seed lease on the row at `nowIso`. */
+export function noLiveSeedLease(nowIso: string): string {
+  return `preferences->>${SEED_LEASE_KEY}.is.null,preferences->>${SEED_LEASE_KEY}.lt."${nowIso}"`
+}
+
 /** A url-safe, hard-to-guess one-time claim secret. PURE. */
 export function mintClaimToken(): string {
   return randomBytes(24).toString('base64url')
@@ -29,6 +38,7 @@ interface ClaimQuery {
   update: (patch: Record<string, unknown>) => ClaimQuery
   eq: (col: string, val: unknown) => ClaimQuery
   is: (col: string, val: null) => ClaimQuery
+  or: (filters: string) => ClaimQuery
   maybeSingle: () => Promise<{ data: Record<string, unknown> | null; error: unknown }>
 }
 function spacesTable(): ClaimQuery {
@@ -269,6 +279,8 @@ export async function claimSpace(token: string, profileId: string): Promise<Clai
       .update({ owner_profile_id: profileId, claimed_by: profileId, claimed_at: nowIso })
       .eq('claim_token', token)
       .is('claimed_at', null)
+      // SEC-082: never while a re-seed holds the Space, so the seed cannot overwrite a fresh claim.
+      .or(noLiveSeedLease(nowIso))
       .select('id, slug')
       .maybeSingle()
     if (error || !data?.id) return null
