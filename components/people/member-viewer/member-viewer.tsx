@@ -22,6 +22,8 @@ import {
 import { MemberDetailCard } from './member-detail-card'
 import { CrmMemberDetailPane } from './crm-member-detail'
 import { WelcomeBanner, WelcomeDialog, WelcomeGlowMark } from './welcome-glow'
+import { startWelcomeInApp } from '@/lib/spaces/platform-email-actions'
+import { isError } from '@/lib/action-result'
 import type { CrmMemberDetail, ListView, MemberViewerProps, SortOption } from './types'
 import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/field'
@@ -104,6 +106,20 @@ export function MemberViewer({
     [],
   )
   const closeWelcome = useCallback(() => setWelcomeFor(null), [])
+  // LIVE-4959: with the Email app on, the welcome opens in the app's writer (the same pre-filled draft, one member).
+  // When the app is off for this viewer, or the start fails, the old pop-up opens as before.
+  const welcomeRouter = useRouter()
+  const openWelcome = useCallback(
+    (m: MemberSummary) => {
+      void startWelcomeInApp(m.id)
+        .then((res) => {
+          if (!isError(res) && res.data.href) welcomeRouter.push(res.data.href)
+          else setWelcomeFor(m)
+        })
+        .catch(() => setWelcomeFor(m))
+    },
+    [welcomeRouter],
+  )
   const glows = (m: MemberSummary) => !!m.welcomePending && !welcomedNow.has(m.id)
   // The selected hero sort option (the visible control). Seeded from `sort` (if it matches an
   // option) or the first option. The block's effective sort is this option's spec, else the bare
@@ -345,7 +361,7 @@ export function MemberViewer({
   const detailPane =
     selectedMember && glows(selectedMember) ? (
       <div className="flex flex-col gap-4">
-        <WelcomeBanner member={selectedMember} onOpen={setWelcomeFor} />
+        <WelcomeBanner member={selectedMember} onOpen={openWelcome} />
         {detailInner}
       </div>
     ) : (
@@ -480,7 +496,7 @@ export function MemberViewer({
                           context={m.headline ? m.headline : `@${m.handle}`}
                         />
                         {glows(m) && (
-                          <WelcomeGlowMark member={m} onOpen={setWelcomeFor} className="absolute right-3 top-3" />
+                          <WelcomeGlowMark member={m} onOpen={openWelcome} className="absolute right-3 top-3" />
                         )}
                       </div>
                     ))}
@@ -494,7 +510,7 @@ export function MemberViewer({
                         selected={m.id === effectiveSelectedId}
                         onSelect={() => chooseRow(m.id)}
                         rich={detailVariant === 'crm'}
-                        onWelcome={glows(m) ? setWelcomeFor : undefined}
+                        onWelcome={glows(m) ? openWelcome : undefined}
                       />
                     ))}
                   </ul>
