@@ -44,6 +44,9 @@ const PAGE_OWN_RENDER = new Set([
   'RoleHero', 'RoleSteps', 'RoleOfferings', 'RoleGatherings', 'RoleMembership', 'RoleProof', 'RoleFaq', 'RoleCta',
   'RoleStatement', 'RoleLetter', 'RoleStats', 'RoleChapters', 'RolePeople', 'RoleGallery', 'RoleShop', 'RoleLibrary', 'RoleContact',
   'RoleFirstVisit', 'RoleBooking', 'RoleLocations', 'RoleBusiness', 'RoleStory',
+  // The infographic blocks (ADR-1739) draw themselves from the core token contract too (components/sites/infographics-css.ts).
+  'InfographicStats', 'InfographicSteps', 'InfographicTimeline', 'InfographicComparison', 'InfographicMeter',
+  'InfographicBar', 'InfographicDonut', 'InfographicIconList', 'InfographicPictogram', 'InfographicQuote',
 ])
 
 /** Home blocks that keep the Space page's own render (inside the house `.hs-plain` band). */
