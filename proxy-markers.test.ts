@@ -21,6 +21,8 @@ vi.mock('@supabase/ssr', () => ({
 
 vi.mock('@/lib/platform-flags', () => ({
   referralsEnabled: async () => true,
+  // SEC-077: the staff two-step check on server actions; off here, so a member's action passes.
+  staffMfaRequiredFlag: async () => false,
 }))
 
 let NextRequest: typeof import('next/server').NextRequest
