@@ -40,8 +40,9 @@ export const WIRED_PREFERENCE_CHANNELS: Record<NotificationCategory, readonly No
   // In-app is read by the `community.joined` registry row (a new Circle member or Space follower, LIVE-2366).
   lifecycle:  ['email', 'push', 'inapp'],
   // The Guestbook sign notice (ADR-1279) reads inapp_comments directly and push_comments through
-  // the registry row `guestbook.sign`; no reply EMAIL emitter exists yet.
-  comments:   ['inapp', 'push'],
+  // the registry row `guestbook.sign`. Email is read by the `item.comment` row: a reply in a thread
+  // you follow, still unread after twenty minutes (EMAIL-191, behind COMMENT_REPLY_EMAIL_ENABLED).
+  comments:   ['inapp', 'push', 'email'],
   // In-app + push are read by the practice.* registry rows (lib/practices/lifecycle.ts routes
   // them); email is not read anywhere.
   practice:   ['inapp', 'push'],
