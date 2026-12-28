@@ -1992,7 +1992,7 @@
         "components/ui/field.tsx",
         "components/ui/checkbox.tsx"
       ],
-      "baseline": 72,
+      "baseline": 60,
       "history": [
         {
           "at": "2026-08-05",
@@ -2140,15 +2140,22 @@
           "to": 72,
           "direction": "raised",
           "reason": "EMAIL-192 email editor reproduces the handoff canvas inputs (kit .in / .env fields, D3-P5)"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 72,
+          "to": 60,
+          "direction": "lowered",
+          "reason": "EMAIL Email app: bare inputs go through the kit primitive (kit-field.tsx)"
         }
       ],
       "frozen": {
         "at": "2026-12-28",
-        "value": 72,
-        "direction": "raised",
+        "value": 60,
+        "direction": "lowered",
         "basis": "a76a8556a0ed",
-        "reason": "EMAIL-192 email editor reproduces the handoff canvas inputs (kit .in / .env fields, D3-P5)",
-        "from": 62
+        "reason": "EMAIL Email app: bare inputs go through the kit primitive (kit-field.tsx)",
+        "from": 72
       }
     },
     {

@@ -7,6 +7,7 @@ import { draftEmailFromAsk } from '@/lib/spaces/email-ask-actions'
 import { EMAIL_STARTS } from '@/lib/spaces/email-starts'
 import { emailWriteHref } from '@/lib/spaces/email-app-core'
 import { Icon } from './icons'
+import { KitInput } from './kit-field'
 
 // "TELL VERA WHAT YOU WANT TO SEND" (EMAIL-190, canvas D1 `section.vera`, P1 `section.vera.v`; ADR-2044). One
 // sentence in, a draft out: the action saves Vera's first draft and the writer opens it, where the owner reads
@@ -55,7 +56,7 @@ export function EmailVeraAsk({ spaceId, slug, look, placeholder }: { spaceId: st
   const status = a.pending ? <p className="t2 em-vnote" role="status">Vera is writing. You read and change it before anything goes out.</p> : null
   const err = a.error ? <p className="t2 em-vnote dng" role="alert">{a.error}</p> : null
   const input = (cls: string) => (
-    <input
+    <KitInput
       id={id}
       className={`em-vin${cls}`}
       type="text"

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { needsLine, spaceInitial } from '@/lib/spaces/email-app-core'
 import { Icon } from './icons'
+import { useDialogFocusTrap } from '@/components/ui/use-dialog-focus-trap'
 
 // THE SPACE SWITCHER (EMAIL-190, canvas D1 `button.space`, P1 "Switching Space" sheet). The nav foot names the
 // Space you are in; with more than one Space it opens the list and jumps to the same place in another Space.
@@ -76,6 +77,8 @@ export function EmailSpaceSheetButton({ spaces, needs }: { spaces: SwitchSpace[]
   const path = usePathname()
   const [open, setOpen] = useState(false)
   const close = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLElement>(null)
+  useDialogFocusTrap(open, panel)
   const [here, ...others] = spaces
   useEffect(() => {
     if (!open) return
@@ -100,7 +103,7 @@ export function EmailSpaceSheetButton({ spaces, needs }: { spaces: SwitchSpace[]
       {open && (
         <div className="em-sheet">
           <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" />
-          <section className="sheet" role="dialog" aria-modal="true" aria-label="Your Spaces">
+          <section ref={panel} className="sheet" role="dialog" aria-modal="true" aria-label="Your Spaces">
             <span className="grab" aria-hidden="true" />
             <header className="f sb">
               <h2 className="h2">Your Spaces</h2>
