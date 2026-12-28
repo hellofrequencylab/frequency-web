@@ -1,0 +1,19 @@
+{
+  "id": "SEC-075",
+  "title": "Staff people counts never treat a capped read as the whole list",
+  "lane": "hygiene",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/metrics/people.ts",
+    "ref": "Aikido AI code audit 2026-12-28: Capped auth-user pagination classifies omitted profiles as real during cutoff calculation (lib/metrics/people.ts)"
+  },
+  "detail": "BEFORE: loadPeopleClasses read profiles and sign-in records 1,000 at a time for at most 50 pages. When the cap was hit it returned what it had and still reported the sign-in read as complete, so every account past row 50,000 would have counted as confirmed and real in Fifth Seat cut-offs and the people metrics. Not live today (well under 50,000 accounts), but the numbers would go wrong silently.\n\nFIX: a profile read that stops at the cap throws instead of returning a partial list, and a sign-in read counts as read only when it ends on a short page, so a capped one reports signInsRead false and callers already treat that as uncertain.\n\nA capped profile read throws; a capped sign-in read reports signInsRead false.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-075.mjs"
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
