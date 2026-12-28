@@ -59,7 +59,7 @@ describe('smart elements (ADR-1739 v2)', () => {
 
   it('emits the sheet on a page that holds one, with no literal colour', () => {
     expect(docHasInfographics({ content: [{ type: smartType('weave'), props: {} }] })).toBe(true)
-    const css = infographicsCss('Frequency')
+    const css = infographicsCss('DAWN')
     expect(css).toContain('.ig-fig .ig-orbit')
     const smart = css.slice(css.indexOf('.ig-fig .ig-streak{'))
     expect(smart).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i)
