@@ -29,6 +29,8 @@ function ledgerClient(): SupabaseClient {
 
 /** The one-member audience a Message Member (or welcome) email to this member is stored under. */
 const directSegment = (profileId: string) => `profiles:${profileId}`
+/** LIVE-4959: Message Member in the Email app (EMAIL-201) stores the same one-member audience as `profile:<id>`. */
+const appSegment = (profileId: string) => `profile:${profileId}`
 
 /** The members (of those passed) who still need their personal welcome: no welcome row, and no direct message sent. */
 export async function welcomePendingFor(profileIds: readonly string[]): Promise<Set<string>> {
@@ -58,8 +60,8 @@ export async function welcomePendingFor(profileIds: readonly string[]): Promise<
         .from('campaigns')
         .select('segment')
         .not('sent_at', 'is', null)
-        .in('segment', ids.map(directSegment))
-      for (const r of (sent as { segment: string }[] | null) ?? []) welcomed.add(welcomeDedupeKey(r.segment.slice('profiles:'.length)))
+        .in('segment', [...ids.map(directSegment), ...ids.map(appSegment)])
+      for (const r of (sent as { segment: string }[] | null) ?? []) welcomed.add(welcomeDedupeKey(r.segment.slice(r.segment.indexOf(':') + 1)))
     }
     return new Set(candidates.filter((id) => isWelcomePending(welcomed.has(welcomeDedupeKey(id)))))
   } catch (err) {
