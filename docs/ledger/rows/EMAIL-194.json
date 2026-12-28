@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-194",
+  "title": "Email app Sequences from the handoff canvas",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/sequence.tsx",
+    "ref": "Owner 2026-12-28 03:27Z \"FOLLOW THOSE DESIGNS\" and 04:18Z \"No old screens\"; canvas D6 / P7 (Email system redesign)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Sequences in the Email app opened the old Automation page. FIX: /spaces/<slug>/email/sequences is canvas D6 All sequences (table: Sequence with what starts it, Status, People in it, Clicked, Replied) and P7 cards; /sequences/new is D6 New and empty (pick the moment, Draft it: created off with its auto-enroll rule, so nothing sends until it has an email and is turned on); /sequences/<id> is D6 Sequence, Each step with its results, Paused and Sent as a newsletter (cards joined by a line, the RSVP check with Yes and No, the stop rules, the picked email beside it with its words, wait, Sends as and How it is doing). Reads reuse the Automation loaders; writes are the existing automation actions. Nav Sequences opens it (EMAIL_APP_BUILT). Behind EMAIL_APP_ENABLED (off). Not built yet: opening a step in the block writer (steps are plain text; needs space_drip_steps.block_json), See who clicked, moments the automation cannot hear yet (a tag is added, a course finishes, someone goes quiet).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-194.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (no Sequences in the Email app). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

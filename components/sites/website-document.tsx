@@ -10,6 +10,7 @@ import { safeDataAttributes } from '@/lib/sites/editor/layout'
 import { cleanSectionAnchor } from '@/lib/sites/editor/state'
 import { bindSlots, readSlots } from '@/lib/spaces/content-slots'
 import { docHasRoleBlocks, roleBlocksCss } from '@/components/sites/role-blocks-css'
+import { docHasInfographics, infographicsCss } from '@/components/sites/infographics-css'
 import { sectionNamedPlacementCss } from '@/lib/sites/element-layout'
 import { sectionPinCss } from '@/lib/sites/element-pins'
 
@@ -138,6 +139,8 @@ export function WebsiteDocument({ doc, theme, config, metadata, live, links, ori
         no empty padded wrapper: the last rule in the sheet below hides it, so the page shows no blank gap. */}
     {/* Role blocks (LIVE-1858) bring their own sheet and the active theme's token mapping, only on a page that has one. */}
     {docHasRoleBlocks(doc) && <style>{roleBlocksCss(theme)}</style>}
+    {/* Infographic blocks (ADR-1739) bring their sheet the same way, only on a page that has one. */}
+    {docHasInfographics(doc) && <style>{infographicsCss(theme)}</style>}
     <style>{`.site-doc-section{display:var(--site-display-desktop);padding-block:var(--site-pad-desktop)}
       @media(max-width:1024px){.site-doc-section{display:var(--site-display-tablet);padding-block:var(--site-pad-tablet)}}
       @media(max-width:600px){.site-doc-section{display:var(--site-display-phone);padding-block:var(--site-pad-phone)}}

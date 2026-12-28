@@ -173,6 +173,25 @@ export async function askVeraAboutWebsiteBlock(host: string, input: { trigger: s
   return coachNewBlock({ blockType: input.blockType, fields, values, profileId: auth.profileId, spaceId: auth.space.id, grounding })
 }
 
+/** Vera lays out the owner's pasted notes as one infographic (LIVE-4947, ADR-1739 L4; owner card 2026-12-28 "Yes, from
+ *  your own words", ADR-2049). Returns a block type and its props for the editor to insert as a new section; it writes
+ *  nothing. Numbers not in the notes come back empty, so they hold Publish until the owner fills them. */
+export async function draftInfographicFromWords(host: string, notes: string): Promise<{ type: string; props: Record<string, unknown>; cleared: number } | { error: string }> {
+  const { envFlag } = await import('@/lib/env/string')
+  if (!envFlag('SITE_VERA_INFOGRAPHIC_ENABLED')) return { error: 'Vera is not drafting infographics yet.' }
+  const text = typeof notes === 'string' ? notes.trim() : ''
+  if (text.length < 12) return { error: 'Paste a few lines with your numbers first.' }
+  if (text.length > 4000) return { error: 'That is a lot. Paste up to about a page.' }
+  const auth = await authorizeWebsiteEditor(host)
+  if (!auth) return { error: 'You cannot edit this website.' }
+  const [{ veraInfographicDraft }, { propsFromEnvelope }, { infographicType }] = await Promise.all([
+    import('@/lib/ai/infographic-draft'), import('@/lib/ai/infographic-draft-core'), import('@/lib/infographics/envelope'),
+  ])
+  const draft = await veraInfographicDraft(text, { profileId: auth.profileId, spaceId: auth.space.id })
+  if (!draft) return { error: 'Vera could not lay that out. Try a shorter list, one number per line.' }
+  return { type: infographicType(draft.env.kind), props: propsFromEnvelope(draft.env), cleared: draft.cleared }
+}
+
 /** The Design tab settings a section reports (LIVE-2162): known settings only, short strings. */
 function readDesign(value: unknown): WebsiteVeraSection['design'] {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {}

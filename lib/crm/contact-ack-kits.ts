@@ -1,15 +1,12 @@
 import { PLATFORM_POSTAL_LINE } from '@/lib/email-studio/postal'
 import type { SiteStyle, SiteThemeId } from '@/lib/theme/site-style'
-import { SERVICES_ACCENTS } from '@/lib/theme/services'
 import { servicesKitEmail } from '@/lib/theme/services-kit-email'
-import { CYBERWITCH_ACCENTS } from '@/lib/theme/cyberwitch'
 import { cyberwitchKitEmail } from '@/lib/theme/cyberwitch-kit-email'
-import { MINDLESS_ACCENTS } from '@/lib/theme/mindless'
 import { mindlessKitEmail } from '@/lib/theme/mindless-kit-email'
-import { TRAVEL_ACCENTS } from '@/lib/theme/travel'
 import { travelKitEmail } from '@/lib/theme/travel-kit-email'
-import { CELESTIAL_ACCENTS } from '@/lib/theme/celestial'
 import { celestialKitEmail } from '@/lib/theme/celestial-kit-email'
+import { celestialSeason, cyberwitchBrand, hexAccent, mindlessBrand, newWorldBrand, servicesBrand, siteLabel, travelLook } from '@/lib/theme/kit-letter-dials'
+import { newWorldKitEmail } from '@/lib/theme/new-world-kit-email'
 import { alloyMetal } from '@/lib/theme/alloy'
 import { alloyKitEmail } from '@/lib/theme/alloy-kit-email'
 import { designerKitNoteEmail, designerKitWelcomeEmail } from '@/lib/theme/designer-kit-email'
@@ -49,19 +46,7 @@ export interface KitAckMail { subject: string; html: string; text: string }
 
 type KitAck = (c: KitAckContext) => KitAckMail
 
-const HEX6 = /^#[0-9a-f]{6}$/i
-
-/** The theme swatch an accent dial names, by id or by hex; else null (the kit's own accent stands). */
-function swatch<T extends { accent: string }>(accent: string | undefined, presets: Record<string, T> | readonly (T & { id: string })[]): T | null {
-  if (!accent) return null
-  const want = accent.trim().toLowerCase()
-  const list: Array<[string, T]> = Array.isArray(presets) ? presets.map((p) => [p.id, p] as [string, T]) : Object.entries(presets)
-  return list.find(([id, p]) => id === want || p.accent.toLowerCase() === want)?.[1] ?? null
-}
-
 const subjectOf = (c: KitAckContext) => (c.signup ? `You are on the ${c.spaceName} list` : `Thanks for writing to ${c.spaceName}`)
-const siteLabel = (url: string) => url.replace(/^https?:\/\//, '').replace(/\/$/, '')
-const corners = (c: KitAckContext) => c.style.look.corners ?? undefined
 
 // The neutral lines every kit shares.
 const signupLead = (c: KitAckContext) => `${c.hi}You are on the ${c.spaceName} list. News from ${c.spaceName} comes to this address.`
@@ -73,21 +58,9 @@ const signupSteps = (c: KitAckContext): [{ title: string; sub: string }, { title
 ]
 const youWrote = (c: KitAckContext) => [{ lead: '', title: 'Your message', sub: c.quote ?? 'It reached us.' }]
 
-// The Services family (Services, CyberWitch, Mindless) signs as `owner` and quotes its first word. The receipt has no
-// owner's name, so it signs as the Space: the spaces are non-breaking so the whole name stands where the first name would.
-const signer = (name: string) => name.replace(/ /g, '\u00a0')
-
+// The dials are read by lib/theme/kit-letter-dials.ts, shared with the gift receipt (LIVE-4898).
 const services: KitAck = (c) => {
-  const s = swatch(c.style.dials?.accent, SERVICES_ACCENTS) ?? SERVICES_ACCENTS.tide
-  const t = c.style.dials?.type
-  const voice: 'charge' | 'caps' | 'editorial' | undefined = t === 'charge' || t === 'caps' || t === 'editorial' ? t : undefined
-  const brand = {
-    name: c.spaceName, owner: signer(c.spaceName), postalLine: PLATFORM_POSTAL_LINE, siteUrl: c.siteUrl, siteLabel: siteLabel(c.siteUrl), unsubscribeUrl: c.unsubscribeUrl,
-    accent: { fill: s.accent, text: s.text },
-    register: c.style.dials?.register === 'day' ? ('day' as const) : ('night' as const),
-    ...(voice ? { type: voice } : {}),
-    corners: corners(c),
-  }
+  const brand = servicesBrand(c.style, c)
   const mail = c.signup
     ? servicesKitEmail('welcome', brand, { lead: signupLead(c), rows: signupSteps(c).map((r) => ({ lead: '', ...r })), ctaLabel: 'Visit the site', quote: 'Thanks for joining the list.' })
     : servicesKitEmail('inquiry', brand, { lead: messageLead(c), rows: youWrote(c), ctaLabel: 'Visit the site' })
@@ -95,8 +68,7 @@ const services: KitAck = (c) => {
 }
 
 const cyberwitch: KitAck = (c) => {
-  const s = swatch(c.style.dials?.accent, CYBERWITCH_ACCENTS) ?? CYBERWITCH_ACCENTS.hex
-  const brand = { name: c.spaceName, owner: signer(c.spaceName), postalLine: PLATFORM_POSTAL_LINE, siteUrl: c.siteUrl, siteLabel: siteLabel(c.siteUrl), unsubscribeUrl: c.unsubscribeUrl, accent: { fill: s.accent, text: s.text }, corners: corners(c) }
+  const brand = cyberwitchBrand(c.style, c)
   const mail = c.signup
     ? cyberwitchKitEmail('welcome', brand, { lead: signupLead(c), rows: signupSteps(c).map((r) => ({ lead: '', ...r })), ctaLabel: 'Visit the site', quote: 'Thanks for joining the list.' })
     : cyberwitchKitEmail('inquiry', brand, { lead: messageLead(c), rows: youWrote(c), ctaLabel: 'Visit the site' })
@@ -104,19 +76,26 @@ const cyberwitch: KitAck = (c) => {
 }
 
 const mindless: KitAck = (c) => {
-  const s = swatch(c.style.dials?.accent, MINDLESS_ACCENTS) ?? MINDLESS_ACCENTS.yellow
-  const brand = { name: c.spaceName, owner: signer(c.spaceName), postalLine: PLATFORM_POSTAL_LINE, siteUrl: c.siteUrl, siteLabel: siteLabel(c.siteUrl), unsubscribeUrl: c.unsubscribeUrl, accent: { fill: s.accent, text: s.text }, corners: corners(c) }
+  const brand = mindlessBrand(c.style, c)
   const mail = c.signup
     ? mindlessKitEmail('welcome', brand, { lead: signupLead(c), rows: signupSteps(c).map((r) => ({ lead: '', ...r })), ctaLabel: 'Visit the site', quote: 'Thanks for joining the list.' })
     : mindlessKitEmail('inquiry', brand, { lead: messageLead(c), rows: youWrote(c), ctaLabel: 'Visit the site' })
   return { ...mail, subject: subjectOf(c) }
 }
 
+// New World (LIVE-4931, owner card 2026-12-28: the default theme wears its own letter too). The Services family's welcome and
+// inquiry, with the neutral lines in place of the kit's "reads every message and replies".
+const newWorld: KitAck = (c) => {
+  const brand = newWorldBrand(c.style, c)
+  const mail = c.signup
+    ? newWorldKitEmail('welcome', brand, { lead: signupLead(c), rows: signupSteps(c).map((r) => ({ lead: '', ...r })), ctaLabel: 'Visit the site', quote: 'Thanks for joining the list.' })
+    : newWorldKitEmail('inquiry', brand, { lead: messageLead(c), rows: youWrote(c), ctaLabel: 'Visit the site' })
+  return { ...mail, subject: subjectOf(c) }
+}
+
 // Travel: its welcome is the trip group's, so a signup gets the kit's letter with neutral words; a message gets its inquiry.
 const travel: KitAck = (c) => {
-  const a = c.style.dials?.accent
-  const accent = swatch(a, TRAVEL_ACCENTS)?.accent ?? (a && HEX6.test(a) ? a : null)
-  const mode = c.style.dials?.register === 'night' ? ('night' as const) : ('day' as const)
+  const { mode, accent } = travelLook(c.style)
   const brand = { name: c.spaceName, postalLine: PLATFORM_POSTAL_LINE, siteUrl: c.siteUrl, unsubscribeUrl: c.unsubscribeUrl, accent }
   const mail = c.signup
     ? travelKitEmail('letter', mode, brand, { ctaUrl: c.siteUrl, letter: { title: 'You are on the list.', paragraphs: [signupLead(c), 'Every email has a link to unsubscribe.'], ctaLabel: 'Visit the site' } })
@@ -125,8 +104,7 @@ const travel: KitAck = (c) => {
 }
 
 const celestial: KitAck = (c) => {
-  const s = swatch(c.style.dials?.accent, CELESTIAL_ACCENTS)
-  const season = s && s.id !== 'gilt' ? (s.id as 'spring' | 'summer' | 'autumn' | 'winter') : undefined
+  const season = celestialSeason(c.style)
   const brand = { name: c.spaceName, postalLine: PLATFORM_POSTAL_LINE, siteUrl: c.siteUrl, unsubscribeUrl: c.unsubscribeUrl }
   const mail = c.signup
     ? celestialKitEmail('welcome', brand, { title: 'You are on the list.', lead: signupLead(c), ctaUrl: c.siteUrl, ctaLabel: 'Visit the site', season })
@@ -163,17 +141,18 @@ function fourLetter<B extends FourLetterBrand>(extra: Omit<B, keyof FourLetterBr
 }
 
 const house = (theme: HouseKitEmailTheme): KitAck => (c) => {
-  const a = c.style.dials?.accent
-  return fourLetter({ theme, ...(a && HEX6.test(a) ? { accent: a } : {}) }, houseKitNoteEmail, houseKitWelcomeEmail)(c)
+  const a = hexAccent(c.style)
+  return fourLetter({ theme, ...(a ? { accent: a } : {}) }, houseKitNoteEmail, houseKitWelcomeEmail)(c)
 }
 
 /** Site theme id to its kit letter, for every theme with a letter builder that contact-ack-themed.ts does not already
- *  dress itself. Left out on purpose: `new-world` (its receipt is pinned to the platform note by contact-ack-themed.test.ts,
- *  so it waits on an owner call) and the themes with no letter builder (frequency, network, temple, daniel-tyack). */
+ *  dress itself, New World included (owner card 2026-12-28, LIVE-4931). Left out: the themes with no letter builder
+ *  (frequency, network, temple, daniel-tyack). */
 export const KIT_CONTACT_ACKS: Readonly<Partial<Record<SiteThemeId, KitAck>>> = {
   services,
   cyberwitch,
   mindless,
+  'new-world': newWorld,
   travel,
   celestial,
   alloy,

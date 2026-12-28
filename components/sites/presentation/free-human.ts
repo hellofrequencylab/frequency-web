@@ -16,6 +16,8 @@ export default {
   membership: 'spotlight',
   faq: 'stack',
   cta: 'center',
+  recording: 'card',
+  give: 'card',
   letter: 'card',
   contact: 'center',
   stats: 'cards',

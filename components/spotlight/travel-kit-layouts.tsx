@@ -5,6 +5,8 @@ import { TRAVEL_KIT_CSS } from '@/components/sites/travel-kit-css'
 import type { TravelIconName } from '@/components/sites/travel-marks'
 import { TRAVEL_SPOTLIGHT_CSS } from '@/components/spotlight/travel-kit-layouts-css'
 import type { SpaceContentData } from '@/lib/spaces/content-data'
+import type { CommerceProduct } from '@/lib/commerce/types'
+import { travelShopRows } from '@/lib/sites/travel-live-from'
 import type { TravelKitLayoutId } from '@/lib/spotlight/layouts'
 import type { TravelSpotlightContent, TravelSpotlightDoor } from '@/lib/spotlight/travel-kit-content'
 import { TRAVEL_SPACE_PAGE_CSS, type TravelSpaceLive } from '@/lib/spotlight/travel-space-page'
@@ -247,11 +249,17 @@ export function TravelKitSpotlightLayout({ layout, content, accent }: { layout: 
 }
 
 /** The Space's live read as the Spotlight draws it: its events as trips, its team as faces, and which doors have rows behind
- *  them. `origin` is `https://host` on a website host and '' on the app, so a link never leaves for the wrong site. */
-export function travelSpaceLive(data: SpaceContentData, origin: string, now: Date): TravelSpaceLive {
+ *  them. `origin` is `https://host` on a website host and '' on the app, so a link never leaves for the wrong site. `products`
+ *  is the Space's public catalog, read only while its shop is on (LIVE-4913): the cheapest gift card and the first products,
+ *  picked by the same rule as the website (lib/sites/travel-live-from.ts travelShopRows). */
+export function travelSpaceLive(data: SpaceContentData, origin: string, now: Date, products: readonly CommerceProduct[] = []): TravelSpaceLive {
   const metadata = { space: data, links: origin ? { origin } : undefined }
   const at = (href: string | null | undefined) => (href ? (href.startsWith('/') ? `${origin}${href}` : href) : null)
+  const { cards, amounts, shop } = travelShopRows(products)
+  const card = cards[0]
   return {
+    gift: card && amounts[0] ? { amount: amounts[0], href: at(`/market/${card.id}`)! } : null,
+    shop: shop.slice(0, 4).map((p) => ({ id: p.id, name: p.name, image: p.image, href: at(p.href) })),
     trips: tripsOf(metadata, now).next.map((t) => ({ id: t.id, title: t.title, mon: t.mon, day: t.day, status: t.status, left: t.left, group: t.group, href: at(t.href) })),
     hosts: hostsOf(undefined, metadata).map((h) => ({ name: h.name, init: h.init, photo: h.photo, guide: h.guide })),
     about: data.aboutShort ?? '',

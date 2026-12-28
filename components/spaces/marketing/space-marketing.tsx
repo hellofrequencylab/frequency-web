@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { emailAppTakesOver } from '@/lib/spaces/email-app'
 import { ArrowUpRight, Send } from 'lucide-react'
 import { PageHeading } from '@/components/templates'
 import { SITE_DESIGN } from '@/lib/theme/design'
@@ -110,6 +112,8 @@ export async function SpaceMarketing({
   const spaceId = space.id
   const slug = space.slug
   const readOnly = staffViewing
+  // EMAIL-199: with the Email app on, the Marketing tab is the app (one home for email, no old dashboard).
+  if (await emailAppTakesOver(slug)) redirect(`/spaces/${slug}/email`)
 
   const colors = spaceEmailColors(space)
 

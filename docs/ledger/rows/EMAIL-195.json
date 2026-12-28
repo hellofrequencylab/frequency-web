@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-195",
+  "title": "Email app Audiences from the handoff canvas",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/audiences.tsx",
+    "ref": "Owner 2026-12-28 03:27Z \"FOLLOW THOSE DESIGNS\" and 04:18Z \"No old screens\"; canvas D7 / P10 (Email system redesign)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Audiences in the Email app opened the old Settings view. FIX: /spaces/<slug>/email/audiences is canvas D7 (lists on the left with their counts, the picked one on the right: how many get it today, its rules as chips you change in place, Duplicate, Email these people, a few of its people, the always-left-out note) and P10 (the lists as one page, a list on its own page with Email these people at the bottom). States: A built-in list, Adding a rule (Counting, Cancel, Save), Nobody matches, No saved audiences yet, Loading, Could not load, read-only for a Space owner without send rights. Counts are the send's own read (readAudienceEligibility), so left-out people are never counted. A saved audience is still a Space segment (createSpaceSegment / updateSpaceSegment / deleteSpaceSegment). Email these people opens the writer with the list picked (?to=, checked on the server by pickSpaceEmailAudience). Nav Audiences opens it (EMAIL_APP_BUILT). Behind EMAIL_APP_ENABLED (off). Not built yet: rules the audience model cannot store (near a place, visits, not in any Circle), Ask Vera for one, See all people.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-195.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (no Audiences in the Email app). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

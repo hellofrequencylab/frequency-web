@@ -13,11 +13,13 @@ on:
     types: [opened, reopened, ready_for_review, synchronize]
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   arm:
+    permissions:
+      contents: write
+      pull-requests: write
     if: >
       github.event.pull_request.draft == false &&
       startsWith(github.head_ref, 'cursor/') &&

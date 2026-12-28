@@ -615,3 +615,26 @@ describe('recipient selection for saved sends', () => {
     await expect(resolveAudience('space-A', filter, true)).rejects.toThrow()
   })
 })
+
+describe('LIVE-4960 picked by hand: exactly the named contacts of this Space', () => {
+  const A = '11111111-1111-4111-8111-111111111111'
+  const B = '22222222-2222-4222-8222-222222222222'
+  const OTHER = '33333333-3333-4333-8333-333333333333'
+
+  it('sends to the picked contact only, never the rest of the book', async () => {
+    seedContact(A, 'a@x.com')
+    seedContact(B, 'b@x.com')
+    expect(await resolveAudience('space-A', { contacts: [A] })).toEqual([{ contactId: A, email: 'a@x.com' }])
+  })
+
+  it('an empty or junk list reaches nobody', async () => {
+    seedContact(A, 'a@x.com')
+    expect(await resolveAudience('space-A', { contacts: [] })).toEqual([])
+    expect(await resolveAudience('space-A', { contacts: ['junk'] })).toEqual([])
+  })
+
+  it('a contact of another Space never resolves', async () => {
+    seedContact(OTHER, 'o@x.com', 'space-B')
+    expect(await resolveAudience('space-A', { contacts: [OTHER] })).toEqual([])
+  })
+})

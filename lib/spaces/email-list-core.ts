@@ -2,6 +2,8 @@
 // list with one set of filters (All, Drafts, Scheduled, Sent, In a sequence) and a search over the subject.
 // No I/O, so the rules are tested on their own.
 
+import { emailResultHref, emailSequenceHref, emailWriteHref } from './email-app-core'
+
 export type EmailListTab = 'all' | 'drafts' | 'scheduled' | 'sent' | 'sequence'
 
 export const EMAIL_LIST_TABS: readonly { value: EmailListTab; label: string }[] = [
@@ -56,7 +58,6 @@ export function buildEmailRows(
   clicks: ReadonlyMap<string, number>,
   replies: ReadonlyMap<string, number> | null,
 ): EmailListRow[] {
-  const base = `/spaces/${slug}/settings/email`
   const rows: EmailListRow[] = campaigns.map((c) => {
     const at = c.status === 'sent' ? c.sentAt : c.status === 'scheduled' ? c.scheduledFor : c.createdAt
     const editable = c.status === 'draft' || c.status === 'failed'
@@ -68,7 +69,8 @@ export function buildEmailRows(
       at: at ?? null,
       clicked: c.status === 'sent' ? clicks.get(c.id) ?? 0 : null,
       replied: c.status === 'sent' && replies ? replies.get(c.id) ?? 0 : null,
-      href: editable ? `${base}?edit=${encodeURIComponent(c.id)}` : `${base}?view=all#campaign-${c.id}`,
+      // LIVE-4958: rows open the Email app itself (writer or results), not an old address that redirects.
+      href: editable ? emailWriteHref(slug, { edit: c.id }) : emailResultHref(slug, c.id),
       campaignId: c.id,
     }
   })
@@ -83,7 +85,7 @@ export function buildEmailRows(
         at: null,
         clicked: null,
         replied: null,
-        href: `/spaces/${slug}/settings/automation`,
+        href: emailSequenceHref(slug, seq.id),
         campaignId: null,
       })
     })

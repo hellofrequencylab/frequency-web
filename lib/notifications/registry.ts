@@ -175,7 +175,7 @@ export interface NotificationContexts {
    *  who follow it: whoever owns the item and whoever has written in the thread. Tagged people hear
    *  through 'item.mention' instead, never twice. */
   /** `about` names the thing written on, so the bell says which listing or thread it was. */
-  'item.comment': { actorId: string; title: string; body: string; about?: string; url: string; tag: string; referenceType: string; referenceId: string }
+  'item.comment': { actorId: string; title: string; body: string; about?: string; url: string; tag: string; referenceType: string; referenceId: string; email?: EmailPayload }
 }
 
 /** One bell row, in the shape of a `notifications` row (the table the bell and /notifications
@@ -652,9 +652,10 @@ export const NOTIFICATION_REGISTRY: { [E in NotificationEvent]: NotificationType
   'item.comment': {
     event: 'item.comment',
     category: 'comments',
-    // Bell, then push if unread (EMAIL-091). No email rung: the Comments email switch is not
-    // wired, so a word in a followed thread never emails; a tag (item.mention) does.
-    channels: ['inapp', 'push'],
+    // Bell, then push if unread (EMAIL-091), then one email while still unread once
+    // COMMENT_REPLY_EMAIL_ENABLED is on (EMAIL-191). The email renders only when the ladder hands in a
+    // built email, and the member's email_comments switch gates it like every other channel.
+    channels: ['inapp', 'push', 'email'],
     render: (ctx) => ({
       inapp: {
         type: 'item_comment',
@@ -664,6 +665,7 @@ export const NOTIFICATION_REGISTRY: { [E in NotificationEvent]: NotificationType
         referenceId: ctx.referenceId,
       },
       push: { title: ctx.title, body: ctx.body, url: ctx.url, tag: ctx.tag },
+      email: ctx.email,
     }),
   },
 }

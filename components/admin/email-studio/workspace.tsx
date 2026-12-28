@@ -1,6 +1,7 @@
 'use client'
 
 import { formatDateShort } from '@/lib/format-date'
+import type { VeraSuggest } from './designer/vera-panel'
 import type { NodeLayout } from '@/lib/entity-blocks/node-tree'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition, type ReactNode } from 'react'
 import Link from 'next/link'
@@ -44,6 +45,8 @@ export interface EmailWorkspaceActions {
   ) => Promise<{ error?: string }>
   /** Test-send to the operator (injected into the compose toolbar). */
   sendTest: (id: string, to?: string) => Promise<ActionResult<{ to: string }>>
+  /** EMAIL-187 (D3): Vera's paragraph suggester. Omit for no Vera tab (the admin bundle has none). */
+  vera?: VeraSuggest
 }
 
 /** The default action bundle: the admin Email Studio's server actions (unchanged behavior). */
@@ -73,17 +76,6 @@ const STATUS_TONE: Record<string, string> = {
 
 function statusTone(status: string): string {
   return STATUS_TONE[status] ?? 'text-muted'
-}
-
-// EMAIL-183: the D3 header says where the email stands in words, not a status code.
-const STATUS_WORDS: Record<string, string> = {
-  draft: 'Draft. Saves as you go',
-  scheduled: 'Scheduled',
-  sent: 'Sent',
-}
-
-function statusWords(status: string): string {
-  return STATUS_WORDS[status] ?? 'Draft'
 }
 
 // The width at which the email list sits open beside the editor by default. Below it the list folds away so the
@@ -369,6 +361,7 @@ export function EmailStudioWorkspace({
               colors={colors}
               saveCampaign={act.save}
               sendTest={act.sendTest}
+              vera={act.vera}
               // The team's shared saved sections are staff-gated: only the admin bundle (no injected actions)
               // gets them. A Space workspace keeps its saved sections in the browser (LIVE-2523).
               savedLibrary={actions ? undefined : SHARED_SAVED_LIBRARY}
@@ -382,15 +375,9 @@ export function EmailStudioWorkspace({
                     >
                       <ChevronLeft className="h-5 w-5" aria-hidden />
                     </Link>
-                    {/* EMAIL-183: D3's header names the email; it is the page's h1 once the page title steps aside. */}
-                    <span className="min-w-0">
-                      <h1 className="truncate text-body font-semibold text-text">
-                        {selectedCard?.subject.trim() || 'Untitled'}
-                      </h1>
-                      <span className={`block text-body-sm ${statusTone(selectedCard?.status ?? 'draft')}`}>
-                        {statusWords(selectedCard?.status ?? 'draft')}
-                      </span>
-                    </span>
+                    {/* EMAIL-183: the page title steps aside over an opened draft, so the page h1 names the email for
+                        screen readers. The designer header right beside it already shows the subject and saved status. */}
+                    <h1 className="sr-only">{selectedCard?.subject.trim() || 'Untitled email'}</h1>
                   </>
                 ) : arrangement === 'canvas' ? (
                   <>

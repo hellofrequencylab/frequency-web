@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-192",
+  "title": "Email app writer from the handoff canvas",
+  "lane": "live",
+  "priority": "P1",
+  "size": "L",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/editor.tsx",
+    "ref": "Owner 2026-12-28 03:27Z \"FOLLOW THOSE DESIGNS\"; canvas D3 / D4 / P3 / P4 / P5 (Email system redesign)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Every writer door today runs the old canvas composer (email-canvas-editor) or the designer, restyled. FIX, third screen group: /spaces/<slug>/email/write/<id> draws canvas D3 (header with undo/redo, Plain/Theme, Preview, Review and send; the email as the page with its envelope, block tips, format tip and the / menu; the Checks, Design and Vera side tabs) and D4 (Vera proposals inline: Use this, Shorter, Warmer, Clearer, Try again), plus P3 to P5 on a phone (bottom bar that changes with the selection, add/look/checks/Vera/envelope/event sheets), Loading and Could not load. One block editor over the node document; autosave, undo, offline keep; checks come from the send's own email check; the test send and the look reuse the guarded actions. Event cards gain Show switches (photo, date, place, button). Emails and Home now open this writer (emailWriteHref). Behind EMAIL_APP_ENABLED (off). Not built yet: Seats left on the event card, Save this block for other emails, Event list block, the Review screen (Review and send opens the designer's review for now).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-192.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (no writer in the Email app). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

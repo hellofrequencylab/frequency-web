@@ -47,6 +47,7 @@ import { scheduleSpaceEvent } from '@/lib/spaces/space-events'
 // line. Re-exported for the event broadcast action, which rides this same render + send seam.
 export { renderCampaignHtml } from '@/lib/spaces/campaign-html'
 import { normalizeCampaignLook, type CampaignLook } from '@/lib/spaces/campaign-look'
+import { blockLayoutOf } from '@/lib/spaces/block-campaign'
 
 // ── Types ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -207,6 +208,16 @@ async function readCampaign(id: string, spaceId: string): Promise<CampaignRow | 
     return data
   } catch {
     return null
+  }
+}
+
+/** EMAIL-193: whether a campaign keeps its words in blocks (a designed email). Read on its own; fail-safe to false. */
+async function hasBlocks(id: string, spaceId: string): Promise<boolean> {
+  try {
+    const { data } = await campaignsTable().select('block_json').eq('id', id).eq('space_id', spaceId).maybeSingle()
+    return blockLayoutOf(data?.block_json) !== null
+  } catch {
+    return false
   }
 }
 
@@ -450,7 +461,9 @@ export async function scheduleSpaceCampaign(
   if (isLocked(toCampaignStatus(existing.status)))
     return fail(`${lockedMessage(toCampaignStatus(existing.status))} It cannot be scheduled.`)
   if (!normalizeSubject(existing.subject)) return fail('Give your campaign a subject before scheduling.')
-  if (!normalizeBody(existing.body ?? '').trim()) return fail('Write your campaign before scheduling.')
+  // EMAIL-193: a designed email keeps its words in blocks, so blocks count as written; the cron compiles them.
+  if (!normalizeBody(existing.body ?? '').trim() && !(await hasBlocks(id, spaceId)))
+    return fail('Write your campaign before scheduling.')
 
   const iso = parseScheduleTime(when)
   if (!iso) return fail('Pick a send time in the future.')
@@ -790,4 +803,26 @@ async function releaseCampaignClaim(
   } catch (err) {
     log.error('spaces.campaign_send.release_failed', { id, spaceId, error: briefError(err) })
   }
+}
+
+/** EMAIL-200: the stored platform audience (`segment`) of one email on this Space. Callers gate first (the Email app
+ *  reads it only for the root Space, after its editor gate). Null when unreadable. */
+export async function readCampaignSegment(spaceId: string, id: string): Promise<string | null> {
+  const { data } = await createAdminClient().from('campaigns').select('segment').eq('id', id).eq('space_id', spaceId).maybeSingle()
+  return (data as { segment: string | null } | null)?.segment ?? null
+}
+
+/** EMAIL-200: store a platform audience on a draft of this Space. Callers gate first (writerGate) and check the key
+ *  is offered. Only a draft or failed email changes; anything scheduled or sent is left alone. */
+export async function setDraftCampaignSegment(spaceId: string, id: string, segment: string): Promise<ActionResult> {
+  const { data, error } = await createAdminClient()
+    .from('campaigns')
+    .update({ segment })
+    .eq('id', id)
+    .eq('space_id', spaceId)
+    .in('status', ['draft', 'failed'])
+    .select('id')
+  if (error) return fail('Could not change the list.')
+  if (!data || data.length === 0) return fail('Only a draft can change its list.')
+  return ok()
 }

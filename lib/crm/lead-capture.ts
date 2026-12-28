@@ -1345,7 +1345,7 @@ export async function captureLeadMagnet(input: {
 
 /**
  * FRONT DOOR #5 — reciprocal share-back exchange (both parties capture each other, consent-gated). Seals
- * the lead NOT mailable on capture. TODO: build the reciprocal handshake surface (a la HiHello/Blinq).
+ * the lead NOT mailable on capture. The handshake surface is the /exchange capture page (app/(capture)/exchange/actions.ts).
  */
 export async function captureShareBack(input: {
   spaceId: string

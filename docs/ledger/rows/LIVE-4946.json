@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4946",
+  "title": "Website pages can carry six live infographics that read the Space's own calendar and Circles",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/page-editor/blocks/smart-elements.tsx",
+    "ref": "Daniel 2026-12-27 card: build the Theme Element Library (ADR-1739 build order v2, the Frequency smart elements)."
+  },
+  "detail": "v2 of the Theme Element Library. Six website blocks under the website-only category smart ('Live infographics'): weeks in a row as an arc and a thread (the package's streak arc and thread), seats by month (layered bars), and the Circles podium, orbit and weave. Each stores its binding and the owner's words, never numbers: lib/infographics/smart.ts computes them in code from data the website render already loads (SpaceContentData events and community), counts only, so no person is named on a public page. A figure with nothing real renders nothing on the live page; the editor canvas, which has no Space data, shows a note. Same accessible frame as the infographics (aria-hidden drawing, text version, See the data table), the package DOM ported onto --ig-* roles in components/sites/infographics-css.ts with no literal colour. The Add panel lists them under Infographics. Left: L4 Vera compose (waiting on the owner's card), L5 saved blocks.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4946.mjs",
+    "evidence": "probe fails on main, passes on this branch",
+    "checked": "2026-12-28"
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

@@ -1,13 +1,13 @@
 import { formatDateShort } from '@/lib/format-date'
 import Link from 'next/link'
-import { ExternalLink, Pencil, ArrowRight } from 'lucide-react'
+import { ExternalLink, Pencil, ArrowRight, Search } from 'lucide-react'
 import { EDITOR_LABEL, type IndexedPage } from '@/lib/pages/index-catalog'
 import type { PageRow } from '@/lib/page-editor/data'
 import { TABLE_WRAP, HEAD_ROW, TH, BODY_ROW, VIEW_LINK, EDIT_BTN } from './shared'
 
 // The one table every public list in the Pages workspace draws (Site, Lead and SEO, System). A row
 // is an IndexedPage from lib/pages/index-catalog; its `editor` decides the Content badge and whether
-// an Edit button exists at all. View always opens the live page. Edit appears only on a block-editor
+// an Edit button exists at all. A row with an `seo` form also gets an SEO button (Home, /pages/home). View always opens the live page. Edit appears only on a block-editor
 // row, and only for a janitor (the public editors are Executive-Admin), so a Site Admin reads the
 // whole index and is never sent into a gated editor. A Funnel row links to the Funnels library.
 
@@ -76,6 +76,11 @@ export function PageIndexTable({
                     {blocks && canEdit && (
                       <Link href={`/edit/${p.slug}`} className={EDIT_BTN}>
                         <Pencil className="h-3.5 w-3.5" /> Edit
+                      </Link>
+                    )}
+                    {p.seo && canEdit && (
+                      <Link href={p.seo} className={EDIT_BTN}>
+                        <Search className="h-3.5 w-3.5" /> SEO
                       </Link>
                     )}
                     {p.editor === 'funnel' && canEdit && (

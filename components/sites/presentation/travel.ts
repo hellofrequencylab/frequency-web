@@ -25,4 +25,5 @@ export default {
   locations: 'list', // TravelPlaces list
   business: 'list', // TravelBusiness strip
   cta: 'band', // TravelClose band
+  recording: 'band',
 } satisfies PresentationDefaults

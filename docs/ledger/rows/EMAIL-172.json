@@ -6,15 +6,15 @@
   "size": "S",
   "status": "done",
   "source": {
-    "file": "app/(main)/spaces/[slug]/settings/email/email-body.tsx",
-    "ref": "Owner 2026-12-27 20:11Z: \"email is NOT working\" (Frequency and Daniel Tyack Spaces), then \"implement the new system site wide\""
+    "file": "app/(main)/spaces/[slug]/settings/email/page.tsx",
+    "ref": "Owner 2026-12-27 20:11Z: \"email is NOT working\" (Frequency and Daniel Tyack Spaces), then \"implement the new system site wide\" Was app/(main)/spaces/[slug]/settings/email/email-body.tsx, deleted 2026-12-28 (EMAIL-207)."
   },
-  "detail": "Premise re-tested (ADR-1082): true, live in Chrome. With EMAIL_HOME_V2_ENABLED and EMAIL_EDITOR_V2_ENABLED on, Email Home > New email opened the writer view under the Space address card, the Sender identity card and the old 'New campaign' header, with deliverability, opted out, recent sends and the old campaign list below it, so the new writer looked missing. FIX: with both switches on, the writer view renders only the writer (plus the email-off card and send allowance). The Space address card and the opted-out list move to ?view=settings, delivery numbers and recent sends to ?view=results; the list is already ?view=emails. Switch off = unchanged. No migration.",
+  "detail": "Premise re-tested (ADR-1082): true, live in Chrome. With EMAIL_HOME_V2_ENABLED and EMAIL_EDITOR_V2_ENABLED on, Email Home > New email opened the writer view under the Space address card, the Sender identity card and the old 'New campaign' header, with deliverability, opted out, recent sends and the old campaign list below it, so the new writer looked missing. FIX: with both switches on, the writer view renders only the writer (plus the email-off card and send allowance). The Space address card and the opted-out list move to ?view=settings, delivery numbers and recent sends to ?view=results; the list is already ?view=emails. Switch off = unchanged. No migration.\n\n2026-12-28 (EMAIL-207): the old Space email screen this row built is deleted; the Email app stands in. The old Email page opens the Email app; New email is the writer alone, Settings holds the address and opted-out list, Results holds delivery numbers. The row now holds EMAIL-207's probe.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/EMAIL-172.mjs",
-    "checked": "2026-12-27",
-    "evidence": "Fails on main (the writer view always renders the setup cards and panels). Passes after."
+    "cmd": "node scripts/probes/EMAIL-207.mjs",
+    "evidence": "The old Email page opens the Email app; New email is the writer alone, Settings holds the address and opted-out list, Results holds delivery numbers.",
+    "checked": "2026-12-28"
   },
   "closed": "2026-12-27",
   "wave": "W7"

@@ -799,6 +799,7 @@ app/api/search-handles/route.ts
 app/api/search-scopes/route.ts
 app/api/vitals/route.ts
 app/api/wallet/google/route.ts
+app/api/webhooks/aikido/route.ts
 app/api/webhooks/flowweb-link/route.ts
 app/api/webhooks/flowweb-outcomes/route.ts
 app/api/webhooks/flowweb-site-health/route.ts

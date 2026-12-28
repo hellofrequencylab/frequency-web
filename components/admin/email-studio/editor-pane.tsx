@@ -24,6 +24,7 @@ import { EmailPreview } from './preview'
 import { EmailCanvasEditor, NodeEmailCanvasEditor } from './email-canvas-editor'
 import { NodeSeeder, useLegacyEmailModel, useNodeEmailModel } from './email-canvas-model'
 import { EmailDesignerView, type DesignerEnvelope } from './designer/email-designer'
+import type { VeraSuggest } from './designer/vera-panel'
 import { deleteSharedSection, listSavedSections, saveSharedSection } from '@/lib/email-studio/saved-sections-actions'
 import type { SavedLibrary } from '@/lib/email-studio/saved-sections'
 import { saveEmailCampaign, sendTestEmail, type LoadedEmailCampaign } from '@/app/(main)/admin/email-studio/actions'
@@ -171,6 +172,7 @@ export function EmailEditorPane({
   colors,
   savedLibrary,
   studioBar,
+  vera,
 }: {
   campaign: LoadedEmailCampaign
   /** Bubble a subject edit up so the left rail card relabels live. */
@@ -198,6 +200,8 @@ export function EmailEditorPane({
    *  header bar led by this node (the list toggle + the email's name), and the compose fields lay out across
    *  the width. Omitted (every popup composer): the compose toolbar renders exactly as before. */
   studioBar?: ReactNode
+  /** EMAIL-187 (D3): Vera's paragraph suggester for the redesigned designer's Vera tab. Omitted: no Vera tab. */
+  vera?: VeraSuggest
 }) {
   const { id } = campaign
   // The shared library THIS pane may use: the team's staff-gated one only on the admin save path by default;
@@ -387,7 +391,7 @@ export function EmailEditorPane({
       audience: campaign.context.audience,
       status: campaign.context.status,
     }
-    const designer = { colors, library: sharedLibrary, campaignId: id, envelope, sendTest, lead: studioBar, review: sidebar }
+    const designer = { colors, library: sharedLibrary, campaignId: id, envelope, sendTest, lead: studioBar, review: sidebar, vera }
     return nodeLayout ? (
       <NodeLayoutProvider save={saveNodes}>
         <NodeSeeder layout={nodeLayout} />

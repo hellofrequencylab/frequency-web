@@ -43,6 +43,9 @@ function build(def: (typeof MEGA_THEMES)[number]): Json {
     editor: { tokens: { source: 'lib/sites/editor/theme-contract.json', path: ['themes', def.editor] }, ...(schema2[def.id] ?? {}) },
     // A theme the core token contract does not cover yet (Free Human) carries no mapping; the roles fall back to the house one.
     core: coreMap[def.id] ? { names: { source: 'lib/theme/block-contract-map.json', path: ['themes', def.id, 'names'] } } : null,
+    // The element pack (ADR-1739 rule 3, lib/theme-packs/packs.ts): series palette, infographic layouts, theme-only pieces
+    // with fallbacks, presets. A pointer, and only on a theme that ships one, so the others are unchanged.
+    ...(def.site && existsSync(join(process.cwd(), `lib/theme-packs/themes/${def.site}.json`)) ? { elements: { source: `lib/theme-packs/themes/${def.site}.json`, platform: ['lib/theme-packs/platform/frequency.json'] } } : {}),
   }
 }
 

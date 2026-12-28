@@ -25,6 +25,7 @@ import { DEFAULT_EMAIL_COLORS, type EmailColors } from '@/lib/email-studio/rende
 import { emailFooterHtml, emailHeaderHtml, emailHeroHtml } from '@/lib/email-studio/shell'
 import { deleteSection, loadSavedSections, saveSection, type SavedLibrary, type SavedSection } from '@/lib/email-studio/saved-sections'
 import { addMenuItems, designerStatusLine, stepIndex, type AddMenuItem } from '@/lib/email-studio/designer-core'
+import { VeraPanel, type VeraSuggest } from './vera-panel'
 import { checksSummary, designerChecks, type CheckState } from '@/lib/spaces/email-writer-core'
 import { isError, type ActionResult } from '@/lib/action-result'
 import { usePointerSort } from '@/lib/ui/use-pointer-sort'
@@ -81,6 +82,7 @@ export function EmailDesignerView({
   sendTest,
   lead,
   review,
+  vera,
 }: {
   model: EmailCanvasModel | null
   colors?: EmailColors
@@ -92,11 +94,13 @@ export function EmailDesignerView({
   lead?: ReactNode
   /** The door's own review and send controls, opened by the header's Review and send. */
   review?: ReactNode
+  /** EMAIL-187 (D3): Vera's paragraph suggester. Given, the side panel grows a Vera tab. */
+  vera?: VeraSuggest
 }) {
   const C = colors ?? DEFAULT_EMAIL_COLORS
   const store = model
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [tab, setTab] = useState<'checks' | 'design'>('checks')
+  const [tab, setTab] = useState<'checks' | 'design' | 'vera'>('checks')
   const [previewing, setPreviewing] = useState(false)
   const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop')
   const [reviewOpen, setReviewOpen] = useState(false)
@@ -185,6 +189,25 @@ export function EmailDesignerView({
   const remove = (key: string) => {
     store.remove(key)
     if (selectedId === key) setSelectedId(null)
+  }
+
+  // EMAIL-187: the words already in the email (so Vera's paragraph fits), and Use this. A picked text block
+  // gets the paragraph after its words; otherwise a new text block carries it.
+  const currentWords = blocks
+    .map((b) => (typeof b.content.text === 'string' ? b.content.text : ''))
+    .filter(Boolean)
+    .join('\n')
+  const putParagraph = (text: string): boolean => {
+    if (selected?.type === 'text') {
+      const before = typeof selected.content.text === 'string' ? selected.content.text.trim() : ''
+      store.setField(selected.key, 'text', before ? `${before}\n\n${text}` : text)
+      return true
+    }
+    const key = store.add('text')
+    if (!key) return false
+    store.setField(key, 'text', text)
+    setSelectedId(key)
+    return true
   }
 
   const openReview = () => {
@@ -300,7 +323,7 @@ export function EmailDesignerView({
           </div>
         </div>
 
-        {/* THE SIDE PANEL: Checks and Design. */}
+        {/* THE SIDE PANEL: Checks, Design and (EMAIL-187) Vera. */}
         <aside aria-label="Email details" className="min-w-0 rounded-card border border-border bg-surface @5xl:sticky @5xl:top-[calc(var(--app-header-h)+5rem)]">
           <div className="border-b border-border p-2">
             <SegmentedControl
@@ -311,11 +334,14 @@ export function EmailDesignerView({
               segments={[
                 { value: 'checks', label: 'Checks', className: 'flex-1' },
                 { value: 'design', label: 'Design', className: 'flex-1' },
+                ...(vera ? [{ value: 'vera' as const, label: 'Vera', className: 'flex-1' }] : []),
               ]}
             />
           </div>
           <div className="space-y-4 p-4">
-            {tab === 'checks' ? (
+            {tab === 'vera' && vera ? (
+              <VeraPanel suggest={vera} subject={envelope.subject} current={currentWords} onUse={putParagraph} />
+            ) : tab === 'checks' ? (
               <>
                 <p className="flex items-start gap-2 rounded-control bg-surface-elevated p-3 text-body-sm text-text" aria-live="polite">
                   {summary.state === 'pass' ? (

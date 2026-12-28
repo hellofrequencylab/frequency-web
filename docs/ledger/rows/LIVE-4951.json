@@ -1,0 +1,21 @@
+{
+    "id": "LIVE-4951",
+    "title": "Texting and WhatsApp can run through Sent instead of Twilio, behind a switch that stays off",
+    "lane": "live",
+    "priority": "P2",
+    "size": "M",
+    "status": "done",
+    "source": {
+        "file": "lib/comms/sms-send.ts",
+        "ref": "Owner 2026-12-28 01:45Z: 'I just saw the app send.dm and think I want to use that rather than twillio', then 'WhatsApp does matter to me. Let's try it' (thread 'Add texting and WhatsApp with Sent')."
+    },
+    "detail": "Premise: texting had one provider path, Twilio, never wired (no Messaging Service, no 10DLC registration filed), and no WhatsApp at all.\n\nBuilt: SMS_SENT_ENABLED (envFlag, off) moves every send to Sent (lib/comms/sent.ts, POST https://api.sent.dm/v3/messages, x-api-key, dependency-free fetch). isSmsProvisioned() then needs SENT_API_KEY instead of TWILIO_MESSAGING_SERVICE_SID; the master switch, the 10DLC ids, consent, preference, quiet hours and the /admin/sms switch are unchanged. Each outbox SMS job carries an Idempotency-Key so a retry cannot text twice. SENT_WHATSAPP_ENABLED (off) switches the channel from [\"sms\"] to [\"sent\"] (Sent auto-detect: WhatsApp when the number has it, else SMS); the field is a broadcast list, so both are never listed. /api/webhooks/sent verifies Standard Webhooks signatures (verifySentSignature, five-minute window) and writes the global STOP on contact.opt_out or a STOP keyword, START lifts it. /admin/sms shows the provider and presence of the Sent key, webhook secret and WhatsApp switch. Sent files the 10DLC brand and campaign with TCR (docs: 1 to 3 business days, TCR fees waived 12 months). Nothing sends: every switch is off and no Sent key exists yet. Next: WhatsApp templates for first-touch messages and consent copy that names WhatsApp.",
+    "verify": {
+        "kind": "cmd",
+        "cmd": "node scripts/probes/LIVE-4951.mjs",
+        "checked": "2026-12-28",
+        "evidence": "Fails on base (sms.ts has no Sent provider). Passes after; lib/comms/sms.test.ts, lib/comms/sent.test.ts, lib/webhook-verify.test.ts, app/api/webhooks/sent/route.test.ts and the Twilio route test 65/65."
+    },
+    "closed": "2026-12-28",
+    "wave": "W7"
+}

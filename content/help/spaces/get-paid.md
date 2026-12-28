@@ -5,7 +5,7 @@ category: spaces
 order: 15
 group: Money and plans
 published: 2026-09-10
-updated: 2026-12-22
+updated: 2026-12-28
 audience: member
 featureKeys: [payouts]
 keywords: [payouts, stripe, bank account, take payments, finder's fee, card fee, minimum price, all-in price]
@@ -75,6 +75,8 @@ Tips are separate from sales. They go to Crew members and to people who own a Sp
 A new paid ticket, product or Journey has a small minimum price, and the form tells you what it is if you go under it. Below it, most of the sale would go to card processing. Free tickets stay free, a price you set before the minimum keeps working, and tips and donations have their own lower minimum.
 
 Donations carry a 0% Frequency fee, always. There is no finder's fee on a donation, even when Frequency introduced the donor. A donation pays card processing only.
+
+The receipt a donor gets wears your website theme's own letter when your theme has one, with the fund, the amount and the date. Your own copy of the gift notice stays the same.
 
 Whether your guests cover card processing is your choice. For tickets, the ticket editor can price a ticket all-in for you once card processing comes out of your sales. One tap raises the price just enough that you keep what you typed, and guests see that one price from the start, with nothing added at checkout. For shop orders, memberships and gifts, open **Get paid** in your Space settings and tick **Guests cover card processing**. Checkout then adds a Card processing line, your guest sees it before paying, and you keep the price you set. It is off until you turn it on.
 

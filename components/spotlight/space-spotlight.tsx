@@ -14,6 +14,8 @@ import { readSpaceSpotlight, spaceSpotlightGrid, spotlightSiteGrid } from '@/lib
 import { markSpotlightRender } from '@/lib/spaces/spotlight-site'
 import { spotlightWearsTheme, ThemedSpaceSpotlight } from '@/components/spotlight/themed-space-spotlight'
 import { travelSpaceLive } from '@/components/spotlight/travel-kit-layouts'
+import { listPublicSpaceCatalog } from '@/lib/commerce/products'
+import { spaceFunctionDef, spaceFunctionEnabled } from '@/lib/spaces/functions'
 import { loadMensworkLive } from '@/lib/sites/menswork-data'
 import type { MeldSpotlightEvent } from '@/lib/spotlight/meld-space-page'
 import type { HofSpotlightEvent } from '@/lib/spotlight/hof-space-page'
@@ -121,7 +123,17 @@ export async function SpaceSpotlight({
   if (spotlightWearsTheme(space)) {
     // Travel draws the Space's own trips, team and doors (LIVE-3233), so it alone reads the Space's live rows here: the same
     // request-cached read the Space page makes.
-    const travelLive = readSiteStyle(space.preferences).theme === 'travel' ? travelSpaceLive(await getSpaceContentData(space.id, { name: space.name, type: space.type, slug: space.slug }), appOrigin ?? '', new Date()) : null
+    // Its gift card and shop rows (LIVE-4913) come from the public catalog, read only while the shop is on; a failed read draws none.
+    const travel = readSiteStyle(space.preferences).theme === 'travel'
+    const shopOn = travel && (() => {
+      const def = spaceFunctionDef('shop')
+      return !!def && spaceFunctionEnabled(space, def)
+    })()
+    const travelLive = travel
+      ? await Promise.all([getSpaceContentData(space.id, { name: space.name, type: space.type, slug: space.slug }), shopOn ? listPublicSpaceCatalog(space.id).catch(() => []) : Promise.resolve([])]).then(([data, products]) =>
+          travelSpaceLive(data, appOrigin ?? '', new Date(), products),
+        )
+      : null
     // Meld's Calendar first draws the Space's real upcoming gatherings (LIVE-3384), and Co-Work's the same (LIVE-4284); a failed
     // read draws the empty calendar.
     const meldEvents: MeldSpotlightEvent[] | undefined = ['meld', 'cowork'].includes(readSiteStyle(space.preferences).theme)

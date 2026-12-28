@@ -17,6 +17,8 @@ export default {
   story: 'center',
   membership: 'tiers',
   cta: 'center',
+  recording: 'card',
+  give: 'card',
   contact: 'center',
   stats: 'row',
   shop: 'grid',

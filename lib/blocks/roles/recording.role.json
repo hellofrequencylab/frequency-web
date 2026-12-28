@@ -1,0 +1,114 @@
+{
+  "role": "Recording",
+  "type": "RoleRecording",
+  "label": "Recording (all themes)",
+  "intent": "Play a recording",
+  "why": "Let people listen to or watch one of your Airwaves recordings.",
+  "group": "More",
+  "icon": "sound",
+  "live": false,
+  "replaces": [],
+  "slots": {
+    "required": {
+      "recordingId": "recording"
+    },
+    "optional": {
+      "eyebrow": "text<=40",
+      "title": "text<=120",
+      "lead": "text<=280"
+    },
+    "labels": {
+      "recordingId": {
+        "label": "Recording",
+        "hint": "Pick one of your Space's Airwaves recordings. Members-only and paid ones stay locked for visitors who cannot play them."
+      },
+      "eyebrow": {
+        "label": "Small line above",
+        "hint": "A few words that set the scene. You can leave it out."
+      },
+      "title": {
+        "label": "Heading",
+        "hint": "What people are about to hear or see, in your own words."
+      },
+      "lead": {
+        "label": "Intro",
+        "hint": "A sentence or two under the heading."
+      }
+    }
+  },
+  "variants": {
+    "card": {
+      "label": "Player in a card",
+      "thumb": "card"
+    },
+    "split": {
+      "label": "Words beside the player",
+      "thumb": "split"
+    },
+    "band": {
+      "label": "Full-width band",
+      "thumb": "band"
+    }
+  },
+  "default": "card",
+  "data": null,
+  "sample": {
+    "sample": true,
+    "eyebrow": "Listen",
+    "title": "Press play and *slow down*",
+    "lead": "A recording from our Space. Put on headphones if you have them."
+  },
+  "tokens": [
+    "c-accent",
+    "c-accent-bg",
+    "c-accent-hover",
+    "c-accent-text",
+    "c-band",
+    "c-canvas",
+    "c-focus",
+    "c-line",
+    "c-line-strong",
+    "c-on-accent",
+    "c-on-band",
+    "c-raised",
+    "c-sunken",
+    "c-surface",
+    "c-text",
+    "c-text-muted",
+    "c-text-subtle",
+    "case-heading",
+    "dur-fast",
+    "ease",
+    "f-body",
+    "f-display",
+    "f-label",
+    "f-voice",
+    "frame",
+    "lead-display",
+    "measure",
+    "r-card",
+    "r-control",
+    "r-media",
+    "shadow-card",
+    "sp-gap",
+    "sp-gutter",
+    "sp-section",
+    "track-display",
+    "w-display"
+  ],
+  "parts": [
+    "eyebrow",
+    "heading",
+    "inner",
+    "lead",
+    "notice",
+    "player",
+    "title"
+  ],
+  "surfaces": {
+    "site": "draw",
+    "profile": "draw",
+    "spotlight": "door",
+    "email": "hide"
+  }
+}

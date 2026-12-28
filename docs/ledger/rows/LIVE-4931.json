@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4931",
+  "title": "New World websites send their receipts in the New World letter",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/contact-ack-kits.ts",
+    "ref": "Owner card 2026-12-28 (Theme Kit feature map thread): \"Yes, New World letter too\". LIVE-4897 and LIVE-4898 left New World out because contact-ack-themed.test.ts pinned it to the platform note."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. A Space whose website wears New World (siteStyle.theme new-world, never the platform default frequency) sent the platform note on its website contact receipt, list welcome and donor gift receipt while every other theme with a letter builder sent its own. BUILT (no migration): 'new-world' joins KIT_CONTACT_ACKS (welcome on a signup, inquiry on a message) and KIT_GIFT_RECEIPTS (receipt with the gift facts). lib/theme/new-world-kit-email.ts gains an optional `lead` fact and honours `whenNote` and `ctaLabel` on its receipt Date row and feature button, matching the Services family, so a receipt never says \"reads every message and replies\", \"Thank you for booking online\" or \"Book again\"; defaults unchanged. lib/theme/kit-letter-dials.ts gains newWorldBrand (New World swatch by id or hex, else Tide; Night unless the register dial says Day; type voice and corners). contact-ack-themed.test.ts no longer pins New World to the platform note (the owner's call); it now pins the platform default (no theme, frequency). kit-gift-receipt.test.ts drops new-world from its null list.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4931-new-world-receipts.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on the base (both maps leave New World out, no lead fact, no dial reader, the test pin stands). Passes on this branch. vitest: lib/theme/new-world-receipts (new), lib/crm/contact-ack-kits, contact-ack-themed, contact-ack-io, lib/billing/kit-gift-receipt, donation-receipt-themed, lib/theme/new-world-kit-email and lib/email-samples all pass."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

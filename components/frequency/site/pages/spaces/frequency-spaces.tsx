@@ -80,8 +80,10 @@ function ShowChapter({
   return (
     <div className={rev ? 'show-ch rev' : 'show-ch'} data-screen-label={label}>
       <div className="show-ph">
+        {/* data-px: the photo drifts against the scroll like every photo in Spaces.html's chapters (LIVE-4957); the
+            CSS overscans it so the drift never shows an edge. */}
         {/* eslint-disable-next-line @next/next/no-img-element -- the band sizes its own img (object-fit cover) */}
-        <img loading="lazy" decoding="async" {...photoImg(src, '100vw')} alt={alt} />
+        <img loading="lazy" decoding="async" data-px=".08" {...photoImg(src, '100vw')} alt={alt} />
         <span className="show-scrim" />
         <span className="fq-grain" />
       </div>

@@ -39,7 +39,7 @@ You can browse them with pictures on the [public theme gallery](/themes).
 - **Website**: every page, header, footer and block.
 - **Spotlight**: your link page in the full look.
 - **Email**: receipts, reminders and newsletters in the same ground, type and button.
-  When someone writes to you through your website's contact form, or joins your list there, the note they get back wears your theme's own letter. New World still sends the plain Frequency note for now.
+  When someone writes to you through your website's contact form, or joins your list there, the note they get back wears your theme's own letter. New World sends its own letter too.
 - **Space page**: your fonts and your accent. It stays the Frequency page people already know, so members never feel lost.
 
 Bold and Wildheart dress your website today. Their Spotlight and email looks are still on the way.

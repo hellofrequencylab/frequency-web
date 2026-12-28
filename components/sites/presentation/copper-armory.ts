@@ -25,4 +25,5 @@ export default {
   locations: 'split',
   business: 'list',
   cta: 'center',
+  recording: 'card',
 } satisfies PresentationDefaults

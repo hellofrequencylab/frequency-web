@@ -570,6 +570,45 @@ const BUSINESS = `
 [data-role="business"][data-variant="grid"] [data-part="item"]{padding:calc(var(--sp-gap) * 1.5)}
 `
 
+const GIVE = `
+[data-role="give"] [data-part="copy"]{display:grid;gap:calc(var(--sp-gap) * 1.1);min-width:0;max-width:var(--measure)}
+[data-role="give"] [data-part="title"]{font-size:clamp(2rem,1.2rem + 3.2cqi,3.25rem)}
+[data-role="give"] [data-part="actions"]{display:grid;gap:var(--sp-gap);justify-items:start}
+[data-role="give"] [data-part="amounts"]{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:calc(var(--sp-gap) * .6)}
+[data-role="give"] [data-part="amount"]{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;min-width:4.5rem;padding:.6rem 1.1rem;border:1px solid var(--c-line-strong);border-radius:var(--r-control);background:var(--c-surface);color:var(--c-text);font-family:var(--f-label);font-weight:600;text-decoration:none;transition:border-color var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease)}
+[data-role="give"] [data-part="amount"]:hover{border-color:var(--c-accent);background:var(--c-accent-bg);color:var(--c-accent-text)}
+[data-role="give"] [data-part="amount"]:focus-visible{outline:2px solid var(--c-focus);outline-offset:2px}
+[data-role="give"][data-variant="card"] [data-part="inner"]{max-width:48rem;padding:calc(var(--sp-gap) * 2.5);border:1px solid var(--c-line);border-radius:var(--r-card);background:var(--c-raised);box-shadow:var(--shadow-card);justify-items:center;text-align:center}
+[data-role="give"][data-variant="card"] [data-part="copy"],[data-role="give"][data-variant="card"] [data-part="actions"]{justify-items:center}
+[data-role="give"][data-variant="card"] [data-part="amounts"]{justify-content:center}
+[data-role="give"][data-variant="split"] [data-part="inner"]{align-items:center}
+@container (min-width:48rem){[data-role="give"][data-variant="split"] [data-part="inner"]{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+[data-role="give"][data-variant="band"]{background:var(--c-band);color:var(--c-on-band)}
+[data-role="give"][data-variant="band"] [data-part="inner"]{text-align:center;justify-items:center}
+[data-role="give"][data-variant="band"] [data-part="copy"],[data-role="give"][data-variant="band"] [data-part="actions"]{justify-items:center}
+[data-role="give"][data-variant="band"] [data-part="amounts"]{justify-content:center}
+[data-role="give"][data-variant="band"] [data-part="eyebrow"],[data-role="give"][data-variant="band"] [data-part="title"] em{color:inherit}
+[data-role="give"][data-variant="band"] [data-part="lead"]{color:inherit;opacity:.85}
+[data-role="give"][data-variant="band"] [data-part="amount"]{background:transparent;border-color:var(--c-on-band);color:var(--c-on-band)}
+[data-role="give"][data-variant="band"] [data-part="cta"]{background:var(--c-on-band);border-color:var(--c-on-band);color:var(--c-band)}
+`
+
+const RECORDING = `
+[data-role="recording"] [data-part="player"]{min-width:0;width:100%;overflow:hidden;border:1px solid var(--c-line);border-radius:var(--r-card);background:var(--c-surface);color:var(--c-text);box-shadow:var(--shadow-card)}
+[data-role="recording"] [data-part="notice"]{margin:0;display:grid;gap:calc(var(--sp-gap) * .4);justify-items:center;text-align:center;padding:calc(var(--sp-gap) * 2);font-family:var(--f-label);color:var(--c-text-muted)}
+[data-role="recording"] [data-part="notice"] strong{font-family:var(--f-display);font-weight:var(--w-display);color:var(--c-text)}
+[data-role="recording"][data-variant="card"] [data-part="inner"]{max-width:48rem;justify-items:center}
+[data-role="recording"][data-variant="card"] [data-part="heading"]{text-align:center;justify-items:center;margin-inline:auto}
+[data-role="recording"][data-variant="split"] [data-part="inner"]{align-items:center}
+@container (min-width:48rem){[data-role="recording"][data-variant="split"] [data-part="inner"]{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
+[data-role="recording"][data-variant="band"]{background:var(--c-band);color:var(--c-on-band)}
+[data-role="recording"][data-variant="band"] [data-part="inner"]{max-width:56rem;justify-items:center}
+[data-role="recording"][data-variant="band"] [data-part="heading"]{text-align:center;justify-items:center;margin-inline:auto}
+[data-role="recording"][data-variant="band"] [data-part="eyebrow"],[data-role="recording"][data-variant="band"] [data-part="title"] em{color:inherit}
+[data-role="recording"][data-variant="band"] [data-part="lead"]{color:inherit;opacity:.85}
+[data-role="recording"][data-variant="band"] [data-part="player"]{border-color:var(--c-on-band)}
+`
+
 const STORY = `
 [data-role="story"] [data-part="inner"]{align-items:center}
 [data-role="story"] [data-part="copy"]{display:grid;gap:calc(var(--sp-gap) * 1.5);min-width:0}
@@ -588,7 +627,7 @@ const STORY = `
 `
 
 
-export const ROLE_CSS_CHUNKS: Readonly<Record<string, string>> = { base: BASE, hero: HERO, steps: STEPS, offerings: OFFERINGS, gatherings: GATHERINGS, membership: MEMBERSHIP, proof: PROOF, faq: FAQ, cta: CTA, statement: STATEMENT, letter: LETTER, contact: CONTACT, stats: STATS, shop: SHOP, library: LIBRARY, people: PEOPLE, gallery: GALLERY, chapters: CHAPTERS, firstvisit: FIRSTVISIT, booking: BOOKING, locations: LOCATIONS, business: BUSINESS, story: STORY }
+export const ROLE_CSS_CHUNKS: Readonly<Record<string, string>> = { base: BASE, hero: HERO, steps: STEPS, offerings: OFFERINGS, gatherings: GATHERINGS, membership: MEMBERSHIP, proof: PROOF, faq: FAQ, cta: CTA, statement: STATEMENT, letter: LETTER, contact: CONTACT, stats: STATS, shop: SHOP, library: LIBRARY, people: PEOPLE, gallery: GALLERY, chapters: CHAPTERS, firstvisit: FIRSTVISIT, booking: BOOKING, locations: LOCATIONS, business: BUSINESS, story: STORY, recording: RECORDING, give: GIVE }
 
 /** Editor theme id to the contract theme whose mapping it wears. */
 const CONTRACT_OF: Partial<Record<WebsiteTheme, ContractThemeId>> = {
@@ -601,9 +640,15 @@ const SERVICES_ROLE_VOICES = `
 [data-house-theme="services"][data-type="editorial"] [data-role] [data-part="title"]{font-family:var(--sv-font-accent,var(--f-display));font-weight:500;letter-spacing:-.02em;text-transform:none}
 `
 
+/** The contract theme an editor theme wears (Frequency's mapping when it has none of its own). The infographic sheet
+ *  (components/sites/infographics-css.ts) reads the same mapping. */
+export function contractThemeOf(theme: WebsiteTheme): ContractThemeId {
+  return CONTRACT_OF[theme] ?? CONTRACT_THEME_IDS[0]
+}
+
 /** The sheet for a page that carries role blocks: the active theme's contract mapping, then the structure. */
 export function roleBlocksCss(theme: WebsiteTheme): string {
-  const id = CONTRACT_OF[theme] ?? CONTRACT_THEME_IDS[0]
+  const id = contractThemeOf(theme)
   return `${coreTokensCss(id)}\n${Object.values(ROLE_CSS_CHUNKS).join('')}${id === 'services' ? SERVICES_ROLE_VOICES : ''}`
 }
 

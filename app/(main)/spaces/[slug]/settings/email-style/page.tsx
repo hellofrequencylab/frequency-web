@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
@@ -11,6 +11,8 @@ import { EmailStyleEditor } from '@/components/spaces/email/email-style-editor'
 import { SpaceEmailTabs } from '@/components/spaces/email/space-email-tabs'
 import { envFlag } from '@/lib/env/string'
 import { consoleBack } from '@/lib/spaces/console-back'
+import { emailAppTakesOver } from '@/lib/spaces/email-app'
+import { appAddressForOldEmail } from '@/lib/spaces/email-app-core'
 
 // SPACE EMAIL STYLE (Email in the Business CRM, P1 · deliverable 3). The settings-rail surface that tunes the
 // brand-derived email palette a Space's emails default to. A centered Focus surface reached from the space
@@ -29,6 +31,8 @@ export default async function SpaceEmailStylePage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
+  // EMAIL-199: with the Email app on, the button color lives in the app's Settings.
+  if (await emailAppTakesOver(slug)) redirect(appAddressForOldEmail(slug, 'email-style'))
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 

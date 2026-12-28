@@ -26,3 +26,33 @@ export function emailOffLine(sequences: number): string {
   if (sequences <= 0) return 'Nothing goes out. People keep their place.'
   return `Nothing goes out, and ${plural(sequences, 'sequence is', 'sequences are')} waiting where they are. People keep their place.`
 }
+
+/** The button and link colors Settings offers (EMAIL-198, canvas D9 Look), after the Space's own brand. These are
+ *  the Frequency Design System's ink and three accents, stored as email hex because an email needs a real color. */
+export const EMAIL_BUTTON_SWATCHES: readonly { label: string; hex: string }[] = [
+  { label: 'Ink', hex: '#1E1B18' }, // token-ok: email needs a real color; DS ink and accents
+  { label: 'Aqua', hex: '#17788A' }, // token-ok: email needs a real color; DS ink and accents
+  { label: 'Magenta', hex: '#B0287F' }, // token-ok: email needs a real color; DS ink and accents
+  { label: 'Sun', hex: '#9A6200' }, // token-ok: email needs a real color; DS ink and accents
+]
+
+const PRIMARY_KEYS = ['primary', 'primaryStrong', 'primaryBg', 'onPrimary'] as const
+
+/** The saved style with the button color changed: the four primary slots from one accent, or none of them (the
+ *  brand's own) when `accent` is null. Other saved colors stay. Pure. */
+export function styleWithButtonColor(
+  current: Partial<Record<string, string>>,
+  fromAccent: Partial<Record<string, string>> | null,
+): Partial<Record<string, string>> {
+  const next: Partial<Record<string, string>> = { ...current }
+  for (const k of PRIMARY_KEYS) delete next[k]
+  if (fromAccent) for (const k of PRIMARY_KEYS) if (fromAccent[k]) next[k] = fromAccent[k]
+  return next
+}
+
+/** "Warming up, day 9 of 14. Up to 25 a day" / the paused reason (EMAIL-198, D9 Sending inboxes). Pure. */
+export function inboxLine(i: { state: 'active' | 'paused' | 'not_started'; warmupDay: number; capToday: number; why: string | null }): string {
+  if (i.state !== 'active') return i.why ?? (i.state === 'paused' ? 'Paused.' : 'Not started yet.')
+  const cap = `Up to ${i.capToday.toLocaleString('en-US')} a day`
+  return i.warmupDay >= 1 && i.warmupDay <= 14 ? `Warming up, day ${i.warmupDay} of 14. ${cap}` : cap
+}

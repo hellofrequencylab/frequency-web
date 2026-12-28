@@ -7,6 +7,7 @@ import { appOrigin, normalizeHost } from '@/lib/sites/host'
 import { resolveHostedSpace } from '@/lib/sites/hosted'
 import { getSiteSpace } from '@/lib/sites/site-cache'
 import { siteBaseUrl } from '@/lib/sites/seo'
+import { SITE_GIVE_SLUG } from '@/lib/sites/site-give'
 import { boundSiteDomain } from '@/lib/sites/site-domain'
 import type { Space } from '@/lib/spaces/types'
 
@@ -39,21 +40,25 @@ export async function resolveHostedCrawlTarget(hostParam: string): Promise<Hoste
 }
 
 /** The pages a published site serves (home first, then the Space's own pages, then Contact when the
- *  form is placed, then Book when the Space takes bookings, LIVE-835), with their nav labels. The caller
- *  reads `takesBookings` (lib/sites/site-booking.ts readSiteBooking), the same rule that serves `/book`. */
+ *  form is placed, then Book when the Space takes bookings, LIVE-835, then Give when its fund is open,
+ *  LIVE-4932), with their nav labels. The caller reads `takesBookings` (lib/sites/site-booking.ts
+ *  readSiteBooking) and `takesGifts` (lib/sites/site-give.ts readSiteGive), the same rules that serve `/book`
+ *  and `/give`. A page of the owner's own named `give` already stands in the list, so it is not added twice. */
 export function hostedSitePages(
   space: Pick<Space, 'preferences'> & Partial<Pick<Space, 'slug'>>,
   takesBookings = false,
+  takesGifts = false,
 ): { slug: string; label: string }[] {
   const website = publishedWebsiteSnapshot(space.preferences)
   const pages = (website?.pages ?? readProfilePages(space.preferences)).map((p) => ({ slug: p.slug, label: p.label }))
   if (isShearCollectiveSite(space.slug, website)) return pages
   if (siteServesContactPage(space.preferences)) pages.push({ slug: SITE_CONTACT_SLUG, label: 'Contact' })
   if (takesBookings) pages.push({ slug: SITE_BOOK_SLUG, label: 'Book' })
+  if (takesGifts && !pages.some((p) => p.slug === SITE_GIVE_SLUG || p.label.trim().toLowerCase() === 'give')) pages.push({ slug: SITE_GIVE_SLUG, label: 'Give' })
   return pages
 }
 
 /** The page slugs a published site's sitemap lists (home first, then the Space's own pages). */
-export function hostedSitemapSlugs(space: Pick<Space, 'preferences'> & Partial<Pick<Space, 'slug'>>, takesBookings = false): string[] {
-  return hostedSitePages(space, takesBookings).map((p) => p.slug)
+export function hostedSitemapSlugs(space: Pick<Space, 'preferences'> & Partial<Pick<Space, 'slug'>>, takesBookings = false, takesGifts = false): string[] {
+  return hostedSitePages(space, takesBookings, takesGifts).map((p) => p.slug)
 }

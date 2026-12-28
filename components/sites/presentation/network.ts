@@ -9,6 +9,8 @@ export default {
   proof: 'wall',
   stats: 'cards',
   cta: 'split',
+  recording: 'split',
+  give: 'split',
   firstvisit: 'grid',
   booking: 'cards',
   locations: 'split',

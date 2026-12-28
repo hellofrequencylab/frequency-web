@@ -21,6 +21,7 @@ import {
 } from '@/lib/spaces/automation-actions'
 import type { SpaceDripSequence } from '@/lib/spaces/automation-types'
 import type { FlowItem } from '@/lib/spaces/sequence-flow'
+import { stepCardLine, type StepStat } from '@/lib/spaces/sequence-step-stats'
 
 // ONE SEQUENCES BUILDER (EMAIL-166, plan 4.5, screens D6 / P7). One sequence, top to bottom: what starts it,
 // each email with the wait before it, and the stop rules that apply to every step. Each email opens in place
@@ -37,6 +38,7 @@ export function SequenceBuilder({
   flow,
   readOnly = false,
   people,
+  stats,
 }: {
   spaceId: string
   slug: string
@@ -45,6 +47,8 @@ export function SequenceBuilder({
   readOnly?: boolean
   /** EMAIL-181 (D6): how many people are in it, and how many wait for each email (step id to count). */
   people?: { inIt: number; waiting: Record<string, number> }
+  /** EMAIL-188 (D6c): each email step with how many it went to, clicked and replied (step id to numbers). */
+  stats?: Record<string, StepStat>
 }) {
   const router = useRouter()
   const ids = useId()
@@ -231,6 +235,7 @@ export function SequenceBuilder({
                             <span className="font-semibold">Email {item.n}</span> · {item.subject}
                           </span>
                           {!item.enabled && <StatusChip tone="neutral">Off</StatusChip>}
+                          {stepCardLine(stats?.[item.stepId]) && <span className="shrink-0 text-body-sm text-muted">{stepCardLine(stats?.[item.stepId])}</span>}
                         </button>
                       )}
                     </div>
@@ -281,6 +286,19 @@ export function SequenceBuilder({
                 <p className="text-body-sm text-muted">
                   {(people.waiting[pickedItem.stepId] ?? 0).toLocaleString()} waiting for this email
                 </p>
+              )}
+              {stats?.[pickedItem.stepId] && (
+                <div className="space-y-3 border-t border-border pt-5">
+                  <p className="text-body-sm font-semibold text-text">How it is doing</p>
+                  <dl className="grid grid-cols-3 gap-3">
+                    {(['sent', 'clicked', 'replied'] as const).map((k) => (
+                      <div key={k} className="flex flex-col-reverse">
+                        <dt className="text-body-sm text-muted">{k === 'sent' ? 'Sent' : k === 'clicked' ? 'Clicked' : 'Replied'}</dt>
+                        <dd className="text-display-h3 font-semibold tabular-nums text-text">{stats[pickedItem.stepId][k].toLocaleString()}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
               )}
             </div>
           ) : (

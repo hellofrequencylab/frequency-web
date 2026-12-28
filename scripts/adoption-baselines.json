@@ -1930,7 +1930,7 @@
         "**/*.{test,spec}.tsx",
         "components/ui/select.tsx"
       ],
-      "baseline": 4,
+      "baseline": 5,
       "history": [
         {
           "at": "2026-08-05",
@@ -1966,15 +1966,22 @@
           "to": 4,
           "direction": "rebased",
           "reason": "Instrument correction, not a sweep (DAWN Phase 9 / PROG-DAWN9). CORPUS_BASIS moves strip-comments@1 -> @2: the blanker now tracks string and template literals, so a file input accept glob whose last two characters are a slash and a star no longer opens a block comment running to the next JSDoc close. That had blanked 121627 characters of real markup in 101 files. 3 -> 4. The +1 is one real raw select in lib/onboarding/step-registry.tsx, hidden behind that file's own file-input accept glob; measured on the COMMITTED tree the class goes 3 -> 4 across the corpus change alone, with no in-flight movement in the worktree."
+        },
+        {
+          "at": "2026-12-28",
+          "from": 4,
+          "to": 5,
+          "direction": "raised",
+          "reason": "EMAIL-194 Sequences: the RSVP check's Yes target is a plain select inside the handoff canvas sand box (screen D6), drawn as the kit draws it"
         }
       ],
       "frozen": {
-        "at": "2026-08-17",
-        "value": 4,
-        "direction": "rebased",
+        "at": "2026-12-28",
+        "value": 5,
+        "direction": "raised",
         "basis": "d05cddf02065",
-        "reason": "Instrument correction, not a sweep (DAWN Phase 9 / PROG-DAWN9). CORPUS_BASIS moves strip-comments@1 -> @2: the blanker now tracks string and template literals, so a file input accept glob whose last two characters are a slash and a star no longer opens a block comment running to the next JSDoc close. That had blanked 121627 characters of real markup in 101 files. 3 -> 4. The +1 is one real raw select in lib/onboarding/step-registry.tsx, hidden behind that file's own file-input accept glob; measured on the COMMITTED tree the class goes 3 -> 4 across the corpus change alone, with no in-flight movement in the worktree.",
-        "from": 3
+        "reason": "EMAIL-194 Sequences: the RSVP check's Yes target is a plain select inside the handoff canvas sand box (screen D6), drawn as the kit draws it",
+        "from": 4
       }
     },
     {
@@ -1992,7 +1999,7 @@
         "components/ui/field.tsx",
         "components/ui/checkbox.tsx"
       ],
-      "baseline": 58,
+      "baseline": 60,
       "history": [
         {
           "at": "2026-08-05",
@@ -2112,15 +2119,78 @@
           "to": 58,
           "direction": "lowered",
           "reason": "SCAN-1242 launch slice: the six text fields in the join induction (both email captures, first and last name, handle, city) render through the kit Input. Inside the site kit on the stage surface the members .input rule is inert, so the live dress is unchanged; 64 to 58"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 58,
+          "to": 59,
+          "direction": "raised",
+          "reason": "LIVE-4950: the Travel Trips filter chips are CSS-only radios on a cached public site page; the kit Radio primitive draws its own amber ring and cannot sit hidden behind a themed chip label"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 59,
+          "to": 60,
+          "direction": "raised",
+          "reason": "EMAIL-190: the Email app's Vera ask box is the handoff canvas's own bare input inside section.vera (kit-email.css styles it; a field primitive's utilities would out-rank the kit layer)"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 60,
+          "to": 62,
+          "direction": "raised",
+          "reason": "EMAIL-190: the Email app's Emails search (desktop and phone) is the handoff canvas's bare input inside label.in.search, styled by kit-email.css"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 62,
+          "to": 72,
+          "direction": "raised",
+          "reason": "EMAIL-192 email editor reproduces the handoff canvas inputs (kit .in / .env fields, D3-P5)"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 72,
+          "to": 75,
+          "direction": "raised",
+          "reason": "EMAIL-193 Review and send reproduces the canvas When radios and the Pick a time day and time fields (kit .radio / .in, D5-P6)"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 75,
+          "to": 78,
+          "direction": "raised",
+          "reason": "EMAIL-194 Sequences reproduce the canvas step fields and start radios (kit .in / .radio, D6-P7)"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 78,
+          "to": 79,
+          "direction": "raised",
+          "reason": "EMAIL-195 Audiences: the new audience name field is the canvas D7 bare h2 input, styled by the email kit"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 79,
+          "to": 81,
+          "direction": "raised",
+          "reason": "EMAIL-198 Settings: the turn-on promise checkbox and the own-domain sender fields are the canvas D9 kit .radio and .in inputs"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 81,
+          "to": 60,
+          "direction": "lowered",
+          "reason": "EMAIL Email app: bare inputs go through the kit primitive (kit-field.tsx)"
         }
       ],
       "frozen": {
-        "at": "2026-11-16",
-        "value": 58,
+        "at": "2026-12-28",
+        "value": 60,
         "direction": "lowered",
         "basis": "a76a8556a0ed",
-        "reason": "SCAN-1242 launch slice: the six text fields in the join induction (both email captures, first and last name, handle, city) render through the kit Input. Inside the site kit on the stage surface the members .input rule is inert, so the live dress is unchanged; 64 to 58",
-        "from": 64
+        "reason": "EMAIL Email app: bare inputs go through the kit primitive (kit-field.tsx)",
+        "from": 81
       }
     },
     {
@@ -2137,7 +2207,7 @@
         "**/*.{test,spec}.tsx",
         "components/ui/field.tsx"
       ],
-      "baseline": 2,
+      "baseline": 5,
       "history": [
         {
           "at": "2026-08-05",
@@ -2194,15 +2264,29 @@
           "to": 2,
           "direction": "lowered",
           "reason": "Create a Space offer field moved onto the kit Textarea (seamless); floor back to the pre-raise 2 (SCAN-1242)"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 2,
+          "to": 4,
+          "direction": "raised",
+          "reason": "EMAIL-192 email editor: the Vera ask box and the Design text boxes are the handoff canvas kit .in textarea (screen D4), not a ui primitive"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 4,
+          "to": 5,
+          "direction": "raised",
+          "reason": "EMAIL-194 Sequences: a sequence email's words are edited in the handoff canvas kit .in textarea beside the flow (screen D6), not a ui primitive"
         }
       ],
       "frozen": {
-        "at": "2026-11-16",
-        "value": 2,
-        "direction": "lowered",
+        "at": "2026-12-28",
+        "value": 5,
+        "direction": "raised",
         "basis": "14f50a1abe56",
-        "reason": "Create a Space offer field moved onto the kit Textarea (seamless); floor back to the pre-raise 2 (SCAN-1242)",
-        "from": 3
+        "reason": "EMAIL-194 Sequences: a sequence email's words are edited in the handoff canvas kit .in textarea beside the flow (screen D6), not a ui primitive",
+        "from": 4
       }
     },
     {
