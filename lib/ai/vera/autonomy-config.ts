@@ -17,7 +17,6 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import {
   setPlatformFlag,
   getPlatformSetting,
-  setPlatformSetting,
   veraAutonomyEnabledFlag,
   veraBreakerArmedFlag,
 } from '@/lib/platform-flags'
@@ -110,15 +109,59 @@ interface AutonomyTuningPatch {
   anomaly?: Partial<AutonomyAnomaly>
 }
 
-/** Persist a (partial) tuning patch, merged + coerced over the current value. Operator-gated callers only. */
+/** How many times a tuning save re-reads and retries when another save landed first. */
+const TUNING_SAVE_TRIES = 3
+
+/**
+ * Persist a (partial) tuning patch, merged + coerced over the CURRENT stored value. Operator-gated callers only.
+ *
+ * COMPARE-AND-SET (SEC-070). This was read, merge, write: two staff saving at once (one turning a send category
+ * OFF, the other saving caps) each merged over the same old value, and the later write put the category back
+ * ON. A Vera send category an operator just disabled could be silently re-enabled. Now the write lands only
+ * while the row still holds the exact value this save merged over (or, for a first save, while there is no
+ * row); otherwise it re-reads and merges again, so every save keeps every other save's change. The read is
+ * direct (not the request cache) and a failed read THROWS instead of falling back to defaults, so a save
+ * can never overwrite stored caps with the defaults.
+ */
 export async function saveAutonomyTuning(patch: AutonomyTuningPatch, changedBy?: string | null): Promise<void> {
-  const current = await getAutonomyTuning()
-  const next: AutonomyTuning = coerceTuning({
-    categories: { ...current.categories, ...(patch.categories ?? {}) },
-    caps: { ...current.caps, ...(patch.caps ?? {}) },
-    anomaly: { ...current.anomaly, ...(patch.anomaly ?? {}) },
-  })
-  await setPlatformSetting(TUNING_KEY, JSON.stringify(next), changedBy ?? null)
+  const db = createAdminClient()
+  for (let attempt = 0; attempt < TUNING_SAVE_TRIES; attempt++) {
+    const { data: row, error: readErr } = await db.from('platform_settings').select('value').eq('key', TUNING_KEY).maybeSingle()
+    if (readErr) throw new Error('Could not read the autonomy settings. Try again.')
+    const stored = row?.value ?? null
+    let current: AutonomyTuning = DEFAULT_AUTONOMY_TUNING
+    if (stored) {
+      try {
+        current = coerceTuning(JSON.parse(stored))
+      } catch {
+        current = DEFAULT_AUTONOMY_TUNING
+      }
+    }
+    const next: AutonomyTuning = coerceTuning({
+      categories: { ...current.categories, ...(patch.categories ?? {}) },
+      caps: { ...current.caps, ...(patch.caps ?? {}) },
+      anomaly: { ...current.anomaly, ...(patch.anomaly ?? {}) },
+    })
+    const stamp = { value: JSON.stringify(next), updated_at: new Date().toISOString(), updated_by: changedBy ?? null }
+
+    if (!row) {
+      // First save: insert, and a concurrent first save that won is a unique-key conflict, so re-read.
+      const { error } = await db.from('platform_settings').insert({ key: TUNING_KEY, ...stamp })
+      if (!error) return
+      if ((error as { code?: string }).code === '23505') continue
+      throw new Error(error.message)
+    }
+    const { data: landed, error } = await db
+      .from('platform_settings')
+      .update(stamp)
+      .eq('key', TUNING_KEY)
+      .eq('value', stored ?? '')
+      .select('key')
+    if (error) throw new Error(error.message)
+    if (Array.isArray(landed) && landed.length > 0) return
+    // Another save changed the row since our read: merge over the new value and try again.
+  }
+  throw new Error('Someone else is changing these settings right now. Refresh and try again.')
 }
 
 // ── The audited safety latches (thin wrappers over the platform flags) ─────────────

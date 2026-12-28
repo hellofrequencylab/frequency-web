@@ -1,0 +1,15 @@
+{
+  "id": "LIVE-1317",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-216.mjs",
+      "checked": "2026-12-28",
+      "evidence": "The data and product pickers are deleted; the lifecycle mail consequences, preference rollback and sender policy copy still hold."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-216): The data and product pickers are deleted; the lifecycle mail consequences, preference rollback and sender policy copy still hold. The row now holds EMAIL-216's probe."
+  },
+  "wave": "W7"
+}

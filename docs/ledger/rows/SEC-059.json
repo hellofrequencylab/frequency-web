@@ -1,0 +1,14 @@
+{
+  "id": "SEC-059",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-28",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/SEC-059.mjs"
+    }
+  },
+  "append": {
+    "detail": "\n\nupdateLibraryAssetMeta protects the file (protectLibraryAsset(id, true)) whenever it writes a members or staff policy or an expiry; a refused move saves nothing; a limit with Protected off is refused. Tests cover all four."
+  }
+}

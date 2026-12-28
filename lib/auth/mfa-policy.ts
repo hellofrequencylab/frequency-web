@@ -39,3 +39,13 @@ export function refuseAdminActionWithoutAal2(input: {
 export function mfaFriendlyName(): string {
   return `Frequency ${crypto.randomUUID().slice(0, 8)}`
 }
+
+/** SEC-077: Next dispatches a server action by its id, not by the page it was posted from, so a staff
+ *  action posted from /feed never meets the /admin rule above. When this is true, proxy.ts looks the
+ *  caller up and refuses the action if the account is staff (isStaffAuthUser). Members are never asked:
+ *  a member's account is not staff, so their actions pass. */
+export function actionNeedsStaffAal2Check(input: { method: string; isServerAction: boolean; aal: unknown }): boolean {
+  if (adminMfaBypassed()) return false
+  if (input.method !== 'POST' || !input.isServerAction) return false
+  return input.aal !== 'aal2'
+}

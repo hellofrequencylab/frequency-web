@@ -6,13 +6,27 @@ import { CircleTasksPanel, type HostedCircleTasks } from './circle-tasks-panel'
 import { NewTaskCompose } from '@/components/compose/new-task-compose'
 import { listCircleTasksByCircle } from '@/lib/crew/circle-tasks'
 import { listHeldCompletions } from '@/lib/crew/verification-queue'
+import { isStaff } from '@/lib/core/roles'
+import { staffCan } from '@/lib/core/staff-roles'
+import { getCapabilityOverrides } from '@/lib/permissions'
 
 export const metadata = { title: 'Crew tasks · Admin' }
 
 export default async function AdminCrewTasksPage() {
-  const { profileId } = await requireAdmin('host', { staff: 'community' })
+  const { profileId, webRole, staffRole } = await requireAdmin('host', { staff: 'community' })
 
   const admin = createAdminClient()
+
+  // Circle-task assignment (P4.7): circles the caller hosts, each with its
+  // scoped tasks. Writes are re-gated per circle (circle.assignTask) in the
+  // server actions — this listing is affordance only.
+  const { data: hostedRows } = await admin
+    .from('circles')
+    .select('id, name')
+    .eq('host_id', profileId)
+    .order('name')
+  // SEC-062: platform staff see every held completion; a host sees only their own circles'.
+  const globalReach = isStaff(webRole) || staffCan(staffRole, 'community', 'write', await getCapabilityOverrides())
 
   const [tasksRes, filteredPending] = await Promise.all([
     // Global catalogue only (circle_id IS NULL) — circle-scoped tasks live in
@@ -27,17 +41,9 @@ export default async function AdminCrewTasksPage() {
     // Held completions (verified_at null, task requires verification), filtered in SQL before
     // the limit so ordinary completions can never crowd the queue out (SCAN-752). Circle-scoped
     // held completions surface here too.
-    listHeldCompletions(admin),
+    listHeldCompletions(admin, globalReach ? 'all' : { circleIds: (hostedRows ?? []).map((c) => c.id) }),
   ])
 
-  // Circle-task assignment (P4.7): circles the caller hosts, each with its
-  // scoped tasks. Writes are re-gated per circle (circle.assignTask) in the
-  // server actions — this listing is affordance only.
-  const { data: hostedRows } = await admin
-    .from('circles')
-    .select('id, name')
-    .eq('host_id', profileId)
-    .order('name')
   // PERF-3: one batched read for every hosted circle, not one query per circle.
   const tasksByCircle = await listCircleTasksByCircle((hostedRows ?? []).map((c) => c.id))
   const hostedCircles: HostedCircleTasks[] = (hostedRows ?? []).map((c) => ({

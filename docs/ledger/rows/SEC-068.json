@@ -1,0 +1,20 @@
+{
+  "id": "SEC-068",
+  "title": "A business seeder re-apply never rewrites a Space its owner claimed while the re-apply ran",
+  "lane": "hygiene",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/importer/materialize.ts",
+    "ref": "Aikido AI code audit 2026-12-28, split from SEC-061 (owner 2026-12-28: \"Fix everythign\")"
+  },
+  "detail": "BEFORE: materializeBusiness checked isSpaceClaimed once, then rewrote identity, preferences, availability, FAQs and events. An owner who claimed the Space after that check had their name, hours, FAQs and page overwritten by the operator's re-seed.\n\nFIX: the identity write is compare-and-set (.is('claimed_at', null), returning its rows); when it matches nothing the re-apply stops with 'claimed by its owner' before any other write. A fresh claim check then runs before each later step (preferences, availability, FAQs, events), so a claim landing part way stops the rest. A Space the same call created is skipped. The remaining window is the few milliseconds of one step; closing it fully needs a database function, which is not worth it for a staff-only path. materialize.test.ts covers both races (fail on main).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-068.mjs",
+    "note": "Fails while the identity re-apply is not compare-and-set on claimed_at, a refused identity write does not stop the re-apply, or any later content step runs without a fresh claim check. Fails on main before this change; passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

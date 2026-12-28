@@ -116,9 +116,16 @@ export function followUpEmails(sends: readonly OneEmailSend[], events: readonly 
  *  map is a picture), and a link nobody clicked gets no badge. The colors are written in the email's own inline style,
  *  like every email the shell compiles. Pure. */
 export function markClicks(html: string, counts: ReadonlyMap<string, number>): string {
-  const safe = html
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+  // Repeat until nothing changes, so a removal cannot stitch a new <script or on= together. The map also renders in
+  // an iframe with an empty sandbox, so nothing in it can run either way.
+  let safe = html
+  for (let prev = ''; prev !== safe; ) {
+    prev = safe
+    safe = safe
+      .replace(/<script\b[\s\S]*?<\/script\b[^>]*>/gi, '')
+      .replace(/<\/?script\b[^>]*>?/gi, '')
+      .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+  }
   return safe.replace(/<a\b([^>]*?)\bhref\s*=\s*("([^"]*)"|'([^']*)')([^>]*)>([\s\S]*?)<\/a>/gi, (_m, pre: string, _q: string, dq: string | undefined, sq: string | undefined, post: string, inner: string) => {
     const url = (dq ?? sq ?? '').replace(/&amp;/g, '&')
     const n = /^https?:/i.test(url) ? counts.get(linkLabel(url)) ?? 0 : 0

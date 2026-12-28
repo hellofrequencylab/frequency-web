@@ -1,0 +1,19 @@
+{
+  "id": "SEC-077",
+  "title": "With staff two-step codes on, a staff account's server actions need the code on every page",
+  "lane": "hygiene",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "proxy.ts",
+    "ref": "Aikido AI code audit retest 2026-12-28 after SEC-057: admin event, dispatch, persona and staff-role server actions still accept a one-factor staff session when posted from a non-admin route (Aikido issues 1579651698, 1579651704)"
+  },
+  "detail": "BEFORE: SEC-057 added requireStaffAal2 to the three action files the audit named, and proxy.ts refused a one-factor action only when it was posted under /admin. Next runs a server action by its id wherever it is posted, and about 28 'use server' files gate on a bespoke isJanitor / staffCan check instead of a staff guard, so posting one of them from /feed skipped the code. Not live today: staff_mfa_required is off.\n\nFIX: proxy.ts now also refuses any server action from a session without aal2 when the setting is on and the account is staff (isStaffAuthUser, lib/auth/staff-by-uid.ts: web_role admin or janitor, or a team_members row; a failed read refuses). Members are untouched. One rule covers every bespoke check, present and future, instead of a file-by-file patch. RUNBOOKS 'Two-step codes for staff' says a one-factor staff session now meets the 403 on any action.\n\nProxy refuses a one-factor staff account's action on any path.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-077.mjs"
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
