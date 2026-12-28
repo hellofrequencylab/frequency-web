@@ -6,6 +6,10 @@
       "cmd": "node scripts/probes/EMAIL-212.mjs",
       "evidence": "The Space member composer is deleted (EMAIL-212). The row's saved-sections checks (no redirect, no Space surface reaches the staff library) live on in EMAIL-212's probe.",
       "checked": "2026-12-28"
+    },
+    "source": {
+      "file": "lib/email-studio/saved-sections-actions.ts",
+      "ref": "Moved 2026-12-28 (EMAIL-215): the old source file was deleted."
     }
   },
   "append": {

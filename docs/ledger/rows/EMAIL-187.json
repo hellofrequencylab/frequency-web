@@ -1,0 +1,13 @@
+{
+  "id": "EMAIL-187",
+  "patch": {
+    "source": {
+      "file": "components/frequency/email/editor.tsx",
+      "ref": "Owner 2026-12-27 22:58Z \"I swear this is exactly the same as before\"; screens D3 Write (side tabs Checks / Design / Vera) and C06 Vera Was components/admin/email-studio/designer/vera-panel.tsx, deleted 2026-12-28 (EMAIL-215)."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-215): The designer's Vera panel is deleted; Vera lives in the Email app writer's Vera tab. Source moved to the app writer."
+  },
+  "wave": "W7"
+}

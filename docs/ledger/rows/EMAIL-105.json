@@ -1,0 +1,10 @@
+{
+  "id": "EMAIL-105",
+  "patch": {
+    "source": {
+      "file": "components/frequency/email/editor.tsx",
+      "ref": "Moved 2026-12-28 (EMAIL-215): the old source file was deleted."
+    }
+  },
+  "wave": "W7"
+}

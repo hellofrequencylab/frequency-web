@@ -1,0 +1,13 @@
+{
+  "id": "EMAIL-174",
+  "patch": {
+    "source": {
+      "file": "components/frequency/email/editor.tsx",
+      "ref": "Owner 2026-12-27 22:58Z: \"did you even look at any of the redesign?\" / \"I swear this is exactly the same as before\" (screens D3 Write, D4 Edit a block, D5 Review and send) Was components/admin/email-studio/designer/email-designer.tsx, deleted 2026-12-28 (EMAIL-215)."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-215): The old designer is deleted; the Email app writer is the one editor. Source moved to the app writer."
+  },
+  "wave": "W7"
+}

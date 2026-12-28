@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-173",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-215.mjs",
+      "checked": "2026-12-28",
+      "evidence": "The compose toolbar is deleted; the Email app writer shows its save state and runs the checks."
+    },
+    "source": {
+      "file": "components/frequency/email/editor.tsx",
+      "ref": "Owner 2026-12-27 20:11Z screenshot of the Space Message popup (\"email is NOT working\"), then \"implement the new system site wide\" Was components/admin/email-studio/compose-toolbar.tsx, deleted 2026-12-28 (EMAIL-215)."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-215): The compose toolbar is deleted; the Email app writer shows its save state and runs the checks. The row now holds EMAIL-215's probe."
+  },
+  "wave": "W7"
+}

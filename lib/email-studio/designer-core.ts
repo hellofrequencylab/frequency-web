@@ -2,7 +2,7 @@
 // apart from React so they test without a DOM. Voice canon: no em dashes.
 
 /** One row of the add menu: a block to place, or a saved section to drop in. */
-export interface AddMenuItem {
+interface AddMenuItem {
   kind: 'block' | 'saved'
   id: string
   label: string
