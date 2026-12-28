@@ -85,15 +85,24 @@ export default async function SpaceMarketingPage({
     listSpaceEmailDrafts(space.id),
   ])
 
+  // EMAIL-183: screen D3 has no page title over an opened draft; the designer's own header (back, subject, status)
+  // is the top of the page and carries the h1.
+  const designerOwnsHeader = Boolean(openId) && designerVersion() === 'v3' && envFlag('EMAIL_HOME_V2_ENABLED')
+
   return (
     <FocusTemplate
       back={consoleBack(slug, 'marketing')}
       eyebrow={brandName}
-      title="Email"
+      title={designerOwnsHeader ? undefined : 'Email'}
       description={designerVersion() ? undefined : 'Design a branded email on the canvas, block by block. It starts in your space colors.'}
       width="full"
     >
-      <SpaceEmailTabs slug={space.slug} view={envFlag('EMAIL_HOME_V2_ENABLED') ? 'settings' : undefined} />
+      {/* EMAIL-182: a draft opened from the Emails list lights Emails; the bare designer page stays under Settings. */}
+      {openId && envFlag('EMAIL_HOME_V2_ENABLED') ? (
+        <SpaceEmailTabs slug={space.slug} view="emails" />
+      ) : (
+        <SpaceEmailTabs slug={space.slug} view={envFlag('EMAIL_HOME_V2_ENABLED') ? 'settings' : undefined} />
+      )}
       {staffViewing && <StaffPreviewBanner spaceName={brandName} />}
       <SpaceEmailWorkspace
         spaceId={space.id}

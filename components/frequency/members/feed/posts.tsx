@@ -18,6 +18,8 @@ import { FqAvatar, phStyle } from '../shared/avatar'
 import { feedWhyShown } from '@/lib/feed/why-pref'
 import { SystemNotice } from '../shared/system-notice'
 import { PostPhoto } from './post-photo'
+import { PostEvent } from './post-event'
+import { firstEventSlug } from '@/lib/feed/post-event-link'
 
 // THE STREAM (Frequency Member Feed, section 9). Posts sit between hairlines with no card, a dot
 // marks the source, and each can say why it is there. The rows are the platform's own feed RPC
@@ -277,6 +279,8 @@ export function PostItem({
   const media = (post.media_urls ?? []).filter(Boolean)
   const kicker = post.post_type === 'announcement' ? 'Announcement' : post.is_pinned ? 'Pinned' : post.post_type === 'ask' ? 'Asking' : post.post_type === 'note' ? 'Note' : null
   const where = scope ? (scope.type === 'wall' ? `${scope.name}’s wall` : scope.name) : null
+  // An event the post links shows as a card under the words (LIVE-4893).
+  const eventSlug = firstEventSlug(post.body)
 
   return (
     <article id={`post-${post.id}`} className="fa-post">
@@ -305,6 +309,11 @@ export function PostItem({
       {post.post_type === 'poll' && (
         <Suspense fallback={null}>
           <PostPoll postId={post.id} myProfileId={myProfileId} />
+        </Suspense>
+      )}
+      {eventSlug && (
+        <Suspense fallback={null}>
+          <PostEvent slug={eventSlug} myProfileId={myProfileId} />
         </Suspense>
       )}
       {media.length === 1 && <PostPhoto src={media[0]} className="fa-photo" label="Post photo" />}

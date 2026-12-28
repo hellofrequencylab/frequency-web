@@ -230,7 +230,7 @@ export function CaptureBox({
   )
 }
 
-// The Share mode's chooser: the Practices and Journeys the member is on. A pick drops a link line
+// The Share mode's chooser: the Practices and Journeys the member is on, and the events they are going to. A pick drops a link line
 // into the post body (lib/feed/share-line); the post itself is a plain post, so nothing new to gate.
 function SharePicker({ value, onPick }: { value: Shareable | null; onPick: (s: Shareable | null) => void }) {
   const [items, setItems] = useState<Shareable[] | null>(null)
@@ -243,22 +243,22 @@ function SharePicker({ value, onPick }: { value: Shareable | null; onPick: (s: S
       live = false
     }
   }, [])
-  if (items === null) return <p className="mb-2 text-meta text-muted">Finding your Practices and Journeys…</p>
+  if (items === null) return <p className="mb-2 text-meta text-muted">Finding your Practices, Journeys and events…</p>
   if (items.length === 0)
-    return <p className="mb-2 text-meta text-muted">Start a Practice or a Journey and you can share it here.</p>
+    return <p className="mb-2 text-meta text-muted">Start a Practice or a Journey, or say Going to an event, and you can share it here.</p>
   return (
     <label className="mb-2 flex items-center gap-2 text-meta font-medium text-muted">
       Share
       <Select
         value={value?.href ?? ''}
-        emptyLabel="Pick a Practice or Journey"
+        emptyLabel="Pick a Practice, Journey or event"
         onChange={(e) => onPick(items.find((i) => i.href === e.target.value) ?? null)}
         wrapperClassName="inline-block w-max max-w-full"
         className="text-meta"
       >
         {items.map((i) => (
           <option key={i.href} value={i.href}>
-            {i.kind === 'practice' ? 'Practice' : 'Journey'}: {i.label}
+            {i.kind === 'practice' ? 'Practice' : i.kind === 'event' ? 'Event' : 'Journey'}: {i.label}
           </option>
         ))}
       </Select>
