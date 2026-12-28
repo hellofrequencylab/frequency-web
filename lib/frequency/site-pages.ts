@@ -106,10 +106,10 @@ export const SITE_PAGES: Record<string, SitePageState> = {
     : {}),
   [ROUTES.pricing]: { mood: 'pricing', energy: 'still', hues: ['s', 'v', 'a'], side: 'e', locked: true, quiet: 1, cta: OPERATOR_HEADER },
   // Business pages carry the operator door in the header (SCAN-1622). A niche door's own <SitePage cta> still wins.
-  // They are the Spaces wing (LIVE-4956); /themes keeps the default look, its kit pages paint their own.
-  '/for': { ...SPACES_WING, cta: OPERATOR_HEADER },
+  // /for and /vs move onto the Spaces wing below (LIVE-4956); /themes keeps the default look, its kit pages paint their own.
+  '/for': { ...DEFAULT_PAGE, cta: OPERATOR_HEADER },
   '/themes': { ...DEFAULT_PAGE, cta: OPERATOR_HEADER },
-  '/vs': { ...SPACES_WING, cta: OPERATOR_HEADER },
+  '/vs': { ...DEFAULT_PAGE, cta: OPERATOR_HEADER },
   // Creator Lab and Launch School teach hosts to run a business: the Spaces wing too (LIVE-4956).
   '/courses': SPACES_WING,
   '/launch-school': SPACES_WING,
@@ -142,6 +142,10 @@ export const SITE_PAGES: Record<string, SitePageState> = {
     innerSurface: 'commons',
   },
 }
+
+/** The for-your-type doors and the comparisons wear the Spaces wing and keep their Open your Space header (LIVE-4956). */
+const SPACES_WING_DOORS = ['/for', '/vs'] as const
+for (const route of SPACES_WING_DOORS) SITE_PAGES[route] = { ...SITE_PAGES[route], ...SPACES_WING, cta: SITE_PAGES[route].cta }
 
 /** The row for a pathname: exact, then the longest matching section prefix, then the default. */
 export function resolveSitePage(pathname: string | null | undefined): SitePageState {
