@@ -122,6 +122,7 @@ export const FEATURE_DAILY_CAP_USD: Record<string, number> = {
   'email-ask': 1,              // Vera drafts an email from the owner's sentence and the Space's own facts; it opens in the writer (Haiku; EMAIL-152, owner card 2026-12-27)
   'email-paragraph': 1,        // Vera suggests one paragraph in the email designer's Vera tab; the owner taps Use this (Haiku; EMAIL-187, ADR-2044)
   'reply-draft': 1,            // Vera writes a reply in Messages from the thread and the Space's own facts; the owner taps Send (Haiku; EMAIL-160, plan 5.2)
+  'infographic-draft': 1,      // Vera lays out the owner's pasted notes as one infographic in the website builder; code checks every number (Haiku; LIVE-4947, owner card 2026-12-28)
   'tell-people': 1,            // Vera writes the first Tell your people note from an event's or product's own facts; the host edits and taps (Haiku; EMAIL-149, owner card 2026-12-27)
   'deal-email': 1,             // Vera drafts a first email on a deal from its project drawer; a person edits and sends it (Sonnet; operator-triggered, LIVE ask 2026-12-02)
   'loom-illustration': 3,      // Vera draws a new Loom card as inline SVG (Sonnet; operator-facing, one-shot)

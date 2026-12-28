@@ -207,6 +207,13 @@ Every infographic starts with empty numbers, never made-up ones. An empty number
 **needs a number** tag, and you cannot publish until each one is filled. Add a **Source** so visitors
 know where the numbers come from; without one the figure says **needs a source**.
 
+### Let Vera lay it out
+
+If Vera is on for your site, the Infographics tab also has **Draft one from your words**. Paste your
+notes, like "48 gatherings this year, 312 people came", and tap **Lay it out**. Vera picks a chart
+and fills it from your words only. Any number she can't find in your notes stays empty, so you fill
+it in yourself before you can publish. Change anything you like; it's your section.
+
 ### Live infographics
 
 Under **Infographics** you also get six **Live infographics** that fill themselves from your Space, so the
