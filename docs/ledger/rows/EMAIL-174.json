@@ -1,21 +1,13 @@
 {
   "id": "EMAIL-174",
-  "title": "Email designer matches the redesign screens: the email as a mail, Checks and Design beside it",
-  "lane": "live",
-  "priority": "P1",
-  "size": "M",
-  "status": "done",
-  "source": {
-    "file": "components/frequency/email/editor.tsx",
-    "ref": "Owner 2026-12-27 22:58Z: \"did you even look at any of the redesign?\" / \"I swear this is exactly the same as before\" (screens D3 Write, D4 Edit a block, D5 Review and send) Was components/admin/email-studio/designer/email-designer.tsx, deleted 2026-12-28 (EMAIL-215)."
+  "patch": {
+    "source": {
+      "file": "components/frequency/email/editor.tsx",
+      "ref": "Owner 2026-12-27 22:58Z: \"did you even look at any of the redesign?\" / \"I swear this is exactly the same as before\" (screens D3 Write, D4 Edit a block, D5 Review and send) Was components/admin/email-studio/designer/email-designer.tsx, deleted 2026-12-28 (EMAIL-215)."
+    }
   },
-  "detail": "Premise re-tested (ADR-1082): true. Every designer door (Space Marketing, Space and platform Message popups, CRM New email, Email Studio, sequence steps) still showed the old frame: page heading, context bar, Merge tags and test row, a form Subject box, a Blocks list on the left and the canvas in the middle. The screens show one slim header, the email as a mail with From, To, Subject and Preview line inside it, controls beside the picked block, one add menu, and a Checks / Design side panel. Opening a designed draft from the Space Emails list also opened the newest draft, not the one clicked. FIX: EmailDesignerView (components/admin/email-studio/designer/email-designer.tsx) renders in EmailEditorPane's canvas arrangement when the loader sets designer 'v3' (EMAIL_DESIGNER_V3_ENABLED, lib/email-studio/designer-flag.ts). Same stores, seeds, saves, renderer and send paths. BlockSettings is shared with the old tile. The Space Email page redirects a designed draft to /marketing?open=<id>, and the workspace opens that id with a back link to Emails. Pure helpers in lib/email-studio/designer-core.ts with tests. No migration.\n\n2026-12-28 (EMAIL-207): the old Space email screen this row built is deleted; the Email app stands in. The old Email page opens the Email app, where a draft opens by id in the app writer. The row now holds EMAIL-207's probe.\n\n2026-12-28 (EMAIL-215): The old designer is deleted; the Email app writer is the one editor. Source moved to the app writer.",
-  "verify": {
-    "kind": "cmd",
-    "cmd": "node scripts/probes/EMAIL-207.mjs",
-    "evidence": "The old Email page opens the Email app, where a draft opens by id in the app writer.",
-    "checked": "2026-12-28"
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-215): The old designer is deleted; the Email app writer is the one editor. Source moved to the app writer."
   },
-  "closed": "2026-12-27",
   "wave": "W7"
 }
