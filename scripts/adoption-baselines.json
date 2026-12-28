@@ -1992,7 +1992,7 @@
         "components/ui/field.tsx",
         "components/ui/checkbox.tsx"
       ],
-      "baseline": 62,
+      "baseline": 60,
       "history": [
         {
           "at": "2026-08-05",
@@ -2133,15 +2133,22 @@
           "to": 62,
           "direction": "raised",
           "reason": "EMAIL-190: the Email app's Emails search (desktop and phone) is the handoff canvas's bare input inside label.in.search, styled by kit-email.css"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 62,
+          "to": 60,
+          "direction": "lowered",
+          "reason": "EMAIL-196: the Email app's bare inputs go through one kit primitive (components/frequency/email/kit-field.tsx)"
         }
       ],
       "frozen": {
         "at": "2026-12-28",
-        "value": 62,
-        "direction": "raised",
+        "value": 60,
+        "direction": "lowered",
         "basis": "a76a8556a0ed",
-        "reason": "EMAIL-190: the Email app's Emails search (desktop and phone) is the handoff canvas's bare input inside label.in.search, styled by kit-email.css",
-        "from": 60
+        "reason": "EMAIL-196: the Email app's bare inputs go through one kit primitive (components/frequency/email/kit-field.tsx)",
+        "from": 62
       }
     },
     {
