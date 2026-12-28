@@ -460,12 +460,14 @@ export async function runDueSpaceDrips(limit = 200): Promise<DripRunResult> {
             continue
           }
         }
-        const res = await sendSpaceCampaignSystem(row.space_id, {
-          subject,
-          html: designed ? fillDripMergeFieldsHtml(designed.html, merge) : renderCampaignHtml(fillDripMergeFields(step.body, merge), brandOpts),
-          recipients: [{ contactId: row.contact_id, email: row.email }],
-          ...starterSendLane(autopilotStarter(kind), row.context),
-        })
+        const to = { recipients: [{ contactId: row.contact_id, email: row.email }], ...starterSendLane(autopilotStarter(kind), row.context) }
+        const res = await sendSpaceCampaignSystem(row.space_id, designed
+          ? { subject, html: fillDripMergeFieldsHtml(designed.html, merge), ...to }
+          : {
+            subject,
+            html: renderCampaignHtml(fillDripMergeFields(step.body, merge), brandOpts),
+            ...to,
+          })
         if (isError(res) && res.error === SPACE_NOT_ACTIVE_EMAIL_ERROR) {
           // (LIVE-727) The Space is suspended or archived. HOLD, never stop: release the claim at the
           // same step, due again after the recheck window, so a reactivated Space picks up where it was.
