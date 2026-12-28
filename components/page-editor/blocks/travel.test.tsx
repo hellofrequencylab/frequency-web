@@ -263,6 +263,37 @@ describe('the Travel Trips page filters by month and place (LIVE-4950)', () => {
   })
 })
 
+// LIVE-4910: a trip's own page. On a Travel site with the kit's trip page, a trip card opens the site's own `/events/<slug>`,
+// and that page (the bag's `focus`) leads every "the trip" block with the trip in the address.
+describe('one page per trip', () => {
+  const withTrip = { ...links, pages: [...links.pages, 'trip'] }
+  const drawOn = (type: string, props: Record<string, unknown>, space: Record<string, unknown>, l: typeof links) => {
+    const c = cfg(type)
+    return renderToStaticMarkup(<>{c.render({ ...c.defaultProps, id: 'x', ...props, puck: { metadata: { links: l, space } } })}</>)
+  }
+
+  it('links an upcoming trip card to the site trip page only when the site has one', () => {
+    expect(drawOn('TravelTrips', { variant: 'cards' }, FULL, withTrip)).toContain('href="/events/coast"')
+    expect(drawOn('TravelTrips', { variant: 'cards' }, FULL, links)).toContain('href="https://frequency.example/events/coast"')
+    // Off the site's host (the /sites path) item pages are not served, so the card keeps Frequency's event page.
+    expect(drawOn('TravelTrips', { variant: 'cards' }, FULL, { ...withTrip, siteBase: '/sites/slowcoast' })).toContain('href="https://frequency.example/events/coast"')
+  })
+
+  it('keeps a past trip on the plain event page', () => {
+    expect(drawOn('TravelPastTrips', {}, FULL, withTrip)).not.toContain('href="/events/coast26"')
+  })
+
+  it('leads with the trip in the address on its own page, and with the next trip anywhere else', () => {
+    const focused = { ...FULL, travel: { ...BAG, focus: 'desert' } }
+    const hero = drawOn('TravelHero', { variant: 'trip' }, focused, withTrip)
+    expect(hero).toContain('Trip desert')
+    expect(hero).not.toContain('Trip coast')
+    expect(drawOn('TravelHero', { variant: 'trip' }, FULL, withTrip)).toContain('Trip coast')
+    // A focus that is not an upcoming trip changes nothing.
+    expect(drawOn('TravelHero', { variant: 'trip' }, { ...FULL, travel: { ...BAG, focus: 'nope' } }, withTrip)).toContain('Trip coast')
+  })
+})
+
 describe('the Travel kit sheet', () => {
   it('loads after the tokens, under the theme marker on a site and the editor marker on the canvas', () => {
     expect(TRAVEL_CSS.endsWith(TRAVEL_KIT_CSS)).toBe(true)

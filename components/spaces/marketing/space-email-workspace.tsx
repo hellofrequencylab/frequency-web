@@ -16,6 +16,7 @@ import {
   saveSpaceEmailDraft,
   sendSpaceTestEmail,
 } from '@/lib/spaces/email-drafts'
+import { suggestEmailParagraph } from '@/lib/spaces/email-paragraph-actions'
 
 // SPACE MARKETING EMAIL WORKSPACE (Email in the Business CRM, P1 · deliverable 2 — the client seam). A thin
 // client wrapper that binds the space-scoped email actions to a spaceId and hands them to the SHARED Email
@@ -32,7 +33,10 @@ export function SpaceEmailWorkspace({
   colors,
   initialId,
   backHref,
+  vera = false,
 }: {
+  /** EMAIL-187: the designer's Vera tab (EMAIL_DESIGNER_VERA_ENABLED and EMAIL_VERA_COMPOSE_ENABLED, read on the page). */
+  vera?: boolean
   initialId?: string
   backHref?: string
   spaceId: string
@@ -47,8 +51,9 @@ export function SpaceEmailWorkspace({
       load: (id) => loadSpaceEmailDraft(spaceId, id),
       save: (id, patch) => saveSpaceEmailDraft(spaceId, id, patch),
       sendTest: (id, to) => sendSpaceTestEmail(spaceId, id, to),
+      ...(vera ? { vera: (input) => suggestEmailParagraph(spaceId, input) } : {}),
     }),
-    [spaceId],
+    [spaceId, vera],
   )
 
   return (

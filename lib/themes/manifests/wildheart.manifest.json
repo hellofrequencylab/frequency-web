@@ -104,5 +104,11 @@
         "names"
       ]
     }
+  },
+  "elements": {
+    "source": "lib/theme-packs/themes/wildheart.json",
+    "platform": [
+      "lib/theme-packs/platform/frequency.json"
+    ]
   }
 }

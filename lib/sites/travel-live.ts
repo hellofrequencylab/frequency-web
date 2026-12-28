@@ -61,6 +61,9 @@ interface TravelLiveList<T> {
 
 export interface TravelLive {
   trips?: TravelLiveTrip[]
+  /** The id of the trip a trip's own page is about (LIVE-4910): the site's `/events/<slug>` on a Travel site draws the kit's
+   *  "The trip" page with this trip in place of the next one. Unset on every other page, where the next trip leads. */
+  focus?: string
   past?: TravelLiveTrip[]
   /** The next trip's ticket tiers. */
   rooms?: TravelLiveList<TravelLiveRoom>

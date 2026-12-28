@@ -1,5 +1,6 @@
 import type { Config, Data } from '@/lib/page-editor/types'
 import type { WebsiteSnapshot } from './state'
+import { blockMissingNumbers, isInfographicType } from '@/lib/infographics/envelope'
 
 // THE PUBLISH MODAL'S CHECKS (design_handoff/frequency/templates/admin/Page Editor.html: "Every image has alt
 // text", "Page title and description set"). PURE reads of the draft the editor already holds: nothing is
@@ -86,6 +87,8 @@ const NUMBER_LISTS: Record<string, string> = { RoleStats: 'items', RoleProof: 's
 /** Figures on one section that carry what they count but no number. A sample section is counted as sample words,
  *  not here, and a figures row that draws the Space's own numbers (`liveFigures`) has nothing to fill. */
 export function sectionNullNumbers(block: { type: string; props: Record<string, unknown> }, options: { liveFigures?: boolean } = {}): number {
+  // An infographic (ADR-1739 rule 5): every empty number on it holds Publish, whatever its kind.
+  if (isInfographicType(block.type)) return blockMissingNumbers(block)
   const key = NUMBER_LISTS[block.type]
   if (!key || block.props.sample === true) return 0
   if (block.type === 'RoleStats' && block.props.live !== false && options.liveFigures) return 0

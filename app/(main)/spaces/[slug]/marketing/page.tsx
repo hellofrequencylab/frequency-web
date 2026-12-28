@@ -110,6 +110,7 @@ export default async function SpaceMarketingPage({
         colors={colors}
         initialId={openId}
         backHref={envFlag('EMAIL_HOME_V2_ENABLED') ? `/spaces/${space.slug}/settings/email?view=emails` : undefined}
+        vera={!staffViewing && envFlag('EMAIL_DESIGNER_VERA_ENABLED') && envFlag('EMAIL_VERA_COMPOSE_ENABLED')}
       />
     </FocusTemplate>
   )
