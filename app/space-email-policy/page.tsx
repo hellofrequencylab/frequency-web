@@ -23,7 +23,7 @@ import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
 //   unsubscribe     RFC 8058 one-click header + footer link, a per-Space suppression, per-topic mute;
 //   bounces         the Resend webhook suppresses a hard bounce or complaint globally AND for the
 //                   Space (app/api/webhooks/resend/route.ts); the Email panel flags complaints over
-//                   0.1% (components/spaces/email/analytics-panel.tsx);
+//                   0.1% (lib/spaces/email-health-core.ts, drawn on the Email app's Results);
 //   turning it off  the same kill switch; platform staff hold Space admin capability; a Space that
 //                   is not active sends nothing (spaceEmailHold in lib/spaces/email.ts, LIVE-727).
 // If one of those changes, change the sentence here in the same PR. page.test.tsx reads the numbers

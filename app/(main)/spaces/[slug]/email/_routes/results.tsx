@@ -5,6 +5,8 @@ import { loadEmailResults } from '@/lib/spaces/email-results'
 import { loadEmailResult } from '@/lib/spaces/email-result'
 import { resultsTotals } from '@/lib/spaces/email-results-core'
 import { sentLine } from '@/lib/spaces/email-result-core'
+import { getSpaceEmailStats } from '@/lib/spaces/email-analytics'
+import { sendingHealth } from '@/lib/spaces/email-health-core'
 import { EmailResultScreen, ResultsScreen, type ResultsListRow } from '@/components/frequency/email/results'
 import { EmailLoadFailed } from '@/components/frequency/email/home'
 
@@ -17,7 +19,7 @@ export async function EmailResultsList({ slug }: { slug: string }) {
   if (!app) notFound()
   if (app.locked) redirect(`/spaces/${slug}/settings/email`)
   const { space, readOnly } = app
-  const rows = await loadEmailResults(space.id, space.slug, !readOnly).catch(() => null)
+  const [rows, stats] = await Promise.all([loadEmailResults(space.id, space.slug, !readOnly).catch(() => null), getSpaceEmailStats(space.id).catch(() => null)])
   if (!rows) return <EmailLoadFailed title="Results" what="your results" />
   const tz = space.timeZone ?? HOME_TZ
   const list: ResultsListRow[] = rows.map((r) => ({
@@ -28,7 +30,7 @@ export async function EmailResultsList({ slug }: { slug: string }) {
     clicked: r.clicked,
     replied: r.replied,
   }))
-  return <ResultsScreen slug={space.slug} rows={list} totals={resultsTotals(rows)} />
+  return <ResultsScreen slug={space.slug} rows={list} totals={resultsTotals(rows)} health={stats ? sendingHealth(stats) : null} />
 }
 
 /** ONE EMAIL'S RESULTS (/email/results/<id>, canvas D8 / P8). A draft or a scheduled email has no results yet, so
