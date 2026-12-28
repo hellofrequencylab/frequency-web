@@ -13,7 +13,6 @@ describe('notReachedNote', () => {
     expect(notReachedNote(2)).not.toContain('\u2014')
   })
   it.each([
-    'components/spaces/email/composer-shell.tsx',
     'components/frequency/email/send-queue.tsx',
     'app/(main)/journeys/[slug]/launch/actions.ts',
     'app/(main)/events/[slug]/manage/broadcast-actions.ts',

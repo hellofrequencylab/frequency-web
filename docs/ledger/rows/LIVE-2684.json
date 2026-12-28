@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2684",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-208.mjs",
+      "evidence": "The old template picker is deleted. The design handoff has no Templates; Duplicate this email on a sent email's Results starts a new one from it, and the writer's / menu adds every block.",
+      "checked": "2026-12-28"
+    },
+    "source": {
+      "file": "components/frequency/email/results.tsx",
+      "ref": "Toni Pitruzzello (House of Fates) QA item 33, owner thread 2026-12-02. Was components/spaces/email/template-picker.tsx, deleted 2026-12-28 (EMAIL-208)."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-208): the old Space email screen this row built is deleted; the Email app stands in. The old template picker is deleted. The design handoff has no Templates; Duplicate this email on a sent email's Results starts a new one from it, and the writer's / menu adds every block. The row now holds EMAIL-208's probe."
+  },
+  "wave": "W7"
+}
