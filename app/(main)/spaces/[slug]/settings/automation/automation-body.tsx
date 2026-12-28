@@ -287,7 +287,8 @@ export async function AutomationBody({ slug, sequence: openSequence, inApp = fal
 
         {/* HELD BY THE EMAIL CHECK (LIVE-3052): steps the runner refused to send, each fixable inline. Shown only
             when something is held. */}
-        {held.length > 0 && (
+        {/* EMAIL-228: with the Email app on, held emails are fixed on its Autopilot screen. */}
+        {held.length > 0 && !inApp && (
           <section>
             <SectionHeader title={`Held by the email check (${held.length})`} />
             <p className="mb-3 text-body-sm text-muted">

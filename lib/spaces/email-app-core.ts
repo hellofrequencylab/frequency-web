@@ -28,9 +28,10 @@ export function emailAppTabOf(pathname: string | null | undefined): EmailAppTab 
   return hit ? hit.key : 'home'
 }
 
-/** How many things on Home need the owner: Autopilot emails waiting for an OK, and a send that failed. */
-export function emailNeedsCount(home: { waiting: number; failed: unknown; approvals?: readonly unknown[] }): number {
-  return (home.waiting > 0 ? 1 : 0) + (home.failed ? 1 : 0) + (home.approvals?.length ?? 0)
+/** How many things on Home need the owner: Autopilot emails waiting for an OK, emails the check held, and a send
+ *  that failed. */
+export function emailNeedsCount(home: { waiting: number; failed: unknown; approvals?: readonly unknown[]; held?: number }): number {
+  return (home.waiting > 0 ? 1 : 0) + ((home.held ?? 0) > 0 ? 1 : 0) + (home.failed ? 1 : 0) + (home.approvals?.length ?? 0)
 }
 
 /** "1 needs you", "3 need you", "Nothing needs you" (the switcher and the badge's label). */

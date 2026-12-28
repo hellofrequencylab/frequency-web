@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-228",
+  "title": "Email app: emails held by the email check show on Home and are fixed on Autopilot",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/autopilot.tsx",
+    "ref": "Owner 2026-12-28 18:02Z \"Build out every element of the email system\"; audit 2026-12-28 gap: Held by the email check lives only on the old Automation page"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Email Home's Needs you says held emails show up there, but it never read them; sequence emails the drip runner's email check held (lib/spaces/drip-held.ts) were only listed and fixable on /settings/automation, which EMAIL-224 hands over to the app. BUILT: loadEmailHome and loadAutopilotScreen read listHeldDripEmails (fail-safe to none); Home adds one Needs you row (N emails held by the email check, Fix) to /email/autopilot#held and emailNeedsCount counts it (the switcher badge too); the Autopilot screen draws a kit Held by the email check section: each email with why, Subject and Email fields (KitInput, KitTextarea), the live checkDripDraft result, Save and send on schedule (off until it passes, fixHeldDripEmail) and Stop emails to this person (skipHeldDripEmail), the same gated actions. The old Automation page stops drawing them when the app is on. No switch beyond EMAIL_APP_ENABLED, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-228.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main. Passes after; vitest email-app-core passes."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

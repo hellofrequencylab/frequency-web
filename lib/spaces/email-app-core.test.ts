@@ -25,6 +25,7 @@ describe('email app core (EMAIL-190)', () => {
   it('counts what needs the owner and says it plainly', () => {
     expect(emailNeedsCount({ waiting: 0, failed: null })).toBe(0)
     expect(emailNeedsCount({ waiting: 3, failed: { id: 'x' } })).toBe(2)
+    expect(emailNeedsCount({ waiting: 0, failed: null, held: 4 })).toBe(1)
     expect(needsLine(0)).toBe('Nothing needs you')
     expect(needsLine(1)).toBe('1 needs you')
     expect(needsLine(3)).toBe('3 need you')

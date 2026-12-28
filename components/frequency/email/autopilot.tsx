@@ -3,8 +3,11 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { isError } from '@/lib/action-result'
-import { addAutopilot, answerDripApproval, setAutopilotMode, setAutopilotRow, undoDripApproval } from '@/lib/spaces/automation-actions'
+import { isError, type ActionResult } from '@/lib/action-result'
+import { addAutopilot, answerDripApproval, fixHeldDripEmail, setAutopilotMode, setAutopilotRow, skipHeldDripEmail, undoDripApproval } from '@/lib/spaces/automation-actions'
+import { checkDripDraft } from '@/lib/spaces/drip-check'
+import type { HeldDripEmail } from '@/lib/spaces/drip-held'
+import { KitInput, KitTextarea } from './kit-field'
 import { autopilotStatus, type AutopilotRow } from '@/lib/spaces/autopilot-rows'
 import type { AwaitingApprovalEmail, WaitingOne } from '@/lib/spaces/drip-approval'
 import type { AutopilotScreen as Screen } from '@/lib/spaces/email-autopilot'
@@ -118,6 +121,64 @@ function Waiting({ rows, spaceId, slug, readOnly }: { rows: AwaitingApprovalEmai
   )
 }
 
+/** EMAIL-228: one email the check held, as the person would read it. The check runs as you type; Save is off until
+ *  it passes. A saved fix is that person's own copy of the step; the step itself is untouched. */
+function HeldRow({ row, spaceId, slug, readOnly }: { row: HeldDripEmail; spaceId: string; slug: string; readOnly: boolean }) {
+  const router = useRouter()
+  const [pending, start] = useTransition()
+  const [subject, setSubject] = useState(row.draft.subject)
+  const [body, setBody] = useState(row.draft.body)
+  const [error, setError] = useState<string | null>(null)
+  const check = checkDripDraft({ subject, body }, { to: row.email, fullName: row.fullName, orgName: row.fullName, frequencyVoice: row.frequencyVoice })
+  const run = (fn: () => Promise<ActionResult<unknown>>) => {
+    setError(null)
+    start(async () => {
+      const res = await fn()
+      if (isError(res)) setError(res.error)
+      else router.refresh()
+    })
+  }
+  const sid = `em-hs-${row.enrollmentId}`
+  const bid = `em-hb-${row.enrollmentId}`
+  return (
+    <li className="v em-g12 em-held">
+      <span className="g"><span className="t1 cut">{row.email}</span><span className="t2 cut">{row.sequenceName}, email {row.stepOrder}</span></span>
+      {row.reasons.length > 0 && <p className="note bad"><Icon name="alertb" /><span>Held because: {row.reasons.join(' ')}</span></p>}
+      <label className="lab" htmlFor={sid}>Subject</label>
+      <KitInput id={sid} className="in" type="text" value={subject} onChange={(e) => setSubject(e.target.value)} disabled={readOnly || pending} />
+      <label className="lab" htmlFor={bid}>Email</label>
+      <KitTextarea id={bid} className="in" rows={8} value={body} onChange={(e) => setBody(e.target.value)} disabled={readOnly || pending} />
+      <ul className="v em-g4" aria-live="polite">
+        {check.blocks.length === 0
+          ? <li className="t2 em-ok"><Icon name="check" /> Passes the email check.</li>
+          : check.blocks.map((b, i) => <li key={i} className="t2 em-rerr">Fix: {b.detail}</li>)}
+      </ul>
+      {error && <p role="alert" className="t2 em-rerr">{error}</p>}
+      {!readOnly && (
+        <div className="f w em-g12">
+          <button className="btn ink" type="button" disabled={pending || check.blocks.length > 0} onClick={() => run(() => fixHeldDripEmail(spaceId, slug, row.enrollmentId, { subject, body }))}>{pending ? 'Saving' : 'Save and send on schedule'}</button>
+          <button className="btn" type="button" disabled={pending} onClick={() => run(() => skipHeldDripEmail(spaceId, slug, row.enrollmentId))}>Stop emails to this person</button>
+        </div>
+      )}
+    </li>
+  )
+}
+
+function Held({ rows, spaceId, slug, readOnly }: { rows: HeldDripEmail[]; spaceId: string; slug: string; readOnly: boolean }) {
+  if (rows.length === 0) return null
+  return (
+    <section className="card open v" id="held" aria-labelledby="em-aphold">
+      <div className="v em-g4">
+        <h2 className="h2" id="em-aphold">Held by the email check ({rows.length})</h2>
+        <p className="t2">These did not send because something in the words looked off for that person. Fix it and it goes on schedule.</p>
+      </div>
+      <ul className="rows em-aprows">
+        {rows.map((r) => <HeldRow key={r.enrollmentId} row={r} spaceId={spaceId} slug={slug} readOnly={readOnly} />)}
+      </ul>
+    </section>
+  )
+}
+
 function AutopilotItem({ row, spaceId, slug, readOnly, onPreview }: {
   row: AutopilotRow
   spaceId: string
@@ -223,7 +284,7 @@ function ModeSeg({ own, onPick, disabled }: { own: boolean; onPick: (mode: 'ask'
 
 export function AutopilotScreen({ spaceId, slug, brand, screen, readOnly }: { spaceId: string; slug: string; brand: string; screen: Screen; readOnly: boolean }) {
   const router = useRouter()
-  const { waiting, letGo, autopilot, ownOpen } = screen
+  const { waiting, letGo, autopilot, ownOpen, held } = screen
   const [preview, setPreview] = useState<AutopilotRow | null>(null)
   const [asking, setAsking] = useState(false)
   const [pending, start] = useTransition()
@@ -282,6 +343,7 @@ export function AutopilotScreen({ spaceId, slug, brand, screen, readOnly }: { sp
         </p>
       )}
       <Waiting rows={waiting} spaceId={spaceId} slug={slug} readOnly={readOnly} />
+      <Held rows={held} spaceId={spaceId} slug={slug} readOnly={readOnly} />
       {!readOnly && <ApprovalNudge />}
       {autopilot && rows.length > 0 && (
         <>
@@ -311,7 +373,7 @@ export function AutopilotScreen({ spaceId, slug, brand, screen, readOnly }: { sp
           </div>
         </section>
       )}
-      {!autopilot && waiting.length === 0 && (
+      {!autopilot && waiting.length === 0 && held.length === 0 && (
         <section className="card em-empty">
           <div className="v em-err">
             <span className="ic"><Icon name="check" /></span>
