@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-220",
+  "title": "Tell your people is the canvas S3 sheet in the email kit",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/tell-people-sheet.tsx",
+    "ref": "Owner 2026-12-28 18:02Z \"Build out every element of the email system\"; audit 2026-12-28 gap S3 (old DAWN dialog)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Tell your people (EMAIL-144/145/149) still drew the old DAWN dialog, buttons and switches on the event page and the shop item page. BUILT (canvas S3, S3a, S3b, S3c, S3d, S3e): the same sheet in the email kit (its CSS loaded by the sheet, a display:contents [data-kit=\"email\"] wrapper so the page is not painted): grab handle, the note card with Edit, Email / Post on your page switches, Link with Copy, the one Schedule button and Not now; Vera is writing while the note is drafted; nobody yet; did not go through with Try again; after it is set, Email / On your page / Link copied rows and a toast with Undo that takes the scheduled email back to a draft (cancelScheduledSpaceCampaign). Same gated actions as before. KitTextarea joins KitInput as the kit's many-line field (also used by the sequence email words, so raw textareas stay at the baseline). No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-220.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (old DAWN dialog, no undo). Passes after; EMAIL-144/145/149 probes still pass."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

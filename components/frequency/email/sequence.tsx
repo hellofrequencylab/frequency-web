@@ -21,7 +21,7 @@ import type { StepStat } from '@/lib/spaces/sequence-step-stats'
 import { emailStepWriteHref } from '@/lib/spaces/email-app-core'
 import { SEQUENCE_STATUS_WORD, sendsAsNote, sequenceSubline, stepLine, type SequenceStatus } from '@/lib/spaces/email-sequences-core'
 import { Icon, type EmailIconName } from './icons'
-import { KitInput } from './kit-field'
+import { KitInput, KitTextarea } from './kit-field'
 
 // ONE SEQUENCE (EMAIL-194, canvas D6 "Sequence", "Each step with its results", "Paused", "Sent as a broadcast"; P7).
 // Top to bottom: what starts it, each wait and email with what it brought, the RSVP check with its two ways, and
@@ -221,7 +221,7 @@ export function SequenceScreen({
       ) : (
         <label className="v em-g8">
           <span className="lab">The email</span>
-          <textarea className="in em-sqbody" rows={9} value={draft.body} readOnly={readOnly} onChange={(e) => setDraft({ ...draft, body: e.target.value })} />
+          <KitTextarea className="in em-sqbody" rows={9} value={draft.body} readOnly={readOnly} onChange={(e) => setDraft({ ...draft, body: e.target.value })} />
         </label>
       )}
       {sequence.mode !== 'personal' && !step.designed && !readOnly && (

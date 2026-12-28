@@ -1,22 +1,24 @@
 'use client'
 
+import '@/app/themes/active/kit-email'
+import '@/app/themes/active/email-pages'
 import { useEffect, useEffectEvent, useId, useRef, useState, useTransition } from 'react'
-import { Link2, Loader2, Mail, Newspaper } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Dialog } from '@/components/ui/dialog'
-import { Input, Label, Textarea } from '@/components/ui/field'
-import { Switch } from '@/components/ui/switch'
 import { isError } from '@/lib/action-result'
-import { createSpaceCampaign, scheduleSpaceCampaign } from '@/lib/spaces/campaigns-actions'
+import { cancelScheduledSpaceCampaign, createSpaceCampaign, scheduleSpaceCampaign } from '@/lib/spaces/campaigns-actions'
 import { createWallPost } from '@/app/(main)/spaces/[slug]/(profile)/community/actions'
 import { writeTellPeopleNote } from '@/lib/spaces/tell-people-actions'
 import type { TellPeoplePlan } from '@/lib/spaces/tell-people-rules'
+import { useDialogFocusTrap } from '@/components/ui/use-dialog-focus-trap'
+import { Icon } from '@/components/frequency/email/icons'
+import { KitInput, KitTextarea } from '@/components/frequency/email/kit-field'
 
-// TELL YOUR PEOPLE (EMAIL-144, EMAIL-145; design screens S3, S3a, S3b, S3c, S3e). When a Space's event or product is live, its host gets one
-// sheet: a short note already written, an email to everyone who said yes to hearing from them (scheduled for a
-// good morning), the same words as a post on their page, and the link to copy. One button does it. "Not now" closes
-// it for this item on this device. People who unsubscribed, bounced or marked the Space as spam are never counted
-// or emailed (the count is the campaign's own audience). 44px targets, 16px inputs on phone, no hex, no em dashes.
+// TELL YOUR PEOPLE (EMAIL-144, EMAIL-145, EMAIL-149; EMAIL-220 draws it in the email kit: canvas S3, S3a scheduled
+// with undo, S3b nobody yet, S3c product, S3d Vera writing, S3e did not go through). When a Space's event or product
+// is live, its host gets one bottom sheet: a short note already written, an email to everyone who said yes to
+// hearing from them (scheduled for a good morning), the same words as a post on their page, and the link to copy.
+// One button does it. "Not now" closes it for this item on this device. People who unsubscribed, bounced or marked
+// the Space as spam are never counted or emailed (the count is the campaign's own audience). Kit class names from
+// the canvas, under [data-kit="email"]; 44px targets, no hex, no em dashes.
 
 const seenKey = (itemId: string) => `frequency.tellPeople.${itemId}`
 
@@ -36,9 +38,14 @@ function markSeen(itemId: string, value: 'done' | 'dismissed') {
   }
 }
 
+const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`
+
+type Done = { campaignId: string | null; emailed: boolean; posted: boolean; undone: boolean }
+
 /** `autoOpen` false keeps the sheet behind its button (a product opens on its own only right after it is added). */
 export function TellPeopleSheet({ plan, autoOpen = true }: { plan: TellPeoplePlan; autoOpen?: boolean }) {
   const titleId = useId()
+  const panel = useRef<HTMLElement>(null)
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [subject, setSubject] = useState(plan.subject)
@@ -46,9 +53,11 @@ export function TellPeopleSheet({ plan, autoOpen = true }: { plan: TellPeoplePla
   const [email, setEmail] = useState(plan.count > 0)
   const [post, setPost] = useState(true)
   const [copied, setCopied] = useState(false)
-  const [done, setDone] = useState<string | null>(null)
+  const [done, setDone] = useState<Done | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
   const [pending, start] = useTransition()
+  useDialogFocusTrap(open, panel)
   // VERA WRITES THE NOTE (EMAIL-149, screen S3d): asked once, the first time the sheet opens. The plain note
   // shows meanwhile, and Vera's words replace it only if the host has not started changing it.
   const [writing, setWriting] = useState(false)
@@ -83,6 +92,13 @@ export function TellPeopleSheet({ plan, autoOpen = true }: { plan: TellPeoplePla
     if (!done) markSeen(plan.itemId, 'dismissed')
     setOpen(false)
   }
+  const onEscape = useEffectEvent(() => close())
+  useEffect(() => {
+    if (!open) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onEscape() }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [open])
 
   async function copy() {
     try {
@@ -95,128 +111,179 @@ export function TellPeopleSheet({ plan, autoOpen = true }: { plan: TellPeoplePla
 
   function go() {
     setError(null)
+    setFailed(false)
     start(async () => {
-      const parts: string[] = []
+      let campaignId: string | null = null
       if (email && plan.count > 0 && plan.sendAt) {
         const created = await createSpaceCampaign(plan.spaceId, plan.spaceSlug, { subject, body })
-        if (isError(created)) return setError(created.error)
+        if (isError(created)) {
+          setFailed(true)
+          return setError(created.error)
+        }
         const scheduled = await scheduleSpaceCampaign(plan.spaceId, plan.spaceSlug, created.data.id, plan.sendAt, {})
-        if (isError(scheduled)) return setError(`${scheduled.error} Your note is saved as a draft under Email.`)
-        parts.push(`Email goes ${plan.sendLabel === 'in a few minutes' ? 'in a few minutes' : plan.sendLabel}, to ${plan.count} ${plan.count === 1 ? 'person' : 'people'}.`)
+        if (isError(scheduled)) {
+          setFailed(true)
+          return setError(`${scheduled.error} Your note is saved as a draft under Email.`)
+        }
+        campaignId = created.data.id
       }
+      let posted = false
       if (post) {
-        const posted = await createWallPost({ spaceId: plan.spaceId, slug: plan.spaceSlug, body: `${subject}\n\n${body}`, kind: 'announcement' })
-        if (isError(posted)) return setError(parts.length ? `${parts.join(' ')} The post did not go up: ${posted.error}` : posted.error)
-        parts.push('Posted on your page.')
+        const res = await createWallPost({ spaceId: plan.spaceId, slug: plan.spaceSlug, body: `${subject}\n\n${body}`, kind: 'announcement' })
+        if (isError(res)) {
+          setFailed(true)
+          return setError(campaignId ? `The email is set. The post did not go up: ${res.error}` : res.error)
+        }
+        posted = true
       }
       markSeen(plan.itemId, 'done')
-      setDone(parts.join(' ') || 'Nothing to send yet.')
+      setDone({ campaignId, emailed: Boolean(campaignId), posted, undone: false })
+    })
+  }
+
+  // S3a: Undo takes the scheduled email back to a draft (the post stays; it can be deleted from the page).
+  function undo() {
+    const id = done?.campaignId
+    if (!done || !id) return
+    start(async () => {
+      const res = await cancelScheduledSpaceCampaign(plan.spaceId, plan.spaceSlug, id)
+      if (isError(res)) return setError(res.error)
+      setDone({ ...done, undone: true })
     })
   }
 
   const emailing = email && plan.count > 0
   const primary = emailing
-    ? `Schedule ${plan.buttonWhen}, to ${plan.count} ${plan.count === 1 ? 'person' : 'people'}`
+    ? `Schedule ${plan.buttonWhen}, to ${people(plan.count)}`
     : post
       ? 'Post on my page'
       : null
 
   return (
-    <>
-      <Button size="sm" variant="secondary" onClick={openSheet}>
-        <Mail className="h-4 w-4" aria-hidden="true" />
+    <div data-kit="email" className="em-tell">
+      <button className="btn em-tellbtn" type="button" onClick={openSheet}>
+        <Icon name="send" />
         Tell your people
-      </Button>
-      <Dialog open={open} onClose={close} ariaLabelledBy={titleId} className="max-w-lg" align="bottom">
-        <div className="w-full rounded-card border border-border bg-surface p-6 lift-3">
-          <h2 id={titleId} className="text-card-title font-semibold text-text">
-            {done ? 'Done' : `Your ${plan.kind} is live. Tell your people?`}
-          </h2>
-
-          {done ? (
-            <div className="mt-4 space-y-4">
-              <p className="text-body text-text" role="status">{done}</p>
-              <p className="text-body-sm text-muted">You can change or cancel the email under Email before it goes.</p>
-              <Button size="lg" className="w-full" onClick={() => setOpen(false)}>Done</Button>
-            </div>
-          ) : (
-            <div className="mt-4 space-y-5">
-              {editing ? (
-                <div className="space-y-3">
-                  <div className="space-y-1">
-                    <Label htmlFor={`${titleId}-s`}>Subject</Label>
-                    <Input id={`${titleId}-s`} value={subject} maxLength={150} onChange={(e) => { touched.current = true; setSubject(e.target.value) }} />
+      </button>
+      {open && (
+        <div className="em em-sheet em-tellsheet">
+          <div className="scrim" onClick={close} />
+          <section ref={panel} className="sheet" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+            <span className="grab" />
+            <header className="f sb em-tellh">
+              <h2 className="h2 em-tellh2" id={titleId}>{done ? 'Done' : `Your ${plan.kind} is live. Tell your people?`}</h2>
+              <button className="ib t" type="button" aria-label="Close" onClick={close}><Icon name="close" /></button>
+            </header>
+            {done ? (
+              <div className="v em-tellb">
+                <ul className="rows">
+                  {done.emailed && (
+                    <li className="f em-tellrow">
+                      <span className="ic on"><Icon name={done.undone ? 'undo' : 'check'} /></span>
+                      <span className="g"><span className="t1 em-blk2">{done.undone ? 'Email moved back to drafts' : `Email to ${people(plan.count)}`}</span><span className="t2 em-blk2">{done.undone ? 'Nothing goes out. It waits under Email.' : `Goes ${plan.sendLabel}`}</span></span>
+                    </li>
+                  )}
+                  {done.posted && (
+                    <li className="f em-tellrow">
+                      <span className="ic on"><Icon name="check" /></span>
+                      <span className="g"><span className="t1 em-blk2">On your page now</span><span className="t2 em-blk2">Anyone can see it and say yes</span></span>
+                    </li>
+                  )}
+                  {copied && (
+                    <li className="f em-tellrow">
+                      <span className="ic on"><Icon name="check" /></span>
+                      <span className="g"><span className="t1 em-blk2">Link copied</span><span className="t2 em-blk2">Ready to paste</span></span>
+                    </li>
+                  )}
+                  {!done.emailed && !done.posted && !copied && <li className="t2 em-tellrow">Nothing to send yet.</li>}
+                </ul>
+                {error && <p className="t2 em-rerr" role="alert">{error}</p>}
+                <p className="t2">You can change or cancel the email under Email before it goes.</p>
+                <button className="btn ink lg full" type="button" onClick={() => setOpen(false)}>Done</button>
+                {done.emailed && !done.undone && (
+                  <div className="toast em-telltoast" role="status">
+                    <Icon name="clock" />
+                    <span>Set for {plan.sendLabel}</span>
+                    <button type="button" disabled={pending} onClick={undo}>Undo</button>
                   </div>
-                  <div className="space-y-1">
-                    <Label htmlFor={`${titleId}-b`}>Note</Label>
-                    <Textarea id={`${titleId}-b`} rows={6} value={body} onChange={(e) => { touched.current = true; setBody(e.target.value) }} />
-                  </div>
-                  <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>Looks good</Button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  aria-busy={writing}
-                  onClick={() => { touched.current = true; setEditing(true) }}
-                  className="flex w-full items-start gap-3 rounded-card border border-border bg-canvas p-4 text-left"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body font-semibold text-text">{subject}</span>
-                    <span className="line-clamp-2 block text-body-sm text-muted">{writing ? 'Vera is writing your note…' : body.split('\n')[0]}</span>
-                  </span>
-                  <span className="text-body-sm font-semibold text-primary-strong">Edit</span>
-                </button>
-              )}
-
-              {plan.count === 0 && (
-                <p className="rounded-card border border-border bg-canvas p-4 text-body-sm text-text">
-                  <b>Nobody has said yes to email yet.</b> Share the link, and everyone who comes can join your list.
-                </p>
-              )}
-
-              <ul className="divide-y divide-border">
-                {plan.count > 0 && (
-                  <li className="flex min-h-16 items-center gap-3 py-3">
-                    <Mail className="h-5 w-5 text-muted" aria-hidden="true" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-body font-semibold text-text">Email, {plan.count} {plan.count === 1 ? 'person' : 'people'}</span>
-                      <span className="block text-body-sm text-muted">Everyone who said yes to hearing from you. {plan.sendLabel}</span>
-                    </span>
-                    <Switch checked={email} onCheckedChange={setEmail} aria-label="Email" />
-                  </li>
                 )}
-                <li className="flex min-h-16 items-center gap-3 py-3">
-                  <Newspaper className="h-5 w-5 text-muted" aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-body font-semibold text-text">Post on your page</span>
-                    <span className="block text-body-sm text-muted">The same words, right away</span>
-                  </span>
-                  <Switch checked={post} onCheckedChange={setPost} aria-label="Post on your page" />
-                </li>
-                <li className="flex min-h-16 items-center gap-3 py-3">
-                  <Link2 className="h-5 w-5 text-muted" aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-body font-semibold text-text">Link</span>
-                    <span className="block text-body-sm text-muted">For Instagram, or the front desk</span>
-                  </span>
-                  <Button size="sm" variant="secondary" onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button>
-                </li>
-              </ul>
-
-              {error && <p className="text-body-sm text-danger" role="alert">{error}</p>}
-
-              <div className="space-y-2">
-                {primary && (
-                  <Button size="lg" className="w-full" disabled={pending || !subject.trim() || !body.trim()} onClick={go}>
-                    {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : primary}
-                  </Button>
-                )}
-                <Button size="lg" variant="ghost" className="w-full" disabled={pending} onClick={close}>Not now</Button>
               </div>
-            </div>
-          )}
+            ) : (
+              <div className="v em-tellb">
+                {failed && (
+                  <p className="note bad" role="alert">
+                    <Icon name="alert" />
+                    <span className="g"><b>That did not go through.</b> Your {plan.kind} is still live, and your words are safe. {error}</span>
+                  </p>
+                )}
+                {editing ? (
+                  <div className="v em-g12">
+                    <label className="v em-g6">
+                      <span className="lab">Subject</span>
+                      <KitInput className="in" value={subject} maxLength={150} onChange={(e) => { touched.current = true; setSubject(e.target.value) }} />
+                    </label>
+                    <label className="v em-g6">
+                      <span className="lab">Note</span>
+                      <KitTextarea className="in em-telltext" rows={6} value={body} onChange={(e) => { touched.current = true; setBody(e.target.value) }} />
+                    </label>
+                    <div className="f"><button className="btn" type="button" onClick={() => setEditing(false)}>Looks good</button></div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    className="sand f em-tellnote"
+                    aria-busy={writing}
+                    onClick={() => { touched.current = true; setEditing(true) }}
+                  >
+                    {writing && <span className="orb s" aria-hidden="true" />}
+                    <span className="g">
+                      <span className="t1 cut em-blk2">{writing ? 'Vera is writing' : subject}</span>
+                      <span className="t2 em-blk2 em-tellclip">{writing ? 'Your note shows here in a moment.' : body.split('\n')[0]}</span>
+                    </span>
+                    <span className="lnk em-telledit">Edit</span>
+                  </button>
+                )}
+
+                {plan.count === 0 && (
+                  <p className="note">
+                    <Icon name="people" />
+                    <span className="g"><b>Nobody has said yes to email yet.</b> Share the link, and everyone who comes can join your list.</span>
+                  </p>
+                )}
+
+                <ul className="rows">
+                  {plan.count > 0 && (
+                    <li className="f em-tellrow">
+                      <span className="ic"><Icon name="mail" /></span>
+                      <span className="g"><span className="t1 em-blk2">Email, {people(plan.count)}</span><span className="t2 em-blk2">Everyone who said yes to hearing from you. {plan.sendLabel}</span></span>
+                      <button className={email ? 'sw on lk' : 'sw lk'} type="button" role="switch" aria-checked={email} aria-label="Email" onClick={() => setEmail(!email)} />
+                    </li>
+                  )}
+                  <li className="f em-tellrow">
+                    <span className="ic"><Icon name="doc" /></span>
+                    <span className="g"><span className="t1 em-blk2">Post on your page</span><span className="t2 em-blk2">{writing ? 'Ready when the words are' : 'The same words, right away'}</span></span>
+                    <button className={post ? 'sw on lk' : 'sw lk'} type="button" role="switch" aria-checked={post} aria-label="Post on your page" onClick={() => setPost(!post)} />
+                  </li>
+                  <li className="f em-tellrow">
+                    <span className="ic"><Icon name="link" /></span>
+                    <span className="g"><span className="t1 em-blk2">Link</span><span className="t2 em-blk2">For Instagram, or the front desk</span></span>
+                    <button className="btn" type="button" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
+                  </li>
+                </ul>
+
+                {error && !failed && <p className="t2 em-rerr" role="alert">{error}</p>}
+
+                {primary && (
+                  <button className="btn ink lg full" type="button" disabled={pending || writing || !subject.trim() || !body.trim()} onClick={go}>
+                    {pending ? 'Setting it up' : failed ? 'Try again' : primary}
+                  </button>
+                )}
+                <button className="btn txt full" type="button" disabled={pending} onClick={close}>Not now</button>
+              </div>
+            )}
+          </section>
         </div>
-      </Dialog>
-    </>
+      )}
+    </div>
   )
 }
