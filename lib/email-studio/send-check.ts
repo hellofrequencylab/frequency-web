@@ -204,8 +204,14 @@ function inboxGivenName(to: string): string | null {
 const URL_G = /\bhttps?:\/\/[^\s<>()"']+|\bwww\.[^\s<>()"']+/gi
 
 /** The text a person reads: HTML tags, styles and comments out, entities decoded, links kept for the link checks. */
+// Tokens the send seam swaps for each reader's own value AFTER this check (lib/spaces/email.ts
+// SPACE_UNSUBSCRIBE_PLACEHOLDER: every Space email compiles its unsubscribe link as this). They are ours, never
+// an unfilled merge tag, so the check reads past them (EMAIL-231).
+const SEAM_TOKENS: readonly string[] = ['%%SPACE_UNSUBSCRIBE_URL%%']
+
 function readable(body: string): string {
-  const s = body ?? ''
+  let s = body ?? ''
+  for (const t of SEAM_TOKENS) s = s.split(t).join('')
   if (!/<[a-z!/][\s\S]*>/i.test(s)) return s
   return s
     .replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, ' ')
