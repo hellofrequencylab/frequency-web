@@ -8,6 +8,8 @@ import { countMonthSends } from '@/lib/spaces/email'
 import { MeterUpsell } from '@/components/pricing/meter-upsell'
 import { getSpaceCampaignLook, isDesignedCampaign, loadEditableSpaceCampaign } from '@/lib/spaces/campaigns'
 import { redirect } from 'next/navigation'
+import { emailAppTakesOver } from '@/lib/spaces/email-app'
+import { emailTabHref } from '@/lib/spaces/email-app-core'
 import { listAudienceTags, MEMBER_SEGMENT_TOPIC } from '@/lib/spaces/audiences'
 import { listSpaceSegments } from '@/lib/spaces/segments'
 import { loadSpaceBroadcastSegments } from '@/lib/spaces/broadcast-audience'
@@ -56,6 +58,9 @@ import { RecentSends } from '@/components/spaces/email/recent-sends'
 // VOICE (CONTENT-VOICE §10): plain labels, no narrated feelings, no em/en dashes.
 
 export async function EmailBody({ slug, editId, to, start }: { slug: string; editId?: string; to?: string; start?: EmailStartKind }) {
+  // EMAIL-204: the Email app is the only email screen. Every mount of this body (the old page, the Space profile's
+  // Email panel, the Manage Marketing fallback) opens the app; only a plan-locked Space still reads the notice below.
+  if (await emailAppTakesOver(slug)) redirect(emailTabHref(slug, 'home'))
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
