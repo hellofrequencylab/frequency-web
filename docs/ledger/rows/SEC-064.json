@@ -1,0 +1,20 @@
+{
+  "id": "SEC-064",
+  "title": "The vulnerable libraries Aikido still flagged are upgraded, including email text and PDF reading",
+  "lane": "hygiene",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "package.json",
+    "ref": "Owner 2026-12-28: \"Fix everything get it done\" / \"Why does Frequency still have 63 security issues in Aikido?\"; Aikido open-source feed via the public API, 2026-12-28"
+  },
+  "detail": "BEFORE: Aikido still listed nine open-source groups for frequency-web that SEC-055 left for later because each needed a major its parent did not accept: deepmerge-ts 8 (high), domutils 3 and dom-serializer 2 under html-to-text (every email's plain-text part), postal-mime 2.7.6 pinned by resend, pdfjs-dist 5.4.296 (high) and @napi-rs/canvas 0.1.80 pinned by pdf-parse, glob 14 under the Sentry build plugin, and in mobile/ minimatch 10 (high), glob 13, path-scurry 2 and the same html pair.\n\nFIX: pnpm overrides move each to its fixed major (deepmerge-ts 9.0.0, domutils 4.1.2, dom-serializer 3.2.0, postal-mime 4.3.1, pdfjs-dist 6.5.438, @napi-rs/canvas 1.2.1, glob 15.0.17; mobile minimatch 11.0.28, glob 15.0.17, path-scurry 4.1.6). pdf-parse 2.4.5 calls doc.destroy(), which pdfjs-dist 6 moved to the loading task, so patches/pdf-parse@2.4.5.patch calls loadingTask.destroy() (the pdf-extraction-cleanup probe still passes). Smoke-checked: html-to-text and @react-email/render plain text, resend import and postal-mime parse, pdf-parse text from a real PDF, the Sentry plugin's glob, expo config and expo fingerprint in mobile/.\n\nNOT DONE: mobile yargs 17 (low, AIKIDO-2026-922647) stays because yargs 18 is ESM-only and metro and the react-native CLI require() it; build-time only.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-064.mjs",
+    "note": "Fails while either lockfile resolves a package Aikido flagged below its fixed release, or the pdf-parse cleanup patch is missing. Fails on main before this change; passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
