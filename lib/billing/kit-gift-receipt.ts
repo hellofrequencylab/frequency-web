@@ -1,9 +1,10 @@
 import { PLATFORM_POSTAL_LINE } from '@/lib/email-studio/postal'
 import { mayWearTheme, readSiteStyle, type SiteStyle, type SiteThemeId } from '@/lib/theme/site-style'
 import {
-  celestialSeason, cyberwitchBrand, hexAccent, mindlessBrand, servicesBrand, siteLabel, travelLook, type KitLetterLinks,
+  celestialSeason, cyberwitchBrand, hexAccent, mindlessBrand, newWorldBrand, servicesBrand, siteLabel, travelLook, type KitLetterLinks,
 } from '@/lib/theme/kit-letter-dials'
 import { servicesKitEmail } from '@/lib/theme/services-kit-email'
+import { newWorldKitEmail } from '@/lib/theme/new-world-kit-email'
 import { cyberwitchKitEmail } from '@/lib/theme/cyberwitch-kit-email'
 import { mindlessKitEmail } from '@/lib/theme/mindless-kit-email'
 import { travelKitEmail } from '@/lib/theme/travel-kit-email'
@@ -94,6 +95,7 @@ const servicesFacts = (c: GiftContext) => ({
 const services: KitGift = (c) => servicesKitEmail('receipt', servicesBrand(c.style, c), servicesFacts(c))
 const cyberwitch: KitGift = (c) => cyberwitchKitEmail('receipt', cyberwitchBrand(c.style, c), servicesFacts(c))
 const mindless: KitGift = (c) => mindlessKitEmail('receipt', mindlessBrand(c.style, c), servicesFacts(c))
+const newWorld: KitGift = (c) => newWorldKitEmail('receipt', newWorldBrand(c.style, c), servicesFacts(c))
 
 const travel: KitGift = (c) => {
   const { mode, accent } = travelLook(c.style)
@@ -170,13 +172,13 @@ const none = () => ({})
 const house = (theme: HouseKitEmailTheme): KitGift =>
   fourLetter((s) => { const a = hexAccent(s); return { theme, ...(a ? { accent: a } : {}) } }, houseKitNoteEmail)
 
-/** Site theme id to its gift receipt letter. Left out on purpose: `new-world` (its contact receipt waits on an owner call,
- *  LIVE-4897, so its gift receipt waits with it) and the themes with no letter builder (frequency, network, temple,
- *  daniel-tyack). */
+/** Site theme id to its gift receipt letter, New World included (owner card 2026-12-28, LIVE-4931). Left out: the themes
+ *  with no letter builder (frequency, network, temple, daniel-tyack). */
 export const KIT_GIFT_RECEIPTS: Readonly<Partial<Record<SiteThemeId, KitGift>>> = {
   services,
   cyberwitch,
   mindless,
+  'new-world': newWorld,
   travel,
   celestial,
   alloy,

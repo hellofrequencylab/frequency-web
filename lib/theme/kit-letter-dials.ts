@@ -8,6 +8,8 @@ import { MINDLESS_ACCENTS } from '@/lib/theme/mindless'
 import type { MindlessKitEmailBrand } from '@/lib/theme/mindless-kit-email'
 import { TRAVEL_ACCENTS } from '@/lib/theme/travel'
 import { CELESTIAL_ACCENTS } from '@/lib/theme/celestial'
+import { NEW_WORLD_ACCENTS } from '@/lib/theme/new-world'
+import type { NewWorldKitEmailBrand } from '@/lib/theme/new-world-kit-email'
 
 // THE SAVED SITE STYLE, READ FOR A KIT LETTER (LIVE-4898, lifted out of lib/crm/contact-ack-kits.ts). The contact receipt
 // (LIVE-4897) and the gift receipt (lib/billing/kit-gift-receipt.ts) both dress a transactional mail in the Space's website
@@ -51,6 +53,21 @@ export const hexAccent = (style: SiteStyle): string | null => {
 
 export function servicesBrand(style: SiteStyle, l: KitLetterLinks): ServicesKitEmailBrand {
   const s = swatch(style.dials?.accent, SERVICES_ACCENTS) ?? SERVICES_ACCENTS.tide
+  const t = style.dials?.type
+  const voice: 'charge' | 'caps' | 'editorial' | undefined = t === 'charge' || t === 'caps' || t === 'editorial' ? t : undefined
+  return {
+    name: l.spaceName, owner: signer(l.spaceName), postalLine: PLATFORM_POSTAL_LINE, siteUrl: l.siteUrl, siteLabel: siteLabel(l.siteUrl), unsubscribeUrl: l.unsubscribeUrl,
+    accent: { fill: s.accent, text: s.text },
+    register: style.dials?.register === 'day' ? 'day' : 'night',
+    ...(voice ? { type: voice } : {}),
+    corners: cornersOf(style),
+  }
+}
+
+/** New World (LIVE-4931): the Services family's shape. A New World swatch (by id or hex) re-inks it; else Tide. Night unless
+ *  the register dial says Day. */
+export function newWorldBrand(style: SiteStyle, l: KitLetterLinks): NewWorldKitEmailBrand {
+  const s = swatch(style.dials?.accent, NEW_WORLD_ACCENTS) ?? NEW_WORLD_ACCENTS.tide
   const t = style.dials?.type
   const voice: 'charge' | 'caps' | 'editorial' | undefined = t === 'charge' || t === 'caps' || t === 'editorial' ? t : undefined
   return {
