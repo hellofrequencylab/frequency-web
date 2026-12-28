@@ -9,12 +9,12 @@
     "file": "app/(main)/spaces/[slug]/marketing/page.tsx",
     "ref": "Live check 2026-12-27 of EMAIL-174 against screen D3: the designer opened from Emails showed the Settings tab lit"
   },
-  "detail": "Premise re-tested (ADR-1082): true. Live on prod after EMAIL-174: opening a designed draft from Emails lands on /spaces/<slug>/marketing?open=<id>, which lit Settings (EMAIL-156 lights Settings for the bare designer page). Screen D3 keeps you in Emails. FIX: with ?open= and the tabbed Email on, the page lights Emails; the bare designer page still lights Settings. No migration.",
+  "detail": "Premise re-tested (ADR-1082): true. Live on prod after EMAIL-174: opening a designed draft from Emails lands on /spaces/<slug>/marketing?open=<id>, which lit Settings (EMAIL-156 lights Settings for the bare designer page). Screen D3 keeps you in Emails. FIX: with ?open= and the tabbed Email on, the page lights Emails; the bare designer page still lights Settings. No migration.\n\n2026-12-28 (EMAIL-211): the old Space Marketing designer page this row built opens the Email app now. A draft opened from Emails opens in the Email app's writer, with Emails lit in the app menu; the old Marketing page sends ?open= there. The row now holds EMAIL-211's probe.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/EMAIL-182.mjs",
-    "checked": "2026-12-27",
-    "evidence": "Fails on main (Settings lit for an opened draft). Passes after."
+    "cmd": "node scripts/probes/EMAIL-211.mjs",
+    "evidence": "A draft opened from Emails opens in the Email app's writer, with Emails lit in the app menu; the old Marketing page sends ?open= there.",
+    "checked": "2026-12-28"
   },
   "closed": "2026-12-27",
   "wave": "W7"
