@@ -340,7 +340,7 @@ jobs:
       # e2e.yml's two jobs can still overlap. The needs: chain above does that job here.
       - name: Turnstile (wait for other captures)
         id: turnstile
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           TURNSTILE_JOB: smoke
           TURNSTILE_PEERS: pr-compare,lighthouse,smoke,update-baselines,update-a11y,visual
@@ -478,11 +478,11 @@ jobs:
             }
             core.setOutput('waited_minutes', elapsed())
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 10.33.0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: pnpm
@@ -544,7 +544,7 @@ jobs:
         run: pnpm test:e2e
       - name: Upload report
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report-smoke
           path: playwright-report/
@@ -642,7 +642,7 @@ jobs:
       # e2e.yml's two jobs can still overlap. The needs: chain above does that job here.
       - name: Turnstile (wait for other captures)
         id: turnstile
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           TURNSTILE_JOB: update-baselines
           TURNSTILE_PEERS: pr-compare,lighthouse,smoke,update-baselines,update-a11y,visual
@@ -780,11 +780,11 @@ jobs:
             }
             core.setOutput('waited_minutes', elapsed())
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 10.33.0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: pnpm
@@ -952,7 +952,7 @@ jobs:
         run: node scripts/check-capture-followup.mjs
       - name: Upload baselines (debug copy)
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visual-baselines
           path: |
@@ -1054,7 +1054,7 @@ jobs:
       # e2e.yml's two jobs can still overlap. The needs: chain above does that job here.
       - name: Turnstile (wait for other captures)
         id: turnstile
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           TURNSTILE_JOB: update-a11y
           TURNSTILE_PEERS: pr-compare,lighthouse,smoke,update-baselines,update-a11y,visual
@@ -1192,11 +1192,11 @@ jobs:
             }
             core.setOutput('waited_minutes', elapsed())
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 10.33.0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: pnpm
@@ -1293,7 +1293,7 @@ jobs:
         run: node scripts/check-capture-followup.mjs
       - name: Upload capture + report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: a11y-capture
           path: |
@@ -1325,7 +1325,7 @@ jobs:
       # e2e.yml's two jobs can still overlap. The needs: chain above does that job here.
       - name: Turnstile (wait for other captures)
         id: turnstile
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           TURNSTILE_JOB: visual
           TURNSTILE_PEERS: pr-compare,lighthouse,smoke,update-baselines,update-a11y,visual
@@ -1463,13 +1463,13 @@ jobs:
             }
             core.setOutput('waited_minutes', elapsed())
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         with:
           version: 10.33.0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: pnpm
@@ -1526,7 +1526,7 @@ jobs:
         run: pnpm test:e2e:visual
       - name: Upload report + diffs
         if: failure() || inputs.run_copy_fit
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report-visual
           path: |
