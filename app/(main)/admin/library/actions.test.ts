@@ -192,11 +192,40 @@ describe('updateLibraryAssetMeta: the protection hooks reach the row through one
 
   it('writes each of the three policies the schema allows', async () => {
     for (const policy of ['open', 'members', 'staff']) {
+      seedImage()
       updates.length = 0
-      expect(await updateLibraryAssetMeta('a1', { downloadPolicy: policy })).toEqual({ ok: true })
-      expect(updates[0].patch.download_policy).toBe(policy)
-      expect(updates[0].eqs).toEqual([['id', 'a1']])
+      expect(await updateLibraryAssetMeta(ID, { downloadPolicy: policy })).toEqual({ ok: true })
+      const meta = updates.find((u) => u.table === 'library_assets' && 'download_policy' in u.patch)
+      expect(meta?.patch.download_policy).toBe(policy)
+      expect(meta?.eqs).toEqual([['id', ID]])
     }
+  })
+
+  it('protects the file whenever a download limit is written (SEC-059)', async () => {
+    seedImage()
+    expect(await updateLibraryAssetMeta(ID, { downloadPolicy: 'members' })).toEqual({ ok: true })
+    expect(tables.library_assets[0]).toMatchObject({ is_protected: true, storage_bucket: 'library-private', url: null })
+  })
+
+  it('leaves an open policy with no expiry in the public bucket (SEC-059)', async () => {
+    seedImage()
+    expect(await updateLibraryAssetMeta(ID, { downloadPolicy: 'open' })).toEqual({ ok: true })
+    expect(tables.library_assets[0]).toMatchObject({ is_protected: false, storage_bucket: 'library-media' })
+  })
+
+  it('refuses a limit with Protected off, and saves nothing (SEC-059)', async () => {
+    seedImage()
+    const res = await updateLibraryAssetMeta(ID, { downloadPolicy: 'staff', isProtected: false })
+    expect('error' in res).toBe(true)
+    expect(updates).toEqual([])
+  })
+
+  it('saves no limit when the file cannot be protected (SEC-059)', async () => {
+    seedImage()
+    usage.pages = 1
+    const res = await updateLibraryAssetMeta(ID, { downloadPolicy: 'members' })
+    expect('error' in res).toBe(true)
+    expect(updates).toEqual([])
   })
 
   it('refuses a Protected that is not a boolean', async () => {
@@ -225,9 +254,12 @@ describe('updateLibraryAssetMeta: the protection hooks reach the row through one
     expect(updates).toEqual([])
   })
 
-  it('normalises a date-only Expires to an ISO timestamptz', async () => {
-    expect(await updateLibraryAssetMeta('a1', { expiresAt: '2026-12-31' })).toEqual({ ok: true })
-    expect(updates[0].patch.expires_at).toBe('2026-12-31T00:00:00.000Z')
+  it('normalises a date-only Expires to an ISO timestamptz, and protects the file (SEC-059)', async () => {
+    seedImage()
+    expect(await updateLibraryAssetMeta(ID, { expiresAt: '2026-12-31' })).toEqual({ ok: true })
+    const meta = updates.find((u) => u.table === 'library_assets' && 'expires_at' in u.patch)
+    expect(meta?.patch.expires_at).toBe('2026-12-31T00:00:00.000Z')
+    expect(tables.library_assets[0]).toMatchObject({ is_protected: true, storage_bucket: 'library-private' })
   })
 
   it('clears the licence end on null or an empty string', async () => {
