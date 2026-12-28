@@ -1024,16 +1024,22 @@ export async function cancelEventSeriesScoped(id: string): Promise<{
 /** The scope of a HELD crew completion (SCAN-753): the member who logged it and whether the caller
  *  manages a circle it belongs to. That is the task's own circle for a circle-scoped task, or, for
  *  a global-catalogue task, any circle the member is active in. Throws when the completion is gone. */
-async function loadCompletionScope(completionId: string): Promise<{ profile_id: string; hasScopeCap: boolean }> {
+async function loadCompletionScope(
+  completionId: string,
+): Promise<{ profile_id: string; hasScopeCap: boolean; requiresVerification: boolean }> {
   // Untyped handle: crew_tasks.circle_id is not in the generated types yet (see lib/crew/circle-tasks.ts).
   const admin: SupabaseClient = createAdminClient()
   const { data: completion, error } = await admin
     .from('crew_completions')
-    .select('id, profile_id, task_id, task:crew_tasks!task_id ( circle_id )')
+    .select('id, profile_id, task_id, task:crew_tasks!task_id ( circle_id, requires_verification )')
     .eq('id', completionId)
     .maybeSingle()
   if (error) throw new Error(error.message)
-  const row = completion as { id: string; profile_id: string; task: { circle_id: string | null } | null } | null
+  const row = completion as {
+    id: string
+    profile_id: string
+    task: { circle_id: string | null; requires_verification?: boolean | null } | null
+  } | null
   if (!row) throw new Error('That completion is gone.')
 
   const circleIds: string[] = []
@@ -1052,7 +1058,7 @@ async function loadCompletionScope(completionId: string): Promise<{ profile_id: 
   for (const circleId of circleIds) {
     if ((await getCircleCapabilities(circleId)).has('circle.assignTask')) { hasScopeCap = true; break }
   }
-  return { profile_id: row.profile_id, hasScopeCap }
+  return { profile_id: row.profile_id, hasScopeCap, requiresVerification: row.task?.requires_verification === true }
 }
 
 export async function approveVerification(completionId: string) {
@@ -1076,18 +1082,26 @@ export async function rejectVerification(completionId: string) {
   // Same gate as approveVerification (SCAN-753): not your own, and only inside a circle you manage.
   const caller = await getCallerProfile()
   if (!caller) throw new Error('Unauthorized')
-  const { profile_id, hasScopeCap } = await loadCompletionScope(completionId)
+  const { profile_id, hasScopeCap, requiresVerification } = await loadCompletionScope(completionId)
   if (profile_id === caller.id) throw new Error('You cannot reject your own completion.')
   await requireScopedManage(caller, hasScopeCap, 'community')
+  // SEC-072: only a completion that is WAITING for review can be rejected. A task that needs no
+  // verification never holds its completion (its Zaps were credited at once) and its verified_at stays
+  // null, so the held filter below alone would let a reviewer delete a credited completion and leave
+  // its ledger row behind. Refused before any write.
+  if (!requiresVerification) throw new Error('This task does not need checking, so there is nothing to reject.')
   const admin = createAdminClient()
   // Only a still-HELD completion (verified_at null) may be rejected. verified_by is not the held
   // marker: the auto-methods (timer / location / code) stamp verified_at alone, so keying on
   // verified_by would let a credited completion be deleted while its ledger row stays (SCAN-752).
-  const { error } = await admin
+  const { data: removed, error } = await admin
     .from('crew_completions')
     .delete()
     .eq('id', completionId)
     .is('verified_at', null)
+    .select('id')
   if (error) throw new Error(error.message)
+  // Approved by someone else between the read and this delete: say so instead of a silent no-op.
+  if (!removed || removed.length === 0) throw new Error('This completion was already checked, so it was not rejected.')
   revalidatePath('/admin/crew-tasks')
 }
