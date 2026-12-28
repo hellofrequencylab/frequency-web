@@ -1,0 +1,14 @@
+diff --git a/dist/pdf-parse/esm/PDFParse.js b/dist/pdf-parse/esm/PDFParse.js
+index c7db69f699ac425e7fab7c2bb35422270e6b9699..b093384d32f6c21da0f85dadaae6308d63ca1fdd 100644
+--- a/dist/pdf-parse/esm/PDFParse.js
++++ b/dist/pdf-parse/esm/PDFParse.js
+@@ -32,7 +32,8 @@ export class PDFParse {
+     }
+     async destroy() {
+         if (this.doc) {
+-            await this.doc.destroy();
++            // pdfjs-dist 6 moved destroy() from the document to its loading task (SEC-064).
++            await (this.doc.loadingTask ?? this.doc).destroy();
+             this.doc = undefined;
+         }
+     }
