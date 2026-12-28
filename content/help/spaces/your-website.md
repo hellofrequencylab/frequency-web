@@ -144,6 +144,14 @@ When you switch themes, a piece made only for the old theme turns into the plain
 
 Theme and global styles go live as soon as you pick them. Everything else waits for you to publish.
 
+### Start from a kit
+
+A starter kit gives you a theme's pages with sample words to rewrite. It is built from what your Space
+already uses. A kit leaves out the sections for features your Space does not use yet, like a shop
+section when you have no products, plans when you have no memberships, a team section before you add
+your team, or events when nothing is on the calendar. Pages stay, with their top section. When you
+start using a feature, add its section from **Add**.
+
 ### Move any element
 
 Select a section, then drag any heading, line, picture or button inside it to a new spot. Pull a

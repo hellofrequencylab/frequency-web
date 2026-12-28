@@ -270,3 +270,21 @@ The kit threads are mid-build. Nothing needs to stop. The ask, once Daniel picks
 ## 9. The website contact receipt wears the theme's letter (LIVE-4897)
 
 The receipt a visitor gets after a website contact form or Subscribe form (lib/crm/contact-ack-io.ts) is dressed by `themedContactAck` (lib/crm/contact-ack-themed.ts). The private kits and their public twins have their own branches there; every other theme with a letter builder in `lib/theme` is one entry of `KIT_CONTACT_ACKS` (lib/crm/contact-ack-kits.ts), keyed by the site theme id. A signup gets the builder's welcome, a message its inquiry (the note for the four-letter kits) with the message quoted back. Stored dials (register, type voice, corners, an accent that names one of the theme's swatches) carry into the letter; anything not stored keeps the kit default. New World wears its own letter too (owner card 2026-12-28, LIVE-4931), on the contact receipt and on the donor gift receipt (`KIT_GIFT_RECEIPTS`, lib/billing/kit-gift-receipt.ts); only the platform default (`frequency`) keeps the platform note. Adding a theme with a new letter builder means adding one map entry; `node scripts/probes/live-4897-kit-contact-receipts.mjs` fails until you do.
+
+## 10. Every theme's starter pages are built from the Space's features (LIVE-4934)
+
+The 12-08 Theme Kit handoff said only New World assembled pages from features; every other kit shipped fixed, theme-named pages. `lib/sites/site-functions.ts` lifts New World's function list into a theme-neutral map that every kit reads.
+
+| Piece | What it does |
+|---|---|
+| `SITE_FUNCTIONS` | One row per function (the New World fourteen plus `give`): its tool, the Space rows it `needs`, and every section that draws it in any theme: New World blocks, Travel blocks, the role blocks (and the legacy blocks each role `replaces`), and the older kits' own sections where one clearly draws one function (`ServicesShop`, `TempleKitInnerTeam`, `NetworkKitMerch`, ...). |
+| `siteSectionFunction(type, variant?)` | The one resolver. `Type:variant` beats the bare type (`TravelRooms:deposit`, `FeatureGrid:events` by its `source`). `SITE_UNOWNED_SECTIONS` overrides a bare type: `RolePeople:founder` is the owner, who is never on the team list. Founders, the hero, story, steps and questions belong to no function. |
+| `siteFunctionsFor(tools, has)` | Tools plus `SITE_ALWAYS`, less any function whose rows are missing. |
+| `cutPageToFunctions(blocks, on)` | Drops sections whose function is off, renumbers `index` (01, 02, 03), and keeps the first section of a page that would end up empty. |
+| `cutKitToSpace(kit, rows)` (`lib/sites/kits/apply.ts`) | The kit cut by a Space's rows. A page with nothing to cut is left exactly as written; a row kind the reader cannot tell counts as present. `applyKit` takes the rows as its fifth argument. |
+
+**Derived, not copied.** New World's tools, needs, always-on list and site sections come off this map (`lib/sites/new-world-functions.ts`), and its kit's home cut is `cutPageToFunctions`. Travel's rows are written by script from the design export, so the map reads them: a Travel row with the same needs as a neutral function joins it (hosts→team, journal→posts, group→circles, alumni→plans, ...), the rest stay Travel functions with Travel's needs. Every kit builder's output is byte-identical (the cut runs at apply time).
+
+**Where it runs.** The website editor (`components/sites/editor/editor-page.tsx`) reads what the Space carries (`spaceSiteHas`: events, circles, team, Journeys and Practices, the site journal, the catalog, plans, booking) and passes it as `metadata.siteHas`; **Apply kit** in the builder (`applyKitChoice`, `shell.tsx`) passes it to `applyKit`. A new Space's first website (`lib/spaces/starter-site.ts`) is not cut: at birth a Space has no rows, and the launch guard wants full blocks there; the sample sections stay flagged `sample`, and a live role block with no rows already draws nothing for a visitor.
+
+Adding a theme-named section that draws one function means adding it to that function's row. `lib/sites/kits/site-functions-kits.test.ts` loads every kit builder and fails if a family has no section the Space's features decide; `node scripts/probes/live-4934-site-functions.mjs` fails if the map, the New World derivation or the editor wiring goes.
