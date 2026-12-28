@@ -156,6 +156,8 @@ On a computer the email is the page too. **From**, **To**, **Subject** and the *
 
 **Getting around Email.** On a laptop or desktop, Email has its own menu on the left: Home, Emails, Sequences, Audiences, Results and Settings. On a phone the same six sit in a row of tabs at the top.
 
+**Ask Vera while you design.** In the email designer, the panel beside your email has three tabs: Checks, Design and **Vera**. Ask Vera for anything, like "add a line about bringing a friend", and she suggests one paragraph in a dashed box, which means it is not in your email yet. Tap **Shorter**, **Warmer**, **Clearer** or **Try again** to change it, and **Use this** to add it. If you picked a text block first, it goes after your words there. Undo takes it back out.
+
 **Email Home.** Home starts with Vera and the quick starts, then Needs you (approvals and anything that did not send, or a note that nothing needs you), what is coming up and who it goes to, what your emails brought, and the sequences that are running.
 
 **The Emails list.** Every email sits in one table: the subject and who it went to, its status, when it was edited, sends or went out, and how many people clicked and replied. The menu at the end of each row duplicates, moves back to drafts, deletes a draft or opens its results. Ask Vera to draft takes you to the box on Home where Vera writes a first draft from one sentence.

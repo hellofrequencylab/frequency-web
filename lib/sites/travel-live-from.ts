@@ -71,6 +71,9 @@ export interface TravelLiveInput {
   products: readonly CommerceProduct[]
   /** The team's public posts, newest first, or null when nobody outside may read the wall. */
   posts: readonly TravelPostSource[] | null
+  /** A trip's own page (LIVE-4910): the slug of the upcoming trip the page is about. Its rooms, deposit and counts are read in
+   *  place of the next trip's. A slug that is not an upcoming trip is ignored and the next trip leads. */
+  focus?: string | null
 }
 
 const DEPOSIT = /\bdeposit\b/i
@@ -152,7 +155,10 @@ export function travelShopRows(products: readonly CommerceProduct[]): { cards: C
 
 export function travelLiveFrom(input: TravelLiveInput): TravelLive {
   const upcoming = input.events.filter((e) => !e.isCancelled)
-  const next = upcoming[0]
+  // On a trip's own page the trip in the address takes the next trip's place; anywhere else the soonest trip leads.
+  const focused = input.focus ? upcoming.findIndex((e) => e.slug === input.focus) : -1
+  const lead = focused >= 0 ? focused : 0
+  const next = upcoming[lead]
   const { rooms, closed } = roomsOf(next, input.tiers, input.now)
   // The next trip's count comes from its rooms when every room is counted; any other trip keeps its own capacity and going.
   const counted = rooms.length > 0 && rooms.every((r) => r.left !== null)
@@ -160,9 +166,9 @@ export function travelLiveFrom(input: TravelLiveInput): TravelLive {
   const nextPrice = roomFloorLabel(input.tiers, rooms)
   const trips: TravelLiveTrip[] = upcoming.map((e, i) => ({
     id: e.id, slug: e.slug, title: e.title, startsAt: e.startsAt, endsAt: e.endsAt ?? null, location: e.location ?? null, description: e.description ?? null,
-    capacity: e.capacity ?? null, going: e.going, priceLabel: e.priceLabel ? (i === 0 && nextPrice ? nextPrice : grouped(e.priceLabel)) : null, coverUrl: e.coverUrl ?? null, coverFocus: e.coverFocus ?? null, isCancelled: false,
-    ...(i === 0 && roomsLeft !== null ? { left: roomsLeft } : {}),
-    ...(i === 0 && rooms.length > 0 && (closed || roomsLeft === 0) ? { status: roomsLeft === 0 ? ('soldout' as const) : ('closed' as const) } : {}),
+    capacity: e.capacity ?? null, going: e.going, priceLabel: e.priceLabel ? (i === lead && nextPrice ? nextPrice : grouped(e.priceLabel)) : null, coverUrl: e.coverUrl ?? null, coverFocus: e.coverFocus ?? null, isCancelled: false,
+    ...(i === lead && roomsLeft !== null ? { left: roomsLeft } : {}),
+    ...(i === lead && rooms.length > 0 && (closed || roomsLeft === 0) ? { status: roomsLeft === 0 ? ('soldout' as const) : ('closed' as const) } : {}),
   }))
   // A past trip prints how many went, so its group is the count of people who went, never the room it had.
   const past: TravelLiveTrip[] = input.past
@@ -184,6 +190,7 @@ export function travelLiveFrom(input: TravelLiveInput): TravelLive {
 
   return {
     trips,
+    ...(focused >= 0 && next ? { focus: next.id } : {}),
     past,
     rooms: { on: rooms.length > 0, rows: rooms },
     deposit: depositOf(next, input.tiers),

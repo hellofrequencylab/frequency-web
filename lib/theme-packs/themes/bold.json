@@ -1,0 +1,91 @@
+{
+  "theme": "bold",
+  "label": "Bold",
+  "level": "theme",
+  "description": "Bold's element pack: cyan and the four season colours, no theme-only pieces.",
+  "tokens": {
+    "source": "lib/sites/editor/theme-contract.json",
+    "series": [
+      "#00A6C8",
+      "#D4703E",
+      "#97A3D4",
+      "#93B57A",
+      "#DDB24E"
+    ],
+    "fill": "linear-gradient(120deg,#97A3D4,#00A6C8 55%,#D4703E)"
+  },
+  "fonts": {
+    "display": "Sofia Sans Extra Condensed",
+    "body": "Barlow",
+    "accent": "Barlow"
+  },
+  "variants": {
+    "stats": [
+      "grid-4",
+      "grid-2",
+      "cards"
+    ],
+    "steps": [
+      "numbered"
+    ],
+    "timeline": [
+      "vertical"
+    ],
+    "comparison": [
+      "columns"
+    ],
+    "meter": [
+      "tide"
+    ],
+    "bar": [
+      "single"
+    ],
+    "donut": [
+      "ring"
+    ],
+    "iconList": [
+      "rows"
+    ],
+    "pictogram": [
+      "icons"
+    ],
+    "quote": [
+      "pull"
+    ]
+  },
+  "pack": [],
+  "presets": [
+    {
+      "id": "year-in-numbers",
+      "label": "Our year in numbers",
+      "blocks": [
+        "Infographic:stats",
+        "Infographic:bar",
+        "Infographic:quote"
+      ]
+    },
+    {
+      "id": "three-steps",
+      "label": "How it works in 3 steps",
+      "blocks": [
+        "Infographic:steps"
+      ]
+    },
+    {
+      "id": "event-schedule",
+      "label": "Event schedule",
+      "blocks": [
+        "Infographic:timeline"
+      ]
+    },
+    {
+      "id": "fundraiser-goal",
+      "label": "Fundraiser goal",
+      "blocks": [
+        "Infographic:meter",
+        "Infographic:stats",
+        "Infographic:iconList"
+      ]
+    }
+  ]
+}

@@ -30,5 +30,11 @@
         "names"
       ]
     }
+  },
+  "elements": {
+    "source": "lib/theme-packs/themes/frequency.json",
+    "platform": [
+      "lib/theme-packs/platform/frequency.json"
+    ]
   }
 }

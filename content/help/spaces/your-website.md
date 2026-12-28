@@ -8,7 +8,7 @@ published: 2026-10-12
 updated: 2026-12-28
 audience: member
 featureKeys: [website, pages]
-keywords: [site builder, custom domain, themes, publish my site, web address, dns, landing page, fonts]
+keywords: [infographic, chart, numbers, site builder, custom domain, themes, publish my site, web address, dns, landing page, fonts]
 status: published
 ---
 
@@ -58,6 +58,10 @@ is included with Collective and Network. Prices are on the [pricing page](/prici
 A visitor never gets bounced back to Frequency. Links to your own pages stay on your website, and
 Book or Contact opens your website's own page. The only Frequency links are the ones clearly
 labelled as Frequency, like the On Frequency section and the credit in the footer.
+
+On a Travel website with The trip page, every upcoming trip gets a page of its own. Tap a trip card and
+you land on that trip's page, with its own dates, rooms, deposit and booking button. The trip page in
+your menu still shows your next trip.
 
 ## Pick a theme
 
@@ -136,6 +140,8 @@ In the builder you can:
 - Edit **Header and navigation**, **Footer**, **Page settings** and **SEO and sharing**.
 - Use **Undo**, **Redo** and **Save draft** as you go.
 
+When you switch themes, a piece made only for the old theme turns into the plain block closest to it, like a Wildheart ornament becoming a divider. Pieces with no plain match stay as they are. The builder tells you what changed, and **Undo** puts it all back.
+
 Theme and global styles go live as soon as you pick them. Everything else waits for you to publish.
 
 ### Start from a kit
@@ -171,6 +177,39 @@ heading, line, picture or button in it, and drag or resize it the same way. The 
 lists what is in the section, opens **Position and size** for the one you pick, and **Put this
 section back as the theme drew it** undoes your moves on that device. Moves show on your live site
 after you publish.
+
+### Add an infographic
+
+The **Add** tab sorts everything you can add into tabs: **Sections**, **Elements**, **Live data**
+(blocks that fill from your Space), **Infographics** and **This theme** (pieces made only for your
+theme). Searching looks across every tab.
+
+Open **Add**, then **Infographics**. Pick the kind that fits what you want to show:
+
+| Kind | Good for |
+|---|---|
+| **Numbers** | A few headline figures, four across, two across or as cards |
+| **Steps** | How something works, in up to six steps |
+| **Timeline** | A schedule or a day, top to bottom |
+| **Comparison** | Ways to join side by side. Type **yes** or **no** in a cell for a mark |
+| **Goal meter** | Progress toward a goal, like a fundraiser |
+| **Bar chart** | One number per month, week or group |
+| **Donut** | How a whole splits up. The percentages are worked out for you |
+| **Icon list** | What each gift or tier gives, with an icon each |
+| **Pictogram** | "8 in 10" as a row of icons |
+| **Pull quote** | Words a real person said, with their name |
+
+To add a few at once, pick a **Ready-made set** at the top of the Infographics tab, like **Our year in
+numbers** (numbers, a bar chart and a quote) or **Fundraiser goal**. The set goes in where you clicked
+**+ Add**, in order, and one **Undo** takes it all back out.
+
+Every infographic starts with empty numbers, never made-up ones. An empty number shows as a dashed
+**needs a number** tag, and you cannot publish until each one is filled. Add a **Source** so visitors
+know where the numbers come from; without one the figure says **needs a source**.
+
+Screen readers hear your **Describe it** words, or the data read out when you leave that empty, and
+every figure has a **See the data** table under it. The figure takes your theme's colours and
+fonts, so it still fits if you switch themes. Default, Bold and Wildheart each give charts their own set of colours.
 
 For the menu and logo, see [Your menu and logo](/help/spaces/menu-and-logo).
 
@@ -217,7 +256,8 @@ and they never leave your site. The receipt goes to that email.
 
 Set up the fund under **Money**, then **Donations**. If you hide the fund or it cannot take gifts
 yet, the Give page and its menu link go away on their own. A page of your own named Give always
-stands instead of this one.
+stands instead of this one. While the Give page is up, your site's sitemap lists it too, so search
+engines can find it.
 
 To ask for gifts on any page, add the **Give** section in the website builder (under **More**,
 "Ask for a gift"). It holds your heading, a line or two, a few amounts and one button. Each amount

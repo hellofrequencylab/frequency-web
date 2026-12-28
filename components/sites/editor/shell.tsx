@@ -17,6 +17,7 @@ import type { SiteHasRows } from '@/lib/sites/site-functions'
 import { useLayerTouchDrag } from '@/lib/builder/use-layer-touch-drag'
 import { resetDocumentPlacements, sectionDeviceLayout } from '@/lib/sites/editor/layout'
 import { pendingChangeLabels, publishChecks } from '@/lib/sites/editor/publish-checks'
+import { packChangeLine, swapPackItems, type PackChange } from '@/lib/theme-packs/packs'
 import { websiteThemeVars, WEBSITE_TOKEN_CSS } from '@/lib/sites/editor/theme'
 import { WEBSITE_PAGE_TEMPLATES, websiteTemplateSections } from '@/lib/sites/editor/templates'
 import { KitLibrary, starterKits } from './kit-library'
@@ -30,7 +31,8 @@ import { ThemeDraftsPanel } from './theme-drafts-panel'
 import { THEME_DRAFT_NAME, activeThemeDraftId, addThemeDraft, draftDials, draftLook, liveThemeDraftId, removeThemeDraft, renameThemeDraft, switchThemeDraft, themeDrafts } from '@/lib/sites/editor/theme-drafts'
 import type { KitChanges } from '@/lib/sites/kits/apply'
 import type { KitApplyMode, KitNiche } from '@/lib/sites/kits/types'
-import { editorBlockMeta, editorPickerGroups, VERA_SUGGESTIONS } from '@/lib/sites/editor/block-meta'
+import { editorBlockMeta, VERA_SUGGESTIONS } from '@/lib/sites/editor/block-meta'
+import { addablePresets, addPanelTabs, infographicRow, type AddTab } from '@/lib/sites/editor/add-panel'
 import { slotPanelModel } from '@/lib/sites/editor/slot-panel'
 import { readSlots } from '@/lib/spaces/content-slots'
 import { SlotsPanel } from './slots-panel'
@@ -269,6 +271,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const [pageMenu, setPageMenu] = useState(false)
   const [modal, setModal] = useState<'publish' | 'templates' | 'insert' | 'delete-page' | 'menu' | 'theme' | 'layouts' | null>(null)
   const [filter, setFilter] = useState('')
+  const [addTab, setAddTab] = useState<AddTab>('Sections')
   // PICK YOUR LOOK (LIVE-2043): a website that has never been saved or published (the page says so: `firstOpen`) opens on the first-pick sheet. A skip
   // or an open marks it seen on this browser, and any pick saves the draft, so it does not come back.
   const firstPickKey = `fq-first-pick:${host}`
@@ -419,6 +422,11 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const [layerFocus, setLayerFocus] = useState<string | null>(null)
   const layerStop = layerFocus && layerRows.some((row) => row.id === layerFocus) ? layerFocus : layerTabStop(layerRows, selectedId)
   const groups = useMemo(() => derivePickerGroups(config, page.doc, 'website', canvasTheme), [page.doc, config, canvasTheme])
+  // The Add panel's tabs (ADR-1739 L2): the same palette, sorted by what the owner wants to add, plus the theme's
+  // ready-made infographic sets. Presets read the site theme id (the pack keys), the one being tried on first.
+  const addTabs = useMemo(() => addPanelTabs(config, groups), [config, groups])
+  const addPresets = useMemo(() => addablePresets(tryId ?? lookStyle.theme, addTabs), [tryId, lookStyle.theme, addTabs])
+  const shownAddTab = addTabs.some((t) => t.tab === addTab) ? addTab : addTabs[0]?.tab
   const activeComments = page.comments.filter((c) => !c.resolved)
   const changedPages = draft.pages.filter((p) => {
     const published = persisted.published?.pages.find((b) => b.slug === p.slug)
@@ -457,6 +465,8 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     document.addEventListener('focusout', end)
     return () => document.removeEventListener('focusout', end)
   }, [])
+  /** A block type's defaults and field keys, for a theme switch that swaps a theme-only piece to its fallback. */
+  const packDefaults = (type: string) => { const c = config.components[type]; return c ? { props: { ...(c.defaultProps ?? {}) }, keys: Object.keys(c.fields ?? {}) } : null }
   const blockName = (id: string | null | undefined, doc = page.doc) => { const type = id ? findBlockDeep(doc, config, id)?.type : undefined; return type ? config.components[type]?.label ?? type : 'Section' }
   /** The snapshot with this page's document replaced: stale layout positions and comments on removed blocks drop out. */
   function withPageDoc(snapshot: WebsiteSnapshot, doc: Data): WebsiteSnapshot {
@@ -558,6 +568,23 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     const doc = at === null ? added.data : moveBlockTo(added.data, config, added.id, { parentId: null, slotKey: null, index: at })
     updateDoc(doc, { label: `Added ${config.components[type]?.label ?? type}` }); select(added.id); setCreatedId(added.id); setModal(null); setInsertAt(null); if (FQ_EDITOR) { setTab('Layers'); say(`${config.components[type]?.label ?? type} added`) }
   }
+  /** A ready-made set (a theme pack preset): its blocks go in together, in order, at the insert point, as one undo step. */
+  function pickPreset(preset: { label: string; types: string[] }) {
+    const selectedIndex = selectedId ? page.doc.content.findIndex((block) => block.props.id === selectedId) : -1
+    let at = insertAt ?? (FQ_EDITOR && selectedIndex >= 0 ? selectedIndex + 1 : null)
+    let doc = page.doc
+    const ids: string[] = []
+    for (const type of preset.types) {
+      const added = addBlock(doc, config, type)
+      if (!added.id) continue
+      doc = at === null ? added.data : moveBlockTo(added.data, config, added.id, { parentId: null, slotKey: null, index: at })
+      if (at !== null) at += 1
+      ids.push(added.id)
+    }
+    if (!ids.length) return
+    updateDoc(doc, { label: `Added ${preset.label}` }); select(ids[0]); setCreatedId(ids[0]); setModal(null); setInsertAt(null)
+    if (FQ_EDITOR) { setTab('Layers'); say(`${preset.label} added: ${ids.length} ${ids.length === 1 ? 'section' : 'sections'}. Fill in the numbers before you publish.`) }
+  }
   function action(id: string, kind: 'up' | 'down' | 'copy' | 'comment' | 'delete' | 'hide') {
     if (kind === 'comment') { setSelectedId(id); setPanel('comments'); openRight(); return }
     if (kind === 'hide') { const display = sectionDeviceLayout(page.doc, id, device); updateDisplay(id, { ...display, hidden: !display.hidden }); return }
@@ -619,9 +646,17 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   function pickTheme(t: (typeof SITE_THEME_DEFS)[number]) {
     const theme = EDITOR_THEME[t.id]
     if (theme === draft.theme) return
-    // DRAFT ONLY: the live site keeps its theme until this draft is published.
-    commit({ ...draft, theme, look: undefined, pages: draft.pages.map((item) => ({ ...item, doc: resetDocumentPlacements(item.doc) })) }, { label: 'Theme' })
-    say('Theme changed in this draft')
+    // DRAFT ONLY: the live site keeps its theme until this draft is published. Theme-only pieces of another theme's
+    // element pack swap to their fallbacks in the same undo step, and the message lists them (ADR-1739 rule 4).
+    const changes: PackChange[] = []
+    const pages = draft.pages.map((item) => {
+      const swapped = swapPackItems(item.doc, t.id, packDefaults)
+      changes.push(...swapped.changes)
+      return { ...item, doc: resetDocumentPlacements(swapped.doc) }
+    })
+    commit({ ...draft, theme, look: undefined, pages }, { label: 'Theme' })
+    const line = packChangeLine(changes, (type) => config.components[type]?.label ?? type)
+    say(line ? `Theme changed in this draft. ${line}` : 'Theme changed in this draft')
   }
   /** One global style on the ACTIVE draft. It is saved with the draft and goes live when the draft is published. */
   function setLook(key: SiteLookKey, value: string | null) {
@@ -884,10 +919,20 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
       {node.slots.map((slot) => { const dropKey = `${node.id}:${slot.key}`; return <div key={slot.key}><span {...layerDropAttrs(dropKey, { parentId: node.id, slotKey: slot.key, index: slot.children.length })} className={`${k('we-layer-slot')}${dropId === dropKey ? ' we-layer-drop' : ''}`} style={{ paddingLeft: 24 + depth * 14 }} onDragOver={(event) => { event.preventDefault(); event.stopPropagation(); if (dropId !== dropKey) setDropId(dropKey) }} onDragLeave={() => setDropId(null)} onDrop={(event) => dropIntoSlot(event, node.id, slot.key, slot.children.length)}>{slot.label}{slot.children.length === 0 && <small className="we-layer-empty"> · Empty. Drag a block here.</small>}</span>{renderLayers(slot.children, node.id, slot.key, depth + 1)}</div> })}
     </div>)
   }
+  const blockTile = (c: (typeof groups)[number]['items'][number]) => {
+    const ig = infographicRow(c.type)
+    return ig
+      ? <button key={c.type} type="button" className="row" disabled={c.disabled} title={c.disabled ? c.reason : undefined} onClick={() => pickBlock(c.type)}><span className="ic"><FqIcon name={ig.icon} /></span><span className="t">{ig.label}<small>{ig.line}</small></span></button>
+      : <button key={c.type} type="button" className="blk" disabled={c.disabled} title={c.disabled ? c.reason : undefined} onClick={() => pickBlock(c.type)}><span className="th" aria-hidden><i className="a s" /><i className="w" /><i /></span>{c.label.replace(' (all themes)', '')}<small>{editorBlockMeta(config, c.type).live ? 'From your Space' : 'Editable'}</small></button>
+  }
   const palette = FQ_EDITOR ? <>
     <label className="search"><FqIcon name="search" /><span className="sr-only">Search blocks</span><Input placeholder="Search blocks" value={filter} onChange={(e) => setFilter(e.target.value)} /></label>
     {insertAt !== null && <div className="note">Adding at position <b>{insertAt + 1}</b>. Pick a block.</div>}
-    {editorPickerGroups(config, groups).map((group) => { const items = group.items.filter((c) => c.label.toLowerCase().includes(filter.toLowerCase())); return items.length ? <div key={group.key}><div className="cap">{group.title}</div><div className="blocks">{items.map((c) => <button key={c.type} type="button" className="blk" disabled={c.disabled} title={c.disabled ? c.reason : undefined} onClick={() => pickBlock(c.type)}><span className="th" aria-hidden><i className="a s" /><i className="w" /><i /></span>{c.label.replace(' (all themes)', '')}<small>{editorBlockMeta(config, c.type).live ? 'From your Space' : 'Editable'}</small></button>)}</div></div> : null })}
+    {!filter && addTabs.length > 1 && <div className="seg wrap" role="tablist" aria-label="What to add">{addTabs.map(({ tab: t }) => <button type="button" role="tab" key={t} aria-selected={shownAddTab === t} className={on(shownAddTab === t).trim() || undefined} onClick={() => setAddTab(t)}>{t}</button>)}</div>}
+    {addTabs.filter((t) => filter || t.tab === shownAddTab).map((t) => <div key={t.tab} role={filter ? undefined : 'tabpanel'} aria-label={filter ? undefined : t.tab}>
+      {!filter && t.tab === 'Infographics' && addPresets.length > 0 && <div><div className="cap">Ready-made sets</div>{addPresets.map((p) => <button key={p.id} type="button" className="row" onClick={() => pickPreset(p)}><span className="ic"><FqIcon name="layers" /></span><span className="t">{p.label}<small>{p.types.map((type) => infographicRow(type)?.label ?? type).join(', ')}</small></span></button>)}</div>}
+      {t.groups.map((group) => { const items = group.items.filter((c) => c.label.toLowerCase().includes(filter.toLowerCase())); return items.length ? <div key={group.key}><div className="cap">{group.title}</div>{items.some((c) => infographicRow(c.type)) ? items.map(blockTile) : <div className="blocks">{items.map(blockTile)}</div>}</div> : null })}
+    </div>)}
   </> : <>
     <label className="we-field"><span className="sr-only">Filter sections</span><Input variant="seamless" className="we-search" placeholder="Type to filter sections" value={filter} onChange={(e) => setFilter(e.target.value)} /></label>
     {groups.map((group) => <div key={group.key}><div className="we-caption">{group.title}</div>{group.items.filter((c) => c.label.toLowerCase().includes(filter.toLowerCase())).map((c) => <button key={c.type} type="button" className="we-row" disabled={c.disabled} onClick={() => pickBlock(c.type)}><span>{/^(Space|Live)/.test(c.type) ? <Radio size={16} /> : <Plus size={16} />}</span><span>{c.label}</span></button>)}</div>)}

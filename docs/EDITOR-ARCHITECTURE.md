@@ -904,8 +904,23 @@ presets); roles never raw values; every theme ships a manifest and every pack it
 infographics are a typed envelope `{ kind, title, items, source, variant, describe }` rendered on the
 server with the design package's DOM and `.ig-*` classes; every number is nullable and a null blocks
 publish; Vera drafts the envelope only and code verifies every number. It builds E1 (`defineBlock`) and
-E6 (the presets-first inserter) from this document; L0 to L5 there map onto those phases. Nothing is
-built until the design package lands and the owner starts it (ADR-1403).
+E6 (the presets-first inserter) from this document; L0 to L5 there map onto those phases. The package
+landed (design_handoff/frequency/design_handoff_element_library) and the owner started the build on 2026-12-27;
+what is done lives in the backlog, never here.
+
+Where the pieces live:
+
+| Piece | File | Notes |
+|---|---|---|
+| L0 envelope | `lib/infographics/envelope.ts` | Zod schema per kind, nullable numbers, starters with empty numbers, `missingNumbers`, the data table and text projection |
+| L3 blocks | `components/page-editor/blocks/infographic.tsx` | One website block per kind (`InfographicStats` ... `InfographicQuote`), one server renderer, the package DOM and `.ig-*` classes |
+| Sheet | `components/sites/infographics-css.ts` | The package CSS ported selector for selector onto `--ig-*` aliases declared from the core token contract; emitted only on a page that holds one |
+| L1 element packs | `lib/theme-packs/` | `themes/<site theme>.json` per theme (series palette, fill, fonts, layouts per kind, theme-only pieces with fallbacks, presets), `platform/frequency.json` is the package's own manifest verbatim; `packs.ts` validates them, fills `--ig-s1..5` and `--ig-fill`, and swaps theme-only pieces on a theme switch (`swapPackItems`, one undo step, listed in the editor's message). Theme manifests point at the pack (`elements`) |
+| L2 Add panel | `lib/sites/editor/add-panel.ts` | The website editor's Add tab sorts the palette (`derivePickerGroups`, already scoped to surface and theme) into tabs Sections, Elements, Live data, Infographics, This theme, by registry category; Infographics leads with the theme's ready-made sets (`presetsFor`), added in one undo step (`pickPreset` in the shell). Saved waits for L5 |
+| Publish gate | `lib/sites/editor/publish-checks.ts` | `sectionNullNumbers` counts an infographic's empty numbers, so they hold Publish like the figures row |
+
+The blocks are website-only (`palette-scope.ts`, category `infographics`). The page-editor blocks are not entity
+blocks, so `defineBlock` (E1) does not adopt them; the envelope schema is their contract.
 
 ## Website builder handoff seam
 
