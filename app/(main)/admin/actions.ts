@@ -24,6 +24,7 @@ import { assignTraining } from '@/lib/onboarding/training'
 import { markWalkthroughPending } from '@/lib/walkthroughs/progress'
 import { promotionStepsCrossed, ROLE_PROMOTION_SLUG } from '@/lib/walkthroughs/role-promotion'
 import { authorizeAction } from '@/lib/admin/guard'
+import { requireStaffAal2 } from '@/lib/auth/mfa'
 import { logAdminAction } from '@/lib/admin/audit'
 import { CIRCLE_REMOVED_MESSAGE, isCircleRemovedRaise } from '@/lib/circles/removal'
 import { circleInviteToken } from '@/lib/circles/join'
@@ -59,9 +60,16 @@ async function requireScopedManage<T extends { community_role: CommunityRole; we
 ): Promise<T> {
   if (!caller) throw new Error('Unauthorized')
   if (hasScopeCap) return caller // manages this specific scope
-  if (isStaff(caller.webRole)) return caller // platform staff (web_role admin/janitor, ADR-208) — global
+  // Global staff reach needs the two-step session too (SEC-057); a scope manager is not staff.
+  if (isStaff(caller.webRole)) {
+    await requireStaffAal2({ mode: 'throw' })
+    return caller // platform staff (web_role admin/janitor, ADR-208) — global
+  }
   const staff = await getStaffMember().catch(() => null)
-  if (staffCan(staff?.role ?? null, staffDomain, 'write')) return caller // staff operator — global
+  if (staffCan(staff?.role ?? null, staffDomain, 'write')) {
+    await requireStaffAal2({ mode: 'throw' })
+    return caller // staff operator — global
+  }
   throw new Error('Unauthorized')
 }
 
@@ -81,6 +89,7 @@ export async function assignRole(profileId: string, role: CommunityRole) {
   if (!caller || (!isSuper && !staffCan(staff?.role ?? null, 'roles', 'write'))) {
     throw new Error('Unauthorized')
   }
+  await requireStaffAal2({ mode: 'throw' }) // SEC-057
   // 'admin' / 'janitor' on the community ladder open nothing (ADR-208: staff is web_role +
   // team_members). Granting them used to save a dead label that looked like an admin grant
   // (LIVE-3820). Refuse with the way to the real door instead.
@@ -118,6 +127,7 @@ export async function assignWebRole(profileId: string, role: 'none' | 'moderator
   const staff = await getStaffMember().catch(() => null)
   const isSuper = !!caller && (isJanitor(caller.webRole) || staff?.role === 'owner')
   if (!caller || !isSuper) throw new Error('Unauthorized')
+  await requireStaffAal2({ mode: 'throw' }) // SEC-057
   if (role !== 'none' && role !== 'moderator') {
     throw new Error('This grant only sets or clears Platform moderator.')
   }
@@ -161,6 +171,7 @@ export async function deactivateMember(profileId: string) {
   // circle disable ANY account platform-wide via a crafted profileId.
   const caller = await getCallerProfile()
   if (!caller || !isJanitor(caller.webRole)) throw new Error('Unauthorized')
+  await requireStaffAal2({ mode: 'throw' }) // SEC-057: the proxy's /admin check is not the only lock
   await refuseJanitorTarget(caller.webRole, profileId)
   const admin = createAdminClient()
   const { error } = await admin.from('profiles').update({ is_active: false }).eq('id', profileId)
@@ -171,6 +182,7 @@ export async function deactivateMember(profileId: string) {
 export async function updateMemberProfile(profileId: string, fd: FormData) {
   const caller = await getCallerProfile()
   if (!caller || !isJanitor(caller.webRole)) throw new Error('Unauthorized')
+  await requireStaffAal2({ mode: 'throw' }) // SEC-057: the proxy's /admin check is not the only lock
   await refuseJanitorTarget(caller.webRole, profileId)
   const admin = createAdminClient()
 
@@ -199,6 +211,7 @@ export async function updateMemberProfile(profileId: string, fd: FormData) {
 export async function reactivateMember(profileId: string) {
   const caller = await getCallerProfile()
   if (!caller || !isJanitor(caller.webRole)) throw new Error('Unauthorized')
+  await requireStaffAal2({ mode: 'throw' }) // SEC-057: the proxy's /admin check is not the only lock
   const admin = createAdminClient()
   const { error } = await admin.from('profiles').update({ is_active: true }).eq('id', profileId)
   if (error) throw new Error(error.message)
@@ -209,6 +222,7 @@ export async function reactivateMember(profileId: string) {
 export async function sendMagicLink(profileId: string) {
   const caller = await getCallerProfile()
   if (!caller || !isJanitor(caller.webRole)) throw new Error('Unauthorized')
+  await requireStaffAal2({ mode: 'throw' }) // SEC-057: the proxy's /admin check is not the only lock
 
   const admin = createAdminClient()
   const { data: profile } = await admin
@@ -241,6 +255,7 @@ export async function sendMagicLink(profileId: string) {
 export async function deleteUserAccount(profileId: string) {
   const caller = await getCallerProfile()
   if (!caller || !isJanitor(caller.webRole)) throw new Error('Unauthorized')
+  await requireStaffAal2({ mode: 'throw' }) // SEC-057: the proxy's /admin check is not the only lock
   await refuseJanitorTarget(caller.webRole, profileId)
 
   const admin = createAdminClient()
