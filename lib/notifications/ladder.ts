@@ -4,8 +4,9 @@
 //
 // A tag or a word in a thread you follow is a bell at once. If you have not read it after two
 // minutes, a push. If a TAG is still unread after twenty, one email for that thread, however many
-// tags landed in it meanwhile (the email rung is keyed per thread per half hour); a plain word in a
-// thread you follow stops at the push, because the Comments email switch is not wired. Reading the
+// tags landed in it meanwhile (the email rung is keyed per thread per half hour). A plain word in a
+// thread you follow takes the same email rung only while COMMENT_REPLY_EMAIL_ENABLED is on
+// (EMAIL-191), gated by the member's Comments email switch; with it off it stops at the push. Reading the
 // bell (read_at) or clearing it from the Inbox (archived_at) stops every later rung. Inside your
 // quiet hours nothing pushes or emails; the rung waits for the morning. The bell still rings.
 
