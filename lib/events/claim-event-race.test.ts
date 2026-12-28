@@ -8,6 +8,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('server-only', () => ({}))
 
 let writeWins = true
+// SEC-079: the event's token at the moment of the claim write (a regenerated link changes it).
+let currentToken = 'tok'
 const sideEffects: string[] = []
 
 const EVENT = {
@@ -18,6 +20,7 @@ const EVENT = {
 
 function chain(table: string) {
   let op: 'select' | 'update' | 'upsert' = 'select'
+  let tokenFilter: string | null = null
   const api: Record<string, unknown> = {}
   const self = () => api
   Object.assign(api, {
@@ -31,11 +34,16 @@ function chain(table: string) {
       sideEffects.push(`upsert:${table}`)
       return api
     },
-    eq: self, is: self, neq: self, in: self, not: self, order: self, limit: self,
+    eq: (col: string, val: unknown) => {
+      if (col === 'claim_token') tokenFilter = String(val)
+      return api
+    },
+    is: self, neq: self, in: self, not: self, order: self, limit: self,
     maybeSingle: async () => ({ data: table === 'events' ? EVENT : null, error: null }),
     then: (resolve: (v: unknown) => unknown) => {
       if (op === 'update' && table === 'events') {
-        return Promise.resolve(resolve({ data: writeWins ? [{ id: 'ev-1' }] : [], error: null }))
+        const tokenStill = tokenFilter === null || tokenFilter === currentToken
+        return Promise.resolve(resolve({ data: writeWins && tokenStill ? [{ id: 'ev-1' }] : [], error: null }))
       }
       return Promise.resolve(resolve({ data: [], error: null }))
     },
@@ -68,6 +76,7 @@ const { claimEvent } = await import('./event-drafts')
 
 beforeEach(() => {
   writeWins = true
+  currentToken = 'tok'
   sideEffects.length = 0
 })
 
@@ -82,5 +91,13 @@ describe('claimEvent — two taps on one link (SEC-067)', () => {
     const res = await claimEvent('claimer-1', 'tok')
     expect(res?.slug).toBe('sunrise-swim')
     expect(sideEffects).toContain('upsert:memberships')
+  })
+})
+
+describe('claimEvent — a link regenerated mid-claim (SEC-079)', () => {
+  it('a tap on the revoked link that raced the regeneration gets null and runs no side effect', async () => {
+    currentToken = 'tok-new'
+    expect(await claimEvent('claimer-1', 'tok')).toBeNull()
+    expect(sideEffects).toEqual([])
   })
 })
