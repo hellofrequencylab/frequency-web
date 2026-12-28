@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-198",
+  "title": "Email app Settings from the handoff canvas",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/settings.tsx",
+    "ref": "Owner 2026-12-28 03:27Z \"FOLLOW THOSE DESIGNS\" and 04:18Z \"No old screens\"; canvas D9 / P11 (Email system redesign)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Settings in the Email app opened the old Settings view. FIX: /spaces/<slug>/email/settings is canvas D9 and P11: Look (the brand plus four DS button colors, a small mail in the Space's email colors, Saved), Sending inboxes (staff on the root Space: warm-up day and daily cap, paused reason, Turn it back on for a Janitor), Sender (owner only: the Space address and its setup, sending from your own verified domain on a paid plan, back to the Frequency sender), Safety (the rules that always hold read Always on with no switch; the one switch is email for the Space: off asks first, on needs the owner's anti-spam promise, which setSpaceEmailEnabled enforces), People who left. States: Email switched off, Turning email off asks first, a Space owner sees this, Could not load. Writes are the existing gated actions (setSpaceEmailStyle, resumeOutreachInbox, identity-actions, inbox-actions, setSpaceEmailEnabled). Nav Settings opens it (EMAIL_APP_BUILT). Behind EMAIL_APP_ENABLED (off). Not built yet: a heading font choice (no stored font setting exists), a sign-off field, See the bounced addresses on a paused inbox.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-198.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (no Settings in the Email app). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
