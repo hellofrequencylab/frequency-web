@@ -112,20 +112,16 @@ export function followUpEmails(sends: readonly OneEmailSend[], events: readonly 
 }
 
 /** EMAIL-222 (D8 / P8c "Where people clicked"): the email as it went out, with a count beside each link people
- *  clicked (the same words linkLabel gives the list). Scripts and event handlers are dropped, links go nowhere (the
+ *  clicked (the same words linkLabel gives the list). Scripts and event handlers are made inert, links go nowhere (the
  *  map is a picture), and a link nobody clicked gets no badge. The colors are written in the email's own inline style,
  *  like every email the shell compiles. Pure. */
 export function markClicks(html: string, counts: ReadonlyMap<string, number>): string {
-  // Repeat until nothing changes, so a removal cannot stitch a new <script or on= together. The map also renders in
-  // an iframe with an empty sandbox, so nothing in it can run either way.
-  let safe = html
-  for (let prev = ''; prev !== safe; ) {
-    prev = safe
-    safe = safe
-      .replace(/<script\b[\s\S]*?<\/script\b[^>]*>/gi, '')
-      .replace(/<\/?script\b[^>]*>?/gi, '')
-      .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-  }
+  // Neutralize rather than delete, so no removal can stitch a new <script or on= together: a script tag's `<`
+  // becomes text and a handler is renamed to an inert data- attribute. The map also renders in an iframe with an
+  // empty sandbox, so nothing in it can run either way.
+  const safe = html
+    .replace(/<(\/?script)/gi, '&lt;$1')
+    .replace(/(\s)(on[a-z]+\s*=)/gi, '$1data-off-$2')
   return safe.replace(/<a\b([^>]*?)\bhref\s*=\s*("([^"]*)"|'([^']*)')([^>]*)>([\s\S]*?)<\/a>/gi, (_m, pre: string, _q: string, dq: string | undefined, sq: string | undefined, post: string, inner: string) => {
     const url = (dq ?? sq ?? '').replace(/&amp;/g, '&')
     const n = /^https?:/i.test(url) ? counts.get(linkLabel(url)) ?? 0 : 0
