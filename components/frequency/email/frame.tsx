@@ -16,7 +16,7 @@ const RAIL: { key: string; label: string; icon: EmailIconName; href: (slug: stri
   { key: 'overview', label: 'Overview', icon: 'home', href: (s) => `/spaces/${s}/manage` },
   { key: 'contacts', label: 'Contacts', icon: 'people', href: (s) => `/spaces/${s}/crm` },
   { key: 'events', label: 'Events', icon: 'calendar', href: (s) => `/spaces/${s}/settings/calendar` },
-  { key: 'conversations', label: 'Conversations', icon: 'chat', href: (s) => `/spaces/${s}/crm/conversations` },
+  { key: 'conversations', label: 'Conversations', icon: 'chat', href: (s) => `/spaces/${s}/email/messages` },
   { key: 'email', label: 'Email', icon: 'send', href: (s) => emailAppHref(s) },
   { key: 'memberships', label: 'Memberships', icon: 'card', href: (s) => `/spaces/${s}/settings/memberships` },
 ]

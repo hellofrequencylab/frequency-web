@@ -6,7 +6,8 @@
 
 import { spaceFunctionDef, spaceFunctionEnabled } from '@/lib/spaces/functions'
 import { consoleBack } from '@/lib/spaces/console-back'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
+import { resolveEmailApp } from '@/lib/spaces/email-app'
 import type { Metadata } from 'next'
 import { Inbox, MailQuestion, Users } from 'lucide-react'
 import { getCallerProfile } from '@/lib/auth'
@@ -86,6 +87,9 @@ export default async function SpaceConversationsPage({
   // thread or ?view=inbox keeps the full inbox below, so every saved link still lands where it did.
   const bare = !sp.id && !sp.scope && !sp.status && !sp.source && !sp.find && !sp.page && sp.view !== 'inbox'
   if (envFlag('MESSAGES_UNIFIED_ENABLED') && bare) {
+    // EMAIL-219: Messages lives in the Email app (canvas S5 / P9). This list stays for a Space whose app is locked.
+    const app = await resolveEmailApp(space.slug).catch(() => null)
+    if (app && !app.locked) redirect(`/spaces/${space.slug}/email/messages`)
     const availabilityDef = spaceFunctionDef('availability')
     const messages = await loadSpaceMessages(
       space.id,

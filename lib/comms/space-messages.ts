@@ -7,7 +7,7 @@ import { listWorkspaceConversations } from '@/lib/comms/workspace'
 import { listSpaceBookings } from '@/lib/spaces/booking'
 import { buildMessageRows, type MessageRow } from './messages-core'
 
-export async function loadSpaceMessages(spaceId: string, slug: string, viewerProfileId: string, withBookings: boolean): Promise<MessageRow[]> {
+export async function loadSpaceMessages(spaceId: string, slug: string, viewerProfileId: string, withBookings: boolean, inApp = false): Promise<MessageRow[]> {
   const [threads, bookings] = await Promise.all([
     listWorkspaceConversations({ scope: 'all', viewerProfileId, spaceId, limit: 100 }),
     withBookings ? listSpaceBookings(spaceId) : Promise.resolve([]),
@@ -17,5 +17,7 @@ export async function loadSpaceMessages(spaceId: string, slug: string, viewerPro
     `/spaces/${slug}/settings/availability`,
     threads,
     bookings.map((b) => ({ id: b.id, memberName: b.memberName, serviceName: b.serviceName, startsAt: b.startsAt, past: b.past })),
+    // EMAIL-219: in the Email app a thread opens there (S5a / P9), not in the full inbox.
+    inApp ? (id) => `/spaces/${slug}/email/messages/${encodeURIComponent(id)}` : undefined,
   )
 }

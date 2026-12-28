@@ -72,6 +72,8 @@ export function buildMessageRows(
   bookingsHref: string,
   threads: readonly MessageThreadInput[],
   bookings: readonly MessageBookingInput[],
+  /** EMAIL-219: where a thread opens, when not the full inbox's ?id= (the Email app's /email/messages/<id>). */
+  threadHref?: (id: string) => string,
 ): MessageRow[] {
   const rows: MessageRow[] = threads
     .filter((t) => t.status !== 'closed' || t.awaitingReply)
@@ -83,7 +85,7 @@ export function buildMessageRows(
       line: (t.snippet || t.subject || '').trim() || 'No words yet',
       at: t.lastActivityAt,
       waiting: t.awaitingReply,
-      href: `${threadsBase}?id=${encodeURIComponent(t.id)}`,
+      href: threadHref ? threadHref(t.id) : `${threadsBase}?id=${encodeURIComponent(t.id)}`,
     }))
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
   const upcoming = bookings
