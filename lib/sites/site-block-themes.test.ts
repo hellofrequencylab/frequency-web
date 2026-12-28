@@ -47,6 +47,8 @@ const PAGE_OWN_RENDER = new Set([
   // The infographic blocks (ADR-1739) draw themselves from the core token contract too (components/sites/infographics-css.ts).
   'InfographicStats', 'InfographicSteps', 'InfographicTimeline', 'InfographicComparison', 'InfographicMeter',
   'InfographicBar', 'InfographicDonut', 'InfographicIconList', 'InfographicPictogram', 'InfographicQuote',
+  // The smart elements (ADR-1739 v2) read the same sheet and the Space's own data (components/page-editor/blocks/smart-elements.tsx).
+  'SmartStreakArc', 'SmartStreakThread', 'SmartLayeredBars', 'SmartPodium', 'SmartOrbit', 'SmartWeave',
 ])
 
 /** Home blocks that keep the Space page's own render (inside the house `.hs-plain` band). */

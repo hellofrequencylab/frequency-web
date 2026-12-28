@@ -8,7 +8,7 @@ published: 2026-10-12
 updated: 2026-12-28
 audience: member
 featureKeys: [website, pages]
-keywords: [infographic, chart, numbers, site builder, custom domain, themes, publish my site, web address, dns, landing page, fonts]
+keywords: [infographic, live infographic, streak, circles orbit, chart, numbers, site builder, custom domain, themes, publish my site, web address, dns, landing page, fonts]
 status: published
 ---
 
@@ -198,6 +198,22 @@ numbers** (numbers, a bar chart and a quote) or **Fundraiser goal**. The set goe
 Every infographic starts with empty numbers, never made-up ones. An empty number shows as a dashed
 **needs a number** tag, and you cannot publish until each one is filled. Add a **Source** so visitors
 know where the numbers come from; without one the figure says **needs a source**.
+
+### Live infographics
+
+Under **Infographics** you also get six **Live infographics** that fill themselves from your Space, so the
+numbers are always real and you never type them:
+
+| Live infographic | What it shows |
+|---|---|
+| **Weeks in a row (arc)** and **(thread)** | How many weeks in a row something is on your calendar, from this week |
+| **Seats by month** | Seats taken and still open at your gatherings, month by month |
+| **Circles podium** | Your three biggest Circles |
+| **Circles orbit** | Everyone in your Circles, around one number |
+| **Circles weave** | Your Circles side by side, each sized by its people |
+
+They show counts only, never anyone's name. In the builder they show a note, because your numbers fill
+in on the live page. A live infographic with nothing to show yet stays hidden until it has something.
 
 Screen readers hear your **Describe it** words, or the data read out when you leave that empty, and
 every figure has a **See the data** table under it. The figure takes your theme's colours and

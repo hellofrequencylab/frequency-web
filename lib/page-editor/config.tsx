@@ -50,6 +50,7 @@ import { freeHumanWheelBlocks } from '@/components/page-editor/blocks/free-human
 import { rolesComponents, ROLE_CATEGORY_COMPONENTS } from '@/components/page-editor/blocks/roles'
 import { siteStoryComponents, SITE_STORY_CATEGORY_COMPONENTS } from '@/components/page-editor/blocks/site-story'
 import { infographicComponents, INFOGRAPHIC_BLOCK_TYPES } from '@/components/page-editor/blocks/infographic'
+import { smartComponents, SMART_BLOCK_TYPES } from '@/components/page-editor/blocks/smart-elements'
 import { DESIGN_BLOCK_TYPES } from '@/lib/page-editor/block-limits'
 
 export const config: Config = {
@@ -94,6 +95,7 @@ export const config: Config = {
     ...rolesComponents,
     ...siteStoryComponents,
     ...infographicComponents,
+    ...smartComponents,
   },
   // Left-bar grouping: standard page-builder taxonomy.
   categories: {
@@ -257,6 +259,12 @@ export const config: Config = {
     infographics: {
       title: 'Infographics',
       components: [...INFOGRAPHIC_BLOCK_TYPES],
+    },
+    // The smart elements (ADR-1739 v2, components/page-editor/blocks/smart-elements.tsx): infographics bound to the
+    // Space's own calendar and Circles, read at render so the counts are always real. Website pages only, same sheet.
+    smart: {
+      title: 'Live infographics',
+      components: [...SMART_BLOCK_TYPES],
     },
     // The site story blocks (components/page-editor/blocks/site-story.tsx, owner 2026-11-04 "make each a
     // different layout"): the founder chapters, the principle orbit and the playbook's cover, chapters and

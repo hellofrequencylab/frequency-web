@@ -13,7 +13,8 @@ describe('Add panel tabs (ADR-1739 L2)', () => {
     const all = tabs.flatMap((t) => t.groups.flatMap((g) => g.items.map((i) => i.type)))
     expect(new Set(all).size).toBe(all.length)
     expect(typesIn(tabs, 'Infographics')).toEqual(expect.arrayContaining(['InfographicStats', 'InfographicQuote']))
-    expect(typesIn(tabs, 'Infographics')).toHaveLength(10)
+    expect(typesIn(tabs, 'Infographics')).toHaveLength(16)
+    expect(typesIn(tabs, 'Infographics')).toEqual(expect.arrayContaining(['SmartStreakArc', 'SmartWeave']))
   })
 
   it('shows a theme family only on its own theme, under This theme', () => {
