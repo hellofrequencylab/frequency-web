@@ -4,10 +4,10 @@ description: Share with your Circle and join the conversation.
 category: sharing
 order: 1
 published: 2026-06-03
-updated: 2026-11-18
+updated: 2026-12-27
 audience: member
 featureKeys: [posts]
-keywords: [write a post, share a photo, poll, ask a question, reply, like, composer, journal note]
+keywords: [write a post, share a photo, poll, ask a question, reply, like, composer, journal note, share an event, event card, going]
 status: published
 ---
 
@@ -20,7 +20,7 @@ Tap the **Zap button** to open **Capture a moment**, or use the box at the top o
 - **Post.** Say something to your people.
 - **Poll.** Ask a question and add two to six options to vote on.
 - **Ask.** Put a question to your people.
-- **Share.** Pick a Practice or a Journey you are on and share it with a line of your own.
+- **Share.** Pick a Practice or a Journey you are on, or an event you said Going to, and share it with a line of your own.
 - **Photo.** Snap what you're in the middle of.
 - **Note.** A quick journal jot: what happened, what you noticed.
 - **Connect.** Met someone? Capture their card to add them, or take a fresh profile pic of yourself right there.
@@ -28,6 +28,10 @@ Tap the **Zap button** to open **Capture a moment**, or use the box at the top o
 When you're ready, tap **Post**. A Note saves with **Save note** instead.
 
 Want bold, italics, a list, or a link? Tap the little **Format** arrow under the text box and the writing tools unfold.
+
+## Share an event
+
+Put an event's link in a post (the **Share** style does it for you) and the event shows as a card right under your words: its picture, when and where, and who is going. Anyone who sees your post can tap **Go** on the card to join you. The card only shows to people who could open the event anyway, so a Circle-only event stays with its Circle.
 
 ## Know where it lands
 
