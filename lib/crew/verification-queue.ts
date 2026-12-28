@@ -32,7 +32,7 @@ const HELD_SELECT = `
  *  passes the circles they manage and sees only those circles' held completions: a circle task's
  *  completion by its circle, a global-catalogue task's by the member's active membership there.
  *  SEC-062 (Aikido AI code audit 2026-12-28): the queue used to show every host every circle's. */
-export type HeldScope = 'all' | { circleIds: string[] }
+type HeldScope = 'all' | { circleIds: string[] }
 
 const MEMBER_CAP = 1000
 
