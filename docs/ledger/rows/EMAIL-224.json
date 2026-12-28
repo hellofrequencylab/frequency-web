@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-224",
+  "title": "The old Automation page stops drawing the email pieces the Email app has",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/automation/automation-body.tsx",
+    "ref": "Owner 2026-12-28 04:18Z \"No old screens\" and 18:02Z \"Build out every element\"; audit 2026-12-28 item 7 (retire /settings/automation)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. /spaces/<slug>/settings/automation still drew Autopilot, the sequence templates and list, Waiting for your OK and the sending inboxes in old DAWN panels, beside the Email app's own screens for each (EMAIL-217 Autopilot, EMAIL-194 Sequences, EMAIL-198 Settings), under the old Email tabs. BUILT: when the Email app takes over (emailAppTakesOver), the page drops those panels and the Email tabs, says \"Your emails moved to Email\" with links to Sequences, Autopilot and (staff, root) Sending inboxes, and keeps only what Email does not draw: the rules (FlowWeb), held emails, Enroll from Deals, the funnel scorecard and Frequency's flows. With the app off nothing changes. No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-224.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main. Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
