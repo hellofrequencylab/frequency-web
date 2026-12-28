@@ -1992,7 +1992,7 @@
         "components/ui/field.tsx",
         "components/ui/checkbox.tsx"
       ],
-      "baseline": 59,
+      "baseline": 60,
       "history": [
         {
           "at": "2026-08-05",
@@ -2119,15 +2119,22 @@
           "to": 59,
           "direction": "raised",
           "reason": "LIVE-4950: the Travel Trips filter chips are CSS-only radios on a cached public site page; the kit Radio primitive draws its own amber ring and cannot sit hidden behind a themed chip label"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 59,
+          "to": 60,
+          "direction": "raised",
+          "reason": "EMAIL-190: the Email app's Vera ask box is the handoff canvas's own bare input inside section.vera (kit-email.css styles it; a field primitive's utilities would out-rank the kit layer)"
         }
       ],
       "frozen": {
         "at": "2026-12-28",
-        "value": 59,
+        "value": 60,
         "direction": "raised",
         "basis": "a76a8556a0ed",
-        "reason": "LIVE-4950: the Travel Trips filter chips are CSS-only radios on a cached public site page; the kit Radio primitive draws its own amber ring and cannot sit hidden behind a themed chip label",
-        "from": 58
+        "reason": "EMAIL-190: the Email app's Vera ask box is the handoff canvas's own bare input inside section.vera (kit-email.css styles it; a field primitive's utilities would out-rank the kit layer)",
+        "from": 59
       }
     },
     {

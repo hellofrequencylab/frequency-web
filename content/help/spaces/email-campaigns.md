@@ -34,6 +34,10 @@ When you open **Email**, you may land on **Home** first. It shows what to do nex
 
 Tap **Emails** (or **See every email**) for every email in one list: the ones you wrote and the ones in your sequences. Pick **Drafts**, **Scheduled**, **Sent** or **In a sequence**, or search by subject. Sent emails show how many people clicked and replied. Tap a row to open it. The first time you visit, Home tells you how many people can get your email.
 
+### The new Email app
+
+Email is moving into its own app at **Email** on your Space. A rail on the left gets you back to the rest of your Space, the Email menu lists Home, Emails, Sequences, Audiences, Results and Settings, and the number beside Home is how many things need you. Run more than one Space? Tap your Space at the bottom of the menu to jump to the same place in another one. On a phone, the five places sit along the bottom and Settings is behind the gear. It is opening to everyone in stages.
+
 ## Write and send a campaign
 
 1. Under **New campaign**, write a subject and your message. Leave a blank line between paragraphs. If you've saved a template, pick it to fill both in.

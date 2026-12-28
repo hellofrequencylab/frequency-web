@@ -154,6 +154,8 @@ export const KITS = {
   members: ['templates/members/app/app.css'],
   admin: ['templates/admin/admin.css'],
   editor: ['templates/admin/editor/editor.css'],
+  // The email system (EMAIL-190): the handoff canvas's email.css (Email system redesign, project/email.css).
+  email: ['templates/email/email.css'],
 }
 
 function findCore(dir) {
