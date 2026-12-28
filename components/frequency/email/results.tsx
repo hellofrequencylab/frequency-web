@@ -193,6 +193,12 @@ function Links({ view, link, pick }: { view: EmailResultView; link: string | nul
           <p>Most clicks come in the first day. Replies show up in Messages as they arrive.</p>
         </div>
       ) : (
+        <>
+        {view.mapHtml && (
+          <div className="sand em-rmap">
+            <iframe className="em-rmapf" title={`${view.subject}, with how many people clicked each link`} sandbox="" srcDoc={view.mapHtml} loading="lazy" />
+          </div>
+        )}
         <ul className="rows em-rlist">
           {view.links.map((l) => (
             <li key={l.label}>
@@ -203,6 +209,7 @@ function Links({ view, link, pick }: { view: EmailResultView; link: string | nul
             </li>
           ))}
         </ul>
+        </>
       )}
     </section>
   )

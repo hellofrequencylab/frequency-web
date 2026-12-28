@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { foldOneEmail, followUpEmails, linkLabel, sentLine } from './email-result-core'
+import { foldOneEmail, followUpEmails, linkLabel, markClicks, sentLine } from './email-result-core'
 
 describe('one email results (EMAIL-197)', () => {
   it('words a link without tracking tags', () => {
@@ -48,5 +48,18 @@ describe('follow-up audiences (EMAIL-221)', () => {
   it('is not cut to the 50 a list shows', () => {
     const many = Array.from({ length: 80 }, (_, i) => ({ email: `p${i}@x.com`, status: 'sent' }))
     expect(followUpEmails(many, [], 'quiet', null).size).toBe(80)
+  })
+})
+
+describe('where people clicked, on the email (EMAIL-222)', () => {
+  it('puts a count beside each clicked link and makes nothing clickable or runnable', () => {
+    const html = '<p>Hi</p><a href="https://x.com/seat?utm_source=e" onclick="alert(1)">Save my seat</a> <a href=\'https://x.com/none\'>Other</a><script>bad()</script>'
+    const out = markClicks(html, new Map([['x.com/seat', 38]]))
+    expect(out).toContain('Save my seat</a><span')
+    expect(out).toContain('>38</span>')
+    expect(out).not.toContain('href=')
+    expect(out).not.toContain('onclick')
+    expect(out).not.toContain('<script')
+    expect(out.match(/<span/g)?.length).toBe(1)
   })
 })

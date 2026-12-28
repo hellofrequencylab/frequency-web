@@ -722,6 +722,22 @@ export async function followUpAudienceEmails(spaceId: string, followUp: { campai
   return followUpEmails(ledger.sends, ledger.events, followUp.who, followUp.link ?? null)
 }
 
+/** EMAIL-222 (D8 / P8c "Where people clicked"): what one SENT email said, to draw it with its click counts. Gated
+ *  like the ledger read (canReadSpaceEmail) and pinned to the Space. Null when it cannot be read. */
+export async function sentCampaignContent(spaceId: string, campaignId: string): Promise<{ subject: string; body: string; preheader: string; blockJson: unknown; look: string | null } | null> {
+  if (!spaceId || !campaignId || !(await canReadSpaceEmail(spaceId))) return null
+  try {
+    const dbc = createAdminClient() as unknown as { from: (t: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
+    const { data } = (await dbc.from('campaigns').select('subject, body, preheader, block_json, look, status').eq('id', campaignId).eq('space_id', spaceId).maybeSingle()) as {
+      data: { subject: string | null; body: string | null; preheader: string | null; block_json: unknown; look: string | null; status: string } | null
+    }
+    if (!data || (data.status !== 'sent' && data.status !== 'sending')) return null
+    return { subject: data.subject ?? '', body: data.body ?? '', preheader: data.preheader ?? '', blockJson: data.block_json ?? null, look: data.look ?? null }
+  } catch {
+    return null
+  }
+}
+
 async function readCampaignLedger(spaceId: string, campaignId: string): Promise<{
   sends: { email: string; status: string }[]
   events: { email: string; kind: string; url: string | null }[]
