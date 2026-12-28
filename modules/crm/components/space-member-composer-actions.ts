@@ -19,7 +19,9 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { spaceEmailColors } from '@/lib/spaces/email-colors'
 import { DEFAULT_EMAIL_COLORS, type EmailColors } from '@/lib/email-studio/render'
 import { normalizeEmail, type SpaceRecipient } from '@/lib/spaces/email'
-import { sendSpaceEmailDraftAsConversations } from '@/lib/spaces/email-drafts'
+import { createSpaceEmailDraft, sendSpaceEmailDraftAsConversations, setSpaceEmailAudience } from '@/lib/spaces/email-drafts'
+import { resolveEmailApp } from '@/lib/spaces/email-app'
+import { emailWriteHref } from '@/lib/spaces/email-app-core'
 import { ok, fail, isError, type ActionResult } from '@/lib/action-result'
 import type { Space } from '@/lib/spaces/types'
 
@@ -187,4 +189,25 @@ export async function sendSpaceMemberMessageAction(
   const res = await sendSpaceEmailDraftAsConversations(space.id, campaignId, recipients)
   if (isError(res)) return res
   return ok({ recipientCount: res.data.recipientCount })
+}
+
+/** LIVE-4960: the Space CRM's Message member door into the Email app. With the app on for this Space and this
+ *  editor, a message to the member is a draft aimed at exactly their contact (a hand-picked audience), opened in
+ *  the app's writer; Review sends it the 1:1 way. `href: null` when the app is not on, or the member has no contact
+ *  in this Space, so the caller keeps the old composer. */
+export async function startSpaceMemberEmailInApp(slug: string, email: string): Promise<ActionResult<{ href: string | null }>> {
+  const gate = await requireSpaceEditorBySlug(slug)
+  if (!gate.ok) return fail(gate.error)
+  const { space } = gate
+  const app = await resolveEmailApp(space.slug)
+  if (!app || app.locked || app.readOnly) return ok({ href: null })
+  const address = normalizeEmail(email)
+  if (!address) return ok({ href: null })
+  const contactId = (await contactIdsByEmail(space.id, [address])).get(address)
+  if (!contactId) return ok({ href: null })
+  const created = await createSpaceEmailDraft(space.id)
+  if (isError(created)) return created
+  const aimed = await setSpaceEmailAudience(space.id, created.data.id, { contacts: [contactId] })
+  if (isError(aimed)) return aimed
+  return ok({ href: emailWriteHref(space.slug, { edit: created.data.id }) })
 }

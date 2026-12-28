@@ -120,7 +120,17 @@ export function reviewFootnote(s: { counting: boolean; blocked: boolean; pickMis
 }
 
 /** The Audiences key a stored filter speaks for, so Review can show which list is picked. Pure. */
+/** The key a hand-picked audience reads as; it matches no list, so Review names it on its own. */
+export const PICKED_KEY = 'picked'
+
+/** The words for a hand-picked audience on Review. Pure. */
+export function pickedLabel(n: number): string {
+  return n === 1 ? 'One person you picked' : `${n} people you picked`
+}
+
 export function filterKey(filter: AudienceFilter | null | undefined): string {
+  // LIVE-4960: a hand-picked message is never "everyone" (it would read as the whole list on Review).
+  if (Array.isArray(filter?.contacts)) return PICKED_KEY
   if (filter?.memberSegment) return filter.memberSegment
   if (filter?.segmentId) return `seg:${filter.segmentId}`
   if (filter?.tag) return `tag:${filter.tag}`

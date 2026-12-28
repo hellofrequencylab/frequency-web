@@ -25,10 +25,10 @@ describe('the one Emails list (EMAIL-151)', () => {
   })
 
   it('opens a draft or a failed send in the writer and the rest where they live', () => {
-    expect(rows[0].href).toBe('/spaces/cedar/settings/email?edit=d')
-    expect(rows[3].href).toBe('/spaces/cedar/settings/email?edit=f')
-    expect(rows[2].href).toBe('/spaces/cedar/settings/email?view=all#campaign-x')
-    expect(rows[4].href).toBe('/spaces/cedar/settings/automation')
+    expect(rows[0].href).toBe('/spaces/cedar/email/write/d')
+    expect(rows[3].href).toBe('/spaces/cedar/email/write/f')
+    expect(rows[2].href).toBe('/spaces/cedar/email/results/x')
+    expect(rows[4].href.startsWith('/spaces/cedar/email/sequences/')).toBe(true)
   })
 
   it('filters by tab and search', () => {

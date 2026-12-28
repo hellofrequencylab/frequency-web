@@ -51,6 +51,8 @@
 [data-design="frequency"] [data-kit="email"] .em-mo{gap:4px}
 [data-design="frequency"] [data-kit="email"] .em-mo-acts{gap:12px;margin-top:16px}
 [data-design="frequency"] [data-kit="email"] .em-clear{padding:8px 32px 32px;gap:20px}
+/* LIVE-4958: the title and its line stack, as on canvas D1 (they ran together on one line). */
+[data-design="frequency"] [data-kit="email"] .em-clear .g{display:flex;flex-direction:column;gap:2px}
 [data-design="frequency"] [data-kit="email"] .card.open.em-last{gap:24px}
 [data-design="frequency"] [data-kit="email"] .em-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 [data-design="frequency"] [data-kit="email"] .em-stats>div{gap:8px;flex-direction:column-reverse;justify-content:flex-end}
