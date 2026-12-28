@@ -70,11 +70,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: pnpm
@@ -575,7 +575,7 @@ jobs:
       #    baseline on main, anything else is the ratchet itself failing to read.
       - name: Report to a tracking issue on delta
         if: steps.audit.outputs.code != '0' || steps.advisors.outputs.code == '1' || steps.ledger.outputs.code == '1' || steps.menudrift.outputs.code == '1' || steps.livecatalog.outputs.code == '1' || steps.cron.outputs.code != '0' || steps.hcarrivals.outputs.code == '1' || steps.collective.outputs.code != '0' || steps.adoption.outputs.code != '0' || steps.backlogsweep.outputs.code != '0' || steps.dbusage.outputs.code != '0' || steps.proveit.outputs.code != '0'
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const fs = require('fs')
@@ -617,12 +617,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: pnpm
@@ -632,13 +632,13 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.SENTINEL_ANTHROPIC_API_KEY }}
         run: node scripts/sentinel-sweep.mjs sweep "$RUNNER_TEMP/sentinel.json"
       - name: Upload the audit report
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sentinel-report
           path: ${{ runner.temp }}/sentinel.json
       - name: Create repository-scoped issue token
         if: github.event_name == 'schedule' || inputs.publish
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: sentinel-token
         with:
           client-id: ${{ vars.SENTINEL_APP_CLIENT_ID }}

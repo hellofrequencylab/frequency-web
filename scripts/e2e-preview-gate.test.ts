@@ -616,7 +616,7 @@ function resolverScript(job: 'pr-compare' | 'lighthouse'): string {
   const start = wf.indexOf(`\n  ${job}:\n`)
   const step = wf.indexOf("      - name: Resolve the PR's Vercel preview URL", start)
   const body = wf.indexOf('        run: |\n', step) + '        run: |\n'.length
-  const end = wf.indexOf('\n      - uses: actions/checkout@v7', body)
+  const end = wf.indexOf('\n      - uses: actions/checkout@', body)
   expect(start).toBeGreaterThan(-1)
   expect(step).toBeGreaterThan(start)
   return wf

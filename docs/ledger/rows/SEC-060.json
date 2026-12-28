@@ -1,0 +1,19 @@
+{
+  "id": "SEC-060",
+  "title": "Only an approved practice can be public, and rejecting one takes it down",
+  "lane": "hygiene",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "docs/DEPLOY-SAFETY.md",
+    "ref": "Aikido AI code audit 2026-12-28 (owner: \"deeply integrate with our Aikido account\" and \"fix all these issues\"): Practice visibility mutations bypass review-state enforcement (admin/content/actions.ts)"
+  },
+  "detail": "Curator visibility actions set practices.is_public without checking status = 'approved', and rejection leaves is_public as it was. Public reads filter on is_public only. LIVE TODAY: no. 0 of 19 public practices are unapproved (read 2026-12-28).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-060.mjs",
+    "note": "Fails while the is_public write path skips the approved check or the reject path leaves the flag."
+  },
+  "wave": "W7"
+}

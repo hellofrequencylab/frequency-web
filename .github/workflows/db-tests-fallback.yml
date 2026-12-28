@@ -96,7 +96,7 @@ jobs:
       # Depth 2: pull_request checkout is the merge commit. Both parents let
       # list_git_files read the PR's files when /pulls/{n}/files and /compare
       # 403 (confirmed 2026-09-19 on this PR: pull-requests: read was not enough).
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2
