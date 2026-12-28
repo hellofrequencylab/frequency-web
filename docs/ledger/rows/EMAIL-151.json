@@ -6,8 +6,8 @@
   "size": "M",
   "status": "done",
   "source": {
-    "file": "components/spaces/email/emails-list.tsx",
-    "ref": "Smart email plan 3.3; design screens D2, D2f, D2h, D2k, P2"
+    "file": "components/frequency/email/emails.tsx",
+    "ref": "Smart email plan 3.3; design screens D2, D2f, D2h, D2k, P2 Was components/spaces/email/emails-list.tsx, deleted 2026-12-28 (EMAIL-209)."
   },
   "detail": "Premise re-tested (ADR-1082): true. A Space's campaigns were listed under the composer and its sequence emails only on the Automation page; nothing showed both, and no list showed clicks per email. BUILT behind EMAIL_HOME_V2_ENABLED: ?view=emails lists every campaign and every sequence email (Email N of <sequence>), with All / Drafts / Scheduled / Sent / In a sequence, a subject search, clicks (campaignClicks: distinct clicked sends per campaign, gated, fail-safe) and linked replies for sent emails, and empty and no-match states. Rows link to where each email lives (writer, full list, Automation); no new write path. The Email tabs lead with Home and Emails under the switch. Row menu (duplicate, resend to non-clickers) comes later. No migration.\n\n2026-12-28 (EMAIL-207): the old Space email screen this row built is deleted; the Email app stands in. The Emails list is the Email app's Emails screen; the old ?view=emails opens it. The row now holds EMAIL-207's probe.",
   "verify": {

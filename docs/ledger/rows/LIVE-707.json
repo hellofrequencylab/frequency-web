@@ -1,0 +1,15 @@
+{
+  "id": "LIVE-707",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-209.mjs",
+      "evidence": "The Space email policy keeps its eight sections, the daily limit the send backbone enforces and the 0.1% complaint line Results warns at (COMPLAINT_CEILING now in lib/spaces/email-health-core.ts; the old analytics panel is deleted).",
+      "checked": "2026-12-28"
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-209): the old Space email screen this row built is deleted; the Email app stands in. The Space email policy keeps its eight sections, the daily limit the send backbone enforces and the 0.1% complaint line Results warns at (COMPLAINT_CEILING now in lib/spaces/email-health-core.ts; the old analytics panel is deleted). The row now holds EMAIL-209's probe."
+  },
+  "wave": "W7"
+}

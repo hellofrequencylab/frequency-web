@@ -9,12 +9,12 @@
     "file": "lib/spaces/email-ask-actions.ts",
     "ref": "Owner card 2026-12-27 'Yes, drafts anywhere in Email' (ADR-2044); design screens D1, D2, P1; smart email plan 2.3 / 3.1"
   },
-  "detail": "Premise re-tested (ADR-1082): true. Email Home (EMAIL-150) offered only plain starts; Vera wrote nothing for a Space owner's email. BUILT (ADR-2044, widening ADR-2043 to all of Email): with EMAIL_HOME_V2_ENABLED and EMAIL_VERA_COMPOSE_ENABLED on, Home shows 'Tell Vera what you want to send'. draftEmailFromAsk gates on the switch and Space editing, re-reads the Space's name, about and next three hosted events as the caller (no address), asks Vera (Haiku, feature email-ask, budget + rate gated) and saves the draft through createSpaceCampaign; the writer opens it. parseEmailAsk drops dashes, placeholders and malformed answers. Nothing sends. No migration.",
+  "detail": "Premise re-tested (ADR-1082): true. Email Home (EMAIL-150) offered only plain starts; Vera wrote nothing for a Space owner's email. BUILT (ADR-2044, widening ADR-2043 to all of Email): with EMAIL_HOME_V2_ENABLED and EMAIL_VERA_COMPOSE_ENABLED on, Home shows 'Tell Vera what you want to send'. draftEmailFromAsk gates on the switch and Space editing, re-reads the Space's name, about and next three hosted events as the caller (no address), asks Vera (Haiku, feature email-ask, budget + rate gated) and saves the draft through createSpaceCampaign; the writer opens it. parseEmailAsk drops dashes, placeholders and malformed answers. Nothing sends. No migration.\n\n2026-12-28 (EMAIL-209): the old Space email screen this row built is deleted; the Email app stands in. Tell Vera what you want to send is on the Email app's Home (vera-ask.tsx). The row now holds EMAIL-209's probe.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/EMAIL-152.mjs",
-    "checked": "2026-12-27",
-    "evidence": "Fails on main (no Vera box). Passes after; vitest lib/ai (1293) and hidden-address passed; eslint, subset typecheck, check:admin-client, check:schema-contract, check:phantom, check:authz, check:client-boundary, check:adr and the adoption ratchet pass."
+    "cmd": "node scripts/probes/EMAIL-209.mjs",
+    "evidence": "Tell Vera what you want to send is on the Email app's Home (vera-ask.tsx).",
+    "checked": "2026-12-28"
   },
   "closed": "2026-12-27",
   "wave": "W7"

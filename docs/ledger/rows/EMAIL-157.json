@@ -6,15 +6,15 @@
   "size": "S",
   "status": "done",
   "source": {
-    "file": "components/spaces/email/email-menu.tsx",
-    "ref": "Smart email plan 3.3; design screens D2g / P2g"
+    "file": "components/frequency/email/emails.tsx",
+    "ref": "Smart email plan 3.3; design screens D2g / P2g Was components/spaces/email/email-menu.tsx, deleted 2026-12-28 (EMAIL-209)."
   },
-  "detail": "Premise re-tested (ADR-1082): true. The one Emails list (EMAIL-151) only linked each row to where it lives, so copying a sent email, pulling a scheduled one back or clearing an old draft meant leaving the list. BUILT behind EMAIL_HOME_V2_ENABLED: a ··· menu on every campaign row. See results (sent), Duplicate (new duplicateSpaceCampaign: fresh draft, same words, kind and saved audience; opens the writer), Move to drafts (scheduled; existing cancel-send path; asks once), Delete (new deleteSpaceDraftCampaign; the write matches only draft or failed, so a send in flight is never removed; asks once). Every action runs requireSpaceEditor and pins the Space. Sequence emails keep their menu on the Sequences page. Not built: Resend to people who did not click (no audience rule names non-clickers yet). No migration; nothing sends.",
+  "detail": "Premise re-tested (ADR-1082): true. The one Emails list (EMAIL-151) only linked each row to where it lives, so copying a sent email, pulling a scheduled one back or clearing an old draft meant leaving the list. BUILT behind EMAIL_HOME_V2_ENABLED: a ··· menu on every campaign row. See results (sent), Duplicate (new duplicateSpaceCampaign: fresh draft, same words, kind and saved audience; opens the writer), Move to drafts (scheduled; existing cancel-send path; asks once), Delete (new deleteSpaceDraftCampaign; the write matches only draft or failed, so a send in flight is never removed; asks once). Every action runs requireSpaceEditor and pins the Space. Sequence emails keep their menu on the Sequences page. Not built: Resend to people who did not click (no audience rule names non-clickers yet). No migration; nothing sends.\n\n2026-12-28 (EMAIL-209): the old Space email screen this row built is deleted; the Email app stands in. The Email app's Emails rows have the menu: Move to drafts and Delete draft ask first. The row now holds EMAIL-209's probe.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/EMAIL-157.mjs",
-    "checked": "2026-12-27",
-    "evidence": "Fails on main (no row menu, no duplicate or delete action). Passes after; vitest email-row-actions (4) and email-list-core passed; eslint, subset typecheck and the repo guards pass."
+    "cmd": "node scripts/probes/EMAIL-209.mjs",
+    "evidence": "The Email app's Emails rows have the menu: Move to drafts and Delete draft ask first.",
+    "checked": "2026-12-28"
   },
   "closed": "2026-12-27",
   "wave": "W7"
