@@ -11,6 +11,12 @@
 //   - Never stored: a stored signed URL is a stored expiry (lib/library/asset-urls.ts).
 //   - An outside address (Dropbox, Gumroad, a course page) is not ours to sign and is handed over as is.
 //   - A failed sign hands over the stored address and logs it: a paying buyer always gets their file.
+//   - A file in a PUBLIC bucket is copied into a private one first (SCAN-1658), at sold/<bucket>/<path>,
+//     and signed there. A signed link names its object's path, so signing in the public bucket let a buyer
+//     swap sign for public and keep a link that never expires. The private copy's path is served by no
+//     public route. The copy is made once (a second hand-over finds it there) and the seller's stored
+//     address is left alone. A file type with no private bucket to take it (a zip in site-media) is signed
+//     where it is, and logged.
 //
 // Takes the caller's client (the settle path's service client) rather than importing one, so this
 // module adds no RLS bypass of its own, and carries no server-only import so the receipt can read
@@ -59,6 +65,39 @@ export function storageObjectFromUrl(url: string, base: string): { bucket: strin
   return { bucket: decodeURIComponent(m[1]), path }
 }
 
+/** Our buckets that serve every object at /object/public/. A file sold from one of these is copied
+ *  to a private bucket before it is signed (SCAN-1658). Mirrors storage.buckets.public in production. */
+const PUBLIC_BUCKETS: ReadonlySet<string> = new Set(['avatars', 'event-media', 'library-media', 'page-media', 'posts', 'site-media'])
+
+/** The private bucket that takes a sold copy of each kind of file, by the limits each bucket allows:
+ *  library-private takes images (20270345009550), recordings-media audio and video, library-files
+ *  documents. All three have no read policy, so only a signed link opens an object. */
+const PRIVATE_BUCKET_FOR = { image: 'library-private', av: 'recordings-media', doc: 'library-files' } as const
+
+const EXT_KIND: Record<string, keyof typeof PRIVATE_BUCKET_FOR> = {
+  jpg: 'image', jpeg: 'image', png: 'image', gif: 'image', webp: 'image', avif: 'image', heic: 'image', heif: 'image', svg: 'image',
+  mp3: 'av', m4a: 'av', aac: 'av', ogg: 'av', oga: 'av', opus: 'av', wav: 'av', webm: 'av', flac: 'av', mp4: 'av', mov: 'av', m4v: 'av', ogv: 'av',
+  pdf: 'doc', txt: 'doc', md: 'doc', csv: 'doc', doc: 'doc', docx: 'doc', woff: 'doc', woff2: 'doc', ttf: 'doc', otf: 'doc',
+}
+
+/**
+ * Where a sold file is signed from: its own bucket when that is private, else the private bucket and
+ * path its copy lives at, or null when no private bucket takes its type. PURE.
+ */
+export function soldObjectHome(obj: { bucket: string; path: string }): { bucket: string; path: string; copy: boolean } | null {
+  if (!PUBLIC_BUCKETS.has(obj.bucket)) return { ...obj, copy: false }
+  const ext = obj.path.split('.').pop()?.toLowerCase() ?? ''
+  const kind = EXT_KIND[ext]
+  if (!kind) return null
+  return { bucket: PRIVATE_BUCKET_FOR[kind], path: `sold/${obj.bucket}/${obj.path}`, copy: true }
+}
+
+/** "Already there" from Storage's copy: the private copy was made on an earlier hand-over. */
+function alreadyCopied(error: { message?: string; statusCode?: string | number } | null | undefined): boolean {
+  if (!error) return false
+  return String(error.statusCode ?? '') === '409' || /already exists|duplicate/i.test(error.message ?? '')
+}
+
 function projectBase(): string {
   return (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/+$/, '')
 }
@@ -74,12 +113,25 @@ export async function signDownloadUrl(
 ): Promise<string> {
   const obj = storageObjectFromUrl(url, projectBase())
   if (!obj) return url
+  const home = soldObjectHome(obj)
+  let target = obj
+  if (!home) {
+    console.error(`${LOG} no private bucket takes this file type; signing it in its public bucket`, { bucket: obj.bucket })
+  } else if (home.copy) {
+    try {
+      const { error } = await client.storage.from(obj.bucket).copy(obj.path, home.path, { destinationBucket: home.bucket })
+      if (!error || alreadyCopied(error)) target = home
+      else console.error(`${LOG} could not copy a sold file to its private bucket; signing it where it is`, { bucket: obj.bucket, to: home.bucket, error: error.message })
+    } catch (e) {
+      console.error(`${LOG} could not copy a sold file to its private bucket; signing it where it is`, { bucket: obj.bucket, to: home.bucket, e })
+    }
+  }
   try {
-    const { data, error } = await client.storage.from(obj.bucket).createSignedUrl(obj.path, ttlSeconds)
+    const { data, error } = await client.storage.from(target.bucket).createSignedUrl(target.path, ttlSeconds)
     if (data?.signedUrl) return data.signedUrl
-    console.error(`${LOG} could not sign a download link; handing over the stored address`, { bucket: obj.bucket, error: error?.message })
+    console.error(`${LOG} could not sign a download link; handing over the stored address`, { bucket: target.bucket, error: error?.message })
   } catch (e) {
-    console.error(`${LOG} could not sign a download link; handing over the stored address`, { bucket: obj.bucket, e })
+    console.error(`${LOG} could not sign a download link; handing over the stored address`, { bucket: target.bucket, e })
   }
   return url
 }
