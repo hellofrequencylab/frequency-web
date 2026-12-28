@@ -916,6 +916,7 @@ Where the pieces live:
 | L3 blocks | `components/page-editor/blocks/infographic.tsx` | One website block per kind (`InfographicStats` ... `InfographicQuote`), one server renderer, the package DOM and `.ig-*` classes |
 | Sheet | `components/sites/infographics-css.ts` | The package CSS ported selector for selector onto `--ig-*` aliases declared from the core token contract; emitted only on a page that holds one |
 | L1 element packs | `lib/theme-packs/` | `themes/<site theme>.json` per theme (series palette, fill, fonts, layouts per kind, theme-only pieces with fallbacks, presets), `platform/frequency.json` is the package's own manifest verbatim; `packs.ts` validates them, fills `--ig-s1..5` and `--ig-fill`, and swaps theme-only pieces on a theme switch (`swapPackItems`, one undo step, listed in the editor's message). Theme manifests point at the pack (`elements`) |
+| L2 Add panel | `lib/sites/editor/add-panel.ts` | The website editor's Add tab sorts the palette (`derivePickerGroups`, already scoped to surface and theme) into tabs Sections, Elements, Live data, Infographics, This theme, by registry category; Infographics leads with the theme's ready-made sets (`presetsFor`), added in one undo step (`pickPreset` in the shell). Saved waits for L5 |
 | Publish gate | `lib/sites/editor/publish-checks.ts` | `sectionNullNumbers` counts an infographic's empty numbers, so they hold Publish like the figures row |
 
 The blocks are website-only (`palette-scope.ts`, category `infographics`). The page-editor blocks are not entity
