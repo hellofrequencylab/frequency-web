@@ -6,6 +6,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { NAV_AREA_DEFAULTS, ACCESS_LEVELS, type NavAccess } from '@/lib/nav-areas'
 import { asWebRole, isJanitor, isJanitorOnly, type WebRole } from '@/lib/core/roles'
 import { logAdminAction } from '@/lib/admin/audit'
+import { callerMayWriteRoles } from '@/lib/admin/roles-gate'
 import {
   STAFF_ROLES,
   STAFF_DOMAINS,
@@ -27,7 +28,7 @@ const staffDomain = z.enum(STAFF_DOMAINS as [StaffDomain, ...StaffDomain[]])
 // rises above the Janitor, so no area setting can lock the Janitor out.
 export async function setAreaPermission(areaKey: string, minRole: NavAccess) {
   const caller = await getCallerProfile()
-  if (!caller || !isJanitor(caller.webRole)) throw new Error('Unauthorized')
+  if (!caller || !isJanitor(caller.webRole) || !(await callerMayWriteRoles(caller))) throw new Error('Unauthorized')
 
   const parsed = parseInput(z.object({ areaKey: requiredText('Unknown area'), minRole: navAccess }), {
     areaKey,
@@ -129,7 +130,7 @@ async function writeStaffRole(
 /** Set or clear (role=null) a member's staff role. */
 export async function setStaffRole(profileId: string, role: StaffRole | null) {
   const caller = await getCallerProfile()
-  if (!caller || !isJanitor(caller.webRole)) throw new Error('Unauthorized')
+  if (!caller || !isJanitor(caller.webRole) || !(await callerMayWriteRoles(caller))) throw new Error('Unauthorized')
 
   const parsed = parseInput(z.object({ profileId: uuid, role: staffRole.nullable() }), {
     profileId,
@@ -149,7 +150,7 @@ export async function setStaffRole(profileId: string, role: StaffRole | null) {
 /** Add a member to the team by @handle, at `role`. */
 export async function addStaffMember(handle: string, role: StaffRole): Promise<{ ok: boolean; error?: string }> {
   const caller = await getCallerProfile()
-  if (!caller || !isJanitor(caller.webRole)) return { ok: false, error: 'Unauthorized' }
+  if (!caller || !isJanitor(caller.webRole) || !(await callerMayWriteRoles(caller))) return { ok: false, error: 'Unauthorized' }
 
   let parsed: { handle: string; role: StaffRole }
   try {
@@ -191,7 +192,7 @@ export async function addStaffMember(handle: string, role: StaffRole): Promise<{
 // stays a sparse OVERRIDE store and "no override == today" holds).
 export async function setCapabilityPermission(role: StaffRole, domain: StaffDomain, access: Access) {
   const caller = await getCallerProfile()
-  if (!caller || !isJanitor(caller.webRole)) throw new Error('Unauthorized')
+  if (!caller || !isJanitor(caller.webRole) || !(await callerMayWriteRoles(caller))) throw new Error('Unauthorized')
 
   const parsed = parseInput(z.object({ role: staffRole, domain: staffDomain, access: staffAccess }), {
     role,
@@ -199,6 +200,8 @@ export async function setCapabilityPermission(role: StaffRole, domain: StaffDoma
     access,
   })
   if (parsed.role === 'owner' && !isJanitorOnly(caller.webRole)) throw new Error('Only the Janitor can change the Owner row.')
+  // SEC-080 (ADR-2050): the Admin row is the grid a Site Admin follows, so only the Janitor sets it.
+  if (parsed.role === 'admin' && !isJanitorOnly(caller.webRole)) throw new Error('Only the Janitor can change the Admin row.')
 
   const db = createAdminClient()
 

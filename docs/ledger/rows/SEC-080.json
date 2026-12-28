@@ -1,0 +1,15 @@
+{
+  "id": "SEC-080",
+  "title": "A Site Admin follows the saved Roles grid on every role key",
+  "status": "done",
+  "priority": "P1",
+  "lane": "hygiene",
+  "size": "S",
+  "detail": "Aikido AI code audit issue 1579651730 (retest 2026-12-28 still open): assignRole and assignWebRole treated web_role admin as an unconditional superuser, and setStaffRole / addStaffMember / setAreaPermission / setCapabilityPermission authorized a Site Admin through isJanitor alone, so a saved Roles grid denial on the Admin row never applied. Owner ruling 2026-12-28 (card): Admins follow the Roles grid (ADR-2050). Fix: lib/admin/roles-gate.ts callerMayWriteRoles (Janitor and team Owner unconditional; others need staffCan(role,'roles','write') against a strict grid read; failed read refuses), wired into all six actions; only the Janitor changes the Admin row.\n\nSite Admins now pass the role keys only while the Roles grid gives them roles write; the Janitor and a team Owner keep them unconditionally; only the Janitor changes the Admin row (ADR-2050).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-080.mjs"
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
