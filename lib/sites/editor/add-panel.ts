@@ -3,6 +3,7 @@ import type { FqIconName } from '@/components/frequency/icon'
 import { THEME_FAMILY_CATEGORIES } from '@/lib/page-editor/palette-scope'
 import { INFOGRAPHIC_KIND_META, kindOfType, type InfographicKind } from '@/lib/infographics/envelope'
 import { presetsFor } from '@/lib/theme-packs/packs'
+import { SMART_KINDS, smartKindOfType } from '@/lib/infographics/smart'
 import { editorBlockMeta } from './block-meta'
 
 // THE ADD PANEL'S TABS (ADR-1739 L2, the Theme Element Library). The website editor's Add tab used to be
@@ -23,7 +24,7 @@ type Group<T extends Item> = { key: string; title: string; items: T[] }
 export interface AddPanelTab<T extends Item> { tab: AddTab; groups: Group<T>[] }
 
 function tabOf(config: Config, key: string, type: string): AddTab {
-  if (key === 'infographics') return 'Infographics'
+  if (key === 'infographics' || key === 'smart') return 'Infographics'
   if (THEME_FAMILY_CATEGORIES.includes(key)) return 'This theme'
   const group = editorBlockMeta(config, type).group
   return group === 'Live' ? 'Live data' : group === 'Content' || group === 'Media' ? 'Elements' : 'Sections'
@@ -62,10 +63,15 @@ const KIND_ROW: Record<InfographicKind, { icon: FqIconName; line: string }> = {
   quote: { icon: 'message', line: 'One line someone said' },
 }
 
+/** The smart elements' icon by what they read: the calendar or the Circles. */
+const SMART_ICON = { weeks: 'streak', months: 'event', circles: 'circle' } as const
+
 /** The Infographics tab's row for a block type, or null for any other block. */
 export function infographicRow(type: string): { icon: FqIconName; line: string; label: string } | null {
   const kind = kindOfType(type)
-  return kind ? { ...KIND_ROW[kind], label: INFOGRAPHIC_KIND_META[kind].label } : null
+  if (kind) return { ...KIND_ROW[kind], label: INFOGRAPHIC_KIND_META[kind].label }
+  const smart = smartKindOfType(type)
+  return smart ? { icon: SMART_ICON[SMART_KINDS[smart].binding], line: SMART_KINDS[smart].line, label: SMART_KINDS[smart].label } : null
 }
 
 /** The theme's presets that this palette can add whole: every block in it is offered and none is at its cap. */

@@ -86,12 +86,63 @@ const KINDS = `
 `
 
 /** The sheet for a page that holds infographic blocks: the active theme's contract mapping, then the figures. */
+const SMART = `
+.ig-fig .ig-streak{position:relative;width:100%;max-width:var(--s,340px);margin-inline:auto}
+.ig-fig .ig-streak::before{content:"";position:absolute;left:18%;right:18%;bottom:4%;height:55%;border-radius:50% 50% 0 0;background:radial-gradient(60% 80% at 50% 100%,color-mix(in oklab,var(--ig-s1) 32%,transparent),transparent 70%);pointer-events:none}
+.ig-fig .ig-streak svg{display:block;width:100%;height:auto;overflow:visible}
+.ig-fig .ig-streak .base{fill:none;stroke:var(--ig-track);stroke-width:14;stroke-linecap:round}
+.ig-fig .ig-streak .halo{fill:none;stroke:var(--ig-dash);stroke-width:1;stroke-dasharray:1 7;opacity:.7}
+.ig-fig .ig-streak .lit{fill:none;stroke:var(--ig-s1);stroke-width:14;stroke-linecap:round;filter:drop-shadow(0 6px 14px color-mix(in oklab,var(--ig-s1) 35%,transparent))}
+.ig-fig .ig-streak .nd{fill:var(--ig-s1);stroke:var(--ig-hole);stroke-width:3.5}
+.ig-fig .ig-streak .nt{fill:var(--ig-s1);stroke:var(--ig-hole);stroke-width:3}
+.ig-fig .ig-streak .hl{fill:none;stroke:var(--ig-s2);stroke-width:1;opacity:.6;transform-box:fill-box;transform-origin:center;animation:ig-breath 6s ease-in-out infinite}
+.ig-fig .ig-streak .nx{fill:var(--ig-node);stroke:var(--ig-dash);stroke-width:1.5;stroke-dasharray:3 3}
+.ig-fig .ig-streak .dl{font:400 italic 13px var(--ig-voice);fill:var(--ig-sub);text-anchor:middle}.ig-fig .ig-streak .dl.on{font:600 11px var(--ig-body);fill:var(--ig-ink)}
+.ig-fig .ig-streak .ct{position:absolute;left:0;right:0;bottom:6%;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.ig-fig .ig-streak .ct b{font:600 clamp(48px,5.6vw,68px)/.9 var(--ig-display);letter-spacing:-.06em;color:var(--ig-ink)}
+.ig-fig .ig-streak .ct em{font:400 italic 18px/1 var(--ig-voice);color:var(--ig-sub)}
+@keyframes ig-breath{50%{transform:scale(1.12);opacity:.25}}
+.ig-fig .ig-chain{display:flex;flex-direction:column;gap:10px}
+.ig-fig .ig-chain .tr{position:relative;display:flex;align-items:center;justify-content:space-between;height:var(--ch,64px);padding:0 4px}
+.ig-fig .ig-chain .tr::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;border-radius:2px;background:var(--ig-track)}
+.ig-fig .ig-chain .tr span{position:relative;flex:1;display:flex;justify-content:center;align-items:center;height:100%}
+.ig-fig .ig-chain .tr i{display:block;width:6px;height:6px;border-radius:999px;background:var(--ig-dash);font-style:normal}
+.ig-fig .ig-chain .done i{width:12px;height:calc(var(--h)*100%);background:linear-gradient(180deg,var(--ig-s3),var(--ig-s1) 50%,var(--ig-s2))}
+.ig-fig .ig-chain .today i{position:relative;width:26px;height:26px;border-radius:50%;background:var(--ig-orb);box-shadow:var(--ig-glow)}
+.ig-fig .ig-chain .today i::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid var(--ig-s1);animation:ig-breath 6s ease-in-out infinite}
+.ig-fig .ig-chain .dy{display:flex;justify-content:space-between;padding:0 4px}.ig-fig .ig-chain .dy em{flex:1;text-align:center;font:400 italic 13px/1 var(--ig-voice);color:var(--ig-sub)}
+.ig-fig .ig-chain .dy em.today{font:600 11px/1 var(--ig-body);color:var(--ig-ink)}
+.ig-fig .ig-bars.ig-layered i{display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:repeating-linear-gradient(45deg,var(--ig-track) 0 3px,transparent 3px 6px);box-shadow:inset 0 0 0 1px var(--ig-dash)}
+.ig-fig .ig-bars.ig-layered i b{display:block;height:var(--g);background:linear-gradient(180deg,var(--ig-s3),var(--ig-s1))}
+.ig-fig .ig-podium{display:flex;align-items:flex-end;justify-content:center;gap:28px;position:relative;padding-bottom:30px}
+.ig-fig .ig-podium::after{content:"";position:absolute;left:0;right:0;bottom:30px;border-top:1.5px dashed var(--ig-dash)}
+.ig-fig .ig-podium>div{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:14ch;text-align:center}
+.ig-fig .ig-podium .f{position:relative;width:var(--d,56px);height:var(--d,56px);border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ig-tint);color:var(--ig-strong);font:600 20px/1 var(--ig-display);box-shadow:0 0 0 3px var(--ig-hole),0 0 0 4px var(--ig-dash)}
+.ig-fig .ig-podium>div:nth-child(2) .f{width:72px;height:72px;box-shadow:0 0 0 3px var(--ig-hole),0 0 0 4.5px var(--ig-s1)}
+.ig-fig .ig-podium .r{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--ig-hole);box-shadow:0 0 0 2px var(--ig-hole),inset 0 0 0 1px var(--ig-dash);font:400 italic 14px/1 var(--ig-voice);color:var(--ig-ink)}
+.ig-fig .ig-podium b{font:600 14px/1.15 var(--ig-display);letter-spacing:-.02em;color:var(--ig-ink)}
+.ig-fig .ig-podium small{position:absolute;bottom:-26px;font:500 12px/1 var(--ig-body);color:var(--ig-sub);white-space:nowrap}
+.ig-fig .ig-orbit{--s:320px;position:relative;width:min(var(--s),100%);aspect-ratio:1;margin-inline:auto}
+.ig-fig .ig-orbit .o{position:absolute;inset:var(--i,0%);border-radius:50%;border:1px dashed var(--ig-dash);animation:ig-spin var(--t,60s) linear infinite}
+.ig-fig .ig-orbit .o:nth-child(even){animation-direction:reverse}
+.ig-fig .ig-orbit .o>i{position:absolute;inset:0;transform:rotate(var(--a,0deg));pointer-events:none}
+.ig-fig .ig-orbit .o>i::before{content:"";position:absolute;left:50%;top:0;width:var(--d,14px);height:var(--d,14px);margin:calc(var(--d,14px)/-2);border-radius:50%;background:var(--ig-orb)}
+.ig-fig .ig-orbit .core{position:absolute;inset:var(--ci,30%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--ig-orb);box-shadow:0 0 70px color-mix(in oklab,var(--ig-s1) 45%,transparent)}
+.ig-fig .ig-orbit .core b{font:600 clamp(32px,9cqi,48px)/.9 var(--ig-display);letter-spacing:-.06em;color:var(--c-on-accent)}
+.ig-fig .ig-orbit .core em{font:400 italic 14px/1.15 var(--ig-voice);color:var(--c-on-accent);max-width:12ch;margin-top:4px}
+@keyframes ig-spin{to{transform:rotate(360deg)}}
+.ig-fig .ig-weave{position:relative;width:min(var(--w,420px),100%);aspect-ratio:3/2;margin-inline:auto}
+.ig-fig .ig-weave>.c{position:absolute;left:var(--x);top:var(--y);width:var(--r);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 50% 50%,color-mix(in oklab,var(--c) 22%,transparent),color-mix(in oklab,var(--c) 8%,transparent) 70%);box-shadow:inset 0 0 0 1.5px color-mix(in oklab,var(--c) 70%,transparent);display:flex;align-items:flex-start;justify-content:center;padding-top:12%}
+.ig-fig .ig-weave>.c span{font:600 12px/1.1 var(--ig-display);letter-spacing:-.02em;color:var(--ig-ink);text-align:center;max-width:9ch}
+@media (prefers-reduced-motion:reduce){.ig-fig .ig-streak .hl,.ig-fig .ig-chain .today i::before,.ig-fig .ig-orbit .o{animation:none}}
+`
+
 export function infographicsCss(theme: WebsiteTheme): string {
   const id = contractThemeOf(theme)
-  return `${coreTokensCss(id)}\n${ROLES}${packTokenCss(id)}\n${KINDS}`
+  return `${coreTokensCss(id)}\n${ROLES}${packTokenCss(id)}\n${KINDS}${SMART}`
 }
 
 /** Does a page document hold an infographic block anywhere (nested slots included)? */
 export function docHasInfographics(doc: unknown): boolean {
-  return /"type":"Infographic[A-Z]/.test(JSON.stringify(doc ?? null))
+  return /"type":"(?:Infographic|Smart)[A-Z]/.test(JSON.stringify(doc ?? null))
 }
