@@ -1,0 +1,19 @@
+{
+  "id": "SEC-079",
+  "title": "A regenerated event claim link revokes the old one even mid-claim",
+  "lane": "hygiene",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/events/event-drafts.ts",
+    "ref": "Aikido AI code audit retest 2026-12-28 after SEC-067: claimEvent's conditional update does not require the token it read to still be the event's claim_token (Aikido issue 1579651717)"
+  },
+  "detail": "BEFORE: claimEvent read the event by claim_token, then wrote host_id with a compare-and-set on host_id and claimed_at only. A host who regenerated the link (revoking the old one) between another person's read and write could still lose the event to the old link.\n\nFIX: the claim write also filters on claim_token = the token read and status = published, so a revoked link matches no row and returns null before any side effect.\n\nClaim write filters on the token read.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-079.mjs"
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

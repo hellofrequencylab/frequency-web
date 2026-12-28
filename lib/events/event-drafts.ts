@@ -822,6 +822,10 @@ export async function claimEvent(
       ...(privateDraft ? { visibility: 'public', details: publishedDetails(ev.details, claimedAt) } : {}),
     } as never)
     .eq('id', eventId)
+    // SEC-079: the token read above must still be the event's token. A regenerated link revokes the old
+    // one, so a tap on the old link that raced the regeneration matches no row.
+    .eq('claim_token', token)
+    .eq('status', 'published')
     .is('host_id', null)
     .is('claimed_at', null)
     .select('id')
