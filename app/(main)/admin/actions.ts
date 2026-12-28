@@ -140,10 +140,15 @@ export async function assignWebRole(profileId: string, role: 'none' | 'moderator
     .select('web_role')
     .eq('id', profileId)
     .maybeSingle()
-  const current = asWebRole((prior as { web_role?: string | null } | null)?.web_role)
+  const stored = (prior as { web_role?: string | null } | null)?.web_role ?? null
+  const current = asWebRole(stored)
   if (isStaff(current)) throw new Error('This grant cannot overwrite a staff web_role.')
-  const { error } = await admin.from('profiles').update({ web_role: role }).eq('id', profileId)
+  // Compare-and-set on the web_role just checked (SEC-073): a staff grant (a Janitor making them Site
+  // Admin or Owner) landing between the check and this write must not be overwritten by a moderator flip.
+  const write = admin.from('profiles').update({ web_role: role }).eq('id', profileId)
+  const { data: changed, error } = await (stored === null ? write.is('web_role', null) : write.eq('web_role', stored)).select('id')
   if (error) throw new Error(error.message)
+  if (!changed || changed.length === 0) throw new Error('Their role changed while you were editing it. Refresh and try again.')
   await logAdminAction({
     actorId: caller.id,
     action: 'web_role.assign',

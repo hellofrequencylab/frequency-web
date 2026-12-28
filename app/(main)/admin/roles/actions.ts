@@ -72,23 +72,58 @@ async function syncSiteAdminWebRole(
 // LIVE-3842 (owner 2026-12-14): Admin gets the same role settings as the Janitor EXCEPT the top
 // role. Only the Janitor may grant the Owner (Janitor) staff role, or change / remove the staff role
 // of someone who is already Owner or Janitor, so an Admin can never hand out the top keys or lock
-// the Janitor out. Returns an error line, or null when the change may go ahead.
+// the Janitor out. Returns an error line (or null when the change may go ahead) plus, for a non-Janitor
+// caller, the team role it checked, so the write can be bound to it (SEC-073).
 async function topRoleRefusal(
   db: ReturnType<typeof createAdminClient>,
   callerWebRole: WebRole,
   profileId: string,
   role: StaffRole | null,
-): Promise<string | null> {
-  if (isJanitorOnly(callerWebRole)) return null
-  if (role === 'owner') return 'Only the Janitor can grant the Owner role.'
+): Promise<{ refusal: string | null; expect: { teamRole: string | null } | null }> {
+  if (isJanitorOnly(callerWebRole)) return { refusal: null, expect: null }
+  if (role === 'owner') return { refusal: 'Only the Janitor can grant the Owner role.', expect: null }
   const [{ data: prof }, { data: team }] = await Promise.all([
     db.from('profiles').select('web_role').eq('id', profileId).maybeSingle(),
     db.from('team_members').select('role').eq('profile_id', profileId).maybeSingle(),
   ])
   const web = asWebRole((prof as { web_role?: string | null } | null)?.web_role)
   const current = (team as { role?: string | null } | null)?.role ?? null
-  if (web === 'janitor' || current === 'owner') return 'Only the Janitor can change the Janitor\'s role.'
-  return null
+  if (web === 'janitor' || current === 'owner') return { refusal: 'Only the Janitor can change the Janitor\'s role.', expect: null }
+  return { refusal: null, expect: { teamRole: current } }
+}
+
+const CHANGED_MEANWHILE = 'Their role changed while you were editing it. Refresh and try again.'
+
+/**
+ * Write the staff role. A Janitor writes outright. Anyone else writes ONLY while the team row still holds
+ * the role topRoleRefusal checked (SEC-073): the check and the write used to be separate requests, so a
+ * Janitor making someone Owner in between had that Owner grant overwritten or removed by an Admin. Now
+ * that write matches no row and is refused. A first grant inserts, and a row that appeared meanwhile is
+ * a unique-key conflict, refused the same way. Returns an error line, or null on success.
+ */
+async function writeStaffRole(
+  db: ReturnType<typeof createAdminClient>,
+  profileId: string,
+  role: StaffRole | null,
+  expect: { teamRole: string | null } | null,
+): Promise<string | null> {
+  if (!expect) {
+    const { error } = role === null
+      ? await db.from('team_members').delete().eq('profile_id', profileId)
+      : await db.from('team_members').upsert({ profile_id: profileId, role }, { onConflict: 'profile_id' })
+    return error ? error.message : null
+  }
+  if (expect.teamRole === null) {
+    if (role === null) return null
+    const { error } = await db.from('team_members').insert({ profile_id: profileId, role })
+    if (!error) return null
+    return (error as { code?: string }).code === '23505' ? CHANGED_MEANWHILE : error.message
+  }
+  const { data, error } = role === null
+    ? await db.from('team_members').delete().eq('profile_id', profileId).eq('role', expect.teamRole).select('profile_id')
+    : await db.from('team_members').update({ role }).eq('profile_id', profileId).eq('role', expect.teamRole).select('profile_id')
+  if (error) return error.message
+  return Array.isArray(data) && data.length > 0 ? null : CHANGED_MEANWHILE
 }
 
 /** Set or clear (role=null) a member's staff role. */
@@ -102,17 +137,10 @@ export async function setStaffRole(profileId: string, role: StaffRole | null) {
   })
 
   const db = createAdminClient()
-  const refusal = await topRoleRefusal(db, caller.webRole, parsed.profileId, parsed.role)
+  const { refusal, expect } = await topRoleRefusal(db, caller.webRole, parsed.profileId, parsed.role)
   if (refusal) throw new Error(refusal)
-  if (parsed.role === null) {
-    const { error } = await db.from('team_members').delete().eq('profile_id', parsed.profileId)
-    if (error) throw new Error(error.message)
-  } else {
-    const { error } = await db
-      .from('team_members')
-      .upsert({ profile_id: parsed.profileId, role: parsed.role }, { onConflict: 'profile_id' })
-    if (error) throw new Error(error.message)
-  }
+  const writeError = await writeStaffRole(db, parsed.profileId, parsed.role, expect)
+  if (writeError) throw new Error(writeError)
   await syncSiteAdminWebRole(db, parsed.profileId, parsed.role)
   await logAdminAction({ actorId: caller.id, action: 'staff_role.set', targetType: 'profile', targetId: parsed.profileId, detail: { role: parsed.role } })
   revalidatePath('/', 'layout')
@@ -139,13 +167,11 @@ export async function addStaffMember(handle: string, role: StaffRole): Promise<{
   const db = createAdminClient()
   const { data: prof } = await db.from('profiles').select('id').eq('handle', h).maybeSingle()
   if (!prof?.id) return { ok: false, error: `No member found for @${h}.` }
-  const refusal = await topRoleRefusal(db, caller.webRole, prof.id as string, parsed.role)
+  const { refusal, expect } = await topRoleRefusal(db, caller.webRole, prof.id as string, parsed.role)
   if (refusal) return { ok: false, error: refusal }
 
-  const { error } = await db
-    .from('team_members')
-    .upsert({ profile_id: prof.id as string, role: parsed.role }, { onConflict: 'profile_id' })
-  if (error) return { ok: false, error: error.message }
+  const writeError = await writeStaffRole(db, prof.id as string, parsed.role, expect)
+  if (writeError) return { ok: false, error: writeError }
   try {
     await syncSiteAdminWebRole(db, prof.id as string, parsed.role)
   } catch (e) {
