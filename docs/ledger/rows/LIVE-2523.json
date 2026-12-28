@@ -1,0 +1,15 @@
+{
+  "id": "LIVE-2523",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-212.mjs",
+      "evidence": "The Space member composer is deleted (EMAIL-212). The row's saved-sections checks (no redirect, no Space surface reaches the staff library) live on in EMAIL-212's probe.",
+      "checked": "2026-12-28"
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-212): The Space member composer is deleted (EMAIL-212). The row's saved-sections checks (no redirect, no Space surface reaches the staff library) live on in EMAIL-212's probe. The row now holds EMAIL-212's probe."
+  },
+  "wave": "W7"
+}
