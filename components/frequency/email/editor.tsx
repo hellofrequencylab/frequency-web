@@ -27,6 +27,7 @@ import { useEmailEditor, type EditorInput, type EmailEditor } from './use-email-
 import { BlockBody, BlockTip, FormatTip, SlashMenu, choiceGlyph, slashCount, slashPick } from './editor-blocks'
 import { Icon } from './icons'
 import { EmailReviewPanel } from './review'
+import { KitInput } from './kit-field'
 
 // THE EMAIL EDITOR (EMAIL-192, canvas D3 Write + states, D4 blocks + Vera, P3 / P4 / P5 phone). One editor for every
 // Space email. Desktop: the header (back, title, save words, undo, redo, Plain or Theme, Preview, Review and send
@@ -225,11 +226,11 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
       </div>
       <div>
         <label className="l" htmlFor="em-subject">Subject</label>
-        <input id="em-subject" className="g em-envin em-subj" value={ed.subject} placeholder="What is this email about?" readOnly={readOnly} maxLength={300} onChange={(e) => ed.change({ subject: e.target.value }, { typing: 'subject' })} />
+        <KitInput id="em-subject" className="g em-envin em-subj" value={ed.subject} placeholder="What is this email about?" readOnly={readOnly} maxLength={300} onChange={(e) => ed.change({ subject: e.target.value }, { typing: 'subject' })} />
       </div>
       <div>
         <label className="l" htmlFor="em-preview">Preview line</label>
-        <input id="em-preview" className="g em-envin em-prev" value={ed.preheader} placeholder="The line people see after the subject" readOnly={readOnly} maxLength={300} onChange={(e) => ed.change({ preheader: e.target.value }, { typing: 'preheader' })} />
+        <KitInput id="em-preview" className="g em-envin em-prev" value={ed.preheader} placeholder="The line people see after the subject" readOnly={readOnly} maxLength={300} onChange={(e) => ed.change({ preheader: e.target.value }, { typing: 'preheader' })} />
       </div>
     </div>
   )
@@ -402,7 +403,7 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
         <span className="lab">Or ask for anything</span>
         {phone ? (
           <span className="in em-pvin">
-            <input type="text" value={veraAsk} onChange={(e) => setVeraAsk(e.target.value)} placeholder="Add a line about bringing a friend" />
+            <KitInput type="text" value={veraAsk} onChange={(e) => setVeraAsk(e.target.value)} placeholder="Add a line about bringing a friend" />
             <button className="ib em-pvgo" type="button" aria-label="Ask Vera" disabled={!veraTarget || !veraAsk.trim() || !veraOn} onClick={() => veraTarget && void askVera(veraTarget.nid, veraAsk.trim())}><Icon name="send" /></button>
           </span>
         ) : (
@@ -539,7 +540,7 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
                 <div className="v em-addv">
                   <label className="in search em-adds">
                     <Icon name="search" />
-                    <input type="search" aria-label="Search blocks, or ask Vera" placeholder="Search blocks, or ask Vera" value={addQuery} onChange={(e) => setAddQuery(e.target.value)} />
+                    <KitInput type="search" aria-label="Search blocks, or ask Vera" placeholder="Search blocks, or ask Vera" value={addQuery} onChange={(e) => setAddQuery(e.target.value)} />
                   </label>
                   {addQuery.trim() ? (
                     <>
@@ -598,8 +599,8 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
               {sheet === 'vera' && <div className="v em-pvera2">{veraPanel(true)}</div>}
               {sheet === 'envelope' && (
                 <div className="v em-envs">
-                  <label className="v em-g12"><span className="lab">Subject</span><input className="in" value={ed.subject} onChange={(e) => ed.change({ subject: e.target.value }, { typing: 'subject' })} /></label>
-                  <label className="v em-g12"><span className="lab">Preview line</span><input className="in" value={ed.preheader} onChange={(e) => ed.change({ preheader: e.target.value }, { typing: 'preheader' })} /></label>
+                  <label className="v em-g12"><span className="lab">Subject</span><KitInput className="in" value={ed.subject} onChange={(e) => ed.change({ subject: e.target.value }, { typing: 'subject' })} /></label>
+                  <label className="v em-g12"><span className="lab">Preview line</span><KitInput className="in" value={ed.preheader} onChange={(e) => ed.change({ preheader: e.target.value }, { typing: 'preheader' })} /></label>
                   <button className="btn full" type="button" onClick={() => { setSheet(null); setReview(true) }}>Change who gets it</button>
                 </div>
               )}
@@ -688,7 +689,7 @@ function EventPicker({ events, load, current, onPick, phone = false }: { events:
         <label key={ev.id} className={choice === ev.id ? 'radio on em-evr' : 'radio em-evr'}>
           {ev.image ? <img className="em-evth" src={ev.image} alt="" /> : <span className="ic"><Icon name="calendar" /></span>}
           <span className="g"><span className="t1 em-blk2">{ev.title}</span><span className="t2">{ev.when}</span></span>
-          <input type="radio" name="em-event" checked={choice === ev.id} onChange={() => { setChoice(ev.id); if (!phone) onPick(ev) }} />
+          <KitInput type="radio" name="em-event" checked={choice === ev.id} onChange={() => { setChoice(ev.id); if (!phone) onPick(ev) }} />
         </label>
       ))}
       <p className="t2">If the event changes, this card changes with it, right up to the send.</p>
@@ -732,7 +733,7 @@ function BlockDesign({ block, events, loadEvents, eventOpen, setEventOpen, readO
         </div>
         <label className="v em-g12">
           <span className="lab">Words on the button</span>
-          <input className="in" type="text" value={String(c.ctaLabel ?? '')} placeholder="Save my seat" readOnly={readOnly} onChange={(e) => set('ctaLabel', e.target.value)} />
+          <KitInput className="in" type="text" value={String(c.ctaLabel ?? '')} placeholder="Save my seat" readOnly={readOnly} onChange={(e) => set('ctaLabel', e.target.value)} />
         </label>
         <p className="t2">If the event changes on your calendar, this card changes with it, right up to the send.</p>
       </div>
@@ -792,7 +793,7 @@ function FieldRow({ field, value, readOnly, onChange }: { field: FieldDef; value
       {field.type === 'textarea' ? (
         <textarea className="in em-vta" rows={3} value={v} placeholder={field.placeholder} readOnly={readOnly} onChange={(e) => onChange(escapeText(e.target.value).replace(/\n/g, '<br>'))} />
       ) : (
-        <input className="in" type={field.type === 'url' ? 'url' : 'text'} value={v} placeholder={field.placeholder} readOnly={readOnly} onChange={(e) => onChange(e.target.value)} />
+        <KitInput className="in" type={field.type === 'url' ? 'url' : 'text'} value={v} placeholder={field.placeholder} readOnly={readOnly} onChange={(e) => onChange(e.target.value)} />
       )}
     </label>
   )

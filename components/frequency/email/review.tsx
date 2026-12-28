@@ -25,6 +25,7 @@ import type { EmailEditor } from './use-email-editor'
 import type { EditorBrand } from './editor'
 import { useSendQueue } from './send-queue'
 import { Icon } from './icons'
+import { KitInput } from './kit-field'
 
 // REVIEW AND SEND (EMAIL-193, canvas D5 / P6 and their states). Desktop: a drawer over the editor. Phone: its own
 // screen. Who it goes to (counted the way the send counts, with who is left out and why, and Change), when (now, the
@@ -202,7 +203,7 @@ export function EmailReviewPanel({
       <legend className="lab em-rleg">When</legend>
       {(['now', 'usual', 'pick'] as const).map((w) => (
         <label key={w} className={when === w ? 'radio on em-rradio' : 'radio em-rradio'}>
-          <input type="radio" name={`${uid}-when`} checked={when === w} onChange={() => setWhen(w)} disabled={ed.readOnly} />
+          <KitInput type="radio" name={`${uid}-when`} checked={when === w} onChange={() => setWhen(w)} disabled={ed.readOnly} />
           <span className="t1 nb">{w === 'now' ? 'Now' : w === 'usual' ? 'Tomorrow, 8:00 AM' : 'Pick a time'}</span>
           <span className="t2 g em-rr">
             {w === 'now' ? 'Starts right away' : w === 'usual' ? 'Your usual time' : when === 'pick' && at ? dayWords(at, tz) : phone ? 'Any day' : 'Any day, in your time zone'}
@@ -213,11 +214,11 @@ export function EmailReviewPanel({
         <div className="em-rpick">
           <label className="v em-rpf">
             <span className="lab">Day</span>
-            <input className="in" type="date" value={day} min={tomorrowDay(nowMs - 24 * 3600_000, tz)} onChange={(e) => setDay(e.target.value)} />
+            <KitInput className="in" type="date" value={day} min={tomorrowDay(nowMs - 24 * 3600_000, tz)} onChange={(e) => setDay(e.target.value)} />
           </label>
           <label className="v em-rpf">
             <span className="lab">Time ({zoneWord(tz, nowMs)})</span>
-            <input className="in" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            <KitInput className="in" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
           </label>
         </div>
       )}
