@@ -7,6 +7,7 @@ import type { ComponentConfig } from '@/lib/page-editor/types'
 import type { SiteLinkMap } from '@/lib/sites/house-theme'
 import { siteToday, storedWallClock } from '@/lib/sites/site-events'
 import { readTravelLive, type TravelLiveTrip, type TravelStatus } from '@/lib/sites/travel-live'
+import { tripPageHref } from '@/lib/sites/travel-trip-page'
 import type { SpaceTeamMember } from '@/lib/spaces/content-data'
 import { LINK_HINT, area, arr, cls, hrefOf, image, img, layoutOf, rel, str, text, type Common, type Props } from './midnight'
 import { MONTHS, eventHref, spaceOf } from './network-kit'
@@ -241,7 +242,8 @@ function toTrip(e: TravelLiveTrip, today: string, metadata: Props | undefined): 
     photo: img(e.coverUrl ?? ''),
     crop: e.coverFocus ?? '',
     line: (e.description ?? '').split(/\r?\n/)[0].trim(),
-    href: e.slug ? eventHref({ id: e.id, slug: e.slug, title: e.title, startsAt: e.startsAt }, metadata) : null,
+    // An upcoming trip opens its own page on a Travel site that has one (LIVE-4910); a past trip keeps the plain event page.
+    href: e.slug ? (past ? eventHref({ id: e.id, slug: e.slug, title: e.title, startsAt: e.startsAt }, metadata) : tripPageHref(e.slug, metadata?.links as SiteLinkMap | undefined, eventHref({ id: e.id, slug: e.slug, title: e.title, startsAt: e.startsAt }, metadata))) : null,
   }
 }
 
@@ -253,8 +255,11 @@ export function tripsOf(metadata: Props | undefined, now: Date): { next: Trip[];
   const rows = (Array.isArray(raw) ? raw : []).filter(isTrip).filter((e) => !e.isCancelled)
   const gone = (Array.isArray(live?.past) ? live.past.filter(isTrip) : rows.filter((e) => e.startsAt.slice(0, 10) < today)).map((e) => ({ ...e, status: 'past' as const }))
   const trips = (list: TravelLiveTrip[]) => list.map((e) => toTrip(e, today, metadata)).filter((t): t is Trip => !!t && t.title !== '')
+  const next = trips(rows.filter((e) => e.startsAt.slice(0, 10) >= today).sort((x, y) => x.startsAt.localeCompare(y.startsAt)))
+  // A trip's own page (LIVE-4910) leads with the trip in the address, so every block that draws "the trip" draws that one.
+  const at = typeof live?.focus === 'string' ? next.findIndex((t) => t.id === live.focus) : -1
   return {
-    next: trips(rows.filter((e) => e.startsAt.slice(0, 10) >= today).sort((x, y) => x.startsAt.localeCompare(y.startsAt))),
+    next: at > 0 ? [next[at]!, ...next.slice(0, at), ...next.slice(at + 1)] : next,
     past: trips(gone.sort((x, y) => y.startsAt.localeCompare(x.startsAt))).map((t) => ({ ...t, status: 'past' as const })),
   }
 }

@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4910",
+  "title": "Each upcoming trip on a Travel website gets its own page",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/sites/travel-trip-page.ts",
+    "ref": "Daniel 2026-12-27: finish every design-direction follow-up; Travel kit follow-up (12-08 travel-theme-kit note) 'per-trip /trips/<slug> pages'."
+  },
+  "detail": "The kit's 'The trip' page only ever drew the next trip, and trip cards left the site for Frequency's event page. Now, on a Travel site that has the trip page, the site's own /events/<slug> for one of the Space's upcoming trips is drawn as that trip page about that trip: hero, facts, rooms, deposit, traveler form and book bar (travelTripFocus picks it; SitePage swaps the page and passes the slug to loadTravelLive, which reads that trip's tiers and questions; the bag's focus makes tripsOf lead with it). Upcoming trip cards open that page on the site's host (tripPageHref); past trips, another host's event, a cancelled or unknown one, and sites with no trip page keep the plain event page (or 404) exactly as before. The /trip page itself and the editor canvas still show the next trip. Cached as before (no searchParams, no cookies); metadata is siteEventMetadata, the trip's own title.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4910.mjs",
+    "evidence": "probe fails on main, passes on this branch; lib/sites/travel-trip-page.test.ts, lib/sites/travel-live-from.test.ts, components/page-editor/blocks/travel.test.tsx",
+    "checked": "2026-12-27"
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}
