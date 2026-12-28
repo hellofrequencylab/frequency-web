@@ -1,0 +1,19 @@
+{
+  "id": "SEC-074",
+  "title": "Workflows that push no longer leave the GitHub token saved in the checkout",
+  "lane": "hygiene",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": ".github/workflows/e2e-manual.yml",
+    "ref": "Owner 2026-12-28: \"I want zero warnings\"; Aikido SAST group 'actions/checkout persist Git credentials' after the 19:58Z rescan"
+  },
+  "detail": "BEFORE: the three checkouts in e2e-manual.yml (smoke, update-baselines, update-a11y) and the Dependabot checkout in maplibre-worker.yml kept the GITHUB_TOKEN in .git/config for the whole job, so every later step (pnpm install scripts, Playwright, node scripts) could read a contents:write token.\n\nFIX: each checkout sets persist-credentials: false. The steps that commit (update-baselines, update-a11y, the maplibre worker refresh) set origin to an x-access-token URL from GH_TOKEN right before their pull and push, so only that one step holds the token.\n\nCheckouts in e2e-manual.yml and maplibre-worker.yml set persist-credentials: false; push steps hand the token to git themselves.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-074.mjs"
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

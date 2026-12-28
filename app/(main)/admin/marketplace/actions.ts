@@ -9,7 +9,8 @@ import { refundCommerceOrder } from '@/lib/commerce/checkout'
 import { retryOrderTransfer } from '@/lib/commerce/transfer-retry'
 import { setOrderFulfillment } from '@/lib/commerce/fulfilment'
 import { putBackListing, setReportStatus, takeDownReportedListing, type ReportStatus } from '@/lib/commerce/reports'
-import { setDisputeStatus, orderForDispute } from '@/lib/commerce/disputes'
+import { setDisputeStatus, orderForDispute, claimDisputeResolution, releaseDisputeClaim } from '@/lib/commerce/disputes'
+import { payoutsLive } from '@/lib/billing/connect'
 import { hideProductReview, unhideProductReview } from '@/lib/commerce/reviews'
 import { logAdminAction } from '@/lib/admin/audit'
 import { notifyListingRestored } from '@/lib/marketplace/listing-restored-notice'
@@ -182,30 +183,41 @@ export async function reviewDisputeAction(id: string): Promise<void> {
   revalidatePath('/admin/marketplace/disputes')
 }
 
-/** Resolve a dispute. 'resolved_refund' attempts the real refund (refundCommerceOrder) when
- *  payments are ON; with payments OFF it records the resolution and no money moves. 'resolved_denied'
- *  just records the decision. Either way the dispute leaves the queue. */
+/** Resolve a dispute. 'resolved_refund' attempts the real refund (refundCommerceOrder) only when
+ *  payments are LIVE (payoutsLive: a Stripe key AND host_payouts_enabled); with payments off it records
+ *  the resolution and no money moves. 'resolved_denied' just records the decision.
+ *
+ *  SEC-071: the payments switch used to be only in this comment, so an approval refunded with
+ *  host_payouts_enabled off. And the dispute was closed AFTER the refund, so two operators approving at
+ *  once could both refund. Now the switch is read here, and the dispute is CLAIMED (compare-and-set out
+ *  of the queue) before any money moves: the second approval finds it already resolved and stops. A
+ *  refund that fails puts the dispute back in the queue. */
 export async function resolveDisputeAction(id: string, outcome: 'refund' | 'deny'): Promise<void> {
   const profile = await getCallerProfile()
   await authorizeAction(profile, 'admin', 'platform')
+  const resolvedBy = profile?.id ?? null
 
   if (outcome === 'refund') {
     const order = await orderForDispute(id)
-    // Try the money move only when there's a refundable settled order. refundCommerceOrder is itself
-    // gated (returns { error } when payments are off / nothing to refund); we record the resolution
-    // regardless so the dispute always closes, but surface a processor error to the operator.
-    let note = 'Approved. No payment was moved (payments are not turned on yet).'
-    if (order && (order.status === 'paid' || order.status === 'fulfilled')) {
-      const res = await refundCommerceOrder(order.orderId)
-      if (res.error) throw new Error(res.error)
-      note = 'Approved and refunded.'
+    const refundable = !!order && (order.status === 'paid' || order.status === 'fulfilled')
+    const live = refundable && (await payoutsLive())
+    const note = live
+      ? 'Approved and refunded.'
+      : refundable
+        ? 'Approved. No payment was moved (payments are turned off).'
+        : 'Approved. There was no settled payment to refund.'
+    if (!(await claimDisputeResolution(id, 'resolved_refund', { resolvedBy, resolutionNote: note }))) {
+      throw new Error('Another operator already resolved this dispute.')
     }
-    await setDisputeStatus(id, 'resolved_refund', { resolvedBy: profile?.id ?? null, resolutionNote: note })
-  } else {
-    await setDisputeStatus(id, 'resolved_denied', {
-      resolvedBy: profile?.id ?? null,
-      resolutionNote: 'Reviewed and declined.',
-    })
+    if (live && order) {
+      const res = await refundCommerceOrder(order.orderId)
+      if (res.error) {
+        await releaseDisputeClaim(id)
+        throw new Error(res.error)
+      }
+    }
+  } else if (!(await claimDisputeResolution(id, 'resolved_denied', { resolvedBy, resolutionNote: 'Reviewed and declined.' }))) {
+    throw new Error('Another operator already resolved this dispute.')
   }
   revalidatePath('/admin/marketplace/disputes')
   revalidatePath('/admin/marketplace/orders')

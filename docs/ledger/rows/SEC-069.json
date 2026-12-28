@@ -1,0 +1,20 @@
+{
+  "id": "SEC-069",
+  "title": "A decision can only be signed by people on the Team, and two staff editing or reversing it at once cannot both land",
+  "lane": "hygiene",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/ops/decisions.ts",
+    "ref": "Aikido AI code audit 2026-12-28, split from SEC-061 (owner 2026-12-28: \"Fix everythign\")"
+  },
+  "detail": "BEFORE: saveDecision wrote whatever profile ids the /admin/decisions form posted into decided_by, so a Site Admin could record a decision as signed by any member, or by an id that is no one (the form only offers Team names, but a posted form is not a gate). An edit and a reversal at the same moment could both land: the edit checked 'not reversed' then wrote without re-checking, and a second reversal reported success though its status filter matched nothing.\n\nFIX: signersAllowed checks every new signer against the Team today (lib/ops/people.ts, the list the form offers); a signer already on that decision (someone who has since left) stays on an edit. An unreadable Team refuses the save. Refusal is reason 'signer', shown as 'check'. The edit is compare-and-set on status proposed/decided and both writes report 'locked' when they matched no row. decisions-vendors.test.ts covers both.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-069.mjs",
+    "note": "Fails while a new or edited decision can be written before its signers are checked against the Team, or an edit or reversal that matched no row still reports success. Fails on main before this change; passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

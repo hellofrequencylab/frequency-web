@@ -31,26 +31,31 @@ export function isOwnOrTestAddress(email: string | null | undefined): boolean {
 export const loadPeopleClasses = cache(async (): Promise<PeopleClasses> => {
   const db = createAdminClient()
 
+  // SEC-075: a read that stops at MAX_PAGES without a short last page is not the whole list. Profiles it
+  // left out would read as unknown, and a capped sign-in read would call every unread account confirmed and
+  // real, so a capped profile read throws and a capped sign-in read counts as not read at all.
   const profiles: Array<{ id: string; auth_user_id: string | null; handle: string | null; is_system: boolean | null; web_role: string | null }> = []
+  let profilesWhole = false
   for (let page = 0; page < MAX_PAGES; page++) {
     const { data, error } = await db.from('profiles').select('id, auth_user_id, handle, is_system, web_role').order('id', { ascending: true }).range(page * PAGE, page * PAGE + PAGE - 1)
     if (error) throw new Error(error.message)
     profiles.push(...(data ?? []))
-    if ((data ?? []).length < PAGE) break
+    if ((data ?? []).length < PAGE) { profilesWhole = true; break }
   }
+  if (!profilesWhole) throw new Error(`profiles read stopped at ${MAX_PAGES * PAGE} rows; refusing a partial list of people`)
 
   const { data: team } = await db.from('team_members').select('profile_id, role')
   const superStaff = new Set((team ?? []).filter((t) => t.role === 'owner' || t.role === 'admin').map((t) => t.profile_id as string))
 
   const signIns = new Map<string, { email: string | null; confirmed: boolean }>()
-  let signInsRead = true
+  let signInsRead = false
   try {
     for (let page = 1; page <= MAX_PAGES; page++) {
       const { data, error } = await db.auth.admin.listUsers({ page, perPage: PAGE })
       if (error) throw error
       const users = data?.users ?? []
       for (const u of users) signIns.set(u.id, { email: u.email ?? null, confirmed: !!u.email_confirmed_at || !!u.phone_confirmed_at })
-      if (users.length < PAGE) break
+      if (users.length < PAGE) { signInsRead = true; break }
     }
   } catch {
     signInsRead = false

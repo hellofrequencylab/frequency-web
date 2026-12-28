@@ -1,0 +1,20 @@
+{
+  "id": "SEC-067",
+  "title": "Two taps on one event claim link make one host, and the losing tap pays no bonus and sends no notice",
+  "lane": "hygiene",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/events/event-drafts.ts",
+    "ref": "Aikido AI code audit 2026-12-28, split from SEC-061 (owner 2026-12-28: \"Fix everythign\")"
+  },
+  "detail": "BEFORE: claimEvent read the event as unclaimed, then wrote host_id + claimed_at with a compare-and-set (both still null), but never read whether its write changed a row. Two taps at once (or two people holding the link) both passed the read; the loser's write matched nothing, yet it went on to claim the series siblings, add itself as circle host, run the poster bonus, copy images to its Loom and notify the poster, and the action redirected it as the new host.\n\nFIX: the claim write returns its rows (.select('id')) and returns null when none changed, before any side effect; the action then shows 'This event could not be claimed'. lib/events/claim-event-race.test.ts covers both taps (fails on main).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-067.mjs",
+    "note": "Fails while the claim write does not return its rows, or a write that matched no row still reaches claimSeriesSiblings. Fails on main before this change; passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "SEC-057",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-28",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/SEC-057.mjs"
+    }
+  },
+  "append": {
+    "detail": "\n\nrequireStaffAal2({ mode: 'throw' }) now runs after every bespoke staff check: economy-actions requireJanitor, season-actions endSeasonAction, and in admin/actions.ts assignRole, assignWebRole, the five janitor member actions and requireScopedManage's two staff-wide paths."
+  }
+}

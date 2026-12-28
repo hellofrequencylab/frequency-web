@@ -1,5 +1,6 @@
 'use server'
 
+import { getCapabilityOverrides } from '@/lib/permissions'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCallerProfile } from '@/lib/auth'
@@ -55,7 +56,8 @@ async function resolveModerator(): Promise<Moderator | null> {
   if (!caller) return null
   if (canModeratePlatform(caller.webRole)) return { caller, platform: true }
   const staff = await getStaffMember().catch(() => null)
-  if (staffCan(staff?.role, 'community', 'write')) return { caller, platform: true }
+  // SEC-058: honour the saved staff access limits (/admin/roles), not only the code defaults.
+  if (staff?.role && staffCan(staff.role, 'community', 'write', await getCapabilityOverrides())) return { caller, platform: true }
   // The in-Circle arm: a host+ on the community ladder. Which reports they may touch is decided
   // per report by canActOnReport; this only says they are allowed into the gate at all.
   if (hasRole(caller.community_role, 'host')) return { caller, platform: false }

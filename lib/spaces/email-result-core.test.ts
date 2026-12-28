@@ -62,4 +62,10 @@ describe('where people clicked, on the email (EMAIL-222)', () => {
     expect(out).not.toContain('<script')
     expect(out.match(/<span/g)?.length).toBe(1)
   })
+
+  it('leaves no script or handler even when a removal would stitch one back together', () => {
+    const out = markClicks('<scr<script>x</script>ipt>bad()</script ><p oonnclick=1 onmouseover="a()">Hi</p>', new Map())
+    expect(out).not.toMatch(/<script/i)
+    expect(out).not.toMatch(/\son[a-z]+\s*=/i)
+  })
 })

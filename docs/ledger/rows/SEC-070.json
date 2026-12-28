@@ -1,0 +1,20 @@
+{
+  "id": "SEC-070",
+  "title": "Two staff saving Vera's autonomy settings at once cannot turn a disabled send category back on",
+  "lane": "hygiene",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/ai/vera/autonomy-config.ts",
+    "ref": "Aikido AI code audit 2026-12-28, split from SEC-061 (owner 2026-12-28: \"Fix everythign\")"
+  },
+  "detail": "BEFORE: saveAutonomyTuning read the vera_autonomy blob, merged the patch and upserted the whole blob. Two staff on /admin/vera-ai at once (one switching a send category OFF, one saving caps) each merged over the same old value, and the later write put the category back ON. The read was also the fail-safe one, so a failed read merged over the defaults and overwrote stored caps.\n\nFIX: the save reads the row directly (a failed read throws), merges, then updates only while the row still holds the exact value it merged over (.eq('value', stored)); on a miss it re-reads and merges again, up to three tries, then asks the operator to refresh. A first save inserts and treats a unique-key conflict as a miss. autonomy-config.tuning-race.test.ts covers the race (fails on main). Autonomous sends stay held until 1 Feb 2027 regardless (SCAN-1367).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-070.mjs",
+    "note": "Fails while the tuning is written with a blind upsert, the write is not compare-and-set on the value it merged over, or a failed read can fall back to defaults. Fails on main before this change; passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

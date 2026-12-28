@@ -1,0 +1,20 @@
+{
+  "id": "SEC-073",
+  "title": "A Site Admin's role change cannot overwrite an Owner or staff grant that landed while they were editing",
+  "lane": "hygiene",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/roles/actions.ts",
+    "ref": "Aikido AI code audit 2026-12-28, split from SEC-061 (owner 2026-12-28: \"Fix everythign\")"
+  },
+  "detail": "BEFORE: setStaffRole and addStaffMember checked 'the target is not Owner or Janitor' (topRoleRefusal) in one request and upserted or deleted team_members in another. A Janitor making someone Owner between a Site Admin's check and write had that Owner grant overwritten or removed. assignWebRole (app/(main)/admin/actions.ts) likewise checked 'not staff' then wrote web_role, so a Site Admin grant landing in between was flipped to moderator or none.\n\nFIX: for a non-Janitor caller, topRoleRefusal returns the team role it checked and writeStaffRole binds the write to it: update and delete filter on that role and return their rows, and a first grant inserts (a row created meanwhile is a unique-key conflict); a miss is refused with 'Their role changed while you were editing it'. The Janitor still writes outright. assignWebRole is compare-and-set on the web_role it read. role-write-race.test.ts covers change, removal and first grant racing an Owner grant (fail on main). Not covered: the target's profiles.web_role becoming janitor between the check and the team write (two tables, would need a database function); syncSiteAdminWebRole never touches a janitor web_role.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-073.mjs",
+    "note": "Fails while a non-Janitor staff-role write is not bound to the team role it checked, setStaffRole or addStaffMember writes team_members outright, or assignWebRole is not compare-and-set on the web_role it read. Fails on main before this change; passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
