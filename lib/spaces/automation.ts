@@ -217,6 +217,8 @@ const SEQ_COLS_PERSONAL = `${SEQ_COLS}, mode, from_name, daily_cap, approval_mod
 const STEP_COLS_PERSONAL = `${STEP_COLS}, reply_in_thread`
 // EMAIL-167: the condition step columns, read first and dropped on a database without them.
 const STEP_COLS_BRANCH = `${STEP_COLS_PERSONAL}, kind, skip_to`
+// EMAIL-202: whether a step was designed in the Email app writer, read first and dropped on a database without it.
+const STEP_COLS_DESIGN = `${STEP_COLS_BRANCH}, block_json`
 
 /** The sequence a rule enrolls into (EMAIL-166), read off its stored action config. */
 function ruleSequenceId(raw: unknown): string | null {
@@ -248,6 +250,7 @@ function mapStep(r: Row): SpaceDripStep {
     replyInThread: r.reply_in_thread === true,
     kind: r.kind === 'condition' ? 'condition' : 'email',
     skipTo: typeof r.skip_to === 'number' && r.skip_to >= 1 ? r.skip_to : null,
+    designed: r.block_json !== null && r.block_json !== undefined,
   }
 }
 
@@ -428,6 +431,7 @@ export async function listSpaceSequences(spaceId: string): Promise<SpaceDripSequ
     // Load ALL steps for this Space in one query (space_id-scoped), then group by sequence. Ordered by
     // step_order so each sequence's steps read top to bottom.
     const stepRows =
+      (await readRows('space_drip_steps', STEP_COLS_DESIGN, 'step_order', true)) ??
       (await readRows('space_drip_steps', STEP_COLS_BRANCH, 'step_order', true)) ??
       (await readRows('space_drip_steps', STEP_COLS_PERSONAL, 'step_order', true)) ??
       (await readRows('space_drip_steps', STEP_COLS, 'step_order', true)) ??
@@ -1843,4 +1847,67 @@ export async function loadFunnelScorecard(now: Date = new Date()): Promise<Funne
     },
     now,
   )
+}
+
+// ── EMAIL-202: A DESIGNED SEQUENCE EMAIL (the Email app writer edits one step) ──────────────────────────────
+
+/** One step as the Email app writer opens it. */
+export interface SequenceStepDesign {
+  id: string
+  sequenceId: string
+  subject: string
+  body: string
+  preheader: string
+  blockJson: unknown
+  kind: string
+}
+
+/** Read one step for the writer, bound to the Space. Null when it is not this Space's, or the read fails. The
+ *  caller gates (the actions in lib/spaces/sequence-step-design-actions.ts check the editor first). */
+export async function readSequenceStepDesign(spaceId: string, stepId: string): Promise<SequenceStepDesign | null> {
+  try {
+    const { data, error } = await table('space_drip_steps')
+      .select('id, sequence_id, subject, body, preheader, block_json, kind')
+      .eq('id', stepId)
+      .eq('space_id', spaceId)
+      .maybeSingle()
+    if (error || !data) return null
+    const r = data as Row
+    return {
+      id: String(r.id),
+      sequenceId: String(r.sequence_id),
+      subject: String(r.subject ?? ''),
+      body: String(r.body ?? ''),
+      preheader: String(r.preheader ?? ''),
+      blockJson: r.block_json ?? null,
+      kind: String(r.kind ?? 'email'),
+    }
+  } catch {
+    return null
+  }
+}
+
+/** Write a step's design, gated on canEditProfile and bound to the Space. `body` is the design's plain words, kept so
+ *  the sequence list, a Personal send and a fallback all read what the design says. Fail-closed. */
+export async function writeSequenceStepDesign(
+  spaceId: string,
+  stepId: string,
+  patch: { subject?: string; preheader?: string; blockJson?: unknown; body?: string },
+): Promise<ActionResult> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  const update: Row = {}
+  if (typeof patch.subject === 'string') update.subject = normalizeSubject(patch.subject)
+  if (typeof patch.preheader === 'string') update.preheader = patch.preheader.trim().slice(0, 300)
+  if (patch.blockJson !== undefined) update.block_json = patch.blockJson
+  if (typeof patch.body === 'string' && patch.body.trim()) update.body = normalizeBody(patch.body)
+  if (Object.keys(update).length === 0) return ok()
+  try {
+    const { data, error } = await table('space_drip_steps').update(update).eq('id', stepId).eq('space_id', spaceId).select('id').maybeSingle()
+    if (error) return fail('Could not save the step. Try again.')
+    if (!data) return fail('Step not found.')
+  } catch {
+    return fail('Could not save the step. Try again.')
+  }
+  return ok()
 }

@@ -83,6 +83,11 @@ export function emailSequenceHref(slug: string, id: string): string {
   return `/spaces/${slug}/email/sequences/${encodeURIComponent(id)}`
 }
 
+/** EMAIL-202: the writer open on one sequence step ("Open in the editor" on a step, canvas D6). */
+export function emailStepWriteHref(slug: string, sequenceId: string, stepId: string): string {
+  return `${emailSequenceHref(slug, sequenceId)}/step/${encodeURIComponent(stepId)}`
+}
+
 /** "Mon 8:00 AM" this week, "Jan 10, 8:00 AM" further out; `short` drops the minutes on the hour (phone). */
 export function comingUpWhen(iso: string, timeZone: string | null, nowMs: number, short = false): string {
   const at = Date.parse(iso)

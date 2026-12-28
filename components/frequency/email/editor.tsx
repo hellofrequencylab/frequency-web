@@ -35,6 +35,8 @@ import { useDialogFocusTrap } from '@/components/ui/use-dialog-focus-trap'
 // which opens Review over the editor, EMAIL-193),
 // the email on its stage, the Checks / Design / Vera panel. Phone: the bar, the email, the bottom bar that changes
 // with what is picked, and the sheets. Both read one state (use-email-editor.ts). Class names are the canvas's.
+// EMAIL-202: the same editor opens a sequence step (`step`): To reads "People in this sequence", there is no look to
+// pick and no Review and send (the sequence sends it), and Done goes back to the sequence.
 
 export interface EditorBrand {
   name: string
@@ -223,7 +225,7 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
       </div>
       <div>
         <span className="l">To</span>
-        <button className="chip" type="button" onClick={() => !ed.readOnly && setReview(true)}>
+        <button className="chip" type="button" onClick={() => !ed.readOnly && !ed.step && setReview(true)}>
           {audience.label}
           {audience.count !== null && <b>{audience.count.toLocaleString('en-US')} {audience.count === 1 ? 'person' : 'people'}</b>}
         </button>
@@ -451,16 +453,17 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
       {/* DESKTOP (D3 / D4) */}
       <main className="g em-ed em-donly">
         <header className="edh">
-          <Link className="ib" href={backHref} aria-label="Back to emails"><Icon name="back" /></Link>
+          <Link className="ib" href={backHref} aria-label={ed.step ? 'Back to the sequence' : 'Back to emails'}><Icon name="back" /></Link>
           <div className="g">
             <h1 className="t1 cut em-edt">{ed.subject.trim() || 'Untitled email'}</h1>
             <span className="t2 f em-saved" role="status">{status(false)}</span>
           </div>
           <button className="ib" type="button" aria-label="Undo" onClick={ed.undo} disabled={!ed.canUndo || ed.readOnly}><Icon name="undo" /></button>
           <button className="ib" type="button" aria-label="Redo" onClick={ed.redo} disabled={!ed.canRedo || ed.readOnly}><Icon name="redo" /></button>
-          {lookSeg}
+          {!ed.step && lookSeg}
           <button className={preview ? 'btn ink' : 'btn'} type="button" aria-pressed={preview} onClick={() => { setPreview(!preview); ed.setSelected(null); setTyping(null) }}><Icon name="eye" />{preview ? 'Back to writing' : 'Preview'}</button>
-          {!ed.readOnly && (offline ? <button className="btn" type="button" disabled>Review and send</button> : <button className="btn ink" type="button" onClick={() => setReview(true)}>Review and send</button>)}
+          {!ed.readOnly && ed.step && <Link className="btn ink" href={backHref}>Done</Link>}
+          {!ed.readOnly && !ed.step && (offline ? <button className="btn" type="button" disabled>Review and send</button> : <button className="btn ink" type="button" onClick={() => setReview(true)}>Review and send</button>)}
         </header>
         <div className="f em-edrow">
           <div className="stage em-stage" onClick={(e) => { if (e.target === e.currentTarget) { ed.setSelected(null); setTyping(null) } }}>
@@ -522,13 +525,14 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
         ) : (
           <div className="bot em-pbot">
             <button type="button" className="act em-pact" onClick={() => setSheet('add')} disabled={readOnly}><Icon name="plus" />Add</button>
-            <button type="button" className="act em-pact" onClick={() => setSheet('look')} disabled={ed.readOnly}><Icon name="eye" />Look</button>
+            {!ed.step && <button type="button" className="act em-pact" onClick={() => setSheet('look')} disabled={ed.readOnly}><Icon name="eye" />Look</button>}
             <button type="button" className="act em-pact em-rel" onClick={() => setSheet('checks')}>
               <Icon name="check" />Checks
               {line.state !== 'pass' && <span className={line.state === 'fix' ? 'em-dot em-dotbad' : 'em-dot'} aria-label={line.state === 'fix' ? 'Something to fix' : 'Something to look at'} />}
             </button>
             <span className="g" />
-            {!ed.readOnly && (offline ? <button className="btn" type="button" disabled>Review</button> : <button className="btn ink" type="button" onClick={() => setReview(true)}>Review</button>)}
+            {!ed.readOnly && ed.step && <Link className="btn ink" href={backHref}>Done</Link>}
+            {!ed.readOnly && !ed.step && (offline ? <button className="btn" type="button" disabled>Review</button> : <button className="btn ink" type="button" onClick={() => setReview(true)}>Review</button>)}
           </div>
         )}
         {toast}
@@ -606,7 +610,7 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
                 <div className="v em-envs">
                   <label className="v em-g12"><span className="lab">Subject</span><KitInput className="in" value={ed.subject} onChange={(e) => ed.change({ subject: e.target.value }, { typing: 'subject' })} /></label>
                   <label className="v em-g12"><span className="lab">Preview line</span><KitInput className="in" value={ed.preheader} onChange={(e) => ed.change({ preheader: e.target.value }, { typing: 'preheader' })} /></label>
-                  <button className="btn full" type="button" onClick={() => { setSheet(null); setReview(true) }}>Change who gets it</button>
+                  {!ed.step && <button className="btn full" type="button" onClick={() => { setSheet(null); setReview(true) }}>Change who gets it</button>}
                 </div>
               )}
               {sheet === 'event' && picked && (
@@ -625,7 +629,7 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
         )}
       </main>
 
-      {review && !ed.readOnly && (
+      {review && !ed.readOnly && !ed.step && (
         <EmailReviewPanel
           ed={ed}
           spaceId={input.spaceId}
