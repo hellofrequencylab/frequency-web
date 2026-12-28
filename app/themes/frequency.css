@@ -399,6 +399,56 @@
   --fq-border-hair: rgba(30, 27, 24, .12);  /* export .07 */
   --fq-border-strong: rgba(30, 27, 24, .26); /* export .20 */
 }
+/* NEAR-WHITE ROOM (owner, 2026-12-28, LIVE-4961: "get rid of all the old dawn colors. There's a tan /
+   canvas behind the main area when that should be closer to white. The feed page looks a little muddy.
+   The aim is to have almost white background with tasteful gradients placed here and there for a little
+   light texture.") The member and admin rooms still drew from the Commons export's sand and linen ramp
+   (#FBF7F0 / #F5EDE1 / #EADDCA / #FFFDF9) and its warm glass (cream at 70% to 34%, brown-cast shadow), so
+   every panel, table head, callout and market tile carried a tan cast. Here the warm neutrals turn into
+   cool near-whites at the source, so every var(--fq-sand-*), var(--fq-linen), the DAWN canvas aliases and
+   the glass all follow from one block. The light texture stays where it was meant to be: the sky, aqua and
+   seaglass wash and the ambient orbs (the last orchid orb turns seaglass, LIVE-962), and the hero auras,
+   whose peach haze and sage stops go sky and seaglass. Same scope as the edges above: the member shell's
+   skin wrapper only, never :root, so Space websites, the marketing Stage and night rooms keep theirs. */
+:root[data-design="frequency"]:not(.dark) [data-skin]:not([data-surface="stage"], [data-surface="stage"] *, [data-time="night"], [data-time="night"] *) {
+  --fq-sand-50: #FBFCFD;   /* token-ok: palette literal, was #FBF7F0 */
+  --fq-sand-100: #F2F5F8;  /* token-ok: palette literal, was #F5EDE1 */
+  --fq-sand-200: #E4EAEF;  /* token-ok: palette literal, was #EADDCA */
+  --fq-linen: #FFFFFF;     /* token-ok: palette literal, was #FFFDF9 */
+  --fq-haze: #DCEBF8;      /* token-ok: palette literal, was #F7D9C4 peach (the aura's quiet third stop) */
+  --fq-sage: #BFE6DA;      /* token-ok: palette literal, was #B4C2A2 (the aura's second stop in a flow room) */
+  --fq-bg-canvas: var(--fq-sand-50);
+  --fq-bg-sunken: var(--fq-sand-100);
+  --fq-surface-card: var(--fq-linen);
+  --fq-surface-glass: rgba(255, 255, 255, .74); /* token-ok: white glass, was cream rgba(255,251,245,.74) */
+  --fq-glass-panel: linear-gradient(150deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .64)); /* token-ok: white glass, was cream */
+  --fq-glass-panel-shadow: 0 1px 2px rgba(20, 40, 60, .04), 0 24px 50px -36px rgba(30, 60, 90, .22), inset 0 0 0 1px rgba(255, 255, 255, .9); /* token-ok: cool shadow, was brown-cast */
+  --fq-amb-3: rgba(163, 232, 212, .14); /* token-ok: seaglass orb, was the orchid rgba(238,193,236,.14) */
+}
+/* The same room's literals inside the generated kit sheets (kit-members.css, kit-admin.css are "do not
+   edit"; their rules sit in @layer components, so these unlayered ones win): the tan photo placeholder,
+   the cream hover and Space chip, and the brown-cast card, dock and drawer shadows go white and cool. */
+:root[data-design="frequency"]:not(.dark) [data-skin]:not([data-surface="stage"], [data-surface="stage"] *, [data-time="night"], [data-time="night"] *) [data-kit="members"] .ph {
+  background-color: var(--fq-bg-sunken); /* export #EFE6D9 */
+}
+:root[data-design="frequency"]:not(.dark) [data-skin]:not([data-surface="stage"], [data-surface="stage"] *, [data-time="night"], [data-time="night"] *) [data-kit="members"] .rl-row:hover,
+:root[data-design="frequency"]:not(.dark) [data-skin]:not([data-surface="stage"], [data-surface="stage"] *, [data-time="night"], [data-time="night"] *) [data-kit="admin"] .ad-space {
+  background: rgba(255, 255, 255, .8); /* token-ok: white glass, export cream rgba(255,252,246,.75) */
+}
+:root[data-design="frequency"]:not(.dark) [data-skin]:not([data-surface="stage"], [data-surface="stage"] *, [data-time="night"], [data-time="night"] *) [data-kit="members"] .card {
+  box-shadow: 0 1px 2px rgba(20, 40, 60, .04), 0 22px 50px -36px rgba(30, 60, 90, .24), inset 0 0 0 1px var(--fq-border-hair); /* token-ok: cool shadow, export brown-cast */
+}
+:root[data-design="frequency"]:not(.dark) [data-skin]:not([data-surface="stage"], [data-surface="stage"] *, [data-time="night"], [data-time="night"] *) [data-kit="members"] .rr-dock {
+  box-shadow: 0 14px 34px -20px rgba(20, 40, 60, .32), inset 0 0 0 1px rgba(255, 255, 255, .9); /* token-ok: cool shadow, export brown-cast */
+}
+:root[data-design="frequency"]:not(.dark) [data-skin]:not([data-surface="stage"], [data-surface="stage"] *, [data-time="night"], [data-time="night"] *) [data-kit="members"] .fq-amb .fq-grain {
+  opacity: .035; /* export .06: the grain read as grey speckle on near-white */
+}
+@media (max-width: 720px) {
+  :root[data-design="frequency"]:not(.dark) [data-skin]:not([data-surface="stage"], [data-surface="stage"] *, [data-time="night"], [data-time="night"] *) [data-kit="members"] .ap-rail-l {
+    box-shadow: 20px 0 60px -30px rgba(20, 40, 60, .35); /* token-ok: cool shadow, export brown-cast */
+  }
+}
 /* The member layout rebinds aliases on its default skin wrapper. Keep the same
    daytime text step there; the brighter accent remains a fill, not small text.
    Stage and explicit night surfaces keep their own high-contrast accent. */
