@@ -3,6 +3,7 @@ import { loadMensworkLive } from '@/lib/sites/menswork-data'
 import { appOrigin } from '@/lib/sites/host'
 import { DANIEL_TYACK_FONT_CLASS } from './daniel-tyack-fonts'
 import { danielTyackEditorPreviewCss } from './daniel-tyack-css'
+import { KitPlacements } from './kit-placements'
 import { DanielTyackSite, type DanielTyackEvent } from './daniel-tyack-site'
 import { DANIEL_TYACK_PAGES, type DanielTyackPage } from './daniel-tyack-pages'
 
@@ -21,7 +22,7 @@ export function danielTyackPageOf(theme: string, slug: string, pageSlug: string)
 // Stored starts are the wall clock written as UTC parts (lib/time/zone.ts), so they are read back in UTC.
 const WHEN = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
-export async function DanielTyackPublicPage({ spaceId, slug, page, siteBase }: { spaceId: string; slug: string; page: DanielTyackPage; siteBase: string }) {
+export async function DanielTyackPublicPage({ spaceId, slug, page, siteBase, preferences }: { spaceId: string; slug: string; page: DanielTyackPage; siteBase: string; preferences?: unknown }) {
   const origin = appOrigin()
   const wantsEvents = page === 'home' || page === 'frequency'
   const live = wantsEvents ? await loadMensworkLive(spaceId, { events: true, circles: false, journeys: false }) : { events: [] }
@@ -32,6 +33,7 @@ export async function DanielTyackPublicPage({ spaceId, slug, page, siteBase }: {
     .map((event) => ({ id: event.id, title: event.title, when: WHEN.format(new Date(event.startsAt)).replace(/, (\d)/, ' · $1'), place: event.location, href: `${origin}/events/${event.slug}` }))
   return <div className={DANIEL_TYACK_FONT_CLASS}>
     <style>{danielTyackEditorPreviewCss()}</style>
+    <KitPlacements preferences={preferences} />
     <DanielTyackSite page={page} slug={slug} siteBase={siteBase} origin={origin} events={events} />
   </div>
 }

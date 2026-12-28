@@ -4,7 +4,7 @@ import { getPublishedSpotlight, listPublishedSpotlightHandles } from '@/lib/spot
 import { currentHandleForOldHandle, movedHandlePath } from '@/lib/profiles/public-profile'
 import { SpotlightShell } from '@/components/spotlight/spotlight-shell'
 import { TEMPLE_FONT_CLASS } from '@/components/sites/temple-fonts'
-import { isCyberWitchKitLayout, isHouseKitLayout, isMindlessKitLayout, isFreeHumanLayout, isNewWorldKitLayout, isServicesKitLayout, isTempleKitLayout } from '@/lib/spotlight/layouts'
+import { isTravelKitLayout, isCyberWitchKitLayout, isHouseKitLayout, isMindlessKitLayout, isFreeHumanLayout, isNewWorldKitLayout, isServicesKitLayout, isTempleKitLayout } from '@/lib/spotlight/layouts'
 import { NEW_WORLD_FONT_CLASS } from '@/components/sites/new-world-fonts'
 import { SERVICES_FONT_CLASS } from '@/components/sites/services-fonts'
 import { CYBERWITCH_FONT_CLASS } from '@/components/sites/cyberwitch-fonts'
@@ -14,6 +14,7 @@ import { WILDHEART_FONT_CLASS } from '@/components/sites/wildheart-fonts'
 import { MIDNIGHT_FONT_CLASS } from '@/components/sites/midnight-fonts'
 import { AIDEN_TYACK_FONT_CLASS } from '@/components/sites/aiden-tyack-fonts'
 import { JUV_FONT_CLASS } from '@/components/sites/jack-up-the-vibe-fonts'
+import { TRAVEL_FONT_CLASS } from '@/components/sites/travel-fonts'
 import { MemberProfileModules } from '@/components/widgets/member-profile/member-profile-modules'
 import { JsonLd } from '@/components/json-ld'
 import { personSchema, breadcrumbSchema } from '@/lib/jsonld'
@@ -146,7 +147,7 @@ export default async function SpotlightRoute({
         ]}
       />
       {/* The Temple kit's four faces ride a wrapper here, not the shell: next/font needs Next's compiler, and the shell is rendered by the suite. */}
-      <div className={data.theme.layout && isTempleKitLayout(data.theme.layout) ? TEMPLE_FONT_CLASS : data.theme.layout && isFreeHumanLayout(data.theme.layout) ? FREE_HUMAN_FONT_CLASS : data.theme.layout && isNewWorldKitLayout(data.theme.layout) ? NEW_WORLD_FONT_CLASS : data.theme.layout && isServicesKitLayout(data.theme.layout) ? SERVICES_FONT_CLASS : data.theme.layout && isCyberWitchKitLayout(data.theme.layout) ? CYBERWITCH_FONT_CLASS : data.theme.layout && isMindlessKitLayout(data.theme.layout) ? MINDLESS_FONT_CLASS : data.theme.layout && isHouseKitLayout(data.theme.layout) ? (data.theme.layout.startsWith('wildheart-kit:') ? WILDHEART_FONT_CLASS : data.theme.layout.startsWith('nocturne-kit:') ? MIDNIGHT_FONT_CLASS : data.theme.layout.startsWith('aiden-tyack-kit:') || data.theme.layout.startsWith('craftsman-kit:') ? AIDEN_TYACK_FONT_CLASS : data.theme.layout.startsWith('jack-up-the-vibe-kit:') ? JUV_FONT_CLASS : undefined) : undefined}>
+      <div className={data.theme.layout && isTravelKitLayout(data.theme.layout) ? TRAVEL_FONT_CLASS : data.theme.layout && isTempleKitLayout(data.theme.layout) ? TEMPLE_FONT_CLASS : data.theme.layout && isFreeHumanLayout(data.theme.layout) ? FREE_HUMAN_FONT_CLASS : data.theme.layout && isNewWorldKitLayout(data.theme.layout) ? NEW_WORLD_FONT_CLASS : data.theme.layout && isServicesKitLayout(data.theme.layout) ? SERVICES_FONT_CLASS : data.theme.layout && isCyberWitchKitLayout(data.theme.layout) ? CYBERWITCH_FONT_CLASS : data.theme.layout && isMindlessKitLayout(data.theme.layout) ? MINDLESS_FONT_CLASS : data.theme.layout && isHouseKitLayout(data.theme.layout) ? (data.theme.layout.startsWith('wildheart-kit:') ? WILDHEART_FONT_CLASS : data.theme.layout.startsWith('nocturne-kit:') ? MIDNIGHT_FONT_CLASS : data.theme.layout.startsWith('aiden-tyack-kit:') || data.theme.layout.startsWith('craftsman-kit:') ? AIDEN_TYACK_FONT_CLASS : data.theme.layout.startsWith('jack-up-the-vibe-kit:') ? JUV_FONT_CLASS : undefined) : undefined}>
         <SpotlightShell data={data} showJoinCta showBio={false}>
           <MemberProfileModules member={data} grid={publicSpotlightGrid(data.grid, data.layout.blocks)} />
         </SpotlightShell>

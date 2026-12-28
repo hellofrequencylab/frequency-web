@@ -36,32 +36,32 @@ function hrefOf(siteBase: string, page: DanielTyackPage): string {
   return page === 'home' ? (siteBase || '/') : `${siteBase}/${page}`
 }
 
-function LinkAction({ href, children, quiet = false, external = false }: { href: string; children: ReactNode; quiet?: boolean; external?: boolean }) {
-  return <a className={`${styles.action} ${quiet ? styles.actionQuiet : ''}`} href={href} {...(external ? { target: '_blank', rel: 'noopener' } : {})}>
+function LinkAction({ href, children, quiet = false, external = false, el }: { href: string; children: ReactNode; quiet?: boolean; external?: boolean; el?: string }) {
+  return <a data-el={el} className={`${styles.action} ${quiet ? styles.actionQuiet : ''}`} href={href} {...(external ? { target: '_blank', rel: 'noopener' } : {})}>
     {children}<Icon name="arrow-up-right" />
   </a>
 }
 
-function PageHero({ eyebrow, title, line, sigil, tone = 'plumeria' }: { eyebrow: string; title: ReactNode; line?: string; sigil?: string; tone?: string }) {
-  return <section className={`${styles.pageHero} ${styles[tone] ?? ''}`}>
-    {sigil && <Mark name={sigil} className={styles.pageSigil} />}
-    <div className={styles.pageHeroCopy}><Patch tone={tone}>{eyebrow}</Patch><h1>{title}</h1>{line && <p>{line}</p>}</div>
+function PageHero({ eyebrow, title, line, sigil, tone = 'plumeria', kit }: { eyebrow: string; title: ReactNode; line?: string; sigil?: string; tone?: string; kit?: string }) {
+  return <section data-theme-section={kit} data-el-root={kit ? '' : undefined} className={`${styles.pageHero} ${styles[tone] ?? ''}`}>
+    {sigil && <Mark el="sigil" name={sigil} className={styles.pageSigil} />}
+    <div data-el-group className={styles.pageHeroCopy}><Patch el="label" tone={tone}>{eyebrow}</Patch><h1 data-el="title">{title}</h1>{line && <p data-el="lead">{line}</p>}</div>
   </section>
 }
 
-function Ask({ title, line, href, tone = 'lagoon', cta, sigil, external = false }: { title: string; line: string; href: string; tone?: string; cta: string; sigil?: string; external?: boolean }) {
-  return <section className={`${styles.ask} ${styles[tone] ?? ''}`}>
-    {sigil && <Mark name={sigil} className={styles.askSigil} />}
-    <div><h2>{title}</h2><p>{line}</p></div><LinkAction href={href} external={external}>{cta}</LinkAction>
+function Ask({ title, line, href, tone = 'lagoon', cta, sigil, external = false, kit }: { title: string; line: string; href: string; tone?: string; cta: string; sigil?: string; external?: boolean; kit?: string }) {
+  return <section data-theme-section={kit} data-el-root={kit ? '' : undefined} className={`${styles.ask} ${styles[tone] ?? ''}`}>
+    {sigil && <Mark el="sigil" name={sigil} className={styles.askSigil} />}
+    <div data-el-group><h2 data-el="title">{title}</h2><p data-el="lead">{line}</p></div><LinkAction el="action" href={href} external={external}>{cta}</LinkAction>
   </section>
 }
 
-function Gatherings({ events, origin, heading = true }: { events: DanielTyackEvent[]; origin: string; heading?: boolean }) {
-  return <section className={styles.gatherings}>
-    {heading && <div className={styles.gatheringHeading}><SectionTitle label="Coming up" title={<>Next up.<br /><em>Come along.</em></>} /><LinkAction quiet href={`${origin}/spaces/danieltyack`} external>See them on Frequency</LinkAction></div>}
+function Gatherings({ events, origin, heading = true, kit = 'kit-home-gatherings' }: { events: DanielTyackEvent[]; origin: string; heading?: boolean; kit?: string }) {
+  return <section data-theme-section={kit} data-el-root={kit ? '' : undefined} className={styles.gatherings}>
+    {heading && <div data-el="heading" className={styles.gatheringHeading}><SectionTitle label="Coming up" title={<>Next up.<br /><em>Come along.</em></>} /><LinkAction quiet href={`${origin}/spaces/danieltyack`} external>See them on Frequency</LinkAction></div>}
     {events.length > 0
-      ? <ul className={styles.liveEvents}>{events.map((event) => <li key={event.id}><a href={event.href}><span className={styles.liveEventWhen}>{event.when}</span><strong>{event.title}</strong>{event.place && <span className={styles.liveEventPlace}>{event.place}</span>}<Icon name="arrow-up-right" /></a></li>)}</ul>
-      : <p className={styles.liveEventsEmpty}>No dates posted right now. Follow along on Frequency and you&apos;ll see the next one first.</p>}
+      ? <ul data-el="events" className={styles.liveEvents}>{events.map((event) => <li key={event.id}><a href={event.href}><span className={styles.liveEventWhen}>{event.when}</span><strong>{event.title}</strong>{event.place && <span className={styles.liveEventPlace}>{event.place}</span>}<Icon name="arrow-up-right" /></a></li>)}</ul>
+      : <p data-el="events" className={styles.liveEventsEmpty}>No dates posted right now. Follow along on Frequency and you&apos;ll see the next one first.</p>}
   </section>
 }
 
@@ -94,42 +94,42 @@ function Signup({ slug }: { slug: string }) {
 
 function Home({ siteBase, origin, events, slug }: Omit<Props, 'page'>) {
   return <>
-    <section className={styles.homeHero}>
-      <div className={styles.heroCopy}><Label>Founder of Frequency · North County San Diego</Label><h1><span>Founder.</span><em>Healer.</em><span>Maker.</span></h1><p>I bring people together, lead breathwork and design things by hand. Pick the part you came for.</p><div className={styles.actions}><LinkAction href={hrefOf(siteBase, 'contact')}>Work with me</LinkAction><LinkAction quiet href={hrefOf(siteBase, 'media')}>Media kit</LinkAction></div></div>
-      <Photo name="headshot.jpg" alt="Daniel Tyack" className={styles.heroPhoto} position="50% 30%" />
-      <a className={styles.spinBadge} href={hrefOf(siteBase, 'contact')} aria-label="Come say hi">
+    <section data-theme-section="kit-home-hero" data-el-root className={styles.homeHero}>
+      <div data-el-group className={styles.heroCopy}><Label el="label">Founder of Frequency · North County San Diego</Label><h1 data-el="title"><span>Founder.</span><em>Healer.</em><span>Maker.</span></h1><p data-el="lead">I bring people together, lead breathwork and design things by hand. Pick the part you came for.</p><div data-el="actions" className={styles.actions}><LinkAction href={hrefOf(siteBase, 'contact')}>Work with me</LinkAction><LinkAction quiet href={hrefOf(siteBase, 'media')}>Media kit</LinkAction></div></div>
+      <Photo el="photo" name="headshot.jpg" alt="Daniel Tyack" className={styles.heroPhoto} position="50% 30%" />
+      <a data-el="badge" className={styles.spinBadge} href={hrefOf(siteBase, 'contact')} aria-label="Come say hi">
         <svg viewBox="0 0 200 200" aria-hidden="true"><defs><path id="daniel-spin-badge" d="M100,100 m-76,0 a76,76 0 1,1 152,0 a76,76 0 1,1 -152,0" /></defs><text><textPath href="#daniel-spin-badge" textLength="468">COME SAY HI · COME SAY HI · </textPath></text></svg><Icon name="arrow-up-right" />
       </a>
     </section>
     <Marquee />
-    <section className={styles.story}>
-      <div className={styles.storyCopy}><Patch rotate={-5}>Hi, I&apos;m Daniel</Patch><p>I run Frequency, lead breathwork and design for people doing good work around here. <em>Off the clock I&apos;m usually on a skateboard.</em> Most of what I do starts with getting people in the same place.</p><LinkAction quiet href={hrefOf(siteBase, 'about')}>About me</LinkAction></div>
-      <div className={styles.storyPhoto}><Photo name="skate-selfie.jpg" alt="Daniel skating downhill in green sunglasses" position="50% 30%" /><Patch tone="bone" rotate={-6}>Still rolling</Patch></div>
+    <section data-theme-section="kit-home-story" data-el-root className={styles.story}>
+      <div data-el-group className={styles.storyCopy}><Patch el="label" rotate={-5}>Hi, I&apos;m Daniel</Patch><p data-el="lead">I run Frequency, lead breathwork and design for people doing good work around here. <em>Off the clock I&apos;m usually on a skateboard.</em> Most of what I do starts with getting people in the same place.</p><LinkAction el="action" quiet href={hrefOf(siteBase, 'about')}>About me</LinkAction></div>
+      <div data-el="photo" className={styles.storyPhoto}><Photo name="skate-selfie.jpg" alt="Daniel skating downhill in green sunglasses" position="50% 30%" /><Patch tone="bone" rotate={-6}>Still rolling</Patch></div>
     </section>
-    <section className={styles.parts} aria-label="Daniel's work">
-      <div className={styles.partsHeading}><SectionTitle label="What I do" title="Four ways in." /><Label>Start with the one you need</Label></div>
-      {PARTS.map((part, index) => <a className={styles.part} href={hrefOf(siteBase, DOOR_PAGE[part.id])} key={part.id}>
+    <section data-theme-section="kit-home-parts" data-el-root className={styles.parts} aria-label="Daniel's work">
+      <div data-el="heading" className={styles.partsHeading}><SectionTitle label="What I do" title="Four ways in." /><Label>Start with the one you need</Label></div>
+      {PARTS.map((part, index) => <a data-el={`part.${index}`} className={styles.part} href={hrefOf(siteBase, DOOR_PAGE[part.id])} key={part.id}>
         <span className={styles.partNumber}>0{index + 1}</span><Mark name={part.sigil} className={styles.partMark} /><span className={styles.partCopy}><strong>{part.title}</strong><span>{part.line}</span></span><span className={styles.partVerb}>{part.verb}</span><Icon name="arrow-up-right" />
         <Photo name={part.photo} alt="" className={styles.partPreview} />
       </a>)}
     </section>
-    <section className={styles.snapshots}><div className={styles.snapshotHeading}><Patch tone="lagoon" rotate={-3}>Off the clock</Patch><Label>Skating, music, chickens and the beach</Label></div><div className={styles.snapshotGrid}>{SNAPSHOTS.map(([name, alt, tilt, offset]) => <figure key={name} style={{ marginTop: `${offset}px`, transform: `rotate(${tilt}deg)` }}><Photo name={name} alt={alt} /></figure>)}</div></section>
-    <section className={styles.frequencyBand}><div className={styles.bandTop}><Patch tone="leather" rotate={-4}>01 · The community</Patch><Mark name="founder" className={styles.bandSigil} /></div><h2>Frequency</h2><div className={styles.bandBottom}><p>Frequency helps people in North County San Diego meet up, slow down and keep in touch between gatherings. The beta is open now.</p><LinkAction quiet href={hrefOf(siteBase, 'frequency')}>See Frequency</LinkAction></div></section>
+    <section data-theme-section="kit-home-snapshots" data-el-root className={styles.snapshots}><div data-el="heading" className={styles.snapshotHeading}><Patch tone="lagoon" rotate={-3}>Off the clock</Patch><Label>Skating, music, chickens and the beach</Label></div><div data-el="photos" className={styles.snapshotGrid}>{SNAPSHOTS.map(([name, alt, tilt, offset]) => <figure key={name} style={{ marginTop: `${offset}px`, transform: `rotate(${tilt}deg)` }}><Photo name={name} alt={alt} /></figure>)}</div></section>
+    <section data-theme-section="kit-home-frequency" data-el-root className={styles.frequencyBand}><div data-el="label" className={styles.bandTop}><Patch tone="leather" rotate={-4}>01 · The community</Patch><Mark name="founder" className={styles.bandSigil} /></div><h2 data-el="title">Frequency</h2><div data-el="lead" className={styles.bandBottom}><p>Frequency helps people in North County San Diego meet up, slow down and keep in touch between gatherings. The beta is open now.</p><LinkAction quiet href={hrefOf(siteBase, 'frequency')}>See Frequency</LinkAction></div></section>
     <Gatherings events={events} origin={origin} />
-    <section className={styles.healerFeature}><div className={styles.featureSigil}><Mark name="healer" /><Photo name="practice-standing.jpg" alt="Daniel standing with his hands in prayer, a group behind him" /></div><div><Patch tone="lagoon" rotate={-4}>02 · Healer</Patch><h2>Come as <em>you are.</em></h2><p>Breathwork, sits and plain conversation, one to one or in a small group. I share what has helped me. No fixing, no promises.</p><LinkAction quiet href={hrefOf(siteBase, 'healer')}>See sessions</LinkAction></div></section>
-    <section className={`${styles.makerFeature} dt-grain`}><div><Patch tone="leather" rotate={-4}>03 · Maker</Patch><h2>Made by hand.</h2><p>Brands, interiors and custom pieces for people who want their work to look like them. Built slowly and made to be used.</p><LinkAction quiet href={hrefOf(siteBase, 'maker')}>See the work</LinkAction></div><Mark name="maker" className={styles.makerSigil} /></section>
-    <section className={styles.mediaFeature}><div className={styles.mediaFeatureHead}><h2>Talks <em>&amp; press.</em></h2><Mark name="expression" /></div><p>Talks, podcasts and panels on community, practice and building things by hand. Happy to talk about what went wrong, too.</p><div className={styles.actions}><LinkAction href={hrefOf(siteBase, 'contact')}>Invite me to speak</LinkAction><LinkAction quiet href={hrefOf(siteBase, 'media')}>Media kit</LinkAction></div></section>
-    <section className={styles.closer}><div><PrintRule /><h2>The<br /><em>letter.</em></h2></div><div><p>What&apos;s coming up in North County, what I&apos;m working on and what I&apos;m learning. Sent when there&apos;s news, not on a schedule.</p><Signup slug={slug} /><LinkAction quiet href={hrefOf(siteBase, 'contact')}>Or just say hello</LinkAction></div></section>
+    <section data-theme-section="kit-home-healer" data-el-root className={styles.healerFeature}><div data-el="photo" className={styles.featureSigil}><Mark name="healer" /><Photo name="practice-standing.jpg" alt="Daniel standing with his hands in prayer, a group behind him" /></div><div data-el-group><Patch el="label" tone="lagoon" rotate={-4}>02 · Healer</Patch><h2 data-el="title">Come as <em>you are.</em></h2><p data-el="lead">Breathwork, sits and plain conversation, one to one or in a small group. I share what has helped me. No fixing, no promises.</p><LinkAction el="action" quiet href={hrefOf(siteBase, 'healer')}>See sessions</LinkAction></div></section>
+    <section data-theme-section="kit-home-maker" data-el-root className={`${styles.makerFeature} dt-grain`}><div data-el-group><Patch el="label" tone="leather" rotate={-4}>03 · Maker</Patch><h2 data-el="title">Made by hand.</h2><p data-el="lead">Brands, interiors and custom pieces for people who want their work to look like them. Built slowly and made to be used.</p><LinkAction el="action" quiet href={hrefOf(siteBase, 'maker')}>See the work</LinkAction></div><Mark el="sigil" name="maker" className={styles.makerSigil} /></section>
+    <section data-theme-section="kit-home-media" data-el-root className={styles.mediaFeature}><div data-el="title" className={styles.mediaFeatureHead}><h2>Talks <em>&amp; press.</em></h2><Mark name="expression" /></div><p data-el="lead">Talks, podcasts and panels on community, practice and building things by hand. Happy to talk about what went wrong, too.</p><div data-el="actions" className={styles.actions}><LinkAction href={hrefOf(siteBase, 'contact')}>Invite me to speak</LinkAction><LinkAction quiet href={hrefOf(siteBase, 'media')}>Media kit</LinkAction></div></section>
+    <section data-theme-section="kit-home-closer" data-el-root className={styles.closer}><div data-el="title"><PrintRule /><h2>The<br /><em>letter.</em></h2></div><div data-el-group><p data-el="lead">What&apos;s coming up in North County, what I&apos;m working on and what I&apos;m learning. Sent when there&apos;s news, not on a schedule.</p><Signup slug={slug} /><LinkAction el="action" quiet href={hrefOf(siteBase, 'contact')}>Or just say hello</LinkAction></div></section>
   </>
 }
 
 function FrequencyPage({ origin, events }: Omit<Props, 'page'>) {
   return <>
-    <PageHero eyebrow="01 · Founded by Daniel" title="Frequency" line="A local community in North County San Diego. We help people meet in person, slow down and keep in touch between gatherings. The beta is open now." sigil="founder" tone="hibiscus" />
-    <section className={styles.frequencyCards}><article><b>01</b><h2>Gather</h2><p>Small groups that meet on a steady rhythm in parks, on beaches, in backyards and studios around North County.</p></article><article><b>02</b><h2>Practice</h2><p>Simple things on a timer: breathing, moving, sitting still. Do them alone or with your group.</p></article><article><b>03</b><h2>Host</h2><p>Coaches, hosts and local businesses run their groups on Frequency: events, members and payments in one place.</p></article></section>
-    <section className={styles.frequencyStory}><div><SectionTitle label="Why I started it" title="Making friends as an adult is hard." /><p>I wanted meeting your neighbors to feel normal again, <em>and the people who host it to make a living doing it.</em></p></div><div className={styles.photoPair}><Photo name="circle-wide.jpg" alt="A circle of people on the grass with their arms raised" /><Photo name="beach-dance.jpg" alt="People dancing together at the beach" /></div></section>
-    <Gatherings events={events} origin={origin} />
-    <Ask title="Try one gathering." line="Come once and see if it fits. Bring a friend if you like." href={origin} external tone="plumeria" cta="Join Frequency" sigil="founder" />
+    <PageHero kit="kit-frequency-hero" eyebrow="01 · Founded by Daniel" title="Frequency" line="A local community in North County San Diego. We help people meet in person, slow down and keep in touch between gatherings. The beta is open now." sigil="founder" tone="hibiscus" />
+    <section data-theme-section="kit-frequency-cards" data-el-root className={styles.frequencyCards}><article data-el="card.0"><b>01</b><h2>Gather</h2><p>Small groups that meet on a steady rhythm in parks, on beaches, in backyards and studios around North County.</p></article><article data-el="card.1"><b>02</b><h2>Practice</h2><p>Simple things on a timer: breathing, moving, sitting still. Do them alone or with your group.</p></article><article data-el="card.2"><b>03</b><h2>Host</h2><p>Coaches, hosts and local businesses run their groups on Frequency: events, members and payments in one place.</p></article></section>
+    <section data-theme-section="kit-frequency-story" data-el-root className={styles.frequencyStory}><div data-el="copy"><SectionTitle label="Why I started it" title="Making friends as an adult is hard." /><p>I wanted meeting your neighbors to feel normal again, <em>and the people who host it to make a living doing it.</em></p></div><div data-el="photos" className={styles.photoPair}><Photo name="circle-wide.jpg" alt="A circle of people on the grass with their arms raised" /><Photo name="beach-dance.jpg" alt="People dancing together at the beach" /></div></section>
+    <Gatherings kit="kit-frequency-gatherings" events={events} origin={origin} />
+    <Ask kit="kit-frequency-ask" title="Try one gathering." line="Come once and see if it fits. Bring a friend if you like." href={origin} external tone="plumeria" cta="Join Frequency" sigil="founder" />
   </>
 }
 
@@ -140,27 +140,27 @@ function HealerPage({ siteBase }: Omit<Props, 'page'>) {
     ['Ceremony & sound', 'Simple ceremony and sound for moments worth marking: a birthday, a loss, a new start. Grounded, no theatre.'],
   ]
   return <>
-    <PageHero eyebrow="02 · Healer" title={<>Come as <em>you are.</em></>} line="For when you feel wired, stuck or like you're carrying a lot. We slow down, breathe and talk plainly. This is not medical or mental health care, and there are no promised outcomes." sigil="healer" tone="lagoon" />
-    <section className={styles.healerServices}><div className={styles.servicePhoto}><Photo name="meditating.jpg" alt="Daniel sitting in meditation with a group behind him" position="50% 25%" /><Patch tone="bone" rotate={5}>In person or online</Patch></div><div><Label>Ways to work with me</Label>{offerings.map(([title, line], index) => <article key={title}><b>0{index + 1}</b><h2>{title}</h2><p>{line}</p><a href={hrefOf(siteBase, 'contact')}>Ask about this <Icon name="arrow-up-right" /></a></article>)}</div></section>
-    <StepCards label="How a session goes" tone="lagoon" steps={[
+    <PageHero kit="kit-healer-hero" eyebrow="02 · Healer" title={<>Come as <em>you are.</em></>} line="For when you feel wired, stuck or like you're carrying a lot. We slow down, breathe and talk plainly. This is not medical or mental health care, and there are no promised outcomes." sigil="healer" tone="lagoon" />
+    <section data-theme-section="kit-healer-services" data-el-root className={styles.healerServices}><div data-el="photo" className={styles.servicePhoto}><Photo name="meditating.jpg" alt="Daniel sitting in meditation with a group behind him" position="50% 25%" /><Patch tone="bone" rotate={5}>In person or online</Patch></div><div data-el="list"><Label>Ways to work with me</Label>{offerings.map(([title, line], index) => <article key={title}><b>0{index + 1}</b><h2>{title}</h2><p>{line}</p><a href={hrefOf(siteBase, 'contact')}>Ask about this <Icon name="arrow-up-right" /></a></article>)}</div></section>
+    <StepCards kit="kit-healer-steps" label="How a session goes" tone="lagoon" steps={[
       ['Arrive', 'We slow down. You say what is true today, not what sounds good.'],
       ['Breathe', 'We work with the body first. The mind catches up.'],
       ['Land', 'You leave with one small thing to practice, not a reading list.'],
     ]} />
-    <Ask title="Not sure where to start?" line="Tell me what is going on and I'll suggest a session that fits, or point you somewhere better." href={hrefOf(siteBase, 'contact')} tone="lagoon" cta="Book a session" sigil="healer" />
+    <Ask kit="kit-healer-ask" title="Not sure where to start?" line="Tell me what is going on and I'll suggest a session that fits, or point you somewhere better." href={hrefOf(siteBase, 'contact')} tone="lagoon" cta="Book a session" sigil="healer" />
   </>
 }
 
 function MakerPage({ siteBase }: Omit<Props, 'page'>) {
   return <>
-    <PageHero eyebrow="03 · Maker" title={<>Made by <em>hand.</em></>} line="Brand identity, interiors and custom furniture for healers, studios and small businesses who want their work to look like them." sigil="maker" tone="plumeria" />
-    <section className={styles.makerServices}><article><Patch tone="hibiscus">Design</Patch><h2>Brand &amp; space</h2><p>Logos, websites, signage and interiors. It should feel like you, not like a template.</p><LinkAction href={hrefOf(siteBase, 'contact')}>Start a project</LinkAction></article><article><Patch tone="bone">Craft</Patch><h2>Custom builds</h2><p>Tables, altars and benches in solid wood, built to order and made for everyday use.</p><LinkAction href={hrefOf(siteBase, 'contact')}>Request a custom piece</LinkAction></article></section>
-    <StepCards label="How a build goes" tone="plumeria" steps={[
+    <PageHero kit="kit-maker-hero" eyebrow="03 · Maker" title={<>Made by <em>hand.</em></>} line="Brand identity, interiors and custom furniture for healers, studios and small businesses who want their work to look like them." sigil="maker" tone="plumeria" />
+    <section data-theme-section="kit-maker-services" data-el-root className={styles.makerServices}><article data-el="card.0"><Patch tone="hibiscus">Design</Patch><h2>Brand &amp; space</h2><p>Logos, websites, signage and interiors. It should feel like you, not like a template.</p><LinkAction href={hrefOf(siteBase, 'contact')}>Start a project</LinkAction></article><article data-el="card.1"><Patch tone="bone">Craft</Patch><h2>Custom builds</h2><p>Tables, altars and benches in solid wood, built to order and made for everyday use.</p><LinkAction href={hrefOf(siteBase, 'contact')}>Request a custom piece</LinkAction></article></section>
+    <StepCards kit="kit-maker-steps" label="How a build goes" tone="plumeria" steps={[
       ['Listen', 'What is it for, who uses it, how should it feel in ten years.'],
       ['Draw', 'Sketches and samples until it is obviously right.'],
       ['Build', 'Then I make it, and you get the thing, not a deck about the thing.'],
     ]} />
-    <Ask title="Got an idea?" line="Bring it half-formed. We'll shape it together." href={hrefOf(siteBase, 'contact')} tone="plumeria" cta="Start a project" sigil="maker" />
+    <Ask kit="kit-maker-ask" title="Got an idea?" line="Bring it half-formed. We'll shape it together." href={hrefOf(siteBase, 'contact')} tone="plumeria" cta="Start a project" sigil="maker" />
   </>
 }
 
@@ -174,21 +174,21 @@ function MediaPage({ siteBase }: Omit<Props, 'page'>) {
     ['Made by hand', 'Designing and building for small businesses and the people behind them.'],
   ]
   return <>
-    <PageHero eyebrow="04 · Media" title={<>Media <em>kit.</em></>} line="Bios, photos and talk topics for hosts and journalists. Take what you need, and ask if something is missing." sigil="expression" tone="bone" />
-    <section className={styles.mediaLayout}><div><Label>Short bio</Label><article className={styles.copyBlock}><p>{SHORT_BIO}</p></article><Label>What I talk about</Label><div className={styles.talkCards}>{topics.map(([title, line], index) => <article key={title}><b>0{index + 1}</b><h2>{title}</h2><p>{line}</p></article>)}</div></div>
-      <aside className={styles.mediaAside}><Label>Photos · free to use with credit</Label><div className={styles.mediaPhotos}>{photos.map(([label, photo]) => <figure key={photo}><Photo name={photo} alt={label} /><a href={`${base}/photos/${photo}`} download aria-label={`Download ${label} photo`}>↓</a></figure>)}</div><article className={styles.mediaContact}><Label>Media requests</Label><p>Send the date, the outlet or event, and what you need.</p><LinkAction href={hrefOf(siteBase, 'contact')}>Send a request</LinkAction></article></aside></section>
-    <Ask title="Need a speaker?" line="Stages, podcasts, panels and articles. Send the date, the audience and the topic, and I'll reply." href={hrefOf(siteBase, 'contact')} tone="hibiscus" cta="Invite me" sigil="expression" />
+    <PageHero kit="kit-media-hero" eyebrow="04 · Media" title={<>Media <em>kit.</em></>} line="Bios, photos and talk topics for hosts and journalists. Take what you need, and ask if something is missing." sigil="expression" tone="bone" />
+    <section data-theme-section="kit-media-layout" data-el-root className={styles.mediaLayout}><div data-el="copy"><Label>Short bio</Label><article className={styles.copyBlock}><p>{SHORT_BIO}</p></article><Label>What I talk about</Label><div className={styles.talkCards}>{topics.map(([title, line], index) => <article key={title}><b>0{index + 1}</b><h2>{title}</h2><p>{line}</p></article>)}</div></div>
+      <aside data-el="aside" className={styles.mediaAside}><Label>Photos · free to use with credit</Label><div className={styles.mediaPhotos}>{photos.map(([label, photo]) => <figure key={photo}><Photo name={photo} alt={label} /><a href={`${base}/photos/${photo}`} download aria-label={`Download ${label} photo`}>↓</a></figure>)}</div><article className={styles.mediaContact}><Label>Media requests</Label><p>Send the date, the outlet or event, and what you need.</p><LinkAction href={hrefOf(siteBase, 'contact')}>Send a request</LinkAction></article></aside></section>
+    <Ask kit="kit-media-ask" title="Need a speaker?" line="Stages, podcasts, panels and articles. Send the date, the audience and the topic, and I'll reply." href={hrefOf(siteBase, 'contact')} tone="hibiscus" cta="Invite me" sigil="expression" />
   </>
 }
 
 function AboutPage({ siteBase }: Omit<Props, 'page'>) {
   return <>
-    <PageHero eyebrow="About" title={<>The long{' '}<br /><em>way round.</em></>} line="Skater, builder, healer, founder. How it all connects." />
-    <section className={styles.aboutLayout}><Photo name="market.jpg" alt="Daniel in an aloha shirt at an outdoor market" className={styles.aboutPhoto} position="48% 30%" /><div>
+    <PageHero kit="kit-about-hero" eyebrow="About" title={<>The long{' '}<br /><em>way round.</em></>} line="Skater, builder, healer, founder. How it all connects." />
+    <section data-theme-section="kit-about-layout" data-el-root className={styles.aboutLayout}><Photo el="photo" name="market.jpg" alt="Daniel in an aloha shirt at an outdoor market" className={styles.aboutPhoto} position="48% 30%" /><div data-el="copy">
       <article><Label>The short version</Label><h2>Daniel Tyack</h2><p>{SHORT_BIO}</p></article>
       <article><Label>Why it connects</Label><h2>People first</h2><p>Every part of the work starts the same way: get people in the same place, slow down, and make something worth keeping. Sometimes that is a gathering, sometimes a session, sometimes a table.</p></article>
     </div></section>
-    <section className={styles.aboutRoutes}><PrintRule>Where to next</PrintRule><div>{PARTS.map((part) => <a key={part.id} href={hrefOf(siteBase, DOOR_PAGE[part.id])}><Mark name={part.sigil} /><strong>{part.title}</strong><Label>{part.verb}</Label></a>)}</div></section>
+    <section data-theme-section="kit-about-routes" data-el-root className={styles.aboutRoutes}><PrintRule el="label">Where to next</PrintRule><div data-el="links">{PARTS.map((part) => <a key={part.id} href={hrefOf(siteBase, DOOR_PAGE[part.id])}><Mark name={part.sigil} /><strong>{part.title}</strong><Label>{part.verb}</Label></a>)}</div></section>
   </>
 }
 
@@ -210,9 +210,9 @@ function ContactPage({ slug }: Omit<Props, 'page'>) {
     })
   }
   return <>
-    <PageHero eyebrow="Contact" title={<>Say <em>hello.</em></>} line="I read every message myself. Tell me what you have in mind and I'll write back." sigil="expression" tone="lagoon" />
-    <section className={styles.contactLayout}>
-      {result?.ok ? <div className={styles.contactForm} role="status"><h2>Thank you.</h2><p className={styles.formNote}>{result.text}</p></div> : <form className={styles.contactForm} onSubmit={submit}>
+    <PageHero kit="kit-contact-hero" eyebrow="Contact" title={<>Say <em>hello.</em></>} line="I read every message myself. Tell me what you have in mind and I'll write back." sigil="expression" tone="lagoon" />
+    <section data-theme-section="kit-contact-layout" data-el-root className={styles.contactLayout}>
+      {result?.ok ? <div data-el="form" className={styles.contactForm} role="status"><h2>Thank you.</h2><p className={styles.formNote}>{result.text}</p></div> : <form data-el="form" className={styles.contactForm} onSubmit={submit}>
         <fieldset><legend>This is about</legend>{TOPICS.map((topic) => <label key={topic}><Input variant="seamless" type="radio" name="kind" value={topic} checked={kind === topic} onChange={() => setKind(topic)} />{topic}</label>)}</fieldset>
         <label>Your name<Input name="name" placeholder="Name" autoComplete="name" required /></label>
         <label>Email<Input name="email" type="email" placeholder="Email" autoComplete="email" required /></label>
@@ -223,7 +223,7 @@ function ContactPage({ slug }: Omit<Props, 'page'>) {
         <button className={styles.action} type="submit" disabled={pending}>{pending ? 'Sending' : 'Send message'} <Icon name="arrow-up-right" /></button>
         {result && !result.ok && <p className={styles.formNote} role="alert">{result.text}</p>}
       </form>}
-      <aside className={styles.contactPhoto}><Photo name="chickens.jpg" alt="Daniel sitting with two chickens" position="50% 35%" /><Label>North County San Diego · In person and online</Label></aside>
+      <aside data-el="photo" className={styles.contactPhoto}><Photo name="chickens.jpg" alt="Daniel sitting with two chickens" position="50% 35%" /><Label>North County San Diego · In person and online</Label></aside>
     </section>
   </>
 }

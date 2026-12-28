@@ -5,15 +5,18 @@ import { TravelKitSpotlightLayout, TravelSpaceBand, travelSpaceLive } from './tr
 import { TRAVEL_SPOTLIGHT_CSS } from './travel-kit-layouts-css'
 import { TRAVEL_FUNCTIONS, TRAVEL_SPACE_TABS, TRAVEL_SPOTLIGHT_DOOR_ORDER } from '@/lib/sites/travel-functions'
 import type { SpaceContentData } from '@/lib/spaces/content-data'
+import type { CommerceProduct } from '@/lib/commerce/types'
+import { travelShopRows } from '@/lib/sites/travel-live-from'
 import { asSpotlightLayoutId, isTravelKitLayout, spaceLayoutId, spaceLooksFor, spotlightLayoutsFor, type TravelKitLayoutId } from '@/lib/spotlight/layouts'
 import { themeOfLayout } from '@/lib/spotlight/space-accent'
-import { TRAVEL_SPOTLIGHT_HEADLINE, travelSpotlightDoors, type TravelSpotlightContent } from '@/lib/spotlight/travel-kit-content'
+import { TRAVEL_SPOTLIGHT_HEADLINE, travelMemberSpotlightContent, travelSpotlightDoors, type TravelSpotlightContent } from '@/lib/spotlight/travel-kit-content'
 import { TRAVEL_SPACE_PAGE_CSS, TRAVEL_SPACE_TAB_CARDS, travelSpacePage, type TravelSpaceLive } from '@/lib/spotlight/travel-space-page'
 import { themesForSpace } from '@/lib/theme/site-style'
+import { THEME_PRESETS, validateSpotlightTheme } from '@/lib/spotlight/theme'
 
 // LIVE-3233: the Travel Spotlight. All six layouts draw with a filled Space and with an empty one, in the export's markup; the
 // doors follow the export's order with three functions on and with seven; nothing prints "Sample", a price it was not handed,
-// a raw colour or a banned word; and a member Spotlight can never store a Travel layout (they are a Space's).
+// a raw colour or a banned word. Since LIVE-4911 a member Spotlight may store a Travel layout, drawn from the member's own parts.
 
 const KEYS = ['stack', 'card-wall', 'story', 'calendar-first', 'shop-front', 'profile'] as const
 const RAW_COLOR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/
@@ -160,15 +163,14 @@ describe('Travel on a Space', () => {
   const space = (theme: string, slug = 'slowcoast') => ({ slug, name: 'Slow Coast', brandName: null, brandLogoUrl: null, coverImageUrl: null, entitlements: {}, preferences: { siteStyle: { theme } } })
   const live: TravelSpaceLive = { trips: filled.trips, hosts: filled.hosts, about: 'One house.', bookHref: '/spaces/slowcoast/book', circles: true, reviews: true, programs: true }
 
-  it('is registered with six layouts, offered to every Space (LIVE-3245) and kept out of every member Spotlight', () => {
+  it('is registered with six layouts and offered to every Space (LIVE-3245)', () => {
     expect(spotlightLayoutsFor('travel').map((l) => l.id)).toEqual(KEYS.map((k) => `travel-kit:${k}`))
     expect(spaceLooksFor('travel').map((l) => l.look)).toEqual([...KEYS])
     expect(spaceLayoutId('travel', 'story')).toBe('travel-kit:story')
     expect(isTravelKitLayout('travel-kit:stack')).toBe(true)
     expect(themeOfLayout('travel-kit:stack')).toBe('travel')
-    // A stored member Spotlight can never name a Travel layout (they are drawn for a Space only). Every Space is offered the
-    // theme since LIVE-3245, and a Space that wears it gets its page; a Space in another theme draws nothing of Travel's.
-    for (const k of KEYS) expect(asSpotlightLayoutId(`travel-kit:${k}`)).toBeNull()
+    // Every Space is offered the theme since LIVE-3245, and a Space that wears it gets its page; a Space in another theme
+    // draws nothing of Travel's.
     expect(themesForSpace('slowcoast').some((t) => t.id === 'travel')).toBe(true)
     expect(travelSpacePage(space('travel'), { tagline: null }, live)).not.toBeNull()
     expect(travelSpacePage(space('new-world'), { tagline: null }, live)).toBeNull()
@@ -198,5 +200,60 @@ describe('Travel on a Space', () => {
     expect(band).toContain('<header class="sx-band tv" data-house-theme="travel"><figure class="tv-ph tv-ph--169">')
     expect(band).toContain('<div class="sx-id"><span class="tv-avatar tv-avatar--lg" aria-hidden="true">S</span><div><h1>Slow Coast</h1><p style="margin-top:6px">Small trips with good people.</p></div></div>')
     expect(band).not.toMatch(/sample/i)
+  })
+})
+
+describe('Travel on a member Spotlight (LIVE-4911)', () => {
+  const member = { name: 'Marisol Vega', avatar: '/a.jpg', cover: '/c.jpg', bio: 'I take small groups to the coast.\nTwelve years of it.' }
+
+  it('lets a member Spotlight store all six layouts, and the Travel preset starts on the Stack', () => {
+    for (const k of KEYS) expect(asSpotlightLayoutId(`travel-kit:${k}`)).toBe(`travel-kit:${k}`)
+    expect(validateSpotlightTheme({ layout: 'travel-kit:story' }).layout).toBe('travel-kit:story')
+    expect(THEME_PRESETS.find((p) => p.id === 'travel')?.theme.layout).toBe('travel-kit:stack')
+  })
+
+  it('draws from the member own parts: hosted trips with no invented counts, the trips door only while they host one', () => {
+    const c = travelMemberSpotlightContent({ ...member, hosted: [{ id: 'e1', slug: 'coast-week', title: 'Coast week', starts_at: '2027-03-14T15:00:00' }] })
+    expect([c.name, c.line, c.logo, c.cover, c.headline, c.letterSlug]).toEqual(['Marisol Vega', 'I take small groups to the coast.', '/a.jpg', '/c.jpg', 'I take small groups to the coast.', null])
+    expect(c.trips).toEqual([{ id: 'e1', title: 'Coast week', mon: 'Mar', day: '14', status: 'open', left: null, group: null, href: '/events/coast-week' }])
+    expect(c.doors.map((d) => [d.id, d.href])).toEqual([['trips', '/events/coast-week']])
+    expect([c.hosts, c.gift, c.shop]).toEqual([[], null, []])
+    const none = travelMemberSpotlightContent({ ...member, bio: null, hosted: [] })
+    expect(none.doors).toEqual([])
+    expect(none.headline).toBe(TRAVEL_SPOTLIGHT_HEADLINE)
+    for (const k of KEYS) {
+      const html = words(draw(k, none))
+      expect(html, k).not.toMatch(/sample|letter/i)
+      expect(words(draw(k, c)), k).not.toMatch(/sample|spots left|\$/i)
+    }
+  })
+})
+
+describe('Travel Space Spotlight gift card and shop (LIVE-4913)', () => {
+  const space = (shop: boolean) => ({ slug: 'slowcoast', name: 'Slow Coast', brandName: null, brandLogoUrl: null, coverImageUrl: null, entitlements: shop ? {} : { shop: false }, preferences: { siteStyle: { theme: 'travel' } } })
+  const product = (id: string, title: string, priceCents: number, gift = false) => ({ id, title, description: null, priceCents, currency: 'usd', status: 'active', productKind: gift ? 'digital' : 'physical', metadata: gift ? { delivery: { mode: 'gift_card' } } : {}, category: null, images: gift ? [] : [`/p/${id}.jpg`] }) as unknown as CommerceProduct
+  const data = { spaceId: 's', aboutShort: '', reviews: { average: null, count: 0, latest: [], all: [] }, faqs: [], events: [], booking: null, community: [], team: [] } as unknown as SpaceContentData
+  const products = [product('g2', 'Gift a long weekend', 90000, true), product('g1', 'Gift a trip', 45000, true), product('k', 'Packing kit', 4500)]
+
+  it('reads the cheapest gift card and the products by the website rule, links on the Space host', () => {
+    const l = travelSpaceLive(data, 'https://slowcoast.example', new Date('2027-01-10T12:00:00Z'), products)
+    expect(l.gift?.href).toBe('https://slowcoast.example/market/g1')
+    expect(l.gift?.amount).toBe(travelShopRows(products).amounts[0])
+    expect(l.shop).toEqual([{ id: 'k', name: 'Packing kit', image: '/p/k.jpg', href: 'https://slowcoast.example/market/k' }])
+    expect(travelSpaceLive(data, '', new Date('2027-01-10T12:00:00Z')).gift).toBeNull()
+  })
+
+  it('opens the gift door and fills the Shop front only with the shop on and rows behind it', () => {
+    const l = travelSpaceLive(data, '', new Date('2027-01-10T12:00:00Z'), products)
+    const on = travelSpacePage(space(true), { tagline: null }, l)
+    if (!on) throw new Error('no page')
+    expect(on.doors.find((d) => d.id === 'gift')?.href).toBe('/market/g1')
+    expect(on.gift?.href).toBe('/market/g1')
+    expect(on.shop.map((p) => p.name)).toEqual(['Packing kit'])
+    expect(words(draw('shop-front', on))).toContain('Gift a trip')
+    const off = travelSpacePage(space(false), { tagline: null }, l)
+    expect([off?.gift, off?.shop, off?.doors.some((d) => d.id === 'gift')]).toEqual([null, [], false])
+    const bare = travelSpacePage(space(true), { tagline: null }, travelSpaceLive(data, '', new Date('2027-01-10T12:00:00Z')))
+    expect([bare?.gift, bare?.shop, bare?.doors.some((d) => d.id === 'gift')]).toEqual([null, [], false])
   })
 })
