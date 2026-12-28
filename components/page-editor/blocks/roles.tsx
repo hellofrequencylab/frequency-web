@@ -16,6 +16,10 @@ import { RoleBgVideo } from './role-video'
 import { RoleShopGrid, type RoleShopItem } from './role-shop'
 import { readSiteJournalRows } from '@/lib/sites/site-journal'
 import { readNewWorldLive } from '@/lib/sites/new-world-live'
+import { readSiteRecording } from '@/lib/sites/site-recordings'
+import { recordingPickerField } from '@/lib/page-editor/recording-picker-field'
+import { AirwavesPlayer } from '@/components/airwaves/player/airwaves-player'
+import { RecordingBlockEmbed } from '@/components/airwaves/recording-block-embed'
 
 // ── The seventeen role blocks (docs/THEME-COHESION.md section 2, ADR-1923, LIVE-1858 and LIVE-1859) ─────────────────────────────────
 // Hero, Steps, Offerings, Gatherings, Membership, Proof, FAQ and CTA (LIVE-1858), then Statement, Letter, Contact, Stats,
@@ -1106,6 +1110,44 @@ function GiveBlock({ p, metadata }: Ctx) {
   )
 }
 
+// ── Recording (LIVE-4933) ────────────────────────────────────────────────────────────────────
+
+/** The Theme Kit handoff's Recording player role: the owner's words and one Airwaves recording, played on the website.
+ *  On a live website the site render resolved the recording as a stranger (lib/sites/site-recordings-load.ts): a
+ *  public one plays from the media door on Frequency's origin, a Members or paid one shows its title and a locked note,
+ *  and one that is gone or not picked draws nothing. Where the render attached nothing (the editor canvas, a preview),
+ *  the gated player island asks the route itself, so the owner hears what they picked. */
+function RecordingBlock({ p, metadata }: Ctx) {
+  const variant = roleVariant('recording', p.variant, metadata)
+  const id = str(p.recordingId)
+  const live = isLiveRender(metadata)
+  const transcript = p.transcript !== false
+  const resolved = id ? readSiteRecording(spaceOf(metadata), id) : null
+  if (live && (!id || resolved === null)) return null
+  let player: ReactNode
+  if (!id) player = <p data-part="notice">Pick a recording to play it here.</p>
+  else if (resolved === undefined || resolved === null) player = <RecordingBlockEmbed recordingId={id} showTranscript={transcript} />
+  else if (resolved.status === 'locked') {
+    player = (
+      <div data-part="notice">
+        <strong>{resolved.title}</strong>
+        <span>{resolved.reason === 'access' ? 'This recording needs access you do not have right now.' : resolved.mediaKind === 'video' ? 'Join this space to watch.' : 'Join this space to listen.'}</span>
+      </div>
+    )
+  } else {
+    const origin = (metadata?.links as SiteLinkMap | undefined)?.origin ?? ''
+    const r = resolved.recording
+    const src = r.src.startsWith('/') ? `${origin}${r.src}` : r.src
+    player = <AirwavesPlayer {...r} src={src} transcript={transcript ? r.transcript : undefined} />
+  }
+  return (
+    <Frame role="recording" p={p} variant={variant}>
+      <Heading p={p} />
+      <div data-part="player" data-el="recordingId">{player}</div>
+    </Frame>
+  )
+}
+
 function StoryBlock({ p, metadata }: Ctx) {
   const variant = roleVariant('story', p.variant, metadata)
   const src = img(p.image)
@@ -1299,6 +1341,11 @@ export const rolesComponents: Record<string, ComponentConfig> = {
     amounts: text('Amounts to suggest', 'Whole dollars, separated by commas, like 25, 50, 100.'),
     primaryLabel: text('Button', 'Opens your Give page. Leave empty for Give.'),
   }, GiveBlock),
+  [ROLES.recording.type]: role('recording', {
+    recordingId: { ...recordingPickerField, label: 'Recording' },
+    ...head,
+    transcript: yesNo('Show the words of the recording under the player, when it has them'),
+  }, RecordingBlock, { recordingId: '', transcript: true }),
   [ROLES.story.type]: role('story', {
     ...head,
     items: { type: 'array', label: 'Lines of the story', arrayFields: { text: area('Words') } },

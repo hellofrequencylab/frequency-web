@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-189",
+  "title": "Design an email opens the new Emails tab",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/email/email-settings.tsx",
+    "ref": "Owner 2026-12-27 20:12Z \"implement the new system site wide\"; 12-28 check found one link left on an old screen"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. A sweep of every Space door into email found one leftover: the Design an email button under Look on Email Settings (EMAIL-155, EMAIL-180) opened /spaces/<slug>/marketing bare, the older designer list (\"Select an email\") instead of the new Emails tab (EMAIL-175). FIX: the button opens /spaces/<slug>/settings/email?view=emails. No switch needed: Email Settings only shows with the new system on. Nothing sends.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-189.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (the button opens /marketing). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

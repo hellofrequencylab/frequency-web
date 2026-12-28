@@ -43,7 +43,7 @@ const PAGE_OWN_RENDER = new Set([
   // The role blocks (LIVE-1858) draw themselves from the core token contract, so every theme wears them.
   'RoleHero', 'RoleSteps', 'RoleOfferings', 'RoleGatherings', 'RoleMembership', 'RoleProof', 'RoleFaq', 'RoleCta',
   'RoleStatement', 'RoleLetter', 'RoleStats', 'RoleChapters', 'RolePeople', 'RoleGallery', 'RoleShop', 'RoleLibrary', 'RoleContact',
-  'RoleFirstVisit', 'RoleBooking', 'RoleLocations', 'RoleBusiness', 'RoleStory', 'RoleGive',
+  'RoleFirstVisit', 'RoleBooking', 'RoleLocations', 'RoleBusiness', 'RoleStory', 'RoleGive', 'RoleRecording',
   // The infographic blocks (ADR-1739) draw themselves from the core token contract too (components/sites/infographics-css.ts).
   'InfographicStats', 'InfographicSteps', 'InfographicTimeline', 'InfographicComparison', 'InfographicMeter',
   'InfographicBar', 'InfographicDonut', 'InfographicIconList', 'InfographicPictogram', 'InfographicQuote',

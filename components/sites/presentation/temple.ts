@@ -17,6 +17,7 @@ export default {
   gatherings: 'rows',
   membership: 'tiers',
   cta: 'center',
+  recording: 'card',
   give: 'card',
   contact: 'center',
   stats: 'row',

@@ -17,5 +17,6 @@ export default {
   letter: 'band',
   contact: 'split',
   cta: 'band',
+  recording: 'band',
   chapters: 'grid',
 } satisfies PresentationDefaults

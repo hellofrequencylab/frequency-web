@@ -27,4 +27,5 @@ export default {
   locations: 'split',
   business: 'list',
   cta: 'split',
+  recording: 'split',
 } satisfies PresentationDefaults
