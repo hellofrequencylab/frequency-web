@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-207",
+  "title": "The old Space Email page opens the Email app and keeps only the plan lock",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/email/page.tsx",
+    "ref": "Owner 2026-12-28 03:27Z \"FOLLOW THOSE DESIGNS\" and 04:18Z \"No old screens\""
+  },
+  "detail": "Premise re-tested (ADR-1082): true. With the Email app on for every Space (EMAIL-204), the old /settings/email page and EmailBody still drew the old Home, Emails list, Audiences, Results, Settings, Moments and writer whenever the app did not take over. FIX: the page and EmailBody keep only the plan lock (FeatureLockedNotice with the owner's address and own-domain setup); every other visit opens the app (appAddressForOldEmail keeps ?edit=, ?to=, ?view= links working). Rows that pinned the old page's screens (SCAN-1445, LIVE-293, EMAIL-133, 146, 150, 151, 153, 154, 155, 158, 161, 163, 168, 169, 172, 174, 177, 178, 180, 186) now hold this probe, which checks the app's stand-ins. Parity first: EMAIL-205 (voice), EMAIL-206 (meter, sending health, not-reached note). The now-unused old components are deleted next. No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-207.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (the old page still draws an old screen). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
