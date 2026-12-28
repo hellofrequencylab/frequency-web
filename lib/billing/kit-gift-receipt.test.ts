@@ -45,8 +45,8 @@ describe('gift receipts in the website theme letter (LIVE-4898)', () => {
     expect(day.html).toContain('#F2643A')
   })
 
-  it('returns null for no theme, an unknown theme, a theme with no letter, new-world, and a private kit on another Space', () => {
-    for (const p of [undefined, null, {}, prefs('no-such-theme'), prefs('frequency'), prefs('new-world'), prefs('daniel-tyack')]) {
+  it('returns null for no theme, an unknown theme, a theme with no letter, and a private kit on another Space', () => {
+    for (const p of [undefined, null, {}, prefs('no-such-theme'), prefs('frequency'), prefs('daniel-tyack')]) {
       expect(kitGiftReceipt({ ...facts, slug: 'blue-door', preferences: p })).toBeNull()
       expect(hasKitGiftReceipt(p, 'blue-door')).toBe(false)
     }

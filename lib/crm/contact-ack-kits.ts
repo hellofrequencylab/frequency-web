@@ -5,7 +5,8 @@ import { cyberwitchKitEmail } from '@/lib/theme/cyberwitch-kit-email'
 import { mindlessKitEmail } from '@/lib/theme/mindless-kit-email'
 import { travelKitEmail } from '@/lib/theme/travel-kit-email'
 import { celestialKitEmail } from '@/lib/theme/celestial-kit-email'
-import { celestialSeason, cyberwitchBrand, hexAccent, mindlessBrand, servicesBrand, siteLabel, travelLook } from '@/lib/theme/kit-letter-dials'
+import { celestialSeason, cyberwitchBrand, hexAccent, mindlessBrand, newWorldBrand, servicesBrand, siteLabel, travelLook } from '@/lib/theme/kit-letter-dials'
+import { newWorldKitEmail } from '@/lib/theme/new-world-kit-email'
 import { alloyMetal } from '@/lib/theme/alloy'
 import { alloyKitEmail } from '@/lib/theme/alloy-kit-email'
 import { designerKitNoteEmail, designerKitWelcomeEmail } from '@/lib/theme/designer-kit-email'
@@ -82,6 +83,16 @@ const mindless: KitAck = (c) => {
   return { ...mail, subject: subjectOf(c) }
 }
 
+// New World (LIVE-4931, owner card 2026-12-28: the default theme wears its own letter too). The Services family's welcome and
+// inquiry, with the neutral lines in place of the kit's "reads every message and replies".
+const newWorld: KitAck = (c) => {
+  const brand = newWorldBrand(c.style, c)
+  const mail = c.signup
+    ? newWorldKitEmail('welcome', brand, { lead: signupLead(c), rows: signupSteps(c).map((r) => ({ lead: '', ...r })), ctaLabel: 'Visit the site', quote: 'Thanks for joining the list.' })
+    : newWorldKitEmail('inquiry', brand, { lead: messageLead(c), rows: youWrote(c), ctaLabel: 'Visit the site' })
+  return { ...mail, subject: subjectOf(c) }
+}
+
 // Travel: its welcome is the trip group's, so a signup gets the kit's letter with neutral words; a message gets its inquiry.
 const travel: KitAck = (c) => {
   const { mode, accent } = travelLook(c.style)
@@ -135,12 +146,13 @@ const house = (theme: HouseKitEmailTheme): KitAck => (c) => {
 }
 
 /** Site theme id to its kit letter, for every theme with a letter builder that contact-ack-themed.ts does not already
- *  dress itself. Left out on purpose: `new-world` (its receipt is pinned to the platform note by contact-ack-themed.test.ts,
- *  so it waits on an owner call) and the themes with no letter builder (frequency, network, temple, daniel-tyack). */
+ *  dress itself, New World included (owner card 2026-12-28, LIVE-4931). Left out: the themes with no letter builder
+ *  (frequency, network, temple, daniel-tyack). */
 export const KIT_CONTACT_ACKS: Readonly<Partial<Record<SiteThemeId, KitAck>>> = {
   services,
   cyberwitch,
   mindless,
+  'new-world': newWorld,
   travel,
   celestial,
   alloy,
