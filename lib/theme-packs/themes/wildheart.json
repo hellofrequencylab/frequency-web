@@ -1,0 +1,170 @@
+{
+  "theme": "wildheart",
+  "label": "Wildheart",
+  "level": "theme",
+  "description": "Wildheart's element pack: violet and the season colours, and its astrology sections, each with the plain block it falls back to.",
+  "tokens": {
+    "source": "lib/sites/editor/theme-contract.json",
+    "series": [
+      "#6E4D96",
+      "#CC8B74",
+      "#A3AEDC",
+      "#9DBA86",
+      "#D8B35E"
+    ],
+    "fill": "linear-gradient(120deg,#A3AEDC,#6E4D96 55%,#CC8B74)"
+  },
+  "fonts": {
+    "display": "IM Fell English",
+    "body": "EB Garamond",
+    "accent": "EB Garamond"
+  },
+  "variants": {
+    "stats": [
+      "grid-4",
+      "grid-2",
+      "cards"
+    ],
+    "steps": [
+      "numbered"
+    ],
+    "timeline": [
+      "vertical"
+    ],
+    "comparison": [
+      "columns"
+    ],
+    "meter": [
+      "tide"
+    ],
+    "bar": [
+      "single"
+    ],
+    "donut": [
+      "ring"
+    ],
+    "iconList": [
+      "rows"
+    ],
+    "pictogram": [
+      "icons"
+    ],
+    "quote": [
+      "pull"
+    ]
+  },
+  "pack": [
+    {
+      "id": "ornament",
+      "kind": "divider",
+      "block": "WildheartOrnament",
+      "fallback": "Divider"
+    },
+    {
+      "id": "photo-frame",
+      "kind": "frame",
+      "block": "WildheartPhoto",
+      "fallback": "Image"
+    },
+    {
+      "id": "yearjourney",
+      "kind": "section",
+      "block": "WildheartYearJourney",
+      "fallback": null
+    },
+    {
+      "id": "skymap",
+      "kind": "section",
+      "block": "WildheartSkyMap",
+      "fallback": null
+    },
+    {
+      "id": "nowline",
+      "kind": "section",
+      "block": "WildheartNowLine",
+      "fallback": null
+    },
+    {
+      "id": "seasonband",
+      "kind": "section",
+      "block": "WildheartSeasonBand",
+      "fallback": null
+    },
+    {
+      "id": "moonpath",
+      "kind": "section",
+      "block": "WildheartMoonPath",
+      "fallback": null
+    },
+    {
+      "id": "sealcards",
+      "kind": "section",
+      "block": "WildheartSealCards",
+      "fallback": null
+    },
+    {
+      "id": "retreatband",
+      "kind": "section",
+      "block": "WildheartRetreatBand",
+      "fallback": null
+    },
+    {
+      "id": "marksplit",
+      "kind": "section",
+      "block": "WildheartMarkSplit",
+      "fallback": null
+    },
+    {
+      "id": "moonstrip",
+      "kind": "section",
+      "block": "WildheartMoonStrip",
+      "fallback": null
+    },
+    {
+      "id": "modules",
+      "kind": "section",
+      "block": "WildheartModules",
+      "fallback": null
+    },
+    {
+      "id": "firstnight",
+      "kind": "section",
+      "block": "WildheartFirstNight",
+      "fallback": null
+    }
+  ],
+  "presets": [
+    {
+      "id": "year-in-numbers",
+      "label": "Our year in numbers",
+      "blocks": [
+        "Infographic:stats",
+        "Infographic:bar",
+        "Infographic:quote"
+      ]
+    },
+    {
+      "id": "three-steps",
+      "label": "How it works in 3 steps",
+      "blocks": [
+        "Infographic:steps"
+      ]
+    },
+    {
+      "id": "event-schedule",
+      "label": "Event schedule",
+      "blocks": [
+        "Infographic:timeline"
+      ]
+    },
+    {
+      "id": "fundraiser-goal",
+      "label": "Fundraiser goal",
+      "blocks": [
+        "Infographic:meter",
+        "Infographic:stats",
+        "Infographic:iconList"
+      ]
+    }
+  ]
+}
