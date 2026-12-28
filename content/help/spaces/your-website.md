@@ -5,7 +5,7 @@ category: spaces
 order: 5
 group: Get set up
 published: 2026-10-12
-updated: 2026-12-27
+updated: 2026-12-28
 audience: member
 featureKeys: [website, pages]
 keywords: [site builder, custom domain, themes, publish my site, web address, dns, landing page, fonts]
@@ -137,6 +137,14 @@ In the builder you can:
 - Use **Undo**, **Redo** and **Save draft** as you go.
 
 Theme and global styles go live as soon as you pick them. Everything else waits for you to publish.
+
+### Start from a kit
+
+A starter kit gives you a theme's pages with sample words to rewrite. It is built from what your Space
+already uses. A kit leaves out the sections for features your Space does not use yet, like a shop
+section when you have no products, plans when you have no memberships, a team section before you add
+your team, or events when nothing is on the calendar. Pages stay, with their top section. When you
+start using a feature, add its section from **Add**.
 
 ### Move any element
 

@@ -13,6 +13,7 @@ import { websiteCoachingQuestions, type WebsiteCoachingPromptId } from '@/lib/si
 import { inlineFieldValue } from '@/lib/sites/editor/inline-edit'
 import { flattenLayers, layerColumnTarget, layerSectionTarget, layerTabStop, planLayerKey, LAYER_KEYSHORTCUTS } from '@/lib/sites/editor/layer-focus'
 import { layerDropAttrs, type LayerDropTarget } from '@/lib/sites/editor/layer-touch'
+import type { SiteHasRows } from '@/lib/sites/site-functions'
 import { useLayerTouchDrag } from '@/lib/builder/use-layer-touch-drag'
 import { resetDocumentPlacements, sectionDeviceLayout } from '@/lib/sites/editor/layout'
 import { pendingChangeLabels, publishChecks } from '@/lib/sites/editor/publish-checks'
@@ -665,7 +666,8 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     const [{ loadKit }, { applyKit }] = await Promise.all([import('@/lib/sites/kits/registry'), import('@/lib/sites/kits/apply')])
     const kit = await loadKit(id)
     if (!kit) return 'That kit could not be loaded. Try again.'
-    const result = applyKit(latest.current, kit, mode, (type) => config.components[type]?.defaultProps as Record<string, unknown> | undefined)
+    // The Space's features (LIVE-4934): a kit leaves out the sections for rows the Space does not have yet.
+    const result = applyKit(latest.current, kit, mode, (type) => config.components[type]?.defaultProps as Record<string, unknown> | undefined, metadata?.siteHas as SiteHasRows | undefined)
     if (!result.ok) return result.error
     const themeChanged = kit.theme !== latest.current.theme
     commit(themeChanged ? { ...result.snapshot, look: undefined, pages: result.snapshot.pages.map((item) => ({ ...item, doc: resetDocumentPlacements(item.doc) })) } : result.snapshot, { label: `Applied the ${kit.label} kit` })

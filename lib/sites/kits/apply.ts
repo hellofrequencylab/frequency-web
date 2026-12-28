@@ -1,5 +1,6 @@
 import type { WebsiteSnapshot } from '@/lib/sites/editor/state'
 import { RESERVED_WEBSITE_SLUGS, validWebsiteSnapshot } from '@/lib/sites/editor/state'
+import { cutPageToFunctions, keepsSection, SITE_FUNCTIONS, siteHasFrom, type SiteHasRows } from '@/lib/sites/site-functions'
 import type { KitApplyMode, KitPage, SiteKit } from './types'
 
 const MAX_PAGES = 30
@@ -27,11 +28,31 @@ function freeSlug(slug: string, taken: Set<string>): string {
   return `${slug.slice(0, 50)}-kit-${taken.size}`
 }
 
+/** THE SPACE'S FEATURES (LIVE-4934). A kit applied to a real Space leaves out each section whose function needs rows the
+ *  Space does not have yet (a Shop with no products, Plans with no plans, a Team with no team, events with none on the
+ *  calendar), through the theme-neutral map every kit reads (lib/sites/site-functions.ts). A section tied to no function
+ *  stays, a page where nothing is cut is left exactly as the kit wrote it, and a page that would end up empty keeps its
+ *  hero. A row kind the Space reader could not tell counts as present. PURE. */
+export function cutKitToSpace(kit: SiteKit, rows: SiteHasRows): SiteKit {
+  const has = siteHasFrom(rows)
+  const on = new Set(SITE_FUNCTIONS.filter((f) => f.needs === null || has(f.needs)).map((f) => f.id))
+  let changed = false
+  const pages = kit.pages.map((p) => {
+    if (p.blocks.every((b) => keepsSection(b, on))) return p
+    changed = true
+    return { ...p, blocks: cutPageToFunctions(p.blocks, on) }
+  })
+  return changed ? { ...kit, pages } : kit
+}
+
 /** `defaults` gives each block its registered default props (the editor passes the block config's), so a kit
  *  only states what differs and a block never renders with a field missing. */
+/** `space` says what the Space carries (spaceSiteHas): when given, the kit's sections for features it does not use yet are
+ *  left out (cutKitToSpace). Left out, every section is written, as for a preview with no Space behind it. */
 /** Pure: the draft a kit would make. Nothing is saved here; the editor previews it, commits it as one
  *  undoable step, and the owner publishes when ready. Comments stay on pages the site already had. */
-export function applyKit(draft: WebsiteSnapshot, kit: SiteKit, mode: KitApplyMode, defaults?: Defaults): KitApplyResult {
+export function applyKit(draft: WebsiteSnapshot, whole: SiteKit, mode: KitApplyMode, defaults?: Defaults, space?: SiteHasRows): KitApplyResult {
+  const kit = space ? cutKitToSpace(whole, space) : whole
   let next: WebsiteSnapshot
   const added: string[] = []
   const renamed: Record<string, string> = {}
