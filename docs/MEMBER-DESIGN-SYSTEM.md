@@ -92,6 +92,15 @@ hard-bordered row → `EntityCard`/RowCard).
 game accents are semantic tokens only (`primary`/amber for zaps + chrome, the rank colors
 from `season-ranks`, `success`/`warning`/`danger` for in-app status). Never hardcode hex.
 
+> **Near-white room (2026-12-28, LIVE-4961).** On the Frequency design the member and admin
+> rooms are cool near-white, not sand: the member skin wrapper (`[data-skin]`, day, outside
+> Stage and night) turns the Commons ramp `--fq-sand-50/100/200` and `--fq-linen` into
+> `#FBFCFD / #F2F5F8 / #E4EAEF / #FFFFFF`, the glass panel into white glass with a cool shadow,
+> and the aura's peach haze and the orchid orb into sky and seaglass (`app/themes/frequency.css`,
+> "NEAR-WHITE ROOM"). Texture comes only from the sky, aqua and seaglass wash, orbs and hero auras.
+> Space websites keep the export sand (never set on `:root`). Literals inside the generated kit
+> sheets are overridden from that file, never edited in `kit-*.css`.
+
 **The two faces.** `font-display` (Anton, uppercase, tight) for big editorial moments + big
 game numbers; `font-sans` (Nunito) for everything readable. (Marketing leans display; the
 app leans sans, with display reserved for hero counts + section moments.)
