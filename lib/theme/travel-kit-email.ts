@@ -71,7 +71,7 @@ interface TravelEmailFacts {
   /** welcome and post: the hairline list. */
   items?: Item[]
   /** receipt: what was paid. Every amount comes from the order. */
-  receipt?: { kind?: 'deposit' | 'balance'; item?: string; tier?: string; paid?: string; balanceLeft?: string; balanceDue?: string; nudgeDays?: number }
+  receipt?: { kind?: 'deposit' | 'balance' | 'gift'; item?: string; tier?: string; paid?: string; balanceLeft?: string; balanceDue?: string; nudgeDays?: number; date?: string; ctaLabel?: string }
   /** event: the trips that opened. */
   trips?: Trip[]
   /** order: the gift card's code and value. */
@@ -165,10 +165,10 @@ export function travelKitEmail(type: TravelEmailType, mode: TravelEmailMode, bra
       }
       case 'receipt': {
         const r = f.receipt ?? {}
-        const kind = r.kind === 'deposit' ? 'Deposit' : r.kind === 'balance' ? 'Balance' : 'Payment'
+        const kind = r.kind === 'deposit' ? 'Deposit' : r.kind === 'balance' ? 'Balance' : r.kind === 'gift' ? 'Gift' : 'Payment'
         const subject = `Receipt: ${kind.toLowerCase()}${r.item ? ` for ${r.item}` : ''}`
         const nudge = r.balanceLeft && typeof r.nudgeDays === 'number' && r.nudgeDays > 0 ? `We will nudge you ${r.nudgeDays} days before the rest is due. ` : ''
-        return { subject, parts: [label('Receipt'), h1(`${kind} received.`), kv(kept([['Item', r.item], ['Tier', r.tier], ['Paid today', r.paid], ['Balance left', r.balanceLeft], ['Balance due', r.balanceLeft ? r.balanceDue : undefined]])), p(`${nudge}Nothing else to do today, so go daydream a little.`), btn('View my booking')] }
+        return { subject, parts: [label('Receipt'), h1(`${kind} received.`), kv(kept([['Item', r.item], ['Tier', r.tier], ['Paid today', r.paid], ['Balance left', r.balanceLeft], ['Balance due', r.balanceLeft ? r.balanceDue : undefined], ['Date', r.date]])), p(`${nudge}Nothing else to do today, so go daydream a little.`), btn(r.ctaLabel?.trim() || 'View my booking')] }
       }
       case 'post': {
         const items = f.items ?? []
