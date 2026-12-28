@@ -6,8 +6,8 @@
   "size": "S",
   "status": "done",
   "source": {
-    "file": "components/spaces/email/voice-input.tsx",
-    "ref": "Smart email plan 5.3 (Hold the mic in Tell Vera and speak the email)"
+    "file": "components/frequency/email/vera-voice.tsx",
+    "ref": "Smart email plan 5.3 (Hold the mic in Tell Vera and speak the email) Was components/spaces/email/voice-input.tsx, deleted 2026-12-28 (EMAIL-209)."
   },
   "detail": "Premise re-tested (ADR-1082): true. No speech input anywhere in the app (no SpeechRecognition use). BUILT behind EMAIL_VOICE_DRAFT_ENABLED (needs EMAIL_VERA_COMPOSE_ENABLED): Hold to speak under the Tell Vera box on Email Home; hold (or tap, or Enter/Space) and speak, the words land in the box for the owner to read before Draft it. Web Speech API in the browser; no audio reaches our servers, nothing stored; hidden where unsupported. No migration, no new AI call.\n\n2026-12-28 (EMAIL-207): the old Space email screen this row built is deleted; the Email app stands in. Hold to speak lives in the Email app's Tell Vera (EMAIL-205); the old page opens the app. The row now holds EMAIL-207's probe.",
   "verify": {
