@@ -14,6 +14,8 @@ import { renderCampaignHtml } from '@/lib/spaces/campaign-html'
 import { normalizeCampaignLook } from '@/lib/spaces/campaign-look'
 import { spaceEmailBrand } from '@/lib/spaces/email-colors'
 import { getSpaceById } from '@/lib/spaces/store'
+import { applyMergeTags } from '@/lib/email-studio/render'
+import { MERGE_TAG_DEFAULT_FALLBACKS } from '@/lib/email-studio/types'
 
 export interface ResultPerson {
   email: string
@@ -56,7 +58,10 @@ async function clickMap(spaceId: string, id: string, links: { label: string; cou
       ? await compileBlockCampaign({ blockJson: content.blockJson, subject: content.subject, preheader: content.preheader, brand, look })
       : null
     const html = designed?.html ?? (content.body.trim() ? renderCampaignHtml(content.body, { brand, preheader: content.preheader, look }) : '')
-    return html ? markClicks(html, new Map(links.map((l) => [l.label, l.count]))) : null
+    // EMAIL-233: each reader got their own name; the map shows the words everyone's fallback reads ("Hi there"),
+    // never a raw {{contact.first_name}} tag.
+    const filled = html ? applyMergeTags(html, {}, { fallbacks: MERGE_TAG_DEFAULT_FALLBACKS }) : ''
+    return filled ? markClicks(filled, new Map(links.map((l) => [l.label, l.count]))) : null
   } catch {
     return null
   }
