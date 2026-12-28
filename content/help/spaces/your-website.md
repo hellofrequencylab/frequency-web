@@ -248,7 +248,8 @@ and they never leave your site. The receipt goes to that email.
 
 Set up the fund under **Money**, then **Donations**. If you hide the fund or it cannot take gifts
 yet, the Give page and its menu link go away on their own. A page of your own named Give always
-stands instead of this one.
+stands instead of this one. While the Give page is up, your site's sitemap lists it too, so search
+engines can find it.
 
 To ask for gifts on any page, add the **Give** section in the website builder (under **More**,
 "Ask for a gift"). It holds your heading, a line or two, a few amounts and one button. Each amount
