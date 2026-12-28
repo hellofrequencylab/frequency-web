@@ -20404,12 +20404,14 @@ export type Database = {
       }
       space_drip_steps: {
         Row: {
+          block_json: Json | null
           body: string
           created_at: string
           delay_hours: number
           enabled: boolean
           id: string
           kind: string
+          preheader: string | null
           sequence_id: string
           skip_to: number | null
           space_id: string
@@ -20418,12 +20420,14 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          block_json?: Json | null
           body: string
           created_at?: string
           delay_hours?: number
           enabled?: boolean
           id?: string
           kind?: string
+          preheader?: string | null
           sequence_id: string
           skip_to?: number | null
           space_id: string
@@ -20432,12 +20436,14 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          block_json?: Json | null
           body?: string
           created_at?: string
           delay_hours?: number
           enabled?: boolean
           id?: string
           kind?: string
+          preheader?: string | null
           sequence_id?: string
           skip_to?: number | null
           space_id?: string
