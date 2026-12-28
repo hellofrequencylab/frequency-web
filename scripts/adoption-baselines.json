@@ -1992,7 +1992,7 @@
         "components/ui/field.tsx",
         "components/ui/checkbox.tsx"
       ],
-      "baseline": 75,
+      "baseline": 60,
       "history": [
         {
           "at": "2026-08-05",
@@ -2147,15 +2147,22 @@
           "to": 75,
           "direction": "raised",
           "reason": "EMAIL-193 Review and send reproduces the canvas When radios and the Pick a time day and time fields (kit .radio / .in, D5-P6)"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 75,
+          "to": 60,
+          "direction": "lowered",
+          "reason": "EMAIL Email app: bare inputs go through the kit primitive (kit-field.tsx)"
         }
       ],
       "frozen": {
         "at": "2026-12-28",
-        "value": 75,
-        "direction": "raised",
+        "value": 60,
+        "direction": "lowered",
         "basis": "a76a8556a0ed",
-        "reason": "EMAIL-193 Review and send reproduces the canvas When radios and the Pick a time day and time fields (kit .radio / .in, D5-P6)",
-        "from": 72
+        "reason": "EMAIL Email app: bare inputs go through the kit primitive (kit-field.tsx)",
+        "from": 75
       }
     },
     {

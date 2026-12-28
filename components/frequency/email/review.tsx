@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { loadSpaceEmailReview, pickSpaceEmailAudience, scheduleSpaceEmail, type EmailReview } from '@/lib/spaces/email-editor-actions'
 import { emailTabHref } from '@/lib/spaces/email-app-core'
@@ -23,6 +23,8 @@ import {
 import type { EditorCheck } from '@/lib/spaces/email-editor-core'
 import type { EmailEditor } from './use-email-editor'
 import type { EditorBrand } from './editor'
+import { useDialogFocusTrap } from '@/components/ui/use-dialog-focus-trap'
+import { useIsPhone } from './use-phone'
 import { useSendQueue } from './send-queue'
 import { Icon } from './icons'
 import { KitInput } from './kit-field'
@@ -65,6 +67,12 @@ export function EmailReviewPanel({
   const router = useRouter()
   const queue = useSendQueue()
   const uid = useId()
+  // Review is drawn twice (drawer and phone screen); focus is held in the one on screen.
+  const phoneNow = useIsPhone()
+  const deskPanel = useRef<HTMLElement>(null)
+  const phonePanel = useRef<HTMLDivElement>(null)
+  useDialogFocusTrap(!phoneNow, deskPanel)
+  useDialogFocusTrap(phoneNow, phonePanel)
   const [nowMs] = useState(() => Date.now())
   const [phase, setPhase] = useState<Phase>('loading')
   const [data, setData] = useState<EmailReview | null>(null)
@@ -291,7 +299,7 @@ export function EmailReviewPanel({
     return (
       <>
         <div className="scrim em-rscrim em-donly" onClick={onClose} />
-        <section className="drawer em-rdrawer em-donly" role="dialog" aria-modal="true" aria-labelledby={`${uid}-gone`}>
+        <section ref={deskPanel} className="drawer em-rdrawer em-donly" role="dialog" aria-modal="true" aria-labelledby={`${uid}-gone`}>
           <header className="f sb em-rhead"><h2 className="h2" id={`${uid}-gone`}>This email cannot be sent from here</h2><button className="ib" type="button" aria-label="Close" onClick={onClose}><Icon name="close" /></button></header>
           <div className="v g em-rbody"><p className="t2">It may have gone out already or been scheduled. Emails lists where every email is.</p></div>
         </section>
@@ -306,7 +314,7 @@ export function EmailReviewPanel({
   return (
     <>
       <div className="scrim em-rscrim em-donly" onClick={onClose} />
-      <section className="drawer em-rdrawer em-donly" role="dialog" aria-modal="true" aria-labelledby={`${uid}-rv`}>
+      <section ref={deskPanel} className="drawer em-rdrawer em-donly" role="dialog" aria-modal="true" aria-labelledby={`${uid}-rv`}>
         <header className="f sb em-rhead">
           <h2 className="h2" id={`${uid}-rv`}>Review and send</h2>
           <button className="ib" type="button" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
@@ -320,7 +328,7 @@ export function EmailReviewPanel({
         <footer className="v em-rfoot">{buttons(false)}</footer>
       </section>
 
-      <div className="ph em-ph em-ponly em-rphone" role="dialog" aria-modal="true" aria-labelledby={`${uid}-prv`}>
+      <div ref={phonePanel} className="ph em-ph em-ponly em-rphone" role="dialog" aria-modal="true" aria-labelledby={`${uid}-prv`}>
         <header className="bar">
           <button className="ib t" type="button" aria-label="Back" onClick={onClose}><Icon name="back" /></button>
           <div className="g"><h2 className="t1 cut em-rpt" id={`${uid}-prv`}>Review and send</h2></div>
