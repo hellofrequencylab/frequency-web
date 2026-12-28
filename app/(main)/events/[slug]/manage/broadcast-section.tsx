@@ -131,7 +131,7 @@ export async function EventBroadcastSection({ eventId, slug }: { eventId: string
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4">
         <div className="min-w-0">
-          <p className="font-semibold text-foreground">Email your guests</p>
+          <p className="font-semibold text-text">Email your guests</p>
           <p className="text-meta text-muted">Write it in Email, with the guest list already picked. It gets your look, the checks and a review before it sends.</p>
         </div>
         <Button asChild><Link href={emailLane.writeHref}>Write the email</Link></Button>
