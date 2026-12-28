@@ -5,7 +5,7 @@ category: getting-started
 order: 14
 group: Your account
 published: 2026-06-03
-updated: 2026-11-24
+updated: 2026-12-28
 audience: member
 featureKeys: [notifications]
 keywords: [quiet hours, reply by email, unsubscribe, stop emails, too many emails, manage emails, mute, push, alerts, email preferences]
@@ -35,6 +35,8 @@ Everything sends as it happens. There is no digest option today.
 ## Tags and team threads
 
 When someone tags you, or writes in a team thread you follow, the bell lights up right away. If you haven't looked after a couple of minutes, you get a push. If a tag is still unread after about twenty minutes, you get one email for that thread, however busy it got. Reading it in the app stops anything else from going out.
+
+Starting in January, a reply in a thread you follow works the same way: if it is still unread after about twenty minutes, you get one email for that thread. The **Email** switch on the **Replies** row decides, and the email's unsubscribe link turns it off.
 
 Reply to that email and your words land in the thread, as you. Only the new part of your reply is posted, not the quoted email underneath.
 

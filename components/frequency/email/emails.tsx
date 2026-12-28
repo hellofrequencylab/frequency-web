@@ -11,6 +11,8 @@ import { draftEmailFromAsk } from '@/lib/spaces/email-ask-actions'
 import { emailTabHref, emailWriteHref, rowNumbers, rowStatusPill } from '@/lib/spaces/email-app-core'
 import { Icon, type EmailIconName } from './icons'
 import { EmailVeraAsk } from './vera-ask'
+import { KitInput } from './kit-field'
+import { useDialogFocusTrap } from '@/components/ui/use-dialog-focus-trap'
 
 // EMAILS (EMAIL-190, canvas D2 + states, P2 + states). Every email in one list: All, Drafts, Scheduled, Sent,
 // In a sequence, and a search over the subject and the audience. Desktop is the canvas table, the phone its row
@@ -95,6 +97,8 @@ function RowMenu({ row, readOnly, onAct }: { row: EmailsRow; readOnly: boolean; 
 /** Phone row menu (P2g): a sheet titled with the email's subject. */
 function RowSheet({ row, readOnly, onAct, onClose }: { row: EmailsRow; readOnly: boolean; onAct: (a: EmailRowAction) => void; onClose: () => void }) {
   const close = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLElement>(null)
+  useDialogFocusTrap(true, panel)
   useEffect(() => {
     close.current?.focus()
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -105,7 +109,7 @@ function RowSheet({ row, readOnly, onAct, onClose }: { row: EmailsRow; readOnly:
   return (
     <div className="em-sheet">
       <div className="scrim" onClick={onClose} aria-hidden="true" />
-      <section className="sheet" role="dialog" aria-modal="true" aria-label={row.subject}>
+      <section ref={panel} className="sheet" role="dialog" aria-modal="true" aria-label={row.subject}>
         <span className="grab" aria-hidden="true" />
         <header className="f sb"><h2 className="h2">{row.subject}</h2><button ref={close} className="ib t" type="button" aria-label="Close" onClick={onClose}><Icon name="close" /></button></header>
         <div className="em-sacts">
@@ -206,7 +210,7 @@ export function EmailsScreen({ spaceId, slug, rows, readOnly, vera }: { spaceId:
           <Tabs tab={tab} setTab={setTab} />
           <label className="in search em-search" htmlFor={searchId}>
             <Icon name="search" />
-            <span className="g"><input id={searchId} className="em-sin" type="search" placeholder="Search subject or audience" value={query} onChange={(e) => setQuery(e.target.value)} /></span>
+            <span className="g"><KitInput id={searchId} className="em-sin" type="search" placeholder="Search subject or audience" value={query} onChange={(e) => setQuery(e.target.value)} /></span>
           </label>
         </div>
         {note}
@@ -249,7 +253,7 @@ export function EmailsScreen({ spaceId, slug, rows, readOnly, vera }: { spaceId:
           <header className="f em-psearch">
             <label className="in search g" htmlFor={`${searchId}-p`}>
               <Icon name="search" />
-              <input id={`${searchId}-p`} className="em-sin" type="search" aria-label="Search emails" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
+              <KitInput id={`${searchId}-p`} className="em-sin" type="search" aria-label="Search emails" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
             </label>
             <button className="btn txt" type="button" onClick={() => { setPhoneSearch(false); setQuery('') }}>Cancel</button>
           </header>

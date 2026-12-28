@@ -10,6 +10,7 @@ import { kindsLeft, optionsFor, ruleSentence, rulesToFilter, RULE_KIND_LABEL, ty
 import { emailWriteHref } from '@/lib/spaces/email-app-core'
 import type { EmailAudiencesView } from '@/lib/spaces/email-audiences'
 import { Icon } from './icons'
+import { KitInput } from './kit-field'
 
 // AUDIENCES (EMAIL-195, canvas D7 / P10). Every list this Space can email on the left, the picked one on the right:
 // how many people get it today (the send's own count, so the left-out people are already gone), its rules as
@@ -155,7 +156,7 @@ function RulesEditor({ spaceId, slug, choices, saved, startRows, startName, coun
       ) : (
         <label className="em-auname">
           <span className="sr-only">Audience name</span>
-          <input className="h2" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name this audience" maxLength={80} />
+          <KitInput className="h2" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name this audience" maxLength={80} />
         </label>
       )}
       <div className="f sb w em-g12">
