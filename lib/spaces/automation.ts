@@ -18,6 +18,9 @@
 // every plan since ADR-1709 and metered instead; the surface enforces that. These server actions independently gate every write on
 // canEditProfile, so the data layer is safe even if a surface forgets.
 
+import { sequenceStepStats, type StatsEnrollment, type StepStat } from '@/lib/spaces/sequence-step-stats'
+import { parseDripLinkTitle } from '@/lib/spaces/drip-click'
+import { dripLinkSourceTag } from '@/lib/spaces/drip-merge'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getMyProfileId } from '@/lib/auth'
 import { getSpaceById } from '@/lib/spaces/store'
@@ -1486,6 +1489,62 @@ export async function listSequencePositions(spaceId: string, sequenceId: string)
   if (!spaceId || !sequenceId) return null
   const found = await allRows(() => table('space_drip_enrollments').select('id, status, current_step').eq('space_id', spaceId).eq('sequence_id', sequenceId))
   return found ? found.map((r) => ({ status: str(r.status), current_step: typeof r.current_step === 'number' ? r.current_step : null })) : null
+}
+
+/** EMAIL-188 (D6c): each email step of one sequence with how many people it went to, clicked and replied
+ *  (lib/spaces/sequence-step-stats.ts says where each number comes from). Space-scoped reads; null when the
+ *  enrollments cannot be read, so the page shows no numbers rather than zeros. */
+export async function listSequenceStepStats(spaceId: string, sequence: SpaceDripSequence): Promise<Record<string, StepStat> | null> {
+  if (!spaceId || !sequence?.id) return null
+  const found = await allRows(() =>
+    table('space_drip_enrollments').select('id, status, current_step, context, conversation_id, created_at').eq('space_id', spaceId).eq('sequence_id', sequence.id),
+  )
+  if (!found) return null
+  const enrollments: StatsEnrollment[] = found.map((r) => ({
+    id: String(r.id),
+    status: str(r.status),
+    current_step: typeof r.current_step === 'number' ? r.current_step : null,
+    context: r.context,
+    conversation_id: str(r.conversation_id),
+    created_at: str(r.created_at),
+  }))
+  const convIds = [...new Set(enrollments.map((e) => e.conversation_id).filter((x): x is string => !!x))]
+  const replies: { conversationId: string; at: string }[] = []
+  for (let i = 0; i < convIds.length; i += IN_CHUNK) {
+    const rows = await rowsOf(
+      table('comms_messages').select('conversation_id, occurred_at, created_at').in('conversation_id', convIds.slice(i, i + IN_CHUNK)).eq('direction', 'inbound').limit(PAGE),
+    )
+    for (const r of rows ?? []) {
+      const at = str(r.occurred_at) ?? str(r.created_at)
+      if (at) replies.push({ conversationId: String(r.conversation_id), at })
+    }
+  }
+  const clicks: { enrollmentId: string; stepOrder: number; linkCreatedAt: string | null; at: string }[] = []
+  if (sequence.mode === 'personal') {
+    const ids = new Set(enrollments.map((e) => e.id))
+    const codes = (await rowsOf(table('qr_codes').select('id, title, created_at').eq('source_tag', dripLinkSourceTag(sequence.id)).limit(PAGE * 5))) ?? []
+    const byCode = new Map<string, { enrollmentId: string; stepOrder: number; createdAt: string | null }>()
+    for (const c of codes) {
+      const t = parseDripLinkTitle(str(c.title))
+      if (t && ids.has(t.enrollmentId)) byCode.set(String(c.id), { enrollmentId: t.enrollmentId, stepOrder: t.stepOrder, createdAt: str(c.created_at) })
+    }
+    const codeIds = [...byCode.keys()]
+    for (let i = 0; i < codeIds.length; i += IN_CHUNK) {
+      const scans = await rowsOf(table('qr_scans').select('qr_code_id, scanned_at').in('qr_code_id', codeIds.slice(i, i + IN_CHUNK)).limit(PAGE))
+      for (const sc of scans ?? []) {
+        const hit = byCode.get(String(sc.qr_code_id))
+        const at = str(sc.scanned_at)
+        if (hit && at) clicks.push({ enrollmentId: hit.enrollmentId, stepOrder: hit.stepOrder, linkCreatedAt: hit.createdAt, at })
+      }
+    }
+  }
+  return sequenceStepStats({
+    steps: sequence.steps.map((s) => ({ id: s.id, stepOrder: s.order, kind: s.kind ?? null })),
+    personal: sequence.mode === 'personal',
+    enrollments,
+    replies,
+    clicks,
+  })
 }
 
 /** The root Space's own drip sequences, from the list the page already read, plus their enrollments (one paged
