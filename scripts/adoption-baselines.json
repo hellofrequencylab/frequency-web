@@ -2242,7 +2242,7 @@
           "from": 2,
           "to": 4,
           "direction": "raised",
-          "reason": "EMAIL-192 email editor Vera ask and Design textareas are the canvas kit .in (D4)"
+          "reason": "EMAIL-192 email editor: the Vera ask box and the Design text boxes are the handoff canvas kit .in textarea (screen D4), not a ui primitive"
         }
       ],
       "frozen": {
@@ -2250,7 +2250,7 @@
         "value": 4,
         "direction": "raised",
         "basis": "14f50a1abe56",
-        "reason": "EMAIL-192 email editor Vera ask and Design textareas are the canvas kit .in (D4)",
+        "reason": "EMAIL-192 email editor: the Vera ask box and the Design text boxes are the handoff canvas kit .in textarea (screen D4), not a ui primitive",
         "from": 2
       }
     },
