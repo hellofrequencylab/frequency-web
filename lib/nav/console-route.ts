@@ -5,8 +5,8 @@
 
 // Every row of a console menu opens inside that console (LIVE-1199): the operator menu's Pages and Funnels live
 // at /pages, and a Space's menu rows Practices, Journeys, Loom Studio, Email design and Setup live beside
-// /manage. All are owner or staff gated pages, so none is a visitor view that needs the member shell.
-const CONSOLE = /^\/(admin(\/|$)|pages(\/|$)|spaces\/[^/]+\/(manage|crm|settings|practices|journeys|loom|marketing|setup)(\/|$))/
+// /manage, and the Email app (EMAIL-190) lives at /email. All are owner or staff gated pages, so none is a visitor view that needs the member shell.
+const CONSOLE = /^\/(admin(\/|$)|pages(\/|$)|spaces\/[^/]+\/(manage|crm|settings|practices|journeys|loom|marketing|setup|email)(\/|$))/
 
 /** True when `path` is a console route (operator /admin and /pages, or a Space's manage / crm / settings and its menu rows). */
 export function isConsoleRoute(path: string | null | undefined): boolean {
