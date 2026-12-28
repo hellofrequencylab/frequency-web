@@ -11,7 +11,7 @@ import { isSpaceClaimed, SEED_LEASE_KEY } from '@/lib/spaces/claim'
 /** How long a re-seed may hold the Space. A crashed seed frees it by itself after this. */
 export const SEED_LEASE_MS = 10 * 60 * 1000
 
-export type SeedLease = 'held' | 'claimed' | 'unavailable'
+type SeedLease = 'held' | 'claimed' | 'unavailable'
 
 /** Take the seed lease on an unclaimed Space. 'claimed' when its owner already claimed it. */
 export async function acquireSeedLease(spaceId: string, now: Date = new Date()): Promise<SeedLease> {
