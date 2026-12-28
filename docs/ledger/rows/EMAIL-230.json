@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-230",
+  "title": "Email app: open cards draw bare and the phone keeps its canvas inside the member room",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/themes/frequency/email-pages.css",
+    "ref": "Live check 2026-12-28 against canvas D1a: Email Home's Coming up, Last 30 days and Sequences running drew as boxed cards with text touching the edge"
+  },
+  "detail": "Premise re-tested (ADR-1082): true, seen live on /spaces/frequency/email at 1440. The canvas draws these as `card open` (no box, no shadow). The Email app renders inside the member room ([data-kit=\"members\"]), and LIVE-4961's near-white rule for members .card (unlayered in frequency.css) beat the kit's `.card.open{box-shadow:none}` in @layer components, so every open card on Home, Settings, Autopilot, Emails and Sequences drew a box with no padding. Same rule tints any `.ph` with the photo colour, which is the email kit's phone frame. BUILT: two !important rules in email-pages.css (inside the layer, so they win over unlayered normal rules) restore the bare open card and the phone canvas. Core theme file untouched. No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-230.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (no override). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
