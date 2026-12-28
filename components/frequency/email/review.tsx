@@ -277,7 +277,7 @@ export function EmailReviewPanel({
   ) : (
     <div className={note.state === 'pass' ? 'note on' : note.state === 'fix' ? 'note bad' : 'note'}>
       <Icon name={note.state === 'pass' ? 'check' : 'alert'} tone={note.state === 'pass' ? 'ok' : note.state === 'fix' ? 'dng' : 'warn'} />
-      <span className="g"><b>{note.lead}</b>{note.rest ? ` ${note.rest}.`.replace('..', '.') : ''}</span>
+      <span className="g"><b>{note.lead}</b>{note.rest ? ` ${note.rest.replace(/\.+$/, '')}.` : ''}</span>
       {note.fix?.fix && (
         <button className="lnk nb em-rfix" type="button" onClick={() => { onClose(); onFix(note.fix as EditorCheck) }}>Fix it</button>
       )}

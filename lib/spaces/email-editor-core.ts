@@ -79,18 +79,18 @@ export function htmlForSaving(html: string): string {
     .trim()
 }
 
-/** The words of a block with the tags taken out, for the checks and for Vera. */
+const ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }
+
+/** The words of a block with the tags taken out, for the checks and for Vera. Plain text, never drawn as HTML:
+ *  tags come out until none are left (a tag split around another cannot rebuild itself), and each entity is
+ *  decoded once in a single pass, so `&amp;lt;` reads as `&lt;`, not `<`. */
 export function plainWords(html: string): string {
-  return html
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .trim()
+  let text = html.replace(/<br\s*\/?>/gi, '\n')
+  for (let prev = ''; prev !== text; ) {
+    prev = text
+    text = text.replace(/<[^<>]*>/g, '')
+  }
+  return text.replace(/[<>]/g, '').replace(/&(nbsp|amp|lt|gt|quot|#39);/g, (_m, name: string) => ENTITIES[name] ?? '').trim()
 }
 
 // ── The / menu (D3) and Add a block (P4) ────────────────────────────────────────────────────────────────
