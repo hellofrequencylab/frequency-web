@@ -12,6 +12,7 @@ const SCREEN_PATH: Record<Exclude<SpaceNoticeScreen, 'network_event' | 'team_inv
   space_collaborators: ({ slug }) => `/spaces/${slug}/settings/collaborators`,
   space_console: ({ type, slug }) => spaceManageHref(type, slug),
   space_approvals: ({ slug }) => `/spaces/${slug}/email/autopilot`,
+  space_email_approvals: ({ slug }) => `/spaces/${slug}/email`,
 }
 
 /** The event a decision was about, for the person who hosts or posted it (they can always read their own). */

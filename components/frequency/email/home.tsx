@@ -166,6 +166,11 @@ export function EmailHomeScreen(p: EmailHomeProps) {
           t2: 'Each one waits up to 48 hours, then it is let go.', act: 'Review', ink: true, href: `/spaces/${slug}/email/autopilot`,
         }]
       : []),
+    // EMAIL-218 (D5d): each Frequency email a writer asked you to approve opens in the writer, where Review sends it.
+    ...home.approvals.map((a) => ({
+      key: `approve-${a.id}`, tone: 'wait', t1: `${a.subject || 'An email'} needs your approval`,
+      t2: 'Nothing sends until you look it over and send it.', act: 'Review', ink: true, href: emailWriteHref(slug, { edit: a.id }),
+    })),
     ...(failed
       ? [{
           key: 'failed', tone: 'bad', t1: `${failed.subject || 'An email'} did not send`, t2: failedLine(failed),

@@ -6,13 +6,14 @@ import 'server-only'
 // would reach a different set of people.
 import { cache } from 'react'
 import { fail, ok, type ActionResult } from '@/lib/action-result'
-import { readCampaignSegment, setDraftCampaignSegment } from '@/lib/spaces/campaigns'
+import { listEmailApprovers, readCampaignApproval, readCampaignSegment, setDraftCampaignSegment } from '@/lib/spaces/campaigns'
 import { loadRootSpaceId } from '@/lib/spaces/store'
 import { listSegmentOptions } from '@/lib/studio/campaigns'
 import { countAudience } from '@/lib/email-studio/send'
-import { writerGate } from '@/lib/outbound/guard'
+import { approverGate, writerGate } from '@/lib/outbound/guard'
+import { getMyProfileId } from '@/lib/auth'
 import { unavailableAudienceEligibility, type AudienceEligibilitySummary } from '@/lib/spaces/audience-eligibility'
-import { platformListLabel, platformReviewLists, type PlatformList } from '@/lib/spaces/platform-email-core'
+import { approverPhrase, platformListLabel, platformReviewLists, type PlatformList } from '@/lib/spaces/platform-email-core'
 
 /** True for the root Space, whose emails are Frequency's own. */
 export const isPlatformSpace = cache(async (spaceId: string): Promise<boolean> => {
@@ -56,4 +57,14 @@ export async function pickPlatformList(spaceId: string, id: string, key: string)
   const set = await setDraftCampaignSegment(spaceId, id, key)
   if ('error' in set) return set
   return ok({ summary: await platformReach(key) })
+}
+
+/** EMAIL-218 (D5d / P6d): when the writer of a Frequency email cannot approve it, who they ask and whether they
+ *  already did. Null when the writer can approve (Review sends as before) or nobody else can. */
+export async function platformApproval(spaceId: string, id: string): Promise<{ approvers: string; asked: boolean } | null> {
+  const gate = await approverGate()
+  if (gate.ok) return null
+  const [people, me, status] = await Promise.all([listEmailApprovers(), getMyProfileId(), readCampaignApproval(spaceId, id)])
+  const approvers = approverPhrase(people, me)
+  return approvers ? { approvers, asked: status === 'ready' } : null
 }

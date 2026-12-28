@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-218",
+  "title": "A writer who cannot approve a Frequency email asks for approval from Review",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/review.tsx",
+    "ref": "Owner 2026-12-28 18:02Z \"Build out every element of the email system\"; audit 2026-12-28 gap D5d / P6d and D9 Safety"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Frequency's own emails (the root Space) send only through the approver gate, but Review offered Send to everyone and a writer without the approver role hit an error. BUILT (canvas D5d / P6d): when the writer cannot approve, Review's button reads \"Ask <approver> to approve\" (with the picked time on desktop) and says nothing sends until it is approved. Asking moves the draft to ready on the approval spine (ready never sends; an edit takes it back to draft), and each approver gets a bell and push note that opens Email. Home lists each email waiting for an approver's OK under Needs you, opening the writer where Review sends it the approver way. Settings Safety on the root Space names who approves (D9), always on. Other Spaces keep their own rules (no approver step). No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-218.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (no ask step). Passes after; vitest platform-email-core."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

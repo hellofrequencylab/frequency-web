@@ -29,3 +29,13 @@ export function platformListLabel(segment: string | null, options: PlatformList[
   if (parsed.kind === 'place') return 'Members of a place'
   return 'A list that is no longer offered'
 }
+
+/** EMAIL-218 (D5d / P6d): the people a writer asks, as one phrase ("Emily", "Emily or Daniel"). The writer is never
+ *  their own approver. Null when nobody else can approve. Pure. */
+export function approverPhrase(approvers: readonly { id: string; name: string }[], callerId: string | null): string | null {
+  const names = approvers.filter((a) => a.id !== callerId).map((a) => a.name)
+  if (names.length === 0) return null
+  if (names.length === 1) return names[0]
+  return `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`
+}
+
