@@ -1,7 +1,6 @@
 import 'server-only'
 import { cache } from 'react'
 import { getCallerProfile } from '@/lib/auth'
-import { envFlag } from '@/lib/env/string'
 import { getSpaceById, getVisibleSpaceBySlug, loadRootSpaceId } from '@/lib/spaces/store'
 import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
@@ -17,9 +16,10 @@ import { emailNeedsCount } from '@/lib/spaces/email-app-core'
 // not: managers (owner, admin, editor) and staff previewing, 404 for everyone else, writes gated on
 // canEditProfile exactly as before.
 
-/** The app's switch (envFlag, off by default). Off: every /email page is a 404 and the old pages stay. */
+/** EMAIL-204: the Email app is the only email screen ("No old screens", owner 2026-12-28), so its rollout switch
+ *  (EMAIL_APP_ENABLED) is retired. Kept as a function so every reader stays one place to look. */
 export function emailAppEnabled(): boolean {
-  return envFlag('EMAIL_APP_ENABLED')
+  return true
 }
 
 export interface EmailAppSpace {
@@ -41,7 +41,7 @@ export interface EmailAppContext {
   spaces: EmailAppSpace[]
 }
 
-/** Resolve the app for one request. Null means 404 (switch off, no Space, or not allowed). Request-cached. */
+/** Resolve the app for one request. Null means 404 (no Space, or not allowed). Request-cached. */
 export const resolveEmailApp = cache(async (slug: string): Promise<EmailAppContext | null> => {
   if (!emailAppEnabled()) return null
   const caller = await getCallerProfile()

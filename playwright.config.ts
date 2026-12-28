@@ -27,6 +27,22 @@ import { defineConfig, devices } from '@playwright/test';
 // exists we point launches straight at it. Anywhere the symlink is absent
 // (e.g. GitHub Actions after `playwright install chromium`) Playwright's
 // own resolution applies.
+// SEC-056. The Vercel bypass secret opens every protected preview of this project, so it is only ever
+// sent to one of OUR preview hosts. A manual run aimed at another host (a typo, or someone who can
+// dispatch the workflow pointing it at a server they own) still runs, just without the secret, and
+// Vercel's wall makes that obvious in the results instead of quietly handing the secret away.
+// Production needs no header at all. Keep this pattern in step with PREVIEW_HOST in e2e.yml.
+export const OUR_PREVIEW_HOST = /^frequency[a-z0-9-]*-hellofrequencylab-5611s-projects\.vercel\.app$/;
+export function bypassAllowedFor(base: string | undefined): boolean {
+  if (!base) return false;
+  try {
+    const url = new URL(base);
+    return url.protocol === 'https:' && OUR_PREVIEW_HOST.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 const PREINSTALLED_CHROMIUM = '/opt/pw-browsers/chromium';
 const executablePath = existsSync(PREINSTALLED_CHROMIUM)
   ? PREINSTALLED_CHROMIUM
@@ -185,7 +201,7 @@ export default defineConfig({
       // Set VERCEL_AUTOMATION_BYPASS_SECRET (Vercel project settings -> Deployment
       // Protection -> Protection Bypass for Automation) to run against previews;
       // production needs no header.
-      ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+      ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET && bypassAllowedFor(process.env.PW_BASE_URL)
         ? {
             'x-vercel-protection-bypass': process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
             'x-vercel-set-bypass-cookie': 'true',

@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
 import { envFlag } from '@/lib/env/string'
+import { EmailVoice } from '@/components/frequency/email/vera-voice'
 import { emailHomeFor, emailNow, resolveEmailApp } from '@/lib/spaces/email-app'
 import { loadEmailMoments } from '@/lib/spaces/email-moments'
 import { loadEmailResults } from '@/lib/spaces/email-results'
@@ -49,6 +50,8 @@ export default async function EmailAppHomePage({ params }: { params: Promise<{ s
     : null
 
   return (
+    // EMAIL-205: Hold to speak in Tell Vera, behind its switch (moved here from the retired Email page).
+    <EmailVoice on={envFlag('EMAIL_VOICE_DRAFT_ENABLED')}>
       <EmailHomeScreen
         spaceId={space.id}
         slug={space.slug}
@@ -62,5 +65,6 @@ export default async function EmailAppHomePage({ params }: { params: Promise<{ s
         nowMs={nowMs}
         emailOff={!data.emailOn}
       />
+    </EmailVoice>
   )
 }
