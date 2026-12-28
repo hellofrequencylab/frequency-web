@@ -1,4 +1,4 @@
-// LIVE-4912: the Travel Trips page filters its trips by month and by place, with no script. The trip lists (timeline, cards,
+// LIVE-4950: the Travel Trips page filters its trips by month and by place, with no script. The trip lists (timeline, cards,
 // agenda, list) wrap their trips in TripFilter; each trip carries its month, place and pair keys; the chips are radio inputs
 // and an inline sheet scoped to the list hides what they rule out, with an empty note for a pair no trip shares.
 import { readFileSync, existsSync } from 'node:fs'
@@ -22,7 +22,7 @@ if (!/const filterable = p\.afterFeatured === true \? \[\] : T/.test(blocks)) fa
 if (!/data-fk=\{groupKeys\(list\)\}/.test(blocks)) fail.push('a timeline season does not carry its trips keys, so an empty season would stay')
 
 if (fail.length) {
-  console.error(`LIVE-4912 FAIL:\n - ${fail.join('\n - ')}`)
+  console.error(`LIVE-4950 FAIL:\n - ${fail.join('\n - ')}`)
   process.exit(1)
 }
-console.log('LIVE-4912 ok: the Travel Trips page filters by month and place, no script')
+console.log('LIVE-4950 ok: the Travel Trips page filters by month and place, no script')

@@ -408,7 +408,7 @@ export function block<P extends Props>(label: string, fields: Record<string, unk
   } as unknown as ComponentConfig
 }
 
-// ── Trip filters (LIVE-4912): month and place chips over a trip list, with no script ─────────────────────────────────────────
+// ── Trip filters (LIVE-4950): month and place chips over a trip list, with no script ─────────────────────────────────────────
 // The Trips page is cached HTML, so the chips are radio inputs and the hiding is CSS: each trip carries its keys in data-fk,
 // and an inline sheet scoped to this list hides what the checked chips rule out. A facet is offered only with three or more
 // coming trips and two or more values; a month and a place combine. A pair no trip has shows the empty note.
