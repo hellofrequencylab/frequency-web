@@ -81,7 +81,8 @@ export interface SiteLink {
   icon?: FqIconName
 }
 
-/** People.html#first-night: the People page's own "Your first gathering" section. */
+/** People.html#first-night: the People page's questions, which carry the first-gathering answers since the
+ *  12-02 strip-down folded the cards into them (LIVE-4955). */
 const FIRST_NIGHT = `${ROUTES.people}#first-night`
 
 export type Wing = 'people' | 'spaces'
