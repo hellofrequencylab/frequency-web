@@ -1,0 +1,15 @@
+{
+  "id": "EMAIL-051",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-214.mjs",
+      "evidence": "The old nurture admin list is retired (EMAIL-214); the Email app's Sequences on the root Space lists the /subscribe series (lib/spaces/email-nurture.ts), and confirm still enrolls it. EMAIL-214's probe checks both.",
+      "checked": "2026-12-28"
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-214): The old nurture admin list is retired (EMAIL-214); the Email app's Sequences on the root Space lists the /subscribe series (lib/spaces/email-nurture.ts), and confirm still enrolls it. EMAIL-214's probe checks both. The row now holds EMAIL-214's probe."
+  },
+  "wave": "W7"
+}

@@ -1,18 +1,14 @@
-// Per-persona nurture builder (ADR-131, Entry Points Phase 3). In the /marketing
-// workspace (layout gates admin/staff). One sequence per persona; timed email steps
-// auto-sent to captured leads of that persona.
+// Frequency's subscriber series (per-persona and /subscribe nurture, ADR-131). EMAIL-203 moved the editing into the
+// Email app's Sequences on the root Space; EMAIL-214 retired the old step designer. Someone the app opens for goes
+// straight there. Anyone else on this admin page sees how the series are doing and who can change them, never an
+// editor: the series are written in one place.
 
 import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate } from '@/components/templates'
 import { StatCard } from '@/components/ui/stat-card'
+import { EmptyState } from '@/components/ui/empty-state'
 import { Mail, Users, Send } from 'lucide-react'
-import { listPersonas } from '@/lib/onboarding/personas'
-import { SUBSCRIBE_NURTURE_CARD, SUBSCRIBE_NURTURE_KEY } from '@/lib/nurture/subscribe'
 import { listSequencesWithStats } from '@/lib/nurture/store'
-import { starterRows } from '@/lib/entity-blocks/layout'
-import { upgradeLayout } from '@/lib/entity-blocks/node-tree'
-import { renderPathEnabled } from '@/lib/platform-flags'
-import { NurtureManager, type PersonaRow } from './nurture-client'
 import { redirect } from 'next/navigation'
 import { rootEmailAppSlug } from '@/lib/spaces/email-app'
 
@@ -25,60 +21,29 @@ export default async function NurturePage() {
   const appSlug = await rootEmailAppSlug()
   if (appSlug) redirect(`/spaces/${appSlug}/email/sequences`)
   const stats = await listSequencesWithStats()
-  // Behind render_path_email the step designer runs on node documents (a legacy body is upgraded in memory).
-  const emailNodes = await renderPathEnabled('email')
-  const byPersona = new Map(stats.map((s) => [s.sequence.persona, s]))
-
-  // The /subscribe series is keyed outside the persona list, so it gets its own card after the personas.
-  const cards = [...listPersonas().map((p) => ({ id: p.id as string, label: p.label, emoji: p.emoji, pitch: p.pitch }))]
-  if (byPersona.has(SUBSCRIBE_NURTURE_KEY)) cards.push({ id: SUBSCRIBE_NURTURE_KEY, ...SUBSCRIBE_NURTURE_CARD })
-
-  const rows: PersonaRow[] = cards.map((p) => {
-    const s = byPersona.get(p.id)
-    return {
-      persona: p.id,
-      label: p.label,
-      emoji: p.emoji,
-      pitch: p.pitch,
-      sequence: s
-        ? {
-            id: s.sequence.id,
-            enabled: s.sequence.enabled,
-            active: s.activeEnrollments,
-            completed: s.completedEnrollments,
-            steps: s.steps.map((st) => ({
-              id: st.id,
-              order: st.order,
-              delayHours: st.delayHours,
-              subject: st.subject,
-              body: st.body,
-              enabled: st.enabled,
-              blockJson: st.blockJson ?? null,
-              nodeLayout: emailNodes ? (st.nodeLayout ?? upgradeLayout({ rows: starterRows('email', 'basic') })) : null,
-            })),
-          }
-        : null,
-    }
-  })
-
   const totalActive = stats.reduce((n, s) => n + s.activeEnrollments, 0)
   const liveSequences = stats.filter((s) => s.sequence.enabled).length
+  const steps = stats.reduce((n, s) => n + s.steps.length, 0)
 
   return (
     <AdminTemplate
       eyebrow="People & Messages"
       title="Marketing"
-      description="When a lead is captured with a persona, they're enrolled in that persona's nurture sequence, a few timed emails that warm them up. Consent-gated; every send carries an unsubscribe."
+      description="When someone signs up with a persona or confirms on /subscribe, they get a few timed emails that warm them up. Consent-gated; every send carries an unsubscribe."
     >
       <AdminFamilyTabs page="/admin/marketing/nurture" />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        <StatCard label="Live sequences" value={liveSequences} icon={Mail} />
-        <StatCard label="In a sequence now" value={totalActive} icon={Users} />
-        <StatCard label="Personas" value={rows.length} icon={Send} />
+        <StatCard label="Live series" value={liveSequences} icon={Mail} />
+        <StatCard label="In a series now" value={totalActive} icon={Users} />
+        <StatCard label="Emails in the series" value={steps} icon={Send} />
       </div>
 
-      <NurtureManager rows={rows} />
+      <EmptyState
+        variant="permission"
+        title="These emails are written in Email."
+        description="Frequency's sign-up series live in Email, under Sequences on Frequency's own Space. Only its email managers can open it; ask an owner for access."
+      />
     </AdminTemplate>
   )
 }

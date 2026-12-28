@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-214",
+  "title": "Retire the old nurture step designer",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/marketing/nurture/page.tsx",
+    "ref": "Owner 2026-12-28 04:18Z \"No old screens\", 16:34Z \"Fix everything get it done\""
+  },
+  "detail": "Premise re-tested (ADR-1082): true. After EMAIL-203 the subscriber series edit in the Email app, but /admin/marketing/nurture still drew the old manager and entity-blocks step designer for anyone the app did not open for. FIX: the page redirects into the app's Sequences as before; otherwise it shows the series numbers and a note that they are written in Email, no editor. nurture-client.tsx and step-block-editor.tsx are deleted. The nurture actions stay (the app's series screen saves through them). LIVE-1061 (pinned the deleted step designer) and EMAIL-051 (pinned the subscribe series on the old list) now hold this probe. No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-214.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (the old nurture editor files remain). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
