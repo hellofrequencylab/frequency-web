@@ -804,3 +804,25 @@ async function releaseCampaignClaim(
     log.error('spaces.campaign_send.release_failed', { id, spaceId, error: briefError(err) })
   }
 }
+
+/** EMAIL-200: the stored platform audience (`segment`) of one email on this Space. Callers gate first (the Email app
+ *  reads it only for the root Space, after its editor gate). Null when unreadable. */
+export async function readCampaignSegment(spaceId: string, id: string): Promise<string | null> {
+  const { data } = await createAdminClient().from('campaigns').select('segment').eq('id', id).eq('space_id', spaceId).maybeSingle()
+  return (data as { segment: string | null } | null)?.segment ?? null
+}
+
+/** EMAIL-200: store a platform audience on a draft of this Space. Callers gate first (writerGate) and check the key
+ *  is offered. Only a draft or failed email changes; anything scheduled or sent is left alone. */
+export async function setDraftCampaignSegment(spaceId: string, id: string, segment: string): Promise<ActionResult> {
+  const { data, error } = await createAdminClient()
+    .from('campaigns')
+    .update({ segment })
+    .eq('id', id)
+    .eq('space_id', spaceId)
+    .in('status', ['draft', 'failed'])
+    .select('id')
+  if (error) return fail('Could not change the list.')
+  if (!data || data.length === 0) return fail('Only a draft can change its list.')
+  return ok()
+}

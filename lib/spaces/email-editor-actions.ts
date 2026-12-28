@@ -24,6 +24,9 @@ import { readAudienceEligibility } from '@/lib/spaces/audience-readiness'
 import { unavailableAudienceEligibility, type AudienceEligibilitySummary } from '@/lib/spaces/audience-eligibility'
 import { audienceFilterForKey, buildAudienceEntries } from '@/lib/spaces/email-audiences-core'
 import { filterKey } from '@/lib/spaces/email-review-core'
+import { isPlatformSpace, loadPlatformReview, pickPlatformList } from '@/lib/spaces/platform-email'
+import { readCampaignSegment } from '@/lib/spaces/campaigns'
+import { scheduleCampaignAction, sendNowAction } from '@/app/(main)/admin/email-studio/send-actions'
 
 async function canWrite(spaceId: string) {
   const profileId = await getMyProfileId()
@@ -97,6 +100,8 @@ export async function loadSpaceEmailReview(spaceId: string, id: string): Promise
   if (!space) return null
   const email = await loadEditableSpaceCampaign(spaceId, id)
   if (!email) return null
+  // EMAIL-200: Frequency's own emails (the root Space) read their platform list, never a Space list.
+  if (await isPlatformSpace(space.id)) return { ...(await loadPlatformReview(space.id, id)), timeZone: space.timeZone ?? null }
   const lists = await reviewLists(space.id)
   const key = filterKey(email.filter)
   const hit = lists.find((l) => l.key === key) ?? null
@@ -108,6 +113,7 @@ export async function loadSpaceEmailReview(spaceId: string, id: string): Promise
 export async function pickSpaceEmailAudience(spaceId: string, id: string, key: string): Promise<ActionResult<{ summary: AudienceEligibilitySummary }>> {
   const space = await canWrite(spaceId)
   if (!space) return fail('You cannot write emails for this Space.')
+  if (await isPlatformSpace(space.id)) return pickPlatformList(space.id, id, key)
   const lists = await reviewLists(space.id)
   const filter = lists.some((l) => l.key === key) ? audienceFilterForKey(key) : null
   if (!filter) return fail('That list is not one of this Space\'s.')
@@ -121,6 +127,13 @@ export async function pickSpaceEmailAudience(spaceId: string, id: string, key: s
 export async function sendSpaceEmailNow(spaceId: string, slug: string, id: string): Promise<ActionResult<{ recipientCount: number }>> {
   const email = await loadEditableSpaceCampaign(spaceId, id)
   if (!email) return fail('This email can no longer be sent from here.')
+  // EMAIL-200: a Frequency email sends the platform way (approver gate, approval lock, email check, audit), to its
+  // stored platform list. The Space seam would read audience_filter and reach different people.
+  if (await isPlatformSpace(spaceId)) {
+    const sent = await sendNowAction(id)
+    revalidatePath(`/spaces/${slug}/email`, 'layout')
+    return 'error' in sent ? sent : ok({ recipientCount: sent.data.recipientCount })
+  }
   const res = await sendSpaceEmailDraft(spaceId, id, email.filter ?? {})
   revalidatePath(`/spaces/${slug}/email`, 'layout')
   return res
@@ -131,6 +144,14 @@ export async function sendSpaceEmailNow(spaceId: string, slug: string, id: strin
 export async function scheduleSpaceEmail(spaceId: string, slug: string, id: string, iso: string): Promise<ActionResult> {
   const email = await loadEditableSpaceCampaign(spaceId, id)
   if (!email) return fail('This email can no longer be scheduled from here.')
+  // EMAIL-200: the platform schedule (approver gate, email check, personal-list rule); the cron's global path sends it.
+  if (await isPlatformSpace(spaceId)) {
+    const segment = await readCampaignSegment(spaceId, id)
+    if (!segment) return fail('Pick who gets this email first.')
+    const scheduled = await scheduleCampaignAction(id, { segment, scheduledAt: iso })
+    revalidatePath(`/spaces/${slug}/email`, 'layout')
+    return 'error' in scheduled ? scheduled : ok()
+  }
   const res = await scheduleSpaceCampaign(spaceId, slug, id, iso, email.filter ?? {})
   revalidatePath(`/spaces/${slug}/email`, 'layout')
   return res

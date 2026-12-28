@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-200",
+  "title": "Frequency's own emails in the Email app send the platform way",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/platform-email.ts",
+    "ref": "Owner 2026-12-28 04:18Z \"No old screens\" (admin doors move into the app); safety rules: approvals and the email check never weaken"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Frequency's own emails live on the root Space (prod 2026-12-28: 17 drafts, 1 scheduled and approved, 25 sent, every one with a platform `segment` such as members, site sign-ups, the personal list, quiet 14/30/60 or a hand-picked set; audience_filter empty). The Email app's Review read and sent every Space's email through the Space seam with audience_filter, so on the root Space Send now would have reached every root contact instead of the stored list, and skipped the approver gate, the approval fingerprint lock, the email check, the personal-list rule and the audit log; Schedule stored a list the cron never reads (it sends root rows by segment). FIX: on the root Space, Review shows the stored platform list (its label, or N people picked by hand) and its reach from countAudience (the send's own consent and suppression read), Change offers the builtin and trait segments minus the quiet ones (the daily trigger sends those) under the writer gate, Send now calls the Email Studio sendNowAction and Schedule calls scheduleCampaignAction, so every platform rule holds. Other Spaces are unchanged. Not built: the who-is-left-out breakdown for platform lists (the platform count has none).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-200.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (root Space emails send through the Space seam). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}
