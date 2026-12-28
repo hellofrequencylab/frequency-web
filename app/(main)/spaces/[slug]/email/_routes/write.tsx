@@ -1,22 +1,33 @@
 import { notFound, redirect } from 'next/navigation'
 import { envFlag } from '@/lib/env/string'
 import { resolveEmailApp } from '@/lib/spaces/email-app'
+import { asEmailStart } from '@/lib/spaces/email-starts'
 import { loadEmailForEditor } from '@/lib/spaces/email-editor'
 import { audienceWords } from '@/lib/spaces/email-editor-core'
 import { emailTabHref } from '@/lib/spaces/email-app-core'
 import { spaceEmailBrand } from '@/lib/spaces/email-colors'
 import { countSpaceAudience } from '@/lib/spaces/campaigns-actions'
 import { EmailEditorScreen } from '@/components/frequency/email/editor'
-import { EmailEditorFailed } from '@/components/frequency/email/editor-states'
+import { EmailEditorFailed, EmailEditorStart } from '@/components/frequency/email/editor-states'
 
-// WRITE ONE EMAIL (EMAIL-192, canvas D3 / D4 / P3 / P4 / P5). The editor opens a draft or a failed email; one that
-// has gone out or is scheduled opens its results in the Emails list instead. A read that fails draws "We could not
-// load this email" (D3 / P3 "This email will not open").
+// THE WRITER'S TWO SCREENS (EMAIL-192, canvas D3 / D4 / P3 / P4 / P5), drawn by the Email app's one path route
+// ([...path]/page.tsx) so the app costs the deploy one function, not one per screen (check:build-budget).
 
-export const metadata = { title: 'Write an email' }
+/** A NEW EMAIL (/email/write). The page draws "Opening an email" and the browser makes the draft, so a link that
+ *  is only prefetched never makes one. A start from Home (?start=event) fills the first words. */
+export async function EmailWriteNew({ slug, start, to }: { slug: string; start?: string | string[]; to?: string | string[] }) {
+  const app = await resolveEmailApp(slug)
+  if (!app) notFound()
+  if (app.locked) redirect(`/spaces/${slug}/settings/email`)
+  if (app.readOnly) redirect(emailTabHref(app.space.slug, 'emails'))
+  // "Email these people" (?to=<list>) picks the list, which the server checks is one of this Space's.
+  const list = typeof to === 'string' && to.length <= 160 ? to : null
+  return <EmailEditorStart spaceId={app.space.id} slug={app.space.slug} start={asEmailStart(start)} to={list} />
+}
 
-export default async function EmailWritePage({ params }: { params: Promise<{ slug: string; id: string }> }) {
-  const { slug, id } = await params
+/** WRITE ONE EMAIL (/email/write/<id>). The editor opens a draft or a failed email; one that has gone out or is
+ *  scheduled opens the Emails list instead. A read that fails draws "We could not load this email". */
+export async function EmailWriteOne({ slug, id }: { slug: string; id: string }) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
   const app = await resolveEmailApp(slug)
   if (!app) notFound()

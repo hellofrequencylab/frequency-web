@@ -217,6 +217,7 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
     <div className="env">
       <div>
         <span className="l">From</span>
+        {/* eslint-disable-next-line @next/next/no-img-element -- the email preview draws the same img tags the sent email carries */}
         {brand.logo ? <img className="av s" src={brand.logo} alt="" /> : <span className="av s em-me">{brand.name.slice(0, 1).toUpperCase()}</span>}
         <span className="g cut">{brand.name}</span>
       </div>
@@ -290,6 +291,7 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
 
   const body = (phone: boolean) => (
     <div className="mb">
+      {/* eslint-disable-next-line @next/next/no-img-element -- the email preview draws the same img tags the sent email carries */}
       {!plain && (brand.logo ? <img className="em-wm" src={brand.logo} alt={brand.name} /> : <span className="t1 em-wmt">{brand.name}</span>)}
       {ed.blocks.map((b, i) => {
         const on = !preview && ed.selected === b.nid
@@ -690,6 +692,7 @@ function EventPicker({ events, load, current, onPick, phone = false }: { events:
     <div className="v em-evp">
       {events.map((ev) => (
         <label key={ev.id} className={choice === ev.id ? 'radio on em-evr' : 'radio em-evr'}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- the email preview draws the same img tags the sent email carries */}
           {ev.image ? <img className="em-evth" src={ev.image} alt="" /> : <span className="ic"><Icon name="calendar" /></span>}
           <span className="g"><span className="t1 em-blk2">{ev.title}</span><span className="t2">{ev.when}</span></span>
           <KitInput type="radio" name="em-event" checked={choice === ev.id} onChange={() => { setChoice(ev.id); if (!phone) onPick(ev) }} />

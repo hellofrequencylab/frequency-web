@@ -114,6 +114,7 @@ function LineText({ text, onChange, onFocus, onEnter, readOnly }: { text: string
 function Card({ img, alt, title, lines, cta, plain }: { img: string; alt: string; title: string; lines: string[]; cta: string | null; plain: boolean }) {
   return (
     <div className="ev">
+      {/* eslint-disable-next-line @next/next/no-img-element -- the email preview draws the same img tags the sent email carries */}
       {img && <img className="em-evimg" src={img} alt={alt} />}
       <div className="evb">
         <span className="g">
@@ -180,6 +181,7 @@ export function BlockBody({
   if (t === 'image') {
     const src = safeImageUrl(block.content?.src)
     return src ? (
+      // eslint-disable-next-line @next/next/no-img-element -- the email preview draws the same img tags the sent email carries
       <img className="em-mimg" src={src} alt={str(block, 'alt')} />
     ) : (
       <button type="button" className="sand em-ph-empty" onClick={onPhoto} disabled={readOnly}>
@@ -191,6 +193,7 @@ export function BlockBody({
   if (t === 'gallery') {
     const imgs = Array.isArray(block.content?.images) ? (block.content.images as { src?: string; alt?: string }[]) : []
     return imgs.length ? (
+      // eslint-disable-next-line @next/next/no-img-element -- the email preview draws the same img tags the sent email carries
       <div className="em-gal">{imgs.slice(0, 6).map((im, i) => <img key={i} src={safeImageUrl(im?.src)} alt={im?.alt ?? ''} />)}</div>
     ) : (
       <div className="sand em-other"><Icon name="image" />Add photos in Design</div>

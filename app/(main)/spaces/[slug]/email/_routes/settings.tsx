@@ -18,11 +18,10 @@ import { EmailLoadFailed } from '@/components/frequency/email/home'
 // EMAIL SETTINGS (EMAIL-198, canvas D9 / P11). The reads are the old Settings view's: the Space's email switch and
 // what turning it off stops, its email colors, the outreach inboxes (staff on the root Space only), the sender (the
 // owner only), and the people who left. Writes are the same gated actions.
+// Drawn by the Email app's one path route ([...path]/page.tsx).
 
-export const metadata = { title: 'Email settings' }
-
-export default async function EmailAppSettingsPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params
+/** EMAIL SETTINGS (/email/settings). */
+export async function EmailSettings({ slug }: { slug: string }) {
   const app = await resolveEmailApp(slug)
   if (!app) notFound()
   if (app.locked) redirect(`/spaces/${slug}/settings/email`)
