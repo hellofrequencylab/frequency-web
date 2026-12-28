@@ -11,7 +11,7 @@ import type { Config, Data, Metadata } from '@/lib/page-editor/types'
 import { addBlock, buildOutline, derivePickerGroups, findBlockDeep, moveBlockTo, nudgeBlock, removeBlockDeep, updateBlockPropsDeep, type OutlineNode } from '@/components/page-editor/mobile/data-ops'
 import { websiteCoachingQuestions, type WebsiteCoachingPromptId } from '@/lib/sites/editor/coaching'
 import { inlineFieldValue } from '@/lib/sites/editor/inline-edit'
-import { flattenLayers, layerColumnTarget, layerTabStop, planLayerKey, LAYER_KEYSHORTCUTS } from '@/lib/sites/editor/layer-focus'
+import { flattenLayers, layerColumnTarget, layerSectionTarget, layerTabStop, planLayerKey, LAYER_KEYSHORTCUTS } from '@/lib/sites/editor/layer-focus'
 import { layerDropAttrs, type LayerDropTarget } from '@/lib/sites/editor/layer-touch'
 import { useLayerTouchDrag } from '@/lib/builder/use-layer-touch-drag'
 import { resetDocumentPlacements, sectionDeviceLayout } from '@/lib/sites/editor/layout'
@@ -852,7 +852,12 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     const plan = planLayerKey(layerRows, id, Number(row.dataset.layerDepth) || 0, event)
     if (!plan) return
     event.preventDefault()
-    if (plan.kind === 'move') updateDoc(nudgeBlock(page.doc, config, id, plan.direction), { label: 'Reordered sections' })
+    if (plan.kind === 'move') {
+      // Past the first or last place of its column, a block crosses into the next section with columns (LIVE-4930).
+      const across = layerSectionTarget(outline, id, plan.direction)
+      if (across) { updateDoc(moveBlockTo(page.doc, config, id, across), { label: 'Moved to another section' }); requestAnimationFrame(() => focusLayer(row, id)) }
+      else updateDoc(nudgeBlock(page.doc, config, id, plan.direction), { label: 'Reordered sections' })
+    }
     else if (plan.kind === 'column') { const target = layerColumnTarget(outline, id, plan.direction); if (target) { updateDoc(moveBlockTo(page.doc, config, id, target), { label: 'Moved to another column' }); requestAnimationFrame(() => focusLayer(row, id)) } }
     else if (plan.kind === 'focus') focusLayer(row, plan.id)
     else { action(id, plan.shortcut); const next = plan.refocus; if (next) { setLayerFocus(next); requestAnimationFrame(() => focusLayer(row, next)) } }
