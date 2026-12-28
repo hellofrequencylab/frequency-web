@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1700",
+  "title": "Fold the waiting ledger fragments into the backlog and decisions files",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "docs/BUILD-BACKLOG.json",
+    "ref": "12-28 weekly meta scan: 489 row and 18 decision fragments were waiting against a threshold of 30"
+  },
+  "detail": "FOUND 2026-12-28 by the weekly meta scan. Ran pnpm ledger:compact (#6874), keeping ADR-2006 as a fragment because the LIVE-2906 probe reads it by path, and pointed the one CHECKOUT.md link at ADR-2038 at DECISIONS.md. The first push conflicted with main (main kept editing fragments that had been folded) so the compaction was redone on the latest main. The merge subject named SCAN-1700 before this row existed, which check:shipped-ids reported; this row is the fix.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node -e \"process.exit(/^## ADR-2038/m.test(require('fs').readFileSync('docs/DECISIONS.md','utf8'))?0:1)\"",
+    "note": "Passes once the compacted decisions are in DECISIONS.md."
+  },
+  "closed": "2026-12-28"
+}
