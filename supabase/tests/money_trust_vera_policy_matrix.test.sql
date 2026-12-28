@@ -55,6 +55,7 @@ insert into _deny_matrix (tbl, denied) values
   ('hunt_sponsor_settlements',    'select,insert,update,delete'),
   ('hunt_sponsor_snapshots',      'select,insert,update,delete'),
   ('listing_offers',              'delete'),
+  ('member_card_prints',          'select,insert,update,delete'),
   ('membership_billing_reviews',   'select,insert,update,delete'),
   ('partner_redemptions',         'insert,update,delete'),
   ('pricing_stripe_prices',       'select,insert,update,delete'),
@@ -101,8 +102,8 @@ insert into _deny_matrix (tbl, denied) values
 
 -- ── 0. Non-vacuity. A matrix that failed to load asserts nothing, loudly and greenly. ──────────
 select is(
-  (select count(*) from _deny_matrix), 66::bigint,
-  'the deny matrix loaded all 66 money / trust / Vera tables'
+  (select count(*) from _deny_matrix), 67::bigint,
+  'the deny matrix loaded all 67 money / trust / Vera tables'
 );
 
 -- ── 1. Every table in the matrix is a real, live table. ────────────────────────────────────────

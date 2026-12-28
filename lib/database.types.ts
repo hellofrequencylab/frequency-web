@@ -13104,6 +13104,89 @@ export type Database = {
           },
         ]
       }
+      member_card_prints: {
+        Row: {
+          created_at: string
+          design: string
+          id: string
+          member_card_id: string | null
+          meta: Json
+          ordered_by: string | null
+          price_cents: number
+          profile_id: string | null
+          reason: string
+          ship_to: Json | null
+          space_id: string | null
+          status: string
+          updated_at: string
+          vendor_card_id: string | null
+          vendor_print_job_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          design: string
+          id?: string
+          member_card_id?: string | null
+          meta?: Json
+          ordered_by?: string | null
+          price_cents?: number
+          profile_id?: string | null
+          reason: string
+          ship_to?: Json | null
+          space_id?: string | null
+          status?: string
+          updated_at?: string
+          vendor_card_id?: string | null
+          vendor_print_job_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          design?: string
+          id?: string
+          member_card_id?: string | null
+          meta?: Json
+          ordered_by?: string | null
+          price_cents?: number
+          profile_id?: string | null
+          reason?: string
+          ship_to?: Json | null
+          space_id?: string | null
+          status?: string
+          updated_at?: string
+          vendor_card_id?: string | null
+          vendor_print_job_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_card_prints_member_card_id_fkey"
+            columns: ["member_card_id"]
+            isOneToOne: false
+            referencedRelation: "member_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_card_prints_ordered_by_fkey"
+            columns: ["ordered_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_card_prints_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_card_prints_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_cards: {
         Row: {
           active: boolean
