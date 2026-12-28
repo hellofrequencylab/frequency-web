@@ -17,6 +17,14 @@
 [data-design="frequency"] [data-kit="email"] .nav .space .t2{display:block}
 [data-design="frequency"] [data-kit="email"] .av.em-me{background:var(--fq-ink);color:var(--fq-surface-card)}
 [data-design="frequency"] [data-kit="email"] .av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+/* The app sits inside the member room, whose near-white card shadow and photo tint (LIVE-4961, unlayered in
+   frequency.css) out-rank this layer, and its page head rules match here too. An open card stays bare and the phone keeps its canvas, as drawn (EMAIL-230). */
+[data-design="frequency"] [data-kit="email"] .card.open{box-shadow:none!important}
+[data-design="frequency"] [data-kit="email"] .ph:not(.gr){background-color:var(--fq-bg-canvas)!important}
+/* The member kit's page head stacks its action row and adds 32px under the head; the canvas keeps the
+   actions side by side and lets .main's 40px gap do the spacing. */
+[data-design="frequency"] [data-kit="email"] .main .head{margin-bottom:0}
+[data-design="frequency"] [data-kit="email"] .head>.f{flex-direction:row;gap:16px}
 
 /* The Space switcher: the nav foot opens a short menu above itself (C02 frame). */
 [data-design="frequency"] [data-kit="email"] .em-switch{position:relative;margin-top:auto}
