@@ -1,0 +1,15 @@
+{
+  "id": "LIVE-2608",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-213.mjs",
+      "evidence": "The old Space marketing workspace is deleted (EMAIL-213); the Email app has no Funnels link to the platform admin, and the messaging console keeps its single admin link. EMAIL-213's probe checks it.",
+      "checked": "2026-12-28"
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-213): The old Space marketing workspace is deleted (EMAIL-213); the Email app has no Funnels link to the platform admin, and the messaging console keeps its single admin link. EMAIL-213's probe checks it. The row now holds EMAIL-213's probe."
+  },
+  "wave": "W7"
+}

@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-2316",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-213.mjs",
+      "evidence": "The old Space send panel is deleted (EMAIL-213); the Email app's Review turns Send off on an empty audience and says why ('Pick a list with people on it'). EMAIL-213's probe checks it.",
+      "checked": "2026-12-28"
+    },
+    "source": {
+      "file": "components/frequency/email/review.tsx",
+      "ref": "Toni House of Fates QA audit 2026-11-16 (project thread). Was components/spaces/marketing/space-send-panel.tsx, deleted 2026-12-28 (EMAIL-213)."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-213): The old Space send panel is deleted (EMAIL-213); the Email app's Review turns Send off on an empty audience and says why ('Pick a list with people on it'). EMAIL-213's probe checks it. The row now holds EMAIL-213's probe."
+  },
+  "wave": "W7"
+}
