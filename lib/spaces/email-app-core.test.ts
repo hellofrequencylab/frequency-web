@@ -15,7 +15,8 @@ describe('email app core (EMAIL-190)', () => {
     expect(emailTabHref('hq', 'home')).toBe('/spaces/hq/email')
     expect(emailTabHref('hq', 'emails')).toBe('/spaces/hq/email/emails')
     expect(emailTabHref('hq', 'audiences')).toBe('/spaces/hq/settings/email?view=audiences')
-    expect(emailTabHref('hq', 'sequences')).toBe('/spaces/hq/settings/automation')
+    expect(emailTabHref('hq', 'sequences')).toBe('/spaces/hq/email/sequences')
+    expect(emailTabHref('hq', 'results')).toBe('/spaces/hq/settings/email?view=results')
   })
   it('counts what needs the owner and says it plainly', () => {
     expect(emailNeedsCount({ waiting: 0, failed: null })).toBe(0)
