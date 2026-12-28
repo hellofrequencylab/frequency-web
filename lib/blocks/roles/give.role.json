@@ -6,7 +6,7 @@
   "why": "Invite people to give to your fund, right on your site.",
   "group": "More",
   "icon": "giveback",
-  "live": true,
+  "live": false,
   "replaces": [],
   "slots": {
     "required": {
