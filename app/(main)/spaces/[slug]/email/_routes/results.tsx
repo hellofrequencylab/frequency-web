@@ -1,3 +1,4 @@
+import { HOME_TZ } from '@/lib/time/home-zone'
 import { notFound, redirect } from 'next/navigation'
 import { resolveEmailApp } from '@/lib/spaces/email-app'
 import { loadEmailResults } from '@/lib/spaces/email-results'
@@ -18,7 +19,7 @@ export async function EmailResultsList({ slug }: { slug: string }) {
   const { space, readOnly } = app
   const rows = await loadEmailResults(space.id, space.slug, !readOnly).catch(() => null)
   if (!rows) return <EmailLoadFailed title="Results" what="your results" />
-  const tz = space.timeZone ?? 'America/Los_Angeles'
+  const tz = space.timeZone ?? HOME_TZ
   const list: ResultsListRow[] = rows.map((r) => ({
     key: r.key,
     subject: r.subject,
