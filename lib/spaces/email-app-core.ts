@@ -46,7 +46,7 @@ export function spaceInitial(name: string): string {
 
 /** The places this app already draws. A place not built yet opens its old page, so the nav never dead-ends
  *  while the rest of the screens land one PR at a time (each PR adds its key here). */
-export const EMAIL_APP_BUILT: ReadonlySet<EmailAppTab> = new Set<EmailAppTab>(['home', 'emails'])
+export const EMAIL_APP_BUILT: ReadonlySet<EmailAppTab> = new Set<EmailAppTab>(['home', 'emails', 'sequences'])
 
 const OLD: Record<EmailAppTab, (slug: string) => string> = {
   home: (s) => `/spaces/${s}/settings/email`,

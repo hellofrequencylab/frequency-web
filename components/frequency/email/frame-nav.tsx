@@ -36,7 +36,7 @@ export function EmailTabBar({ slug }: { slug: string }) {
   const path = usePathname()
   const on = emailAppTabOf(path)
   // The editor (P3) has its own bottom bar, so the five tabs step aside while writing.
-  if (/\/email\/write(\/|$)/.test(path ?? '')) return null
+  if (/\/email\/(write|sequences\/[^/]+)(\/|$)/.test(path ?? '')) return null
   return (
     <nav className="bot tabb em-tabb" aria-label="Email">
       {EMAIL_APP_TABS.filter((t) => t.phone).map((t) => (

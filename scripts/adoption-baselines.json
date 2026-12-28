@@ -1930,7 +1930,7 @@
         "**/*.{test,spec}.tsx",
         "components/ui/select.tsx"
       ],
-      "baseline": 4,
+      "baseline": 5,
       "history": [
         {
           "at": "2026-08-05",
@@ -1966,15 +1966,22 @@
           "to": 4,
           "direction": "rebased",
           "reason": "Instrument correction, not a sweep (DAWN Phase 9 / PROG-DAWN9). CORPUS_BASIS moves strip-comments@1 -> @2: the blanker now tracks string and template literals, so a file input accept glob whose last two characters are a slash and a star no longer opens a block comment running to the next JSDoc close. That had blanked 121627 characters of real markup in 101 files. 3 -> 4. The +1 is one real raw select in lib/onboarding/step-registry.tsx, hidden behind that file's own file-input accept glob; measured on the COMMITTED tree the class goes 3 -> 4 across the corpus change alone, with no in-flight movement in the worktree."
+        },
+        {
+          "at": "2026-12-28",
+          "from": 4,
+          "to": 5,
+          "direction": "raised",
+          "reason": "EMAIL-194 the RSVP check's Yes target in the canvas sand box (D6)"
         }
       ],
       "frozen": {
-        "at": "2026-08-17",
-        "value": 4,
-        "direction": "rebased",
+        "at": "2026-12-28",
+        "value": 5,
+        "direction": "raised",
         "basis": "d05cddf02065",
-        "reason": "Instrument correction, not a sweep (DAWN Phase 9 / PROG-DAWN9). CORPUS_BASIS moves strip-comments@1 -> @2: the blanker now tracks string and template literals, so a file input accept glob whose last two characters are a slash and a star no longer opens a block comment running to the next JSDoc close. That had blanked 121627 characters of real markup in 101 files. 3 -> 4. The +1 is one real raw select in lib/onboarding/step-registry.tsx, hidden behind that file's own file-input accept glob; measured on the COMMITTED tree the class goes 3 -> 4 across the corpus change alone, with no in-flight movement in the worktree.",
-        "from": 3
+        "reason": "EMAIL-194 the RSVP check's Yes target in the canvas sand box (D6)",
+        "from": 4
       }
     },
     {
@@ -1992,7 +1999,7 @@
         "components/ui/field.tsx",
         "components/ui/checkbox.tsx"
       ],
-      "baseline": 75,
+      "baseline": 78,
       "history": [
         {
           "at": "2026-08-05",
@@ -2147,15 +2154,22 @@
           "to": 75,
           "direction": "raised",
           "reason": "EMAIL-193 Review and send reproduces the canvas When radios and the Pick a time day and time fields (kit .radio / .in, D5-P6)"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 75,
+          "to": 78,
+          "direction": "raised",
+          "reason": "EMAIL-194 Sequences reproduce the canvas step fields and start radios (kit .in / .radio, D6-P7)"
         }
       ],
       "frozen": {
         "at": "2026-12-28",
-        "value": 75,
+        "value": 78,
         "direction": "raised",
         "basis": "a76a8556a0ed",
-        "reason": "EMAIL-193 Review and send reproduces the canvas When radios and the Pick a time day and time fields (kit .radio / .in, D5-P6)",
-        "from": 72
+        "reason": "EMAIL-194 Sequences reproduce the canvas step fields and start radios (kit .in / .radio, D6-P7)",
+        "from": 75
       }
     },
     {
@@ -2172,7 +2186,7 @@
         "**/*.{test,spec}.tsx",
         "components/ui/field.tsx"
       ],
-      "baseline": 4,
+      "baseline": 5,
       "history": [
         {
           "at": "2026-08-05",
@@ -2236,15 +2250,22 @@
           "to": 4,
           "direction": "raised",
           "reason": "EMAIL-192 email editor Vera ask and Design textareas are the canvas kit .in (D4)"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 4,
+          "to": 5,
+          "direction": "raised",
+          "reason": "EMAIL-194 a sequence email's words (kit .in, D6)"
         }
       ],
       "frozen": {
         "at": "2026-12-28",
-        "value": 4,
+        "value": 5,
         "direction": "raised",
         "basis": "14f50a1abe56",
-        "reason": "EMAIL-192 email editor Vera ask and Design textareas are the canvas kit .in (D4)",
-        "from": 2
+        "reason": "EMAIL-194 a sequence email's words (kit .in, D6)",
+        "from": 4
       }
     },
     {
