@@ -224,5 +224,48 @@ export function spaceEmailBrand(space: SpaceEmailBrandInput): EmailBrand {
     ...(readMegaTheme(space.preferences).theme === 'bold' ? { square: true } : {}),
     // Wildheart's email wears a serif wordmark and the petal corner (its design: one square corner among rounded ones).
     ...(readMegaTheme(space.preferences).theme === 'wildheart' ? { serif: true } : {}),
+    // EMAIL-225 (D9): the Space's heading face and sign-off, from Email settings.
+    ...emailVoiceBrand(readSpaceEmailVoice(space.preferences)),
   }
+}
+
+/** EMAIL-225 (D9 "Heading font" / "Sign-off"): how this Space's emails read, kept at spaces.preferences.emailVoice. */
+export interface SpaceEmailVoice {
+  headingFont: 'display' | 'sans'
+  signOff: string
+}
+
+export const MAX_SIGN_OFF = 200
+
+/** Read the Space's email voice from a raw preferences blob. Tolerant of any shape. PURE. */
+export function readSpaceEmailVoice(preferences: unknown): SpaceEmailVoice {
+  const node = preferences && typeof preferences === 'object' && !Array.isArray(preferences) ? (preferences as Record<string, unknown>).emailVoice : null
+  const raw = node && typeof node === 'object' && !Array.isArray(node) ? (node as Record<string, unknown>) : {}
+  return sanitizeSpaceEmailVoice(raw)
+}
+
+/** Sanitize a client-supplied voice (never trust the wire): a known heading face, a trimmed sign-off of at most two
+ *  lines and MAX_SIGN_OFF characters with no markup characters. PURE + total. */
+export function sanitizeSpaceEmailVoice(raw: unknown): SpaceEmailVoice {
+  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
+  const headingFont = r.headingFont === 'sans' ? 'sans' : 'display'
+  const signOff = typeof r.signOff === 'string'
+    ? r.signOff.replace(/[<>]/g, '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 2).join('\n').slice(0, MAX_SIGN_OFF)
+    : ''
+  return { headingFont, signOff }
+}
+
+/** The EmailBrand keys a voice sets; nothing for the defaults, so an unchanged Space renders exactly as before. PURE. */
+function emailVoiceBrand(v: SpaceEmailVoice): Pick<EmailBrand, 'headingFont' | 'signOff'> {
+  return { ...(v.headingFont === 'sans' ? { headingFont: 'sans' as const } : {}), ...(v.signOff ? { signOff: v.signOff } : {}) }
+}
+
+/** The next preferences blob for a voice change: only `emailVoice` is written; the defaults clear it. PURE. */
+export function nextEmailVoicePreferences(current: Record<string, unknown>, voice: SpaceEmailVoice): Record<string, unknown> {
+  if (voice.headingFont === 'display' && !voice.signOff) {
+    const { emailVoice: _drop, ...rest } = current
+    void _drop
+    return rest
+  }
+  return { ...current, emailVoice: voice }
 }

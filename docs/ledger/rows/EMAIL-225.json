@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-225",
+  "title": "Email settings: Heading font and Sign-off, drawn in every Space email",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/settings.tsx",
+    "ref": "Owner 2026-12-28 18:02Z \"Build out every element of the email system\"; audit 2026-12-28 gaps D9 heading font and D9 sign-off"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Canvas D9 draws a Heading font choice under Look and a Sign-off field under Sender; neither existed. BUILT: spaces.preferences.emailVoice {headingFont: display|sans, signOff} (sanitizeSpaceEmailVoice: a known face, at most two lines and 200 characters, no markup characters; the defaults clear the key), saved by setSpaceEmailVoice (same canEditProfile gate as the palette). spaceEmailBrand carries it, so every Space email (campaigns, drips, Autopilot, the scheduled cron) gets it through emailDocumentShell: the sign-off as a paragraph under the words (and in the text part), and the body face in place of the display face when picked. The face names come from the email type (emailFaceNames). An unchanged Space renders exactly as before. No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-225.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main. Passes after; vitest email-colors (21) and lib/email-studio (320) pass."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

@@ -182,3 +182,22 @@ describe('Wildheart email shape', () => {
     expect(spaceEmailBrand({ name: 'T', preferences: { megaTheme: { theme: 'bold' } } }).serif).toBeUndefined()
   })
 })
+
+describe('the Space email voice (EMAIL-225)', () => {
+  it('keeps a known face and a short plain sign-off, and nothing else', async () => {
+    const { sanitizeSpaceEmailVoice, nextEmailVoicePreferences, readSpaceEmailVoice } = await import('./email-colors')
+    expect(sanitizeSpaceEmailVoice({ headingFont: 'comic', signOff: '  See you there,\n Daniel \n\n extra line <b>' })).toEqual({ headingFont: 'display', signOff: 'See you there,\nDaniel' })
+    expect(readSpaceEmailVoice({ emailVoice: { headingFont: 'sans', signOff: 'x'.repeat(300) } }).signOff.length).toBe(200)
+    expect(nextEmailVoicePreferences({ a: 1, emailVoice: { headingFont: 'sans', signOff: '' } }, { headingFont: 'display', signOff: '' })).toEqual({ a: 1 })
+  })
+  it('puts the sign-off under the words and swaps the heading face', async () => {
+    const { plainTextEmail } = await import('@/lib/email-studio/shell')
+    const { emailType } = await import('@/lib/theme/email-type')
+    const out = plainTextEmail('Hello there', { brand: { signOff: 'See you there,\nDaniel', headingFont: 'sans' } })
+    expect(out.html).toContain('See you there,<br>Daniel')
+    expect(out.text).toContain('Hello there\n\nSee you there,\nDaniel')
+    if (emailType.display !== emailType.sans) expect(out.html).not.toContain(emailType.display)
+    const plain = plainTextEmail('Hello there', {})
+    expect(plain.html).not.toContain('See you there')
+  })
+})

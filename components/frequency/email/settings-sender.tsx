@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useId, useState, useTransition } from 'react'
+import { useId, useState, useTransition, type ReactNode } from 'react'
 import { isError } from '@/lib/action-result'
 import { EMAIL_DOMAIN_MANIFEST } from '@/lib/studio/entities/email-domain'
 import { checkEmailIdentity, prepareEmailIdentity, provisionEmailIdentity, resetEmailIdentity, saveEmailIdentity } from '@/app/(main)/spaces/[slug]/settings/email/identity-actions'
@@ -153,7 +153,7 @@ function OwnDomain({ spaceId, domain }: { spaceId: string; domain: string | null
   )
 }
 
-export function EmailSender({ spaceId, slug, domain, paid, paidPlan, address }: SenderProps) {
+export function EmailSender({ spaceId, slug, domain, paid, paidPlan, address, children }: SenderProps & { children?: ReactNode }) {
   const [own, setOwn] = useState(false)
   const [note, setNote] = useState('')
   const [pending, start] = useTransition()
@@ -166,6 +166,7 @@ export function EmailSender({ spaceId, slug, domain, paid, paidPlan, address }: 
           <span className="t2">Your Space name, through Frequency. Replies stay with the Space.</span>
         </div>
         {address && <SpaceAddress spaceId={spaceId} slug={slug} address={address} />}
+        {children}
         <div className="v em-g8">
           <span className="lab">Your own address</span>
           {!paid ? (
