@@ -20,7 +20,7 @@ export async function reportTargetAction(
   if (!reason?.trim()) return { error: 'Pick a reason.' }
   // SEC-062 (Aikido AI code audit 2026-12-28): reports are throttled per member and only file
   // against something that exists (an order only by the person who bought it).
-  if (!REPORT_KINDS.has(targetKind) || !UUID_RE.test(targetId)) return { error: LISTING_GONE }
+  if (!REPORT_KINDS.has(targetKind)) return { error: LISTING_GONE }
   if (!(await rateLimitOk('marketplace-report', reporterId, 10, '1 h', { whenUnconfigured: 'allow' }))) {
     return { error: 'You have sent a lot of reports. Try again in an hour.' }
   }
@@ -37,6 +37,8 @@ export async function reportTargetAction(
     }
   }
   if (targetKind !== 'listing') {
+    // Products, orders and profiles are keyed by uuid; anything else cannot exist (and would error the read).
+    if (!UUID_RE.test(targetId)) return { error: LISTING_GONE }
     try {
       if (!(await reportTargetExists(targetKind, targetId, reporterId))) return { error: LISTING_GONE }
     } catch {
