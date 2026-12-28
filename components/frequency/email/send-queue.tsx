@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { sendSpaceEmailNow, unscheduleSpaceEmail } from '@/lib/spaces/email-editor-actions'
 import { emailWriteHref } from '@/lib/spaces/email-app-core'
 import { UNDO_SECONDS } from '@/lib/spaces/email-review-core'
+import { notReachedNote } from '@/lib/spaces/send-limit-note'
 import { Icon } from './icons'
 
 // THE 10 SECOND UNDO (EMAIL-193, canvas D5 / P6 "Sent, with a 10 second undo"). Review hands a send here and goes
@@ -64,7 +65,9 @@ export function EmailSendQueue({ children }: { children: React.ReactNode }) {
         return
       }
       const n = res.data.recipientCount
-      finish({ kind: 'done', text: `Sent to ${n.toLocaleString('en-US')} ${n === 1 ? 'person' : 'people'}.` }, 6000)
+      // EMAIL-206: when the Space's sending limit stopped it short, say who was left out (and keep it up longer).
+      const left = notReachedNote(res.data.notReached)
+      finish({ kind: 'done', text: `Sent to ${n.toLocaleString('en-US')} ${n === 1 ? 'person' : 'people'}.${left}` }, left ? 15000 : 6000)
       router.refresh()
     },
     [finish, router],

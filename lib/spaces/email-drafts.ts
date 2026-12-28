@@ -698,7 +698,7 @@ export async function sendSpaceEmailDraft(
   spaceId: string,
   id: string,
   filter: AudienceFilter = {},
-): Promise<ActionResult<{ recipientCount: number }>> {
+): Promise<ActionResult<{ recipientCount: number; notReached?: number }>> {
   const gate = await requireSpaceEditor(spaceId)
   if (!gate.ok) return fail(gate.error)
   const { space } = gate
@@ -748,7 +748,9 @@ export async function sendSpaceEmailDraft(
   if (!res.data.sent && !claim.alreadySent) return fail('Nobody on this list has opted in to email yet, so nothing was sent.')
   const stamped = await stampSent(id, spaceId, res.data.sent + claim.alreadySent)
   scheduleSpaceEvent('space.campaign_sent', { spaceId, recipientCount: res.data.sent }) // LIVE-2335
-  return stamped
+  // EMAIL-206: a send the daily or monthly limit cut short says who it never tried (LIVE-4644's note, in the app).
+  if (isError(stamped) || !res.data.notReached) return stamped
+  return ok({ recipientCount: stamped.data.recipientCount, notReached: res.data.notReached })
 }
 
 /**

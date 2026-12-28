@@ -126,7 +126,7 @@ export async function pickSpaceEmailAudience(spaceId: string, id: string, key: s
 
 /** Send now (D5 "Send now, to 214 people"), after the browser's 10 second undo has run out. Always to the list
  *  stored on the draft, the one Review showed, never a wider one; every gate is sendSpaceEmailDraft's. */
-export async function sendSpaceEmailNow(spaceId: string, slug: string, id: string): Promise<ActionResult<{ recipientCount: number }>> {
+export async function sendSpaceEmailNow(spaceId: string, slug: string, id: string): Promise<ActionResult<{ recipientCount: number; notReached?: number }>> {
   const email = await loadEditableSpaceCampaign(spaceId, id)
   if (!email) return fail('This email can no longer be sent from here.')
   // EMAIL-200: a Frequency email sends the platform way (approver gate, approval lock, email check, audit), to its
