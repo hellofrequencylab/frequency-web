@@ -267,3 +267,6 @@ The kit threads are mid-build. Nothing needs to stop. The ask, once Daniel picks
 - **The audit used default props and no web fonts.** Real-content renders are the first thing LIVE-1850 should add. The Default-column result especially needs a built-site check.
 - **I did not test Spotlight or email**, which read the same themes through other renderers.
 
+## 9. The website contact receipt wears the theme's letter (LIVE-4897)
+
+The receipt a visitor gets after a website contact form or Subscribe form (lib/crm/contact-ack-io.ts) is dressed by `themedContactAck` (lib/crm/contact-ack-themed.ts). The private kits and their public twins have their own branches there; every other theme with a letter builder in `lib/theme` is one entry of `KIT_CONTACT_ACKS` (lib/crm/contact-ack-kits.ts), keyed by the site theme id. A signup gets the builder's welcome, a message its inquiry (the note for the four-letter kits) with the message quoted back. Stored dials (register, type voice, corners, an accent that names one of the theme's swatches) carry into the letter; anything not stored keeps the kit default. New World is left out: an existing test pins its receipt to the platform note. Adding a theme with a new letter builder means adding one map entry; `node scripts/probes/live-4897-kit-contact-receipts.mjs` fails until you do.

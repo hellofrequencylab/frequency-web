@@ -5,7 +5,7 @@ category: spaces
 order: 3
 group: Get set up
 published: 2026-11-18
-updated: 2026-12-17
+updated: 2026-12-27
 audience: member
 featureKeys: [themes]
 keywords: [change the look, fonts, colors, website design, theme kits, branding, try it on, space style]
@@ -38,6 +38,7 @@ You can browse them with pictures on the [public theme gallery](/themes).
 - **Website**: every page, header, footer and block.
 - **Spotlight**: your link page in the full look.
 - **Email**: receipts, reminders and newsletters in the same ground, type and button.
+  When someone writes to you through your website's contact form, or joins your list there, the note they get back wears your theme's own letter. New World still sends the plain Frequency note for now.
 - **Space page**: your fonts and your accent. It stays the Frequency page people already know, so members never feel lost.
 
 Bold and Wildheart dress your website today. Their Spotlight and email looks are still on the way.

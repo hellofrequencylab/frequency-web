@@ -58,6 +58,8 @@ interface MindlessKitEmailFacts {
   ctaUrl?: string
   ctaLabel?: string
   quote?: string
+  /** The opening line under the headline, in the Space's own words. Absent: the type's default. */
+  lead?: string
 }
 
 interface Spec {
@@ -148,7 +150,8 @@ function spec(type: MindlessEmailType, b: MindlessKitEmailBrand, f: MindlessKitE
 
 /** Build one of the eleven Mindless emails. Pure: same input, same bytes. */
 export function mindlessKitEmail(type: MindlessEmailType, brand: MindlessKitEmailBrand, facts: MindlessKitEmailFacts = {}): MindlessKitEmail {
-  const sp = spec(type, brand, facts)
+  const sp0 = spec(type, brand, facts)
+  const sp = facts.lead ? { ...sp0, lead: facts.lead } : sp0
   const first = brand.owner.split(' ')[0] || brand.owner
   const N = NIGHT
   const A = brand.accent.fill

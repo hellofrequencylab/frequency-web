@@ -9,12 +9,13 @@ import { shearKitEmail } from '@/lib/theme/shear-kit-email'
 import { boutiqueKitEmail } from '@/lib/theme/boutique-kit-email'
 import { houseKitNoteEmail, houseKitWelcomeEmail } from '@/lib/theme/house-kit-email'
 import { mayWearTheme, readSiteStyle } from '@/lib/theme/site-style'
+import { KIT_CONTACT_ACKS } from './contact-ack-kits'
 
 // THE CONTACT RECEIPT IN A PRIVATE THEME'S OWN LETTER (LIVE-3295). A visitor who writes in, or joins the list, through a
 // website form gets a receipt (lib/crm/contact-ack-io.ts). For the two private kits whose owners have a full letter set,
 // Conscious Copper Armory (lib/theme/copper-armory-kit-email.ts) and Jack Up the Vibe (lib/theme/house-kit-email.ts), that
 // receipt now wears the kit's own letter instead of the platform note: same facts, same rate limit, same suppression.
-// Every other Space keeps buildContactAckEmail. PURE: the caller passes the Space's preferences and the links.
+// Since LIVE-4897 every other theme with a letter builder joins through ./contact-ack-kits.ts; the rest keep buildContactAckEmail. PURE: the caller passes the Space's preferences and the links.
 //
 // WORDS: the kit's own labels plus the owner's own lines from their website kit (the four steps on Copper's site, the
 // first-session steps on Jack's). Nothing here promises a reply time.
@@ -143,5 +144,19 @@ export function themedContactAck(input: ThemedAckInput): EmailPayload | null {
     return { to: input.to, subject: mail.subject, html: mail.html, text: mail.text }
   }
 
+  // Every other theme with a letter builder (LIVE-4897): the per-theme map in ./contact-ack-kits.ts. A private theme there
+  // still has to be the Space's own.
+  const kit = KIT_CONTACT_ACKS[style.theme]
+  if (kit && mayWearTheme(style.theme, input.slug)) {
+    const mail = kit({ style, spaceName: input.spaceName, hi, quote, signup: input.signup, siteUrl: input.siteUrl, unsubscribeUrl: input.unsubscribeUrl })
+    return { to: input.to, subject: mail.subject, html: mail.html, text: mail.text }
+  }
+
   return null
 }
+
+/** Every site theme whose website contact receipt wears its own letter: the branches above plus the map. */
+export const THEMED_ACK_THEMES: readonly string[] = [
+  'copper-armory', 'meld', 'cowork', 'hearts-on-fire', 'celestial-table', 'shear', 'boutique', 'jack-up-the-vibe',
+  ...Object.keys(KIT_CONTACT_ACKS),
+]
