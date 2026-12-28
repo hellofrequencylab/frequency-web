@@ -22,7 +22,6 @@ app/(main)/admin/crm/tasks/actions.ts
 app/(main)/admin/crm/today/actions.ts
 app/(main)/admin/elements/actions.ts
 app/(main)/admin/email-studio/actions.ts
-app/(main)/admin/email-studio/panel-actions.ts
 app/(main)/admin/email-studio/send-actions.ts
 app/(main)/admin/event-seeder/actions.ts
 app/(main)/admin/events/actions.ts
