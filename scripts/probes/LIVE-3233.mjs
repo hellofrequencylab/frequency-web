@@ -29,7 +29,9 @@ if (!/TRAVEL_SPOTLIGHT_DOOR_ORDER\.flatMap/.test(content) || !/travelFunctionsFo
 for (const src of [code(look), code(content), code(page)]) if (/sample/i.test(src) || /\$\d/.test(src)) fail.push('a Spotlight file draws a sample part or a typed price')
 // Registered, and held back.
 if (!/travel: LAYOUT_BLURBS\.map/.test(layouts) || !/travel: 'travel'/.test(layouts)) fail.push('the Travel layouts are not registered')
-if (!/MORE_PRIVATE_LAYOUT_PREFIXES = \[[^\]]*'travel-kit:'/.test(layouts)) fail.push('a member Spotlight could store a Travel layout, which only a Space draws')
+// LIVE-4911 (owner 2026-12-27) opened the Travel layouts to member Spotlights, drawn from the member's own parts, so the
+// old "Space only" check now asks that a stored member layout is drawn by the Travel kit, never the Network Stack.
+if (!/isTravelKitLayout\(theme\.layout\)/.test(read('components/spotlight/spotlight-shell.tsx'))) fail.push('a member Spotlight on a Travel layout is not drawn by the Travel kit')
 if (!/PRIVATE_LAYOUT_PREFIXES = \['aiden-tyack-kit:'\]/.test(layouts)) fail.push('the first private-prefix list changed')
 if (!/mayWearTheme\('travel', space\.slug\)/.test(page)) fail.push('the Spotlight content is not gated to a Space that may wear the theme')
 // Released by LIVE-3245: every Space is offered the theme; its layouts stay a Space's, never a member Spotlight's (above).
@@ -45,4 +47,4 @@ if (fail.length) {
   console.error(fail.map((f) => `✗ ${f}`).join('\n'))
   process.exit(1)
 }
-console.log('✓ LIVE-3233: six Travel Spotlight looks in the export markup and sheet, doors from the feature map, no sample or typed price, drawn for a Space only; Space page skin fenced to the band and tab body')
+console.log('✓ LIVE-3233: six Travel Spotlight looks in the export markup and sheet, doors from the feature map, no sample or typed price, drawn for a Space and (LIVE-4911) a member Spotlight; Space page skin fenced to the band and tab body')

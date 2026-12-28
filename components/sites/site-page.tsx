@@ -20,6 +20,8 @@ import { SiteJournal } from '@/components/sites/site-journal'
 import { SITE_JOURNAL_PATH, docHasLibraryRole, siteJournalRows } from '@/lib/sites/site-journal'
 import { loadSiteJournal, readSiteJournalEntry } from '@/lib/sites/site-journal-load'
 import { SiteJoin, readSiteJoinTier } from '@/components/sites/site-join'
+import { SiteGive } from '@/components/sites/site-give'
+import { SITE_GIVE_SLUG, readSiteGive } from '@/lib/sites/site-give'
 import { bookingDepositsLive } from '@/lib/spaces/booking'
 import { buildHouseContact, buildHouseHome, HouseHome } from '@/components/sites/house-home'
 import { HouseBlock } from '@/components/sites/house-sections'
@@ -297,6 +299,7 @@ export async function siteMetadata(slug: string, pageSlug: string = HOME_SLUG): 
     readProfilePages(space.preferences).find((p) => p.slug === pageSlug) ??
     (pageSlug === SITE_CONTACT_SLUG && siteServesContactPage(space.preferences) ? { slug: SITE_CONTACT_SLUG, label: 'Contact' } : null) ??
     (pageSlug === SITE_BOOK_SLUG && (await readSiteBooking(space.id)).takesBookings ? { slug: SITE_BOOK_SLUG, label: 'Book' } : null) ??
+    (pageSlug === SITE_GIVE_SLUG && (await readSiteGive(space.id)) ? { slug: SITE_GIVE_SLUG, label: 'Give' } : null) ??
     (pageSlug === SITE_ACCOUNT_SLUG && readSitePageStyle(space.preferences, pageSlug).theme === 'temple' ? { slug: SITE_ACCOUNT_SLUG, label: 'Your house' } : null)
   if (!page) return { title: { absolute: brandName }, robots: { index: false } }
   // The account page is the reader's own: never indexed.
@@ -524,7 +527,7 @@ export async function SitePage({
   // The private Daniel Tyack kit (LIVE-3162): its seven pages are a self-styled kit with live events and working
   // forms; any other address falls through to the normal render below.
   const danielPage = danielTyackPageOf(siteStyle.theme, space.slug, pageSlug)
-  if (danielPage) return <DanielTyackPublicPage spaceId={space.id} slug={space.slug} page={danielPage} siteBase={siteBase} />
+  if (danielPage) return <DanielTyackPublicPage spaceId={space.id} slug={space.slug} page={danielPage} siteBase={siteBase} preferences={space.preferences} />
 
   // The private Conscious Copper Armory kit (LIVE-3171): its pages draw from the live shop, events and contact door. A
   // feature page whose feature is off answers null, and the normal render below takes the address.
@@ -582,7 +585,7 @@ export async function SitePage({
     if (alloy) return alloy
   }
 
-  const { origin, hasContact, contactInMenu, booking, pages, homeHref, siteLinks, cta, pageLinks, tagline } = await siteChromeBasics(space, siteBase)
+  const { origin, hasContact, contactInMenu, booking, give, pages, homeHref, siteLinks, cta, pageLinks, tagline } = await siteChromeBasics(space, siteBase)
   const websiteChrome = resolveWebsiteChrome(website, { name: brandName, tagline, cta })
   // The reader's own membership in THIS Space, asked for after the cached page is up (LIVE-699).
   const memberBadge = <SiteMemberBadge endpoint={`${origin}/api/sites/${space.slug}/membership`} href={templeSite ? siteHref(siteBase, SITE_ACCOUNT_SLUG) : `${origin}/spaces/${space.slug}/memberships`} pill={wildSite || templeSite} label={templeSite ? 'Your house' : undefined} showName={templeSite} />
@@ -598,7 +601,8 @@ export async function SitePage({
   const journalPage = !!journalSlug
   const joinPage = !!joinTierId
   const productPage = !!productId
-  if (!journalPage && !eventPage && !joinPage && !productPage && !contactPage && !bookPage && !accountPage && !websitePage && !hasPage(space.preferences, pageSlug)) notFound()
+  const givePage = pageSlug === SITE_GIVE_SLUG && !!give && !websitePage
+  if (!givePage && !journalPage && !eventPage && !joinPage && !productPage && !contactPage && !bookPage && !accountPage && !websitePage && !hasPage(space.preferences, pageSlug)) notFound()
 
   // Stamp the tenant so any block that resolves its rows from the active Space reads THIS one, the same
   // line the public page carries.
@@ -806,6 +810,8 @@ export async function SitePage({
             siteBase={siteBase}
             backHref={pages.some((p) => p.slug === SITE_JOURNAL_PATH) ? siteHref(siteBase, SITE_JOURNAL_PATH) : homeHref}
           />
+        ) : givePage ? (
+          <SiteGive spaceId={space.id} spaceSlug={space.slug} brandName={brandName} />
         ) : joinPage && joinTierId ? (
           <SiteJoin spaceId={space.id} spaceSlug={space.slug} tierId={joinTierId} brandName={brandName} />
         ) : eventPage && eventSlug ? (
@@ -974,7 +980,13 @@ export async function siteChromeBasics(space: Space, siteBase: string) {
   // /contact link would put a second Contact beside it. /contact is still served for the links that open it.
   const contactInMenu = hasContact && !pages.some((p) => p.slug !== HOME_SLUG && p.label.trim().toLowerCase() === 'contact')
   if (contactInMenu) pageLinks.push({ href: siteHref(siteBase, SITE_CONTACT_SLUG), label: 'Contact' })
+  // LIVE-4895: the Give page is served, and named in the menu, while the Space has an open fund that can take a gift.
+  // A page of the owner's own named `give` (or labelled Give) stands instead.
+  const ownGive = pages.some((p) => p.slug === SITE_GIVE_SLUG || p.label.trim().toLowerCase() === 'give') || hasPage(space.preferences, SITE_GIVE_SLUG)
+  const give = ownGive ? null : await readSiteGive(space.id)
+  if (give) pageLinks.push({ href: siteHref(siteBase, SITE_GIVE_SLUG), label: 'Give' })
   return {
+    give,
     origin,
     hasContact,
     contactInMenu,

@@ -157,6 +157,13 @@ Before you publish, the checklist warns you when a moved button now comes before
 in reading order (screen readers and the Tab key follow the original order), and when something is
 pinned over other content, so you can check it still reads clearly.
 
+On a site drawn by its own private theme (a theme made just for your business), the sections come
+from the theme, so their words are set in the theme. You can still click a section, pick any
+heading, line, picture or button in it, and drag or resize it the same way. The panel on the right
+lists what is in the section, opens **Position and size** for the one you pick, and **Put this
+section back as the theme drew it** undoes your moves on that device. Moves show on your live site
+after you publish.
+
 ### Add an infographic
 
 Open **Add**, then **Infographics**. Pick the kind that fits what you want to show:
@@ -217,6 +224,17 @@ A few limits for guests:
 
 - A service that takes payment at booking cannot be booked by a guest yet.
 - A guest cannot reschedule on their own. You can cancel a booking for them from your bookings list.
+
+## Take gifts on your website
+
+If your Space has a fund set up and it can take gifts, your website gets a **Give** page at `/give`,
+and **Give** shows in your website menu. A visitor picks one of your suggested amounts or types
+their own, adds an email and an optional note, and pays right there. No Frequency account needed,
+and they never leave your site. The receipt goes to that email.
+
+Set up the fund under **Money**, then **Donations**. If you hide the fund or it cannot take gifts
+yet, the Give page and its menu link go away on their own. A page of your own named Give always
+stands instead of this one.
 
 ## Related
 

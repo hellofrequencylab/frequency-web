@@ -132,6 +132,12 @@ export async function createSpaceDonationCheckout(opts: {
    *  after lib/hunts/donation-sync.ts has checked every gate. It tags the session so the webhook can
    *  mirror the gift, and changes nothing about the charge, the fee or the receipt. */
   huntAskId?: string | null
+  /** LIVE-4895: a signed-out donor on a Space WEBSITE gives with just an email. It prefills the checkout and is where the
+   *  first-party receipt goes (the settle reads it back off the session). Ignored when the donor is signed in. */
+  guestEmail?: string | null
+  /** LIVE-4895: the website's own return pages, built by lib/sites/site-give-actions.ts from the Space's site address so a
+   *  gift on the site comes back to the site. Absent means the Space page, as before. */
+  returnTo?: { successUrl: string; cancelUrl: string }
 }): Promise<DonationCheckoutResult> {
   if (!stripe) return { error: 'Giving is not turned on yet.' }
   if (!(await payoutsLive())) return { error: 'Giving is not turned on yet.' }
@@ -218,6 +224,7 @@ export async function createSpaceDonationCheckout(opts: {
     }
 
     const donorReceiptEmail = await receiptEmailFor(opts.donorProfileId)
+    const guestEmail = !opts.donorProfileId ? (opts.guestEmail ?? '').trim().toLowerCase() || null : null
 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
@@ -251,8 +258,9 @@ export async function createSpaceDonationCheckout(opts: {
         metadata,
       },
       ...(opts.donorProfileId ? { client_reference_id: opts.donorProfileId } : {}),
+      ...(guestEmail ? { customer_email: guestEmail } : {}),
       metadata,
-      ...checkoutReturnFields(ui, {
+      ...checkoutReturnFields(ui, opts.returnTo ?? {
         successUrl: `${backHref}?donation=thanks&session_id={CHECKOUT_SESSION_ID}`,
         cancelUrl: backHref,
       }),

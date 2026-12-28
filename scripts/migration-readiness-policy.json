@@ -13826,6 +13826,117 @@
         "Real local service, anon and authenticated Quest support API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6816,
+      "expiresAt": "2027-01-03T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270405120000_member_card_prints.sql",
+          "sha256": "e9dad2c659cdc92f2af8f4a1b9a9d167ff672fe5a0081607ef23b9dc69eb9638"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "docs/ledger/rows/LIVE-4885.json",
+          "status": "added",
+          "sha256": "604a7e6b67f7629eafcccf28c000d54d81ecf436351602bb787fb1528df9e948",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "807027226ef4ee98d239896fa60b813cc4d2e0309dee08ba0af94db9592e6d73",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/finance/member-dues.ts",
+          "status": "added",
+          "sha256": "a530d873145a02bac0408beaf69efb304f51e2857e5dfcb0ff54c41b167e565f",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/member-cards/print-store.test.ts",
+          "status": "added",
+          "sha256": "d1586665c673d9170d9c551bd8d60b1c3a655afcd762e70b6301482cfe1fc423",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/member-cards/print-store.ts",
+          "status": "added",
+          "sha256": "80c19e7dcf6c53c39498fde933799cdab221729155dc548cb399c99d11e3d136",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "02fcdee85a1656130ddc727d258ed25a83dd345042061bd5b388714f44a40c85",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/LIVE-4885.mjs",
+          "status": "added",
+          "sha256": "350ce500f7464754390836875b4d1a896ab4fa2b56e1ad9564dbc4d58c2e315f",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "282a6ac8e3e505bd945aab6f91f7bdf4ea36e7947cca4c05ea1b05e84200c3dd",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-surface.txt",
+          "status": "modified",
+          "sha256": "5ffb2708c5a11a26eb7e2f1ddf97231e2f234b93186f848737b8dc255262fc92",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "7502375d37c867ea9c16c7d30a3a65c4fd9e28a3f0bfec39341c98690831998c",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270405120000_member_card_prints.sql",
+          "status": "added",
+          "sha256": "e9dad2c659cdc92f2af8f4a1b9a9d167ff672fe5a0081607ef23b9dc69eb9638",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/money_trust_vera_policy_matrix.test.sql",
+          "status": "modified",
+          "sha256": "e8f685ea4941f18dac9600ef49443014ce942f6f598b40c5ffcd0ef3ba600832",
+          "baseMode": "100644",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "c75247647a7fe4d4e032bc7afd7d5f2711747394d21d2390da5a8feb853c4fb7",
+      "apiAcceptanceStep": "Real local service, anon and authenticated room API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated room API acceptance",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Real local service, anon and authenticated analytics experiment API acceptance",
+        "Real local service, anon and authenticated growth API acceptance",
+        "Real local service, anon and authenticated Quest support API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }

@@ -12,6 +12,7 @@
 // newsletter and contact forms carry the `company` honeypot the public contact door expects, and every width change is a media
 // query in the sheet (components/sites/alloy-css.ts), so the server's page and a phone's agree before any script runs.
 import * as React from 'react'
+import { useKitSection } from './kit-section'
 import { Input } from '@/components/ui/field'
 import { Select as SelectControl } from '@/components/ui/select'
 import type { AlloyMetalId } from '@/lib/theme/alloy'
@@ -270,22 +271,24 @@ export function ContactForm({ cta = 'Send Message', success, optIn, messageHint,
 
 // ── Hero: the opening of a page. Full bleed over a picture, or a short iron head for an inside page
 export function Hero({ title, lede, image, children }: { title: React.ReactNode; lede?: React.ReactNode; image: string; children?: React.ReactNode }) {
-  return <section style={{ position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', minHeight: 'min(82vh,760px)', padding: 'clamp(64px,10vw,112px) var(--ca-page-inset) clamp(56px,9vw,96px)', background: 'var(--ca-forge-950)' }}>
+  const kit = useKitSection('hero')
+  return <section {...kit} style={{ position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', minHeight: 'min(82vh,760px)', padding: 'clamp(64px,10vw,112px) var(--ca-page-inset) clamp(56px,9vw,96px)', background: 'var(--ca-forge-950)' }}>
     <div aria-hidden style={{ position: 'absolute', inset: 0, backgroundImage: `url(${image})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
     <div aria-hidden style={{ position: 'absolute', inset: 0, background: 'var(--ca-grad-hero-scrim)' }} />
-    <div style={{ position: 'relative', width: '100%' }}>
-      <h1 className="al-title al-foil" style={{ margin: 0, maxWidth: '15ch', fontSize: 'clamp(42px,7vw,calc(var(--ca-fs-hero) * 1.1))', overflowWrap: 'break-word' }}>{title}</h1>
-      {lede ? <p style={{ ...text, marginTop: 20, maxWidth: '36ch', fontWeight: 300, fontSize: 'clamp(20px,2.4vw,var(--ca-fs-lede))', lineHeight: 1.42, textShadow: 'var(--ca-text-shadow-forged)' }}>{lede}</p> : null}
-      {children ? <div style={{ marginTop: 'var(--ca-space-6)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px 28px' }}>{children}</div> : null}
+    <div data-el-root style={{ position: 'relative', width: '100%' }}>
+      <h1 data-el="title" className="al-title al-foil" style={{ margin: 0, maxWidth: '15ch', fontSize: 'clamp(42px,7vw,calc(var(--ca-fs-hero) * 1.1))', overflowWrap: 'break-word' }}>{title}</h1>
+      {lede ? <p data-el="lede" style={{ ...text, marginTop: 20, maxWidth: '36ch', fontWeight: 300, fontSize: 'clamp(20px,2.4vw,var(--ca-fs-lede))', lineHeight: 1.42, textShadow: 'var(--ca-text-shadow-forged)' }}>{lede}</p> : null}
+      {children ? <div data-el="actions" style={{ marginTop: 'var(--ca-space-6)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px 28px' }}>{children}</div> : null}
     </div>
   </section>
 }
 export function PageHead({ title, lede, children }: { title: React.ReactNode; lede?: React.ReactNode; children?: React.ReactNode }) {
-  return <section style={{ ...iron, position: 'relative', overflow: 'hidden', padding: 'clamp(44px,6vw,76px) var(--ca-page-inset)', borderBottom: '1px solid var(--ca-border-subtle)' }}>
+  const kit = useKitSection('head')
+  return <section {...kit} style={{ ...iron, position: 'relative', overflow: 'hidden', padding: 'clamp(44px,6vw,76px) var(--ca-page-inset)', borderBottom: '1px solid var(--ca-border-subtle)' }}>
     <Sigil open={false} size={520} opacity={0.2} style={{ position: 'absolute', right: -70, top: '50%', marginTop: -260 }} />
-    <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <h1 className="al-title al-foil" style={{ margin: 0, fontSize: 'clamp(38px,5vw,62px)', overflowWrap: 'break-word' }}>{title}</h1>
-      {lede ? <p style={{ ...text, maxWidth: '44ch', fontWeight: 300, fontSize: 'clamp(19px,2.2vw,var(--ca-fs-lede))', lineHeight: 1.42 }}>{lede}</p> : null}
+    <div data-el-root style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <h1 data-el="title" className="al-title al-foil" style={{ margin: 0, fontSize: 'clamp(38px,5vw,62px)', overflowWrap: 'break-word' }}>{title}</h1>
+      {lede ? <p data-el="lede" style={{ ...text, maxWidth: '44ch', fontWeight: 300, fontSize: 'clamp(19px,2.2vw,var(--ca-fs-lede))', lineHeight: 1.42 }}>{lede}</p> : null}
       {children}
     </div>
   </section>
@@ -295,8 +298,9 @@ export function PageHead({ title, lede, children }: { title: React.ReactNode; le
 const GROUND: Record<'plain' | 'raised' | 'iron', CSS | undefined> = { plain: undefined, raised: { background: 'var(--al-band)' }, iron }
 export type Tone = keyof typeof GROUND
 export function Section({ id, title, lede, aside, center = false, tone = 'plain', children, style }: { id?: string; title?: React.ReactNode; lede?: React.ReactNode; aside?: React.ReactNode; center?: boolean; tone?: Tone; children?: React.ReactNode; style?: CSS }) {
-  return <section id={id} style={{ position: 'relative', scrollMarginTop: 24, padding: 'var(--ca-sp-section) var(--ca-page-inset)', ...GROUND[tone], ...style }}>
-    {title || aside ? <div style={{ display: 'flex', flexWrap: 'wrap', flexDirection: center ? 'column' : 'row', alignItems: center ? 'center' : 'flex-end', justifyContent: 'space-between', textAlign: center ? 'center' : 'left', gap: '12px 24px', marginBottom: center ? 'var(--ca-space-7)' : 'var(--ca-space-6)' }}>
+  const kit = useKitSection(id, title, lede)
+  return <section id={id} {...kit} data-el-root={kit['data-theme-section'] ? '' : undefined} style={{ position: 'relative', scrollMarginTop: 24, padding: 'var(--ca-sp-section) var(--ca-page-inset)', ...GROUND[tone], ...style }}>
+    {title || aside ? <div data-el="heading" style={{ display: 'flex', flexWrap: 'wrap', flexDirection: center ? 'column' : 'row', alignItems: center ? 'center' : 'flex-end', justifyContent: 'space-between', textAlign: center ? 'center' : 'left', gap: '12px 24px', marginBottom: center ? 'var(--ca-space-7)' : 'var(--ca-space-6)' }}>
       <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12, alignItems: center ? 'center' : 'flex-start' }}>
         {title ? <h2 className="al-title" style={{ margin: 0, fontSize: 'clamp(34px,4.6vw,52px)', color: 'var(--ca-text-heading)' }}>{title}</h2> : null}
         {lede ? <p style={{ ...text, maxWidth: center ? '46ch' : '38ch', fontWeight: 300, fontSize: 'clamp(19px,2vw,22px)', lineHeight: 1.45 }}>{lede}</p> : null}
@@ -309,12 +313,13 @@ export function Section({ id, title, lede, aside, center = false, tone = 'plain'
 
 // ── Closer: the last call, inside the engraved circle
 export function Closer({ line, primary, primaryHref, secondary, secondaryHref }: { line: React.ReactNode; primary: string; primaryHref: string; secondary?: string; secondaryHref?: string }) {
-  return <section style={{ position: 'relative', overflow: 'hidden', padding: 'clamp(80px,12vw,160px) var(--ca-page-inset)', background: 'var(--ca-forge-950)', textAlign: 'center' }}>
+  const kit = useKitSection('closer')
+  return <section {...kit} style={{ position: 'relative', overflow: 'hidden', padding: 'clamp(80px,12vw,160px) var(--ca-page-inset)', background: 'var(--ca-forge-950)', textAlign: 'center' }}>
     <div aria-hidden style={{ position: 'absolute', inset: 0, background: 'var(--ca-grad-ember-glow)' }} />
     <div aria-hidden style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Sigil /></div>
-    <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--ca-space-6)' }}>
-      <h2 className="al-title al-foil" style={{ margin: 0, maxWidth: '18ch', fontSize: 'clamp(36px,5.4vw,64px)' }}>{line}</h2>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20 }}><Button size="lg" href={primaryHref}>{primary}</Button>{secondary && secondaryHref ? <TextLink href={secondaryHref}>{secondary}</TextLink> : null}</div>
+    <div data-el-root style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--ca-space-6)' }}>
+      <h2 data-el="line" className="al-title al-foil" style={{ margin: 0, maxWidth: '18ch', fontSize: 'clamp(36px,5.4vw,64px)' }}>{line}</h2>
+      <div data-el="actions" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20 }}><Button size="lg" href={primaryHref}>{primary}</Button>{secondary && secondaryHref ? <TextLink href={secondaryHref}>{secondary}</TextLink> : null}</div>
     </div>
   </section>
 }

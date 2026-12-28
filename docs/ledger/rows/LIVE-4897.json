@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4897",
+  "title": "Website contact receipts wear every theme's own letter",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/contact-ack-kits.ts",
+    "ref": "Owner program 2026-12-27: the theme kits each ship a letter set, but only eight private kits ever sent theirs, and only as the website contact receipt (LIVE-3295)."
+  },
+  "detail": "Premise re-tested (ADR-1082): true. lib/crm/contact-ack-themed.ts dressed the website contact receipt (a message receipt or the list welcome) only for copper-armory, meld, cowork, hearts-on-fire, celestial-table, shear, boutique and jack-up-the-vibe; every public kit with a letter builder in lib/theme (services, cyberwitch, mindless, travel, celestial, alloy, designer, network-kit, temple-kit, midnight/Nocturne, free-human, and the house kits bold, wildheart, craftsman, aiden-tyack) fell back to the platform note. BUILT (no migration): a pure per-theme map, lib/crm/contact-ack-kits.ts (KIT_CONTACT_ACKS), keyed by the site theme id from readSiteStyle(preferences).theme. A signup gets the builder's welcome (Travel, whose welcome is the trip group's, gets its letter), a message gets its inquiry, or the note for the four-letter kits, with the message quoted back. Register, type voice, corners and accent follow the stored site style where a builder takes them (services register/type/accent swatch, cyberwitch and mindless accent swatch and corners, travel register and accent, celestial season swatch, alloy metal, house kits any hex); else the kit default. Words are the kit labels plus neutral lines: no reply time, no person, no numbers. Same facts, same per-hour limit, same suppression: lib/crm/contact-ack-io.ts is unchanged. The Services, CyberWitch and Mindless builders gain an optional `lead` fact (defaults unchanged) so a list welcome does not say the visitor wrote in. aiden-tyack stays behind mayWearTheme. LEFT OUT: new-world, because lib/crm/contact-ack-themed.test.ts pins its receipt to the platform note; mapping it needs an owner call and a test change.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-4897-kit-contact-receipts.mjs",
+    "checked": "2026-12-27",
+    "evidence": "Fails on main (no per-theme map; 15 themes with a letter builder still get the platform note). Passes on this branch; vitest lib/crm/contact-ack-kits, contact-ack-themed, contact-ack-io and the services, cyberwitch and mindless kit email suites passed (59)."
+  },
+  "closed": "2026-12-27",
+  "wave": "W7"
+}
