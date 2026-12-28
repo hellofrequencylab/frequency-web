@@ -95,5 +95,11 @@
         "names"
       ]
     }
+  },
+  "elements": {
+    "source": "lib/theme-packs/themes/bold.json",
+    "platform": [
+      "lib/theme-packs/platform/frequency.json"
+    ]
   }
 }

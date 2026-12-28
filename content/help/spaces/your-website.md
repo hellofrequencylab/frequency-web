@@ -136,6 +136,8 @@ In the builder you can:
 - Edit **Header and navigation**, **Footer**, **Page settings** and **SEO and sharing**.
 - Use **Undo**, **Redo** and **Save draft** as you go.
 
+When you switch themes, a piece made only for the old theme turns into the plain block closest to it, like a Wildheart ornament becoming a divider. Pieces with no plain match stay as they are. The builder tells you what changed, and **Undo** puts it all back.
+
 Theme and global styles go live as soon as you pick them. Everything else waits for you to publish.
 
 ### Move any element
@@ -187,7 +189,7 @@ know where the numbers come from; without one the figure says **needs a source**
 
 Screen readers hear your **Describe it** words, or the data read out when you leave that empty, and
 every figure has a **See the data** table under it. The figure takes your theme's colours and
-fonts, so it still fits if you switch themes.
+fonts, so it still fits if you switch themes. Default, Bold and Wildheart each give charts their own set of colours.
 
 For the menu and logo, see [Your menu and logo](/help/spaces/menu-and-logo).
 

@@ -16,6 +16,7 @@ import { layerDropAttrs, type LayerDropTarget } from '@/lib/sites/editor/layer-t
 import { useLayerTouchDrag } from '@/lib/builder/use-layer-touch-drag'
 import { resetDocumentPlacements, sectionDeviceLayout } from '@/lib/sites/editor/layout'
 import { pendingChangeLabels, publishChecks } from '@/lib/sites/editor/publish-checks'
+import { packChangeLine, swapPackItems, type PackChange } from '@/lib/theme-packs/packs'
 import { websiteThemeVars, WEBSITE_TOKEN_CSS } from '@/lib/sites/editor/theme'
 import { WEBSITE_PAGE_TEMPLATES, websiteTemplateSections } from '@/lib/sites/editor/templates'
 import { KitLibrary, starterKits } from './kit-library'
@@ -456,6 +457,8 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     document.addEventListener('focusout', end)
     return () => document.removeEventListener('focusout', end)
   }, [])
+  /** A block type's defaults and field keys, for a theme switch that swaps a theme-only piece to its fallback. */
+  const packDefaults = (type: string) => { const c = config.components[type]; return c ? { props: { ...(c.defaultProps ?? {}) }, keys: Object.keys(c.fields ?? {}) } : null }
   const blockName = (id: string | null | undefined, doc = page.doc) => { const type = id ? findBlockDeep(doc, config, id)?.type : undefined; return type ? config.components[type]?.label ?? type : 'Section' }
   /** The snapshot with this page's document replaced: stale layout positions and comments on removed blocks drop out. */
   function withPageDoc(snapshot: WebsiteSnapshot, doc: Data): WebsiteSnapshot {
@@ -618,9 +621,17 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   function pickTheme(t: (typeof SITE_THEME_DEFS)[number]) {
     const theme = EDITOR_THEME[t.id]
     if (theme === draft.theme) return
-    // DRAFT ONLY: the live site keeps its theme until this draft is published.
-    commit({ ...draft, theme, look: undefined, pages: draft.pages.map((item) => ({ ...item, doc: resetDocumentPlacements(item.doc) })) }, { label: 'Theme' })
-    say('Theme changed in this draft')
+    // DRAFT ONLY: the live site keeps its theme until this draft is published. Theme-only pieces of another theme's
+    // element pack swap to their fallbacks in the same undo step, and the message lists them (ADR-1739 rule 4).
+    const changes: PackChange[] = []
+    const pages = draft.pages.map((item) => {
+      const swapped = swapPackItems(item.doc, t.id, packDefaults)
+      changes.push(...swapped.changes)
+      return { ...item, doc: resetDocumentPlacements(swapped.doc) }
+    })
+    commit({ ...draft, theme, look: undefined, pages }, { label: 'Theme' })
+    const line = packChangeLine(changes, (type) => config.components[type]?.label ?? type)
+    say(line ? `Theme changed in this draft. ${line}` : 'Theme changed in this draft')
   }
   /** One global style on the ACTIVE draft. It is saved with the draft and goes live when the draft is published. */
   function setLook(key: SiteLookKey, value: string | null) {

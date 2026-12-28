@@ -93,7 +93,8 @@ describe('Infographic blocks', () => {
   it('emits its sheet with the theme contract, no literal colour, only where a page holds one', () => {
     const css = infographicsCss('Menswork')
     expect(css).toContain('[data-house-theme="menswork"]{')
-    expect(css.split('\n').slice(1).join('\n')).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i)
+    // Literal colour only in the two data lines: the theme's contract mapping (first) and its element pack's series.
+    expect(css.split('\n').filter((l) => !l.startsWith('[data-house-theme') && !l.startsWith('.ig-fig{--ig-s1:')).join('\n')).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i)
     expect(css).toContain('prefers-reduced-motion')
     expect(docHasInfographics({ content: [{ type: 'InfographicStats', props: {} }] })).toBe(true)
     expect(docHasInfographics({ content: [{ type: 'RoleStats', props: {} }] })).toBe(false)

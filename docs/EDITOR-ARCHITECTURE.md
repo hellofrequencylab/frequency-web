@@ -915,6 +915,7 @@ Where the pieces live:
 | L0 envelope | `lib/infographics/envelope.ts` | Zod schema per kind, nullable numbers, starters with empty numbers, `missingNumbers`, the data table and text projection |
 | L3 blocks | `components/page-editor/blocks/infographic.tsx` | One website block per kind (`InfographicStats` ... `InfographicQuote`), one server renderer, the package DOM and `.ig-*` classes |
 | Sheet | `components/sites/infographics-css.ts` | The package CSS ported selector for selector onto `--ig-*` aliases declared from the core token contract; emitted only on a page that holds one |
+| L1 element packs | `lib/theme-packs/` | `themes/<site theme>.json` per theme (series palette, fill, fonts, layouts per kind, theme-only pieces with fallbacks, presets), `platform/frequency.json` is the package's own manifest verbatim; `packs.ts` validates them, fills `--ig-s1..5` and `--ig-fill`, and swaps theme-only pieces on a theme switch (`swapPackItems`, one undo step, listed in the editor's message). Theme manifests point at the pack (`elements`) |
 | Publish gate | `lib/sites/editor/publish-checks.ts` | `sectionNullNumbers` counts an infographic's empty numbers, so they hold Publish like the figures row |
 
 The blocks are website-only (`palette-scope.ts`, category `infographics`). The page-editor blocks are not entity

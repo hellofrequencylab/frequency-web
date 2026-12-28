@@ -1,14 +1,15 @@
 import { coreTokensCss } from '@/lib/theme/block-contract-tokens'
 import type { WebsiteTheme } from '@/lib/sites/editor/state'
 import { contractThemeOf } from '@/components/sites/role-blocks-css'
+import { packTokenCss } from '@/lib/theme-packs/packs'
 
 // THE INFOGRAPHIC SHEET (ADR-1739 rules 2, 6, 7 and 8). The design package's `.ig-*` rules for the ten kinds
 // (design_handoff/frequency/design_handoff_element_library/tokens/infographics.css), ported selector for selector,
 // with every literal colour and face re-pointed at a ROLE so one figure wears every site theme:
 //   --ig-*  the package's infographic aliases, declared once on `.ig-fig` from the core token contract
 //           (lib/theme/block-contract-tokens.ts; TH_TO_CONTRACT maps the package's --th-* names onto it);
-//   --ig-s1..--ig-s5  the series palette in order. A theme manifest (L1) may set its own; the defaults are mixes
-//           of the theme's accent and status roles, never a hex.
+//   --ig-s1..--ig-s5  the series palette in order, and --ig-fill. A theme's element pack (lib/theme-packs, L1) sets its
+//           own; a theme with no pack keeps the defaults, mixes of its accent and status roles, never a hex.
 // Layout follows the figure's container width (the editor canvas, a phone preview and the live page read alike):
 // stats drop to two columns and steps run vertical on narrow screens. Motion stops under reduced motion.
 // Emitted only on a page that holds an infographic block (docHasInfographics), with the theme's contract mapping.
@@ -86,7 +87,8 @@ const KINDS = `
 
 /** The sheet for a page that holds infographic blocks: the active theme's contract mapping, then the figures. */
 export function infographicsCss(theme: WebsiteTheme): string {
-  return `${coreTokensCss(contractThemeOf(theme))}\n${ROLES}${KINDS}`
+  const id = contractThemeOf(theme)
+  return `${coreTokensCss(id)}\n${ROLES}${packTokenCss(id)}\n${KINDS}`
 }
 
 /** Does a page document hold an infographic block anywhere (nested slots included)? */

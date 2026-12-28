@@ -1,0 +1,91 @@
+{
+  "theme": "frequency",
+  "label": "Default",
+  "level": "theme",
+  "description": "The Default site theme's element pack: amber and teal series, no theme-only pieces.",
+  "tokens": {
+    "source": "lib/sites/editor/theme-contract.json",
+    "series": [
+      "#E2912F",
+      "#0F8E78",
+      "#F2B14E",
+      "#7FC4B6",
+      "#965C12"
+    ],
+    "fill": "linear-gradient(120deg,#F2B14E,#E2912F 55%,#0F8E78)"
+  },
+  "fonts": {
+    "display": "Anton",
+    "body": "Nunito",
+    "accent": "Nunito"
+  },
+  "variants": {
+    "stats": [
+      "grid-4",
+      "grid-2",
+      "cards"
+    ],
+    "steps": [
+      "numbered"
+    ],
+    "timeline": [
+      "vertical"
+    ],
+    "comparison": [
+      "columns"
+    ],
+    "meter": [
+      "tide"
+    ],
+    "bar": [
+      "single"
+    ],
+    "donut": [
+      "ring"
+    ],
+    "iconList": [
+      "rows"
+    ],
+    "pictogram": [
+      "icons"
+    ],
+    "quote": [
+      "pull"
+    ]
+  },
+  "pack": [],
+  "presets": [
+    {
+      "id": "year-in-numbers",
+      "label": "Our year in numbers",
+      "blocks": [
+        "Infographic:stats",
+        "Infographic:bar",
+        "Infographic:quote"
+      ]
+    },
+    {
+      "id": "three-steps",
+      "label": "How it works in 3 steps",
+      "blocks": [
+        "Infographic:steps"
+      ]
+    },
+    {
+      "id": "event-schedule",
+      "label": "Event schedule",
+      "blocks": [
+        "Infographic:timeline"
+      ]
+    },
+    {
+      "id": "fundraiser-goal",
+      "label": "Fundraiser goal",
+      "blocks": [
+        "Infographic:meter",
+        "Infographic:stats",
+        "Infographic:iconList"
+      ]
+    }
+  ]
+}
