@@ -18,7 +18,7 @@ const NUMBER_FRAME: Record<Design, { w: number; h: number; fill: string }> = {
   founder: {
     w: 772,
     h: 230,
-    fill: 'linear-gradient(100deg, #EE9EDA 0%, #B8A6FF 18%, #8FE4FF 34%, #C6FBC4 50%, #F6E7A2 62%, #FFCDB2 72%, #FF9FD2 86%, #C9A2FF 100%)',
+    fill: 'linear-gradient(100deg, #EE9EDA 0%, #E6CDF4 18%, #8FE4FF 34%, #C6FBC4 50%, #F6E7A2 62%, #FFCDB2 72%, #FF9FD2 86%, #E6CDF4 100%)',
   },
 }
 const LOGO_FRAME = 132
