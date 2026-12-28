@@ -49,10 +49,12 @@ export function EmailResultsLoading() {
   return (
     <>
       <main className="main em-donly" aria-busy="true">
+        {/* header-ok: the Email app draws its own handoff canvas frame (kit-email .head), not the app PageHeading */}
         <header className="head"><div className="v em-g12"><h1 className="h1">Results</h1></div></header>
         <div className="card pad v em-g12"><span className="sk em-aulsk" />{bars.map((b) => <span key={b} className="sk em-aulsk" />)}</div>
       </main>
       <main className="main em-ponly" aria-busy="true">
+        {/* header-ok: the Email app draws its own handoff canvas frame (kit-email .head), not the app PageHeading */}
         <header className="f sb em-phead"><h1 className="h1">Results</h1></header>
         <div className="em-pbody">{bars.map((b) => <span key={b} className="sk em-aulsk" />)}</div>
       </main>
