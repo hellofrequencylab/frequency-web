@@ -7,12 +7,13 @@
 
 import { sectionNamedPlacementCss, isElementName } from './element-layout'
 import { sectionPinCss } from './element-pins'
+import { slugify } from '@/lib/utils'
 
 const KIT_KEY = /^kit-[a-z0-9]+(?:-[a-z0-9]+){0,8}$/
 
 /** The key a kit section is stored under: `kit-home-hero`. Parts are lower-cased and slugged; null when nothing usable is left. */
 export function kitSectionKey(page: string, part: string): string | null {
-  const slug = (value: string) => value.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').split('-').slice(0, 4).join('-')
+  const slug = (value: string) => slugify(value.replace(/&/g, ' and ')).split('-').slice(0, 4).join('-')
   const key = `kit-${slug(page)}-${slug(part)}`
   return KIT_KEY.test(key) ? key : null
 }
