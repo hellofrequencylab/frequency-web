@@ -92,3 +92,14 @@ describe('Audiences in the Email app (EMAIL-195)', () => {
     expect(duplicateRulesFor('all')).toBeNull()
   })
 })
+
+describe('a very large audience (EMAIL-223)', () => {
+  it('says how many days it would take, only when it is more than a day', async () => {
+    const { bigAudienceNote, smallerAudiences } = await import('./email-audiences-core')
+    expect(bigAudienceNote('all', 400, 500)).toBeNull()
+    expect(bigAudienceNote('all', 1320, 500)).toEqual({ lead: 'This is everyone you have ever met.', rest: 'Your plan sends up to 500 a day, so this would take 3 days, people you know best first. A smaller group usually gets more replies.' })
+    expect(bigAudienceNote('members', 1320, 500, true)?.rest).toBe('Your plan sends up to 500 a day, so this would take 3 days.')
+    const entries = [{ key: 'all', label: 'Everyone', eligible: 1320 }, { key: 'a', label: 'A', eligible: 214 }, { key: 'b', label: 'B', eligible: 0 }, { key: 'c', label: 'C', eligible: 402 }, { key: 'd', label: 'D', eligible: null }]
+    expect(smallerAudiences(entries, 'all', 1320).map((e) => e.key)).toEqual(['c', 'a'])
+  })
+})

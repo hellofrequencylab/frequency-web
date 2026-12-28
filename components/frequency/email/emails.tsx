@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useId, useRef, useState, useTransition } from 'react'
+import { useEffect, useId, useRef, useState, useTransition, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { askConfirm } from '@/lib/ui/ask'
 import { isError, type ActionResult } from '@/lib/action-result'
@@ -90,6 +90,55 @@ function RowMenu({ row, readOnly, onAct }: { row: EmailsRow; readOnly: boolean; 
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+/** EMAIL-223 (P2f "Swipe a row"): on a phone, swipe a row left to show Duplicate and Delete (or Move to drafts)
+ *  behind it. A touch shortcut only: the ··· sheet still offers every action, so the buttons behind stay out of the
+ *  tab order and the screen reader until the row is open. */
+function SwipeRow({ actions, onAct, children }: { actions: EmailRowAction[]; onAct: (a: EmailRowAction) => void; children: ReactNode }) {
+  const width = actions.length * 84
+  const [dx, setDx] = useState(0)
+  const [open, setOpen] = useState(false)
+  const start = useRef<{ x: number; y: number; base: number; moved: boolean } | null>(null)
+  if (actions.length === 0) return <>{children}</>
+  const down = (e: RPointerEvent) => { if (e.pointerType !== 'mouse') start.current = { x: e.clientX, y: e.clientY, base: open ? -width : 0, moved: false } }
+  const move = (e: RPointerEvent) => {
+    const s = start.current
+    if (!s) return
+    const ddx = e.clientX - s.x
+    if (!s.moved && Math.abs(ddx) < 8) return
+    if (!s.moved && Math.abs(e.clientY - s.y) > Math.abs(ddx)) { start.current = null; return }
+    s.moved = true
+    setDx(Math.max(-width, Math.min(0, s.base + ddx)))
+  }
+  const up = () => {
+    const s = start.current
+    start.current = null
+    if (!s?.moved) return
+    const next = dx < -width / 2
+    setOpen(next)
+    setDx(next ? -width : 0)
+  }
+  return (
+    <div className={open ? 'em-swipe on' : 'em-swipe'}>
+      <div className="f em-swacts" inert={!open} aria-hidden={!open}>
+        {actions.map((a) => (
+          <button key={a} type="button" className={a === 'delete' ? 'act em-swdel' : 'act'} onClick={() => { setOpen(false); setDx(0); onAct(a) }}>{EMAIL_ROW_ACTION_LABEL[a]}</button>
+        ))}
+      </div>
+      <div
+        className="em-swcard"
+        style={{ transform: `translateX(${dx}px)` }}
+        onPointerDown={down}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
+        onClickCapture={(e) => { if (open || dx !== 0) { e.preventDefault(); e.stopPropagation(); setOpen(false); setDx(0) } }}
+      >
+        {children}
+      </div>
     </div>
   )
 }
@@ -277,15 +326,17 @@ export function EmailsScreen({ spaceId, slug, rows, readOnly, vera }: { spaceId:
             const pill = rowStatusPill(r.status)
             const nums = r.status === 'sent' || r.status === 'on' ? rowNumbers(r.clicked, r.replied) : ''
             return (
-              <div key={r.key} className="card f em-pcard">
-                <Link href={r.href} className="g v">
-                  <span className="t1 cut">{r.subject}</span>
-                  <span className="f"><span className={pill.cls}>{pill.label}</span><span className="t2 cut">{nums || r.when}</span></span>
-                </Link>
-                {emailRowActions(r).length > 0 && !readOnly && (
-                  <button className="ib t" type="button" aria-label={`More for ${r.subject}`} aria-haspopup="dialog" onClick={() => setSheet(r)}><Icon name="more" /></button>
-                )}
-              </div>
+              <SwipeRow key={r.key} actions={readOnly ? [] : emailRowActions(r).filter((a) => a !== 'results').slice(0, 2)} onAct={(a) => act(a, r)}>
+                <div className="card f em-pcard">
+                  <Link href={r.href} className="g v">
+                    <span className="t1 cut">{r.subject}</span>
+                    <span className="f"><span className={pill.cls}>{pill.label}</span><span className="t2 cut">{nums || r.when}</span></span>
+                  </Link>
+                  {emailRowActions(r).length > 0 && !readOnly && (
+                    <button className="ib t" type="button" aria-label={`More for ${r.subject}`} aria-haspopup="dialog" onClick={() => setSheet(r)}><Icon name="more" /></button>
+                  )}
+                </div>
+              </SwipeRow>
             )
           })}
         </div>

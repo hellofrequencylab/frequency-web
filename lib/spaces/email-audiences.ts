@@ -1,4 +1,5 @@
 import 'server-only'
+import { DAILY_SEND_CAP } from '@/lib/spaces/email'
 // EMAIL AUDIENCES (EMAIL-154, plan 3.4): one read for the Audiences view. The lists come from the same
 // fail-safe loaders the composer's picker uses, and every count is the composer's own eligibility read
 // (readAudienceEligibility), so "people get it today" already leaves out unsubscribed, bounced, spam-marked
@@ -20,6 +21,8 @@ export interface EmailAudiencesView {
   picked: (AudienceEntry & { summary: AudienceEligibilitySummary; rules: AudienceRule[]; people: { contactId: string; name: string | null; email: string }[]; edit: { id: string; rows: AudienceRuleRow[] } | null }) | null
   /** EMAIL-186 (D7b): what the New audience rules can pick from. */
   choices: AudienceRuleChoices
+  /** EMAIL-223 (D7d / P10d): how many emails this Space may send in a day, for the very large audience note. */
+  dailyLimit: number
 }
 
 export async function loadEmailAudiences(spaceId: string, aud: unknown): Promise<EmailAudiencesView> {
@@ -61,5 +64,6 @@ export async function loadEmailAudiences(spaceId: string, aud: unknown): Promise
       ? { ...picked, summary: pickedSummary, rules, people, edit: savedRow ? { id: savedRow.id, rows: filterToRules(savedRow.definition as AudienceFilter) } : null }
       : null,
     choices: ruleChoices(memberSegments.map((m) => ({ key: m.key, label: m.label })), tags),
+    dailyLimit: DAILY_SEND_CAP,
   }
 }
