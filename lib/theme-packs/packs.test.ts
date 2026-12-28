@@ -39,8 +39,8 @@ describe('element packs', () => {
   })
 
   it('fills the infographic series roles from the theme pack, and leaves a theme with none on the defaults', () => {
-    expect(packTokenCss('wildheart')).toBe('.ig-fig{--ig-s1:#6E4D96;--ig-s2:#CC8B74;--ig-s3:#A3AEDC;--ig-s4:#9DBA86;--ig-s5:#D8B35E;--ig-fill:linear-gradient(120deg,#A3AEDC,#6E4D96 55%,#CC8B74)}')
-    expect(infographicsCss('Wildheart')).toContain('--ig-s1:#6E4D96')
+    expect(packTokenCss('wildheart')).toBe('.ig-fig{--ig-s1:var(--c-accent);--ig-s2:#CC8B74;--ig-s3:#A3AEDC;--ig-s4:#9DBA86;--ig-s5:#D8B35E;--ig-fill:linear-gradient(120deg,#A3AEDC,var(--c-accent) 55%,#CC8B74)}')
+    expect(infographicsCss('Wildheart')).toContain('--ig-s1:var(--c-accent)')
     expect(packTokenCss('network')).toBe('')
   })
 

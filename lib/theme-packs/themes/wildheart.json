@@ -2,17 +2,17 @@
   "theme": "wildheart",
   "label": "Wildheart",
   "level": "theme",
-  "description": "Wildheart's element pack: violet and the season colours, and its astrology sections, each with the plain block it falls back to.",
+  "description": "Wildheart's element pack: its accent (violet, from the theme contract) and the season colours, and its astrology sections, each with the plain block it falls back to.",
   "tokens": {
     "source": "lib/sites/editor/theme-contract.json",
     "series": [
-      "#6E4D96",
+      "var(--c-accent)",
       "#CC8B74",
       "#A3AEDC",
       "#9DBA86",
       "#D8B35E"
     ],
-    "fill": "linear-gradient(120deg,#A3AEDC,#6E4D96 55%,#CC8B74)"
+    "fill": "linear-gradient(120deg,#A3AEDC,var(--c-accent) 55%,#CC8B74)"
   },
   "fonts": {
     "display": "IM Fell English",

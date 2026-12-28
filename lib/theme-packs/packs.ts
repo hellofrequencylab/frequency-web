@@ -31,13 +31,17 @@ const packItem = z.object({
 
 const preset = z.object({ id: z.string().min(1), label: z.string().min(1), blocks: z.array(z.string().regex(/^Infographic:[a-zA-Z]+$/)).min(1) })
 const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/)
+/** A series colour: a hex from the theme's palette, or one of the core contract roles (`var(--c-accent)`). A role keeps
+ *  the colour in the theme contract, where the violet-family probe allows a theme's own violet (LIVE-962), and follows
+ *  a Space's accent override. */
+const seriesColour = z.union([hex, z.string().regex(/^var\(--c-[a-z-]+\)$/)])
 
 export const themeElementPackSchema = z.object({
   theme: z.string().min(1),
   label: z.string().min(1),
   level: z.literal('theme'),
   description: z.string(),
-  tokens: z.object({ source: z.string(), series: z.array(hex).length(5), fill: z.string().startsWith('linear-gradient(') }),
+  tokens: z.object({ source: z.string(), series: z.array(seriesColour).length(5), fill: z.string().startsWith('linear-gradient(') }),
   fonts: z.object({ display: z.string(), body: z.string(), accent: z.string() }),
   variants: z.record(z.string(), z.array(z.string()).min(1)),
   pack: z.array(packItem),
