@@ -33,6 +33,8 @@ import { templeKitSpotlightContent } from '@/lib/spotlight/temple-kit-content'
 import { FreeHumanSpotlightLayout } from './free-human-layouts'
 import { freeHumanSpotlightContent } from '@/lib/spotlight/free-human-content'
 import { HouseKitSpotlightLayout } from './house-kit-layouts'
+import { TravelKitSpotlightLayout } from './travel-kit-layouts'
+import { travelMemberSpotlightContent } from '@/lib/spotlight/travel-kit-content'
 import { houseKitSpotlightContent, type HouseKitTheme } from '@/lib/spotlight/house-kit-content'
 
 // THE SHARED PUBLIC SPOTLIGHT CHROME. The member's identity header + theme wrapper + optional
@@ -146,6 +148,16 @@ export function SpotlightShell({
         </div>
       )
     }
+    if (isTravelKitLayout(theme.layout)) {
+      // Travel (LIVE-4911): the six layouts drawn from the member's own parts, their hosted trips the only door. The Funnel faces
+      // ride the page's root (app/spotlight/[handle]/page.tsx), as the other kits' faces do.
+      const content = travelMemberSpotlightContent({ name, avatar: profile.avatar_url ? avatarSrc(profile.avatar_url) : null, cover: profile.header_image_url ?? null, bio: profile.bio, hosted: data.hostedEvents })
+      return (
+        <div data-skin={skin} className="spotlight-root relative min-h-screen bg-canvas" style={themeStyles.wrapper}>
+          <TravelKitSpotlightLayout layout={theme.layout} content={content} accent={theme.accent} />
+        </div>
+      )
+    }
     if (isTempleKitLayout(theme.layout)) {
       // The Temple kit draws its own page inside the same wrapper and footer.
       const content = templeKitSpotlightContent(presetForAccent(TEMPLE_KIT_PROFILES, theme.accent) ?? theme.kit ?? 'general', { name, sample: sampleContent, photo: profile.header_image_url ?? undefined })
@@ -162,8 +174,8 @@ export function SpotlightShell({
     return (
       <div data-skin={skin} className="spotlight-root relative min-h-screen bg-canvas" style={themeStyles.wrapper}>
         <main className="relative mx-auto max-w-xl">
-          {/* A member Spotlight can never store a private Copper Armory layout or a held-back Travel one or a private Meld, Hearts on Fire, Celestial Table, Shear or Boutique one (validateSpotlightTheme); draw the Network Stack if one slips through. */}
-          <NetworkKitSpotlightLayout layout={isCopperArmoryKitLayout(theme.layout) || isAlloyKitLayout(theme.layout) || isTravelKitLayout(theme.layout) || isMeldKitLayout(theme.layout) || isCoworkKitLayout(theme.layout) || isHofKitLayout(theme.layout) || isCelestialTableKitLayout(theme.layout) || isShearKitLayout(theme.layout) || isBoutiqueKitLayout(theme.layout) ? 'network-kit:stack' : theme.layout} content={content} />
+          {/* A member Spotlight can never store a private Copper Armory layout or a private Meld, Hearts on Fire, Celestial Table, Shear or Boutique one (validateSpotlightTheme); draw the Network Stack if one slips through. */}
+          <NetworkKitSpotlightLayout layout={isCopperArmoryKitLayout(theme.layout) || isAlloyKitLayout(theme.layout) || isMeldKitLayout(theme.layout) || isCoworkKitLayout(theme.layout) || isHofKitLayout(theme.layout) || isCelestialTableKitLayout(theme.layout) || isShearKitLayout(theme.layout) || isBoutiqueKitLayout(theme.layout) ? 'network-kit:stack' : theme.layout} content={content} />
         </main>
       </div>
     )
