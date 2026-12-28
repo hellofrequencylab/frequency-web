@@ -96,7 +96,6 @@ export default async function CrmMarketingPage({
           </>
         }
         initialView={initialView}
-        openCampaignId={appSlug ? undefined : open}
         emailAppSlug={appSlug}
       />
 
