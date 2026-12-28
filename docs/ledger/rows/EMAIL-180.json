@@ -9,12 +9,12 @@
     "file": "components/spaces/email/email-settings.tsx",
     "ref": "Owner 2026-12-27 22:58Z \"did you even look at any of the redesign?\"; screen D9 Settings"
   },
-  "detail": "Premise re-tested (ADR-1082): true. The live Settings view (EMAIL-155) stacked Look, Sender and Safety as plain sections with the Space switch apart at the bottom, had no look preview and no Sending inboxes card. Screen D9 shows four cards two to a row: Look with a small mail in the Space colors, Sending inboxes (staff only, warm-up and paused state), Sender, and Safety with the Space switch in the same list. FIX: cards two to a row from laptop width up; Look shows a small mail in spaceEmailColors (stored values); Sending inboxes reuses the EMAIL-112 OutreachInboxes panel behind the Automation page's own gate (staff on the root Space; only a Janitor turns one back on); Safety marks each rule Always on and holds the Space switch (still asks first). Safety stays facts, not switches: none can be turned off here. Read only apart from the existing switch, no migration.",
+  "detail": "Premise re-tested (ADR-1082): true. The live Settings view (EMAIL-155) stacked Look, Sender and Safety as plain sections with the Space switch apart at the bottom, had no look preview and no Sending inboxes card. Screen D9 shows four cards two to a row: Look with a small mail in the Space colors, Sending inboxes (staff only, warm-up and paused state), Sender, and Safety with the Space switch in the same list. FIX: cards two to a row from laptop width up; Look shows a small mail in spaceEmailColors (stored values); Sending inboxes reuses the EMAIL-112 OutreachInboxes panel behind the Automation page's own gate (staff on the root Space; only a Janitor turns one back on); Safety marks each rule Always on and holds the Space switch (still asks first). Safety stays facts, not switches: none can be turned off here. Read only apart from the existing switch, no migration.\n\n2026-12-28 (EMAIL-207): the old Space email screen this row built is deleted; the Email app stands in. Settings is the Email app's Settings screen (canvas D9); the old page opens it. The row now holds EMAIL-207's probe.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/EMAIL-180.mjs",
-    "checked": "2026-12-27",
-    "evidence": "Fails on main (no cards, no preview, no inboxes). Passes after."
+    "cmd": "node scripts/probes/EMAIL-207.mjs",
+    "evidence": "Settings is the Email app's Settings screen (canvas D9); the old page opens it.",
+    "checked": "2026-12-28"
   },
   "closed": "2026-12-27",
   "wave": "W7"
