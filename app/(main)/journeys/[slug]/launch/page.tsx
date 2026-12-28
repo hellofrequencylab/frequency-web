@@ -14,6 +14,9 @@ import { resolveJourneyLaunchContext } from '@/lib/journeys/launch-access'
 import { buildLaunchCampaignDrafts } from '@/lib/journeys/launch-campaigns'
 import { allowedLaunchKeys, LAUNCH_SERIES_PAID_MESSAGE } from '@/lib/journeys/launch-surface'
 import { JourneyLaunch, type LaunchDraftView } from '@/components/journey/v2/journey-launch'
+import { getSpaceById } from '@/lib/spaces/store'
+import { emailAppTakesOver } from '@/lib/spaces/email-app'
+import { emailAppHref } from '@/lib/spaces/email-app-core'
 import { sendJourneyBroadcastAction } from './actions'
 
 export const metadata = { title: 'Launch this Journey' }
@@ -136,6 +139,11 @@ export default async function JourneyLaunchPage({ params }: { params: Promise<{ 
 
   const live = row.visibility === 'public' || row.visibility === 'unlisted'
 
+  // EMAIL-227: a scheduled launch send is an ordinary email of the Space, so when the Space's Email app is on the
+  // card points there (the look, the checks, the results), not at a second copy of the email screens.
+  const space = ctx.spaceId ? await getSpaceById(ctx.spaceId).catch(() => null) : null
+  const emailHref = space && (await emailAppTakesOver(space.slug)) ? emailAppHref(space.slug, 'emails') : null
+
   return (
     <FocusTemplate
       eyebrow={live ? 'Published' : 'Not published yet'}
@@ -152,6 +160,7 @@ export default async function JourneyLaunchPage({ params }: { params: Promise<{ 
         access={{
           seriesAllowed,
           hasSpace: !!ctx.spaceId,
+          emailHref,
           canBuildFunnel,
           upsell: seriesAllowed ? null : LAUNCH_SERIES_PAID_MESSAGE,
         }}
