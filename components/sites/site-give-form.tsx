@@ -40,6 +40,17 @@ export function SiteGiveForm({ spaceSlug, amounts }: { spaceSlug: string; amount
     const q = new URLSearchParams(window.location.search)
     const sid = q.get('session_id')
     if (q.get('gave') === '1' && sid) void settleSiteGift(sid).finally(() => setDone(true))
+    // A Give block's amount chip (LIVE-4896) opens this page with `?amount=<cents>`: that amount starts picked.
+    // The page is cached for every visitor, so the address is only readable here, once, after it loads.
+    const asked = Number(q.get('amount'))
+    if (Number.isInteger(asked) && asked > 0) {
+      const own = amounts.some((x) => x.cents === asked)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setPick(own ? String(asked) : OTHER)
+      if (!own) setOther((asked / 100).toFixed(asked % 100 === 0 ? 0 : 2))
+    }
+    // Read once on arrival; the amounts are fixed for the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   if (done) {

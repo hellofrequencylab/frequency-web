@@ -54,17 +54,19 @@ const cssFor = (id: RoleId) => ROLE_CSS_CHUNKS.base + ROLE_CSS_CHUNKS[id]
 const varsRead = (css: string) => [...new Set([...css.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]))].filter((v) => !v.startsWith('--rb-')).sort()
 
 describe('role registry', () => {
-  it('ships twenty-two roles with two or three layouts each, registered as page-editor blocks', () => {
-    expect(ROLE_IDS).toHaveLength(22)
+  it('ships twenty-three roles with two or three layouts each, registered as page-editor blocks', () => {
+    expect(ROLE_IDS).toHaveLength(23)
     for (const id of ROLE_IDS) {
       const def = ROLES[id]
       expect(Object.keys(def.variants).length, id).toBeGreaterThanOrEqual(2)
       expect(def.variants[def.default], `${id} default is one of its variants`).toBeTruthy()
       expect(config.components[def.type], `${def.type} is in the editor config`).toBeTruthy()
       expect(def.sample.sample, `${id} sample is flagged`).toBe(true)
-      expect(def.replaces.length, `${id} names the legacy blocks it stands in for`).toBeGreaterThan(0)
+      // Give (LIVE-4896) is the one role born after the legacy blocks: no theme ever shipped a donation block for it to replace.
+      if (id === 'give') expect(def.replaces, 'give stands in for no legacy block').toEqual([])
+      else expect(def.replaces.length, `${id} names the legacy blocks it stands in for`).toBeGreaterThan(0)
     }
-    expect(ROLE_CATEGORY_COMPONENTS).toHaveLength(22)
+    expect(ROLE_CATEGORY_COMPONENTS).toHaveLength(23)
     expect(config.categories?.roles?.components).toEqual(ROLE_CATEGORY_COMPONENTS)
   })
 
