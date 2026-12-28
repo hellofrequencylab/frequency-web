@@ -1,0 +1,19 @@
+{
+  "id": "SEC-057",
+  "title": "Staff two-step codes hold on every staff server action, wherever it is posted from",
+  "lane": "hygiene",
+  "priority": "P2",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "docs/DEPLOY-SAFETY.md",
+    "ref": "Aikido AI code audit 2026-12-28 (owner: \"deeply integrate with our Aikido account\" and \"fix all these issues\"): Staff Server Actions bypass required MFA on non-admin routes (economy-actions.ts), Exported season-reset Server Action bypasses required staff MFA (season-actions.ts), Privileged Server Actions bypass the configured staff MFA requirement on non-admin paths (admin/actions.ts)"
+  },
+  "detail": "Next dispatches a server action by its id, not its page, so a POST to /feed can run an /admin action. proxy.ts refuses a non-aal2 server action only when the POST path is under /admin, and the bespoke guards in economy-actions.ts (requireJanitor), season-actions.ts (isJanitor) and parts of admin/actions.ts never call requireStaffAal2. LIVE TODAY: no. Staff two-step codes are off in production (no staff_mfa_required row in platform_settings, read 2026-12-28), so nothing is skipped yet. Fix before the setting is turned on: call requireStaffAal2({ mode: 'throw' }) after each bespoke staff check.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-057.mjs",
+    "note": "Fails while the economy and season action guards (and admin/actions.ts) do not prove a two-step session themselves."
+  },
+  "wave": "W7"
+}
