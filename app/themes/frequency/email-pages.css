@@ -67,6 +67,24 @@
 [data-design="frequency"] [data-kit="email"] .em-ch .t2{white-space:nowrap}
 [data-design="frequency"] [data-kit="email"] .head .btn.ink .i{margin-left:-4px}
 
+/* Emails, desktop (D2). */
+[data-design="frequency"] [data-kit="email"] .em-tabs{gap:12px}
+[data-design="frequency"] [data-kit="email"] .in.search.em-search{width:320px}
+[data-design="frequency"] [data-kit="email"] .in.search:focus-within{box-shadow:0 0 0 2px var(--fq-ink)}
+[data-design="frequency"] [data-kit="email"] .em-sin{border:0;background:none;width:100%;outline:0;color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .tbl .em-c46{width:46%}
+[data-design="frequency"] [data-kit="email"] .tbl .em-c17{width:17%}
+[data-design="frequency"] [data-kit="email"] .tbl .em-c16{width:16%}
+[data-design="frequency"] [data-kit="email"] .tbl .em-c9{width:9%}
+[data-design="frequency"] [data-kit="email"] .tbl .em-c8{width:8%}
+[data-design="frequency"] [data-kit="email"] .tbl .em-c4{width:4%}
+[data-design="frequency"] [data-kit="email"] .em-blk{display:block}
+[data-design="frequency"] [data-kit="email"] .em-blk .t1{display:block}
+[data-design="frequency"] [data-kit="email"] .em-mwrap{position:relative;display:inline-block}
+[data-design="frequency"] [data-kit="email"] .menu.em-rmenu{position:absolute;right:0;top:calc(100% + 6px);width:344px;z-index:6;text-align:left}
+[data-design="frequency"] [data-kit="email"] .menu button.dng,[data-design="frequency"] [data-kit="email"] .row.dng,[data-design="frequency"] [data-kit="email"] .row.dng .t1{color:var(--fq-danger)}
+[data-design="frequency"] [data-kit="email"] .card.em-skcard{padding:12px 0}
+
 /* Home, first visit (D1 "First visit, no emails yet"): one centred ask. */
 [data-design="frequency"] [data-kit="email"] .main.em-first{justify-content:center;align-items:center;padding-bottom:96px}
 [data-design="frequency"] [data-kit="email"] .em-first>.v{width:880px;max-width:100%;gap:32px}
@@ -140,6 +158,19 @@
 [data-design="frequency"] [data-kit="email"] .em-pfail>.f{align-items:flex-start}
 [data-design="frequency"] [data-kit="email"] .em-pbody .em-err{padding:40px 24px}
 [data-design="frequency"] [data-kit="email"] .main.em-ponly{display:block}
+[data-design="frequency"] [data-kit="email"] .em-ptabs{gap:12px;padding:4px 20px 8px;overflow-x:auto;flex:none;scrollbar-width:none}
+[data-design="frequency"] [data-kit="email"] .em-pbody.em-plist{gap:14px}
+[data-design="frequency"] [data-kit="email"] .card.f.em-pcard{gap:0;padding-right:12px}
+[data-design="frequency"] [data-kit="email"] .em-pcard>a.g.v{padding:24px 0 24px 24px;gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-pcard .f{gap:12px}
+[data-design="frequency"] [data-kit="email"] .em-pcard.em-pad{padding:24px}
+[data-design="frequency"] [data-kit="email"] .em-psearch{padding:16px 12px 8px 20px;gap:6px}
+[data-design="frequency"] [data-kit="email"] .em-psearch .in.search{background:var(--fq-surface-card);box-shadow:0 0 0 2px var(--fq-ink)}
+[data-design="frequency"] [data-kit="email"] .em-psearch .em-sin{height:44px;font-size:17px}
+[data-design="frequency"] [data-kit="email"] .em-sacts{padding:0 12px}
+[data-design="frequency"] [data-kit="email"] .em-sacts .row{min-height:56px}
+[data-design="frequency"] [data-kit="email"] .em-err.em-perr{padding:40px 24px}
+
 [data-design="frequency"] [data-kit="email"] .bot.tabb.em-tabb{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;padding-bottom:max(26px,env(safe-area-inset-bottom))}
 [data-design="frequency"] [data-kit="email"] .em-sheet .scrim{position:fixed;z-index:40}
 [data-design="frequency"] [data-kit="email"] .em-sheet .sheet{position:fixed;z-index:41}

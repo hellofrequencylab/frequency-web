@@ -36,7 +36,7 @@ Tap **Emails** (or **See every email**) for every email in one list: the ones yo
 
 ### The new Email app
 
-Email is moving into its own app at **Email** on your Space. A rail on the left gets you back to the rest of your Space, the Email menu lists Home, Emails, Sequences, Audiences, Results and Settings, and the number beside Home is how many things need you. Run more than one Space? Tap your Space at the bottom of the menu to jump to the same place in another one. On a phone, the five places sit along the bottom and Settings is behind the gear. It is opening to everyone in stages.
+Email is moving into its own app at **Email** on your Space. A rail on the left gets you back to the rest of your Space, the Email menu lists Home, Emails, Sequences, Audiences, Results and Settings, and the number beside Home is how many things need you. Run more than one Space? Tap your Space at the bottom of the menu to jump to the same place in another one. On a phone, the five places sit along the bottom and Settings is behind the gear. In **Emails**, pick All, Drafts, Scheduled, Sent or In a sequence, search by subject or audience, and use the ··· on a row to see results, duplicate, move it back to drafts or delete a draft. It is opening to everyone in stages.
 
 ## Write and send a campaign
 

@@ -318,12 +318,12 @@ export function EmailHomeScreen(p: EmailHomeProps) {
 }
 
 /** D1 / P1 "Could not load": nothing was lost and nothing was sent. */
-export function EmailHomeError({ phone }: { phone?: boolean }) {
+export function EmailHomeError({ phone, what = "your email home" }: { phone?: boolean; what?: string }) {
   return (
     <section className="card">
       <div className="v em-err">
         <span className="ic"><Icon name="refresh" /></span>
-        <h2 className="h2">We could not load your email home</h2>
+        <h2 className="h2">We could not load {what}</h2>
         <p>Nothing was lost and nothing was sent. Check your connection, then try again.</p>
         <div className="f w"><EmailRetry key={phone ? 'p' : 'd'} /></div>
       </div>

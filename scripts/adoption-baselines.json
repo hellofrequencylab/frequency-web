@@ -1992,7 +1992,7 @@
         "components/ui/field.tsx",
         "components/ui/checkbox.tsx"
       ],
-      "baseline": 60,
+      "baseline": 62,
       "history": [
         {
           "at": "2026-08-05",
@@ -2126,15 +2126,22 @@
           "to": 60,
           "direction": "raised",
           "reason": "EMAIL-190: the Email app's Vera ask box is the handoff canvas's own bare input inside section.vera (kit-email.css styles it; a field primitive's utilities would out-rank the kit layer)"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 60,
+          "to": 62,
+          "direction": "raised",
+          "reason": "EMAIL-190: the Email app's Emails search (desktop and phone) is the handoff canvas's bare input inside label.in.search, styled by kit-email.css"
         }
       ],
       "frozen": {
         "at": "2026-12-28",
-        "value": 60,
+        "value": 62,
         "direction": "raised",
         "basis": "a76a8556a0ed",
-        "reason": "EMAIL-190: the Email app's Vera ask box is the handoff canvas's own bare input inside section.vera (kit-email.css styles it; a field primitive's utilities would out-rank the kit layer)",
-        "from": 59
+        "reason": "EMAIL-190: the Email app's Emails search (desktop and phone) is the handoff canvas's bare input inside label.in.search, styled by kit-email.css",
+        "from": 60
       }
     },
     {
