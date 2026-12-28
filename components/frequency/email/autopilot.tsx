@@ -142,7 +142,7 @@ function HeldRow({ row, spaceId, slug, readOnly }: { row: HeldDripEmail; spaceId
   const bid = `em-hb-${row.enrollmentId}`
   return (
     <li className="v em-g12 em-held">
-      <span className="g"><span className="t1 cut">{row.email}</span><span className="t2 cut">{row.sequenceName}, email {row.stepOrder}</span></span>
+      <span className="v em-g4"><span className="t1 cut">{row.email}</span><span className="t2 cut">{row.sequenceName}, email {row.stepOrder}</span></span>
       {row.reasons.length > 0 && <p className="note bad"><Icon name="alertb" /><span>Held because: {row.reasons.join(' ')}</span></p>}
       <label className="lab" htmlFor={sid}>Subject</label>
       <KitInput id={sid} className="in" type="text" value={subject} onChange={(e) => setSubject(e.target.value)} disabled={readOnly || pending} />
@@ -167,7 +167,7 @@ function HeldRow({ row, spaceId, slug, readOnly }: { row: HeldDripEmail; spaceId
 function Held({ rows, spaceId, slug, readOnly }: { rows: HeldDripEmail[]; spaceId: string; slug: string; readOnly: boolean }) {
   if (rows.length === 0) return null
   return (
-    <section className="card open v" id="held" aria-labelledby="em-aphold">
+    <section className="card pad v em-g20" id="held" aria-labelledby="em-aphold">
       <div className="v em-g4">
         <h2 className="h2" id="em-aphold">Held by the email check ({rows.length})</h2>
         <p className="t2">These did not send because something in the words looked off for that person. Fix it and it goes on schedule.</p>
