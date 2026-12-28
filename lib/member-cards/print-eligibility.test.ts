@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   CREW_CARD_THRESHOLD_CENTS,
   collectiveMemberCardsPriceCents,
+  includedOwnCardRecord,
+  noCardReason,
   ownCardOffer,
   regularsPackPriceCents,
   replacementPriceCents,
@@ -56,5 +58,20 @@ describe('cards for others', () => {
     expect(collectiveMemberCardsPriceCents(0, 25)).toBe(0)
     expect(collectiveMemberCardsPriceCents(20, 10)).toBe(5000)
     expect(collectiveMemberCardsPriceCents(30, 2)).toBe(2000)
+  })
+})
+
+describe('the queue reads the record and the reason from the rules', () => {
+  it('an included first card records at no cost', () => {
+    const offer = ownCardOffer({ ...base, founder: true })
+    expect(includedOwnCardRecord(offer)).toEqual({ design: 'founder', reason: 'first', price_cents: 0 })
+    expect(noCardReason(offer)).toBeNull()
+  })
+  it('a card that costs money, or no card, records nothing and says why', () => {
+    const paid = ownCardOffer({ ...base, ownerPlan: 'business', printed: [{ design: 'business', reason: 'first' }] })
+    expect(includedOwnCardRecord(paid)).toBeNull()
+    expect(noCardReason(paid)).toMatch(/checkout/)
+    expect(includedOwnCardRecord(ownCardOffer(base))).toBeNull()
+    expect(noCardReason(ownCardOffer({ ...base, crew: true }))).toBe('Their Crew payments have not reached $15 yet.')
   })
 })
