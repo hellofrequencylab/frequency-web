@@ -54,7 +54,7 @@ on:
 
 permissions:
   contents: read
-  issues: write
+  issues: read
 
 concurrency:
   group: maintenance
@@ -62,13 +62,18 @@ concurrency:
 
 jobs:
   sweep:
+    permissions:
+      contents: read
+      issues: write
     # The daily Sentinel schedule and the Sentinel dispatch run the `sentinel` job instead.
     if: github.event.schedule != '17 11 * * *' && !inputs.sentinel
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6.0.9
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
@@ -616,7 +621,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/action-setup@v6.0.9
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - uses: actions/setup-node@v7
         with:
           node-version: '22'

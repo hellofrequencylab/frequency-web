@@ -34,7 +34,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6.0.9
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
@@ -44,4 +46,7 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: node scripts/reencode-stored-photos.mjs --bucket "${{ inputs.bucket }}" ${{ inputs.apply && '--apply' || '' }}
+          # Inputs go through env, never straight into the script (template injection, SEC-054).
+          BUCKET: ${{ inputs.bucket }}
+          APPLY_FLAG: ${{ inputs.apply && '--apply' || '' }}
+        run: node scripts/reencode-stored-photos.mjs --bucket "$BUCKET" $APPLY_FLAG

@@ -52,7 +52,7 @@ permissions:
   contents: read
   pull-requests: read
   checks: read
-  actions: write
+  actions: read
 
 concurrency:
   group: apply-migration-production
@@ -60,6 +60,11 @@ concurrency:
 
 jobs:
   apply:
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      actions: write
     # SCAN-847: workflow_dispatch runs the workflow file from the ref the dispatcher picks. Only
     # main's copy of this file may reach the production-db environment; the environment's own
     # deployment-branch rule (SETUP) is the second lock on the same door.
@@ -80,6 +85,7 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
+          persist-credentials: false
           ref: main
           fetch-depth: 0
 
