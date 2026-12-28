@@ -182,8 +182,21 @@ export async function updateLibraryAssetMeta(
   Object.assign(patch, words.patch)
   if (fields.category !== undefined) patch.category = fields.category.trim().slice(0, 80) || null
 
+  // SEC-059 (Aikido AI code audit 2026-12-28): a download limit or an expiry means nothing while the
+  // file still sits in the public bucket, where its URL works for anyone. Writing either one protects
+  // the file (moves it to the private bucket) in the same save; a refused move saves nothing.
+  const limiting =
+    (patch.download_policy !== undefined && patch.download_policy !== 'open') ||
+    (patch.expires_at !== undefined && patch.expires_at !== null)
+  if (limiting && fields.isProtected === false) {
+    return { error: 'A file with a download limit or an expiry stays protected. Set it to open and clear the expiry first.' }
+  }
+
   // Every field above is validated before anything moves, so a bad date cannot strand a moved file.
-  if (fields.isProtected !== undefined) {
+  if (limiting) {
+    const moved = await protectLibraryAsset(id, true)
+    if ('error' in moved) return moved
+  } else if (fields.isProtected !== undefined) {
     const moved = await protectLibraryAsset(id, fields.isProtected)
     if ('error' in moved) return moved
   }

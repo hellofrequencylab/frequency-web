@@ -46,7 +46,7 @@ import { upgradeLayout } from '@/lib/entity-blocks/node-tree'
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') ?? 'https://frequencylocal.com'
 
 /** The public app link for a commerce product. A Journey uses its sales page, not `/market/<id>`. */
-export function productUrl(id: string, journeySlug?: string | null): string {
+function productUrl(id: string, journeySlug?: string | null): string {
   if (journeySlug) return `${SITE_URL}${journeyPublicPath(journeySlug)}`
   return `${SITE_URL}/market/${id}`
 }

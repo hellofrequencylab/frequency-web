@@ -1,0 +1,20 @@
+{
+  "id": "SEC-071",
+  "title": "Approving a dispute refunds only when payments are on, and two approvals at once refund once",
+  "lane": "hygiene",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/marketplace/actions.ts",
+    "ref": "Aikido AI code audit 2026-12-28, split from SEC-061 (owner 2026-12-28: \"Fix everythign\")"
+  },
+  "detail": "BEFORE: resolveDisputeAction said 'with payments OFF it records the resolution and no money moves', but nothing read the switch: refundCommerceOrder checks only that a Stripe key exists, so an approval refunded with host_payouts_enabled off. The dispute was also closed AFTER the refund by a plain update, so two operators approving one dispute at once could both send money back. (Prod 2026-12-28: host_payouts_enabled on, 0 disputes ever.)\n\nFIX: the action reads payoutsLive() (Stripe key AND host_payouts_enabled) and moves money only when it is live; otherwise it records the approval with a plain note. claimDisputeResolution moves the dispute out of the queue with a compare-and-set on open/reviewing BEFORE any refund; a lost claim throws 'Another operator already resolved this dispute'. A refund that fails puts the dispute back to reviewing (releaseDisputeClaim). Decline uses the same claim. resolve-dispute.test.ts covers live, off, double approval, failed refund.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-071.mjs",
+    "note": "Fails while a dispute refund can run without reading payoutsLive(), or before the dispute is claimed out of the queue with a compare-and-set. Fails on main before this change; passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

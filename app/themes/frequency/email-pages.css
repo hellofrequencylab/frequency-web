@@ -627,6 +627,7 @@
 [data-design="frequency"] [data-kit="email"] .in.em-telltext{height:auto;padding:12px 16px;font:400 16px/1.5 var(--fq-font-sans);resize:vertical}
 [data-design="frequency"] [data-kit="email"] .toast.em-telltoast{position:fixed;bottom:36px;z-index:45}
 [data-design="frequency"] [data-kit="email"] .em.em-tellsheet{position:static;overflow:visible;background:none}
+
 }
 /* EMAIL-221: Results extras (canvas D8c people per link, D8d / P8e send it again, P8d message someone). */
 [data-design="frequency"] [data-kit="email"] .em-rlinkrow{width:100%;min-height:48px;padding:12px 0;gap:16px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
