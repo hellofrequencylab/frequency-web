@@ -1992,7 +1992,7 @@
         "components/ui/field.tsx",
         "components/ui/checkbox.tsx"
       ],
-      "baseline": 58,
+      "baseline": 59,
       "history": [
         {
           "at": "2026-08-05",
@@ -2112,15 +2112,22 @@
           "to": 58,
           "direction": "lowered",
           "reason": "SCAN-1242 launch slice: the six text fields in the join induction (both email captures, first and last name, handle, city) render through the kit Input. Inside the site kit on the stage surface the members .input rule is inert, so the live dress is unchanged; 64 to 58"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 58,
+          "to": 59,
+          "direction": "raised",
+          "reason": "LIVE-4950: the Travel Trips filter chips are CSS-only radios on a cached public site page; the kit Radio primitive draws its own amber ring and cannot sit hidden behind a themed chip label"
         }
       ],
       "frozen": {
-        "at": "2026-11-16",
-        "value": 58,
-        "direction": "lowered",
+        "at": "2026-12-28",
+        "value": 59,
+        "direction": "raised",
         "basis": "a76a8556a0ed",
-        "reason": "SCAN-1242 launch slice: the six text fields in the join induction (both email captures, first and last name, handle, city) render through the kit Input. Inside the site kit on the stage surface the members .input rule is inert, so the live dress is unchanged; 64 to 58",
-        "from": 64
+        "reason": "LIVE-4950: the Travel Trips filter chips are CSS-only radios on a cached public site page; the kit Radio primitive draws its own amber ring and cannot sit hidden behind a themed chip label",
+        "from": 58
       }
     },
     {

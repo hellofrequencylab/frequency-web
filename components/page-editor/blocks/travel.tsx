@@ -4,8 +4,8 @@ import type { ComponentConfig } from '@/lib/page-editor/types'
 import type { SiteLinkMap } from '@/lib/sites/house-theme'
 import { LINK_HINT, area, arr, cls, hrefOf, image, img, str, text, type Common, type Props } from './midnight'
 import {
-  BandItem, Btn, CROP_HINT, Empty, Head, Ic, LetterForm, Mark, PageTitle, Ph, Postcard, Poster, Seal, Sec, Stamp, StatusChip, Tap, Ticker, TRIP_CTA, TripCard, Who,
-  block, headFields, hostRows, hostsOf, linkFields, markField, namesOf, photo, picFields, rows, siteName, ticketNo, tripsOf, variantField, type Trip,
+  BandItem, Btn, CROP_HINT, Empty, Head, Ic, LetterForm, Mark, PageTitle, Ph, Postcard, Poster, Seal, Sec, Stamp, StatusChip, Tap, Ticker, TRIP_CTA, TripCard, TripFilter, FItem, Who,
+  block, headFields, hostRows, hostsOf, linkFields, markField, namesOf, photo, picFields, rows, siteName, ticketNo, tripsOf, variantField, groupKeys, type Trip,
 } from './travel-parts'
 import { travelMoreBlocks } from './travel-more'
 
@@ -492,6 +492,8 @@ function Trips({ p, metadata, now = new Date(), pad, vis }: Common) {
   const T = p.afterFeatured === true ? every.slice(1, 4) : every
   if (T.length === 0) return null
   const v = str(p.variant) || 'rail'
+  // Under the featured trip on Home the list is a short teaser, so it offers no month or place filter.
+  const filterable = p.afterFeatured === true ? [] : T
   const all = <Btn label={str(p.allLabel)} href={str(p.allHref)} metadata={metadata} className="tv-btn--ghost" icon="arrow" el="allLabel" />
   if (v === 'rail')
     return (
@@ -508,12 +510,14 @@ function Trips({ p, metadata, now = new Date(), pad, vis }: Common) {
     return (
       <Sec pad={pad} vis={vis}>
         <Head label={str(p.label)} title={str(p.timelineTitle)} />
-        {[...seasons.entries()].map(([k, list]) => (
-          <div key={k} className="tv-season" data-el={`rows.${k}`}>
-            <h3>{k}</h3>
-            <div className="tv-posters tv-posters--2">{list.map((t, i) => <Poster key={t.id} t={t} i={i} />)}</div>
-          </div>
-        ))}
+        <TripFilter T={filterable}>
+          {[...seasons.entries()].map(([k, list]) => (
+            <div key={k} className="tv-season" data-el={`rows.${k}`} data-fk={groupKeys(list)}>
+              <h3>{k}</h3>
+              <div className="tv-posters tv-posters--2">{list.map((t, i) => <FItem key={t.id} t={t}><Poster t={t} i={i} /></FItem>)}</div>
+            </div>
+          ))}
+        </TripFilter>
       </Sec>
     )
   }
@@ -522,7 +526,7 @@ function Trips({ p, metadata, now = new Date(), pad, vis }: Common) {
     body = (
       <div className="tv-agenda" data-el="rows">
         {T.map((t) => (
-          <Tap key={t.id} to={t.href} className="">
+          <FItem key={t.id} t={t}><Tap to={t.href} className="">
             <Stamp mon={t.mon} day={t.day} className={t.status === 'past' || t.status === 'closed' ? 'tv-stamp--teal' : undefined} />
             <div>
               <h3>{t.title}</h3>
@@ -532,7 +536,7 @@ function Trips({ p, metadata, now = new Date(), pad, vis }: Common) {
               <StatusChip t={t} />
               {t.from && <span className="tv-small">From {t.from}</span>}
             </div>
-          </Tap>
+          </Tap></FItem>
         ))}
       </div>
     )
@@ -540,22 +544,22 @@ function Trips({ p, metadata, now = new Date(), pad, vis }: Common) {
     body = (
       <div className="tv-agenda" data-el="rows">
         {T.map((t) => (
-          <Tap key={t.id} to={t.href} className="">
+          <FItem key={t.id} t={t}><Tap to={t.href} className="">
             <span style={{ width: '96px' }}><Ph src={t.photo} ratio="43" alt="" crop={t.crop} /></span>
             <div>
               <h3>{t.title}</h3>
               <p className="tv-small tv-muted">{[t.place, t.dates].filter(Boolean).join('. ')}</p>
             </div>
             <div className="tv-agenda__end"><StatusChip t={t} /></div>
-          </Tap>
+          </Tap></FItem>
         ))}
       </div>
     )
-  else body = <div className="tv-grid" data-el="rows">{T.map((t) => <TripCard key={t.id} t={t} />)}</div>
+  else body = <div className="tv-grid" data-el="rows">{T.map((t) => <FItem key={t.id} t={t}><TripCard t={t} /></FItem>)}</div>
   return (
     <Sec pad={pad} vis={vis}>
       <Head label={str(p.label)} title={str(p.title)} extra={all} />
-      {body}
+      <TripFilter T={filterable}>{body}</TripFilter>
     </Sec>
   )
 }

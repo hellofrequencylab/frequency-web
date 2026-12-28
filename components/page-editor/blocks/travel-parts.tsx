@@ -10,6 +10,7 @@ import { readTravelLive, type TravelLiveTrip, type TravelStatus } from '@/lib/si
 import type { SpaceTeamMember } from '@/lib/spaces/content-data'
 import { LINK_HINT, area, arr, cls, hrefOf, image, img, layoutOf, rel, str, text, type Common, type Props } from './midnight'
 import { MONTHS, eventHref, spaceOf } from './network-kit'
+import { slugify } from '@/lib/utils'
 
 // ── The Travel block family's shared parts (LIVE-3231) ──────────────────────────────────────────────────────────────────────
 // The atoms the design export's ui_kits/site/blocks.js builds every block from (ph, postcard, stamp, avatar, head, sec, the status
@@ -406,4 +407,107 @@ export function block<P extends Props>(label: string, fields: Record<string, unk
       return <Comp p={props} metadata={props.puck?.metadata} pad={pad} vis={vis} />
     },
   } as unknown as ComponentConfig
+}
+
+// ── Trip filters (LIVE-4950): month and place chips over a trip list, with no script ─────────────────────────────────────────
+// The Trips page is cached HTML, so the chips are radio inputs and the hiding is CSS: each trip carries its keys in data-fk,
+// and an inline sheet scoped to this list hides what the checked chips rule out. A facet is offered only with three or more
+// coming trips and two or more values; a month and a place combine. A pair no trip has shows the empty note.
+
+const facetKey = (s: string) => slugify(s) || 'x'
+export const tripMonthLabel = (t: Trip) => `${t.mon} ${t.yr}`
+
+export interface TripFacets {
+  months: { key: string; label: string }[]
+  places: { key: string; label: string }[]
+}
+
+/** The month and place values a list offers, or null when it offers neither (under three trips, or one value each). Months
+ *  keep the trips' date order; places read A to Z. A trip with no place is left out of the place chips. */
+export function tripFacets(T: readonly Trip[]): TripFacets | null {
+  if (T.length < 3) return null
+  const months = new Map<string, string>()
+  const places = new Map<string, string>()
+  for (const t of T) {
+    months.set(facetKey(tripMonthLabel(t)), tripMonthLabel(t))
+    if (t.place) places.set(facetKey(t.place), t.place)
+  }
+  const m = months.size > 1 ? [...months].map(([key, label]) => ({ key, label })) : []
+  const p = places.size > 1 ? [...places].map(([key, label]) => ({ key, label })).sort((a, b) => a.label.localeCompare(b.label)) : []
+  return m.length || p.length ? { months: m, places: p } : null
+}
+
+/** The keys a group of trips answers to: every key of every trip in it. */
+export const groupKeys = (list: readonly Trip[]) => [...new Set(list.flatMap((t) => tripKeys(t).split(' ')))].join(' ')
+
+/** The keys a trip answers to: its month, its place and the pair. */
+export function tripKeys(t: Trip): string {
+  const m = facetKey(tripMonthLabel(t))
+  return t.place ? `m-${m} p-${facetKey(t.place)} mp-${m}--${facetKey(t.place)}` : `m-${m}`
+}
+
+/** One trip inside a filtered list. `display: contents`, so the grid or row it sits in lays out as before. */
+export function FItem({ t, children }: { t: Trip; children: ReactNode }) {
+  return <div className="tv-fitem" data-fk={tripKeys(t)}>{children}</div>
+}
+
+function facetSheet(id: string, f: TripFacets, T: readonly Trip[]): string {
+  const S = `#${id}`
+  const hide = '{display:none}'
+  const rules: string[] = [
+    `${S} .tv-fitem{display:contents}`,
+    `${S} .tv-filter{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 var(--tv-space-4);padding:0;border:0;min-inline-size:0}`,
+    `${S} .tv-filter legend{float:left;margin-right:4px;font:600 var(--tv-fs-xs)/1 var(--tv-font-sans);color:var(--tv-text-muted)}`,
+    `${S} .tv-filter input{position:absolute;opacity:0;width:1px;height:1px;margin:0}`,
+    `${S} .tv-filter label{cursor:pointer;min-height:32px;padding:0 14px;background:transparent;box-shadow:inset 0 0 0 1px var(--tv-border-hair);color:var(--tv-text-strong)}`,
+    `${S} .tv-filter input:checked+label{background:var(--tv-accent);color:var(--tv-bg-canvas);box-shadow:none}`,
+    `${S} .tv-filter input:focus-visible+label{outline:2px solid var(--tv-focus-ring);outline-offset:2px}`,
+    `${S} .tv-fempty{display:none;margin:var(--tv-space-4) 0}`,
+  ]
+  f.months.forEach((m, i) => rules.push(`${S}:has(#${id}-m-${i + 1}:checked) [data-fk]:not([data-fk~="m-${m.key}"])${hide}`))
+  f.places.forEach((p, i) => rules.push(`${S}:has(#${id}-p-${i + 1}:checked) [data-fk]:not([data-fk~="p-${p.key}"])${hide}`))
+  // With a month and a place both picked, a group (a timeline season) needs a trip that has the pair, not one of each. A pair no
+  // trip shares hides everything, so the note says so.
+  const pairs = new Set(T.flatMap((t) => tripKeys(t).split(' ').filter((k) => k.startsWith('mp-'))))
+  f.months.forEach((m, i) =>
+    f.places.forEach((p, j) => {
+      const both = `${S}:has(#${id}-m-${i + 1}:checked):has(#${id}-p-${j + 1}:checked)`
+      rules.push(`${both} [data-fk]:not([data-fk~="mp-${m.key}--${p.key}"])${hide}`)
+      if (!pairs.has(`mp-${m.key}--${p.key}`)) rules.push(`${both} .tv-fempty{display:block}`)
+    }),
+  )
+  return rules.join('\n')
+}
+
+function FacetGroup({ id, facet, legend, values }: { id: string; facet: 'm' | 'p'; legend: string; values: TripFacets['months'] }) {
+  if (values.length === 0) return null
+  const name = `${id}-${facet}`
+  return (
+    <fieldset className="tv-filter">
+      <legend>{legend}</legend>
+      {[{ key: 'all', label: 'All' }, ...values].map((v, i) => (
+        <Fragment key={v.key}>
+          <input type="radio" id={`${name}-${i}`} name={name} defaultChecked={i === 0} />
+          <label htmlFor={`${name}-${i}`} className="tv-chip">{v.label}</label>
+        </Fragment>
+      ))}
+    </fieldset>
+  )
+}
+
+/** A trip list with its month and place chips above it, or the list alone when it offers no filter. Every trip in `children`
+ *  is wrapped in FItem by the caller. */
+export function TripFilter({ T, children }: { T: readonly Trip[]; children: ReactNode }) {
+  const id = `tvf${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+  const f = tripFacets(T)
+  if (!f) return <>{children}</>
+  return (
+    <div id={id} className="tv-filtered" data-el="filters">
+      <style>{facetSheet(id, f, T)}</style>
+      <FacetGroup id={id} facet="m" legend="When" values={f.months} />
+      <FacetGroup id={id} facet="p" legend="Where" values={f.places} />
+      {children}
+      <p className="tv-fempty tv-small tv-muted" role="status">No trips match both. Pick another month or place.</p>
+    </div>
+  )
 }
