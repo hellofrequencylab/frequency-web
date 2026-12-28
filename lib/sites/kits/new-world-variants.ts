@@ -2,7 +2,7 @@ import type { MegaNicheId } from '@/lib/theme/mega-theme'
 import { NEW_WORLD_ACCENTS } from '@/lib/theme/new-world'
 import type { KitPage, SiteKit } from './types'
 import NEW_WORLD_PHOTOS from '@/lib/sites/new-world-photos.json'
-import { newWorldFunctionsFor, type NewWorldHas, type NewWorldTool } from '@/lib/sites/new-world-functions'
+import { newWorldFunctionsFor, newWorldSectionFunction, type NewWorldHas, type NewWorldTool } from '@/lib/sites/new-world-functions'
 import { cutPageToFunctions } from '@/lib/sites/site-functions'
 
 // New World's seven niche kits (design system "New World", revision 2, ui_kits/site/kits.js): one sample business per niche, written in
@@ -250,7 +250,7 @@ export const newWorldKitFunctions = (niche: NewWorldKitNiche): string[] => newWo
 /** Home keeps a function's section only when the kit turns that function on (the design's Home: `ALWAYS.includes(id) || has(id)`),
  *  then renumbers the numbered sections so the count reads 01, 02, 03 with no gaps: the theme-neutral cut every kit reads
  *  (lib/sites/site-functions.ts, LIVE-4934). */
-const cutToFunctions = (blocks: Block[], on: readonly string[]): Block[] => cutPageToFunctions(blocks, on)
+const cutToFunctions = (blocks: Block[], on: readonly string[]): Block[] => cutPageToFunctions(blocks, on, (b) => newWorldSectionFunction(b.type))
 
 function newWorldHome(s: Spec, niche: NewWorldKitNiche): Block[] {
   return cutToFunctions(newWorldHomeAll(s, niche), newWorldKitFunctionIds(s))

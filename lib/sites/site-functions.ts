@@ -114,17 +114,22 @@ export function sectionVariant(block: SectionBlock): string | undefined {
   return typeof v === 'string' && v ? v : undefined
 }
 
+/** Which function a block draws, through the theme-neutral map. A theme may pass a narrower reader of the same map (New World
+ *  passes newWorldSectionFunction, which reads only its own blocks). */
+export type SectionFunctionOf = (block: SectionBlock) => string | undefined
+const mapFunctionOf: SectionFunctionOf = (block) => siteSectionFunction(block.type, sectionVariant(block))
+
 /** Whether a page keeps this block when `on` names the functions that are on: a block tied to no function always stays. */
-export function keepsSection(block: SectionBlock, on: readonly string[] | ReadonlySet<string>): boolean {
-  const fn = siteSectionFunction(block.type, sectionVariant(block))
+export function keepsSection(block: SectionBlock, on: readonly string[] | ReadonlySet<string>, functionOf: SectionFunctionOf = mapFunctionOf): boolean {
+  const fn = functionOf(block)
   return fn === undefined || (Array.isArray(on) ? on.includes(fn) : (on as ReadonlySet<string>).has(fn))
 }
 
 /** A page keeps a function's section only when that function is on, then renumbers the numbered sections so the count reads
  *  01, 02, 03 with no gaps. A page that would end up empty keeps its first section (its hero). */
-export function cutPageToFunctions<B extends SectionBlock>(blocks: readonly B[], on: readonly string[] | ReadonlySet<string>): B[] {
+export function cutPageToFunctions<B extends SectionBlock>(blocks: readonly B[], on: readonly string[] | ReadonlySet<string>, functionOf: SectionFunctionOf = mapFunctionOf): B[] {
   let i = 0
-  const kept = blocks.filter((b) => keepsSection(b, on))
+  const kept = blocks.filter((b) => keepsSection(b, on, functionOf))
   return (kept.length === 0 && blocks.length > 0 ? blocks.slice(0, 1) : kept)
     .map((b) => (typeof b.props?.index === 'string' && b.props.index !== '' ? { ...b, props: { ...b.props, index: String(++i).padStart(2, '0') } } : b))
 }
