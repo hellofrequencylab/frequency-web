@@ -480,3 +480,44 @@
 [data-design="frequency"] [data-kit="email"] .bot.em-aubot{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30}
 [data-design="frequency"] [data-kit="email"] .menu.em-aumenu{min-width:240px}
 }
+/* EMAIL-197 Results (canvas D8 / P8) */
+[data-design="frequency"] [data-kit="email"] .em-c12{width:12%}
+[data-design="frequency"] [data-kit="email"] .em-g40{gap:40px}
+[data-design="frequency"] [data-kit="email"] .em-self{align-self:flex-start}
+[data-design="frequency"] [data-kit="email"] .card.em-rtot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:28px 0;margin:0 0 24px}
+[data-design="frequency"] [data-kit="email"] .em-rtot>div{padding:0 32px}
+[data-design="frequency"] [data-kit="email"] .em-rtot>div+div{border-left:1px solid var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="email"] .em-rtot dd,[data-design="frequency"] [data-kit="email"] .em-rbig dd,[data-design="frequency"] [data-kit="email"] .em-rsmall dd,[data-design="frequency"] [data-kit="email"] .em-rptot dd{margin:0}
+[data-design="frequency"] [data-kit="email"] .card.em-rbrought{padding:40px;margin:0 0 40px}
+[data-design="frequency"] [data-kit="email"] .em-rbig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin:40px 0}
+[data-design="frequency"] [data-kit="email"] .em-rbig>div{gap:20px}
+[data-design="frequency"] [data-kit="email"] .em-rbig .num{font-size:64px}
+[data-design="frequency"] [data-kit="email"] .em-rbig dt{font-size:17px}
+[data-design="frequency"] [data-kit="email"] .em-rsmall{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:28px;padding-top:32px;border-top:1px solid var(--fq-border-hair);margin:0}
+[data-design="frequency"] [data-kit="email"] .em-rsmall>div{gap:4px}
+[data-design="frequency"] [data-kit="email"] .em-rsmall dd{font-size:23px;font-variant-numeric:tabular-nums}
+[data-design="frequency"] [data-kit="email"] .cols.em-rcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+[data-design="frequency"] [data-kit="email"] .em-rch{padding:24px 32px 16px}
+[data-design="frequency"] [data-kit="email"] .rows.em-rlist{padding:0 32px 12px;margin:0;list-style:none}
+[data-design="frequency"] [data-kit="email"] .em-rlist li{padding:12px 0;gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-rbadge{min-width:34px;height:30px;padding:0 12px;border-radius:999px;background:var(--fq-ink);color:var(--fq-surface-card);font-weight:600;font-size:14px;line-height:30px;text-align:center;font-variant-numeric:tabular-nums}
+[data-design="frequency"] [data-kit="email"] .em-rpills{padding:24px 32px 20px}
+[data-design="frequency"] [data-kit="email"] .em-rnone{padding:0 32px 24px}
+[data-design="frequency"] [data-kit="email"] .em-err.em-rnoclick{padding:32px}
+@media (max-width:767px){
+[data-design="frequency"] [data-kit="email"] .body.em-rpbody{gap:20px;padding-bottom:120px}
+[data-design="frequency"] [data-kit="email"] .card.em-rpbrought{padding:24px 20px;gap:28px}
+[data-design="frequency"] [data-kit="email"] .em-rbig{gap:16px;margin:0}
+[data-design="frequency"] [data-kit="email"] .em-rbig>div{gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-rbig .num{font-size:40px}
+[data-design="frequency"] [data-kit="email"] .em-rbig dt{font-size:15px;color:var(--fq-text-body)}
+[data-design="frequency"] [data-kit="email"] .rows.em-rpsmall{padding:8px 24px;margin:0}
+[data-design="frequency"] [data-kit="email"] .em-rpsmall>div{min-height:56px}
+[data-design="frequency"] [data-kit="email"] .em-rpsmall dd{margin:0;font-size:18px}
+[data-design="frequency"] [data-kit="email"] .card.em-rptot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:20px;margin:0}
+[data-design="frequency"] [data-kit="email"] .em-rptot .num{font-size:34px}
+[data-design="frequency"] [data-kit="email"] .em-rptot dt{margin-top:8px}
+[data-design="frequency"] [data-kit="email"] .card.row.em-rprow{min-height:96px}
+[data-design="frequency"] [data-kit="email"] .em-rch,[data-design="frequency"] [data-kit="email"] .em-rpills{padding:20px 20px 12px}
+[data-design="frequency"] [data-kit="email"] .rows.em-rlist,[data-design="frequency"] [data-kit="email"] .em-rnone{padding-left:20px;padding-right:20px}
+}

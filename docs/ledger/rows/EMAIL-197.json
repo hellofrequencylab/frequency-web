@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-197",
+  "title": "Email app Results from the handoff canvas, with each email's own results",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/results.tsx",
+    "ref": "Owner 2026-12-28 03:27Z \"FOLLOW THOSE DESIGNS\" and 04:18Z \"No old screens\"; canvas D8 / P8 (Email system redesign)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Results in the Email app opened the old Settings view, and no screen showed one email's results. FIX: /spaces/<slug>/email/results is canvas D8 All results (three totals that lead with what emails brought, then every sent email and the sequence emails with Signed up, Clicked, Replied) and P8h; /results/<id> is D8 Results of one email and P8 (What it brought: said yes to an event, joined a Circle, bought or booked; Clicked, Replied, Sent to, Delivered, Bounced; Where people clicked as a ranked list of links; who clicked, who did not, who bounced; the opens note; Duplicate). States: No clicks yet, Sending now, Loading, Could not load, read-only. One email reads both ledgers it can be on (the Space's outreach_sends + space_email_events, and email_events for the house Space path) through oneCampaignLedger, pinned to a campaign of this Space and gated on canReadSpaceEmail; Delivered only shows when delivery reports exist. The Emails row menu's See results opens the email's own results. Nav Results opens it (EMAIL_APP_BUILT). Behind EMAIL_APP_ENABLED (off). Not built yet: Resend to people who did not click, the click map drawn on the email itself, Unsubscribed per email (unsubscribes are not tied to a send), Message from a person row.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-197.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (no Results in the Email app). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

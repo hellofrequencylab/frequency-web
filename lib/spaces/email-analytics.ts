@@ -697,3 +697,52 @@ async function withPlatformClicks(spaceId: string, ids: readonly string[], out: 
   for (const [id, n] of p?.clicksByCampaign ?? []) if (!out.has(id)) out.set(id, n)
   return out
 }
+
+/** EMAIL-197 (D8 "Results of one email"): one sent email's two ledgers, the Space's own sends and events and the
+ *  platform's email_events (the house Space path), plus the names of the people on it. Gated on canReadSpaceEmail
+ *  and pinned to a campaign whose space_id is this Space. Bounded reads; fail-safe to null. */
+export async function oneCampaignLedger(spaceId: string, campaignId: string): Promise<{
+  sends: { email: string; status: string }[]
+  events: { email: string; kind: string; url: string | null }[]
+  names: Map<string, string>
+} | null> {
+  if (!spaceId || !campaignId || !(await canReadSpaceEmail(spaceId))) return null
+  try {
+    const dbc = createAdminClient() as unknown as { from: (t: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
+    const { data: own } = (await dbc.from('campaigns').select('id').eq('id', campaignId).eq('space_id', spaceId).maybeSingle()) as { data: { id: string } | null }
+    if (!own) return null
+    const { data: sendRows } = (await dbc.from('outreach_sends').select('id, email, status').eq('space_id', spaceId).eq('campaign_id', campaignId).limit(5000)) as {
+      data: { id: string; email: string | null; status: string }[] | null
+    }
+    const sends = (sendRows ?? []).filter((r) => r.email).map((r) => ({ email: r.email as string, status: r.status }))
+    const events: { email: string; kind: string; url: string | null }[] = []
+    const sendIds = (sendRows ?? []).map((r) => r.id)
+    for (let i = 0; i < sendIds.length; i += 500) {
+      const { data } = (await dbc.from('space_email_events').select('contact_email, kind, url').eq('space_id', spaceId).in('send_id', sendIds.slice(i, i + 500)).limit(5000)) as {
+        data: { contact_email: string | null; kind: string; url: string | null }[] | null
+      }
+      for (const e of data ?? []) if (e.contact_email) events.push({ email: e.contact_email, kind: e.kind, url: e.url })
+    }
+    for (let page = 0; page < 10; page++) {
+      const { data } = (await dbc
+        .from('email_events')
+        .select('email, event_type, link:payload->data->click->>link')
+        .eq('campaign_id', campaignId)
+        .order('id', { ascending: true })
+        .range(page * 1000, page * 1000 + 999)) as { data: { email: string | null; event_type: string; link: string | null }[] | null }
+      for (const e of data ?? []) if (e.email) events.push({ email: e.email, kind: e.event_type, url: e.link })
+      if (!data || data.length < 1000) break
+    }
+    const emails = [...new Set([...sends.map((s) => s.email), ...events.map((e) => e.email)].map((e) => e.trim().toLowerCase()))].slice(0, 400)
+    const names = new Map<string, string>()
+    for (let i = 0; i < emails.length; i += 200) {
+      const { data } = (await dbc.from('contacts').select('email, display_name').eq('space_id', spaceId).in('email', emails.slice(i, i + 200))) as {
+        data: { email: string | null; display_name: string | null }[] | null
+      }
+      for (const c of data ?? []) if (c.email && c.display_name?.trim()) names.set(c.email.trim().toLowerCase(), c.display_name.trim())
+    }
+    return { sends, events, names }
+  } catch {
+    return null
+  }
+}

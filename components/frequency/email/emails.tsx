@@ -8,7 +8,7 @@ import { isError, type ActionResult } from '@/lib/action-result'
 import { EMAIL_LIST_TABS, EMAIL_ROW_ACTION_LABEL, emailRowActions, filterEmailRows, type EmailListRow, type EmailListTab, type EmailRowAction } from '@/lib/spaces/email-list-core'
 import { cancelScheduledSpaceCampaign, deleteSpaceDraftCampaign, duplicateSpaceCampaign } from '@/lib/spaces/campaigns-actions'
 import { draftEmailFromAsk } from '@/lib/spaces/email-ask-actions'
-import { emailTabHref, emailWriteHref, rowNumbers, rowStatusPill } from '@/lib/spaces/email-app-core'
+import { emailResultHref, emailTabHref, emailWriteHref, rowNumbers, rowStatusPill } from '@/lib/spaces/email-app-core'
 import { Icon, type EmailIconName } from './icons'
 import { EmailVeraAsk } from './vera-ask'
 import { KitInput } from './kit-field'
@@ -45,7 +45,7 @@ function useRowActions(spaceId: string, slug: string) {
   const act = async (a: EmailRowAction, row: EmailsRow) => {
     const id = row.campaignId
     if (!id) return
-    if (a === 'results') return router.push(emailTabHref(slug, 'results'))
+    if (a === 'results') return router.push(row.status === 'sent' || row.status === 'sending' ? emailResultHref(slug, id) : emailTabHref(slug, 'results'))
     if (a === 'duplicate') return run(() => duplicateSpaceCampaign(spaceId, slug, id), ({ id: copy }) => router.push(emailWriteHref(slug, { edit: copy })))
     if (a === 'drafts') {
       const yes = await askConfirm(`Move "${row.subject}" back to drafts? It will not send until you send or schedule it again.`, { yes: 'Move to drafts', no: 'Keep it scheduled' })

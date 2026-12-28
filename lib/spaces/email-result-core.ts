@@ -1,0 +1,107 @@
+// ONE EMAIL'S RESULTS, PURE HALF (EMAIL-197, canvas D8 "Results of one email" / P8). Folds the two delivery ledgers
+// one email can be on (the Space's own sends + events, and the platform's email_events for the house Space) into
+// the numbers the screen shows: who it reached, who clicked what, who bounced. Opens are never shown (Apple Mail
+// opens every email). No I/O, so the rules are tested on their own.
+
+export interface OneEmailSend {
+  email: string
+  status: string
+}
+
+export interface OneEmailEvent {
+  email: string
+  /** click · open · delivered · bounced · complained · sent · failed (platform names are folded to these). */
+  kind: string
+  url: string | null
+}
+
+export interface OneEmailPerson {
+  email: string
+  /** The first link they clicked, in words, when they clicked. */
+  link: string | null
+}
+
+export interface OneEmailFold {
+  reached: number
+  delivered: number | null
+  bounced: number
+  clicked: number
+  links: { label: string; count: number }[]
+  clickers: OneEmailPerson[]
+  quiet: OneEmailPerson[]
+  bouncers: OneEmailPerson[]
+}
+
+const PLATFORM_KIND: Record<string, string> = { clicked: 'click', opened: 'open', delivery_delayed: 'delayed' }
+const low = (s: string) => s.trim().toLowerCase()
+/** People shown in each list. The counts above them are whole. */
+export const PEOPLE_SHOWN = 50
+
+/** A link in words: no scheme, no www, no tracking tags, no trailing slash. Pure. */
+export function linkLabel(url: string): string {
+  try {
+    const u = new URL(url)
+    for (const k of [...u.searchParams.keys()]) if (/^(utm_|fq_|ref$|mc_)/i.test(k)) u.searchParams.delete(k)
+    const q = u.searchParams.toString()
+    const path = u.pathname.replace(/\/+$/, '')
+    return `${u.hostname.replace(/^www\./, '')}${path}${q ? `?${q}` : ''}`
+  } catch {
+    return url.trim()
+  }
+}
+
+/** Fold one email's ledgers. Each person counts once per number. Pure. */
+export function foldOneEmail(sends: readonly OneEmailSend[], events: readonly OneEmailEvent[]): OneEmailFold {
+  const reached = new Set<string>()
+  const bounced = new Set<string>()
+  const delivered = new Set<string>()
+  let deliveryReports = false
+  for (const s of sends) {
+    const e = low(s.email)
+    if (!e || s.status === 'suppressed' || s.status === 'failed') continue
+    reached.add(e)
+    if (s.status === 'delivered') { delivered.add(e); deliveryReports = true }
+    if (s.status === 'bounced' || s.status === 'complained') bounced.add(e)
+  }
+  const firstLink = new Map<string, string | null>()
+  const linkPeople = new Map<string, Set<string>>()
+  for (const ev of events) {
+    const e = low(ev.email)
+    if (!e) continue
+    const kind = PLATFORM_KIND[ev.kind] ?? ev.kind
+    if (kind === 'sent' || kind === 'delivered' || kind === 'click' || kind === 'open') reached.add(e)
+    if (kind === 'delivered') { delivered.add(e); deliveryReports = true }
+    if (kind === 'bounced') { bounced.add(e); reached.add(e) }
+    if (kind === 'click') {
+      const label = ev.url ? linkLabel(ev.url) : null
+      if (!firstLink.has(e) || (firstLink.get(e) === null && label)) firstLink.set(e, label)
+      if (label) {
+        const set = linkPeople.get(label) ?? new Set<string>()
+        set.add(e)
+        linkPeople.set(label, set)
+      }
+    }
+  }
+  const links = [...linkPeople.entries()].map(([label, set]) => ({ label, count: set.size })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+  const clickers = [...firstLink.entries()].map(([email, link]) => ({ email, link }))
+  const quiet = [...reached].filter((e) => !firstLink.has(e) && !bounced.has(e)).map((email) => ({ email, link: null }))
+  const bouncers = [...bounced].map((email) => ({ email, link: null }))
+  return {
+    reached: reached.size,
+    delivered: deliveryReports ? delivered.size : null,
+    bounced: bounced.size,
+    clicked: firstLink.size,
+    links,
+    clickers: clickers.slice(0, PEOPLE_SHOWN),
+    quiet: quiet.slice(0, PEOPLE_SHOWN),
+    bouncers: bouncers.slice(0, PEOPLE_SHOWN),
+  }
+}
+
+/** "Sent Dec 18 to 248 people". Pure. */
+export function sentLine(sentAt: string | null, recipients: number, timeZone: string): string {
+  const who = `${recipients.toLocaleString('en-US')} ${recipients === 1 ? 'person' : 'people'}`
+  if (!sentAt || Number.isNaN(Date.parse(sentAt))) return `Sent to ${who}`
+  const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone }).format(new Date(sentAt))
+  return `Sent ${day} to ${who}`
+}
