@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { adminMfaBypassed, mfaFriendlyName, refuseAdminActionWithoutAal2, stepUpPath } from './mfa-policy'
+import { actionNeedsStaffAal2Check, adminMfaBypassed, mfaFriendlyName, refuseAdminActionWithoutAal2, stepUpPath } from './mfa-policy'
 
 // SEC-046: the pure half of the staff two-step rule.
 
@@ -46,5 +46,21 @@ describe('mfaFriendlyName', () => {
     const names = new Set(Array.from({ length: 50 }, () => mfaFriendlyName()))
     expect(names.size).toBe(50)
     for (const n of names) expect(n).toMatch(/^Frequency [0-9a-f]{8}$/)
+  })
+})
+
+describe('actionNeedsStaffAal2Check (SEC-077)', () => {
+  it('checks a one-factor server action on any path, not only /admin', () => {
+    expect(actionNeedsStaffAal2Check({ method: 'POST', isServerAction: true, aal: 'aal1' })).toBe(true)
+    expect(actionNeedsStaffAal2Check({ method: 'POST', isServerAction: true, aal: undefined })).toBe(true)
+  })
+  it('leaves a two-step session, a plain POST and a page view alone', () => {
+    expect(actionNeedsStaffAal2Check({ method: 'POST', isServerAction: true, aal: 'aal2' })).toBe(false)
+    expect(actionNeedsStaffAal2Check({ method: 'POST', isServerAction: false, aal: 'aal1' })).toBe(false)
+    expect(actionNeedsStaffAal2Check({ method: 'GET', isServerAction: true, aal: 'aal1' })).toBe(false)
+  })
+  it('stands down under the break-glass switch', () => {
+    vi.stubEnv('ADMIN_MFA_BYPASS', '1')
+    expect(actionNeedsStaffAal2Check({ method: 'POST', isServerAction: true, aal: 'aal1' })).toBe(false)
   })
 })

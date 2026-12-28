@@ -1644,7 +1644,9 @@ Every staff account (web_role admin or janitor, or any `team_members` row) must 
 authenticator app before it can open `/admin` or pass a staff gate (SEC-046, [ADR-1980](DECISIONS.md), owner ruling
 2026-11-26). Members are never asked. The first visit to `/admin` after signing in opens
 `/sign-in?step=mfa` (or `step=mfa-setup` the first time, with a QR code). The rule lives in
-`lib/auth/mfa.ts` (the staff guards) and `proxy.ts` (admin server actions).
+`lib/auth/mfa.ts` (the staff guards) and `proxy.ts` (admin server actions, and since SEC-077 any server action
+from a staff account on any page: a staff member on a one-factor session gets the 403 below on a Like or a
+post too, and reloading `/admin` fixes it).
 
 **One staff member lost their phone.** Another janitor removes the factor in the Supabase dashboard
 (Frequency Community, Authentication, Users, open the user, MFA factors, delete), or with SQL in the SQL editor:
