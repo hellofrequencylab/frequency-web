@@ -10,6 +10,7 @@ import { readTravelLive, type TravelLiveTrip, type TravelStatus } from '@/lib/si
 import type { SpaceTeamMember } from '@/lib/spaces/content-data'
 import { LINK_HINT, area, arr, cls, hrefOf, image, img, layoutOf, rel, str, text, type Common, type Props } from './midnight'
 import { MONTHS, eventHref, spaceOf } from './network-kit'
+import { slugify } from '@/lib/utils'
 
 // ── The Travel block family's shared parts (LIVE-3231) ──────────────────────────────────────────────────────────────────────
 // The atoms the design export's ui_kits/site/blocks.js builds every block from (ph, postcard, stamp, avatar, head, sec, the status
@@ -413,7 +414,7 @@ export function block<P extends Props>(label: string, fields: Record<string, unk
 // and an inline sheet scoped to this list hides what the checked chips rule out. A facet is offered only with three or more
 // coming trips and two or more values; a month and a place combine. A pair no trip has shows the empty note.
 
-const facetKey = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x'
+const facetKey = (s: string) => slugify(s) || 'x'
 export const tripMonthLabel = (t: Trip) => `${t.mon} ${t.yr}`
 
 export interface TripFacets {
