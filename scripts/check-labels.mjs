@@ -66,9 +66,10 @@ const ROOTS = ['app', 'components']
 
 /** Controls a <label> can name. `Checkbox`/`Switch`/`RadioGroup` render their own label, but they
  *  do wrap a labelable input, so a <label> around one is still associated. `KitInput`
- *  (components/frequency/email/kit-field.tsx) renders a bare <input> for the Email app's kit. */
+ *  (components/frequency/email/kit-field.tsx) renders a bare <input> for the Email app's kit, and `KitTextarea`
+ *  a bare <textarea> (EMAIL-220). */
 const LABELABLE =
-  /<(?:input|textarea|select|Input|Textarea|Select|Checkbox|Switch|SearchInput|TagInput|DatePicker|KitInput)\b/
+  /<(?:input|textarea|select|Input|Textarea|Select|Checkbox|Switch|SearchInput|TagInput|DatePicker|KitInput|KitTextarea)\b/
 
 /** A repo this size never legitimately drops to a handful of components. */
 const MIN_FILES = 500

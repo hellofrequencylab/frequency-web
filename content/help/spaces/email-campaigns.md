@@ -127,12 +127,12 @@ The top line says how many people are in it right now. Select an email to open i
 
 When your Space hosts an event, open the event page and tap **Tell your people** (it also opens on its own the first time). You get:
 
-- **A short note, already written.** Vera writes it from your event's or item's own details (you'll see "Vera is writing your note" for a moment). Tap it to change any word. Nothing goes until you tap the button.
+- **A short note, already written.** Vera writes it from your event's or item's own details (you'll see "Vera is writing" for a moment). Tap it to change any word. Nothing goes until you tap the button.
 - **Email.** Goes to everyone who said yes to hearing from you, at 8 in the morning your time. People who unsubscribed, bounced or marked you as spam are always left out.
 - **Post on your page.** The same words, on your Space's page right away.
 - **Link.** Copy it for Instagram, or the front desk.
 
-Tap the button once and it is done. The email waits under **Email** until it goes, so you can change or cancel it there. If nobody has said yes to email yet, share the link: everyone who comes can join your list.
+Tap the button once and it is done: the sheet shows what went where, and a note at the bottom offers **Undo** if you change your mind about the email (it goes back to a draft; the post stays on your page). The email waits under **Email** until it goes, so you can change or cancel it there. If something does not go through, the sheet says so, keeps your words, and offers **Try again**. If nobody has said yes to email yet, share the link: everyone who comes can join your list.
 
 ### After you add a product
 
