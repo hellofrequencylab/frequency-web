@@ -209,17 +209,6 @@ To ask for gifts on any page, add the **Give** section in the website builder (u
 opens your Give page with that amount already picked. It wears whatever theme your site wears, and
 it hides itself while your fund is closed.
 
-## Take gifts on your website
-
-If your Space has a fund set up and it can take gifts, your website gets a **Give** page at `/give`,
-and **Give** shows in your website menu. A visitor picks one of your suggested amounts or types
-their own, adds an email and an optional note, and pays right there. No Frequency account needed,
-and they never leave your site. The receipt goes to that email.
-
-Set up the fund under **Money**, then **Donations**. If you hide the fund or it cannot take gifts
-yet, the Give page and its menu link go away on their own. A page of your own named Give always
-stands instead of this one.
-
 ## Related
 
 - [Your menu and logo](/help/spaces/menu-and-logo)

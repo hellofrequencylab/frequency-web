@@ -984,11 +984,6 @@ export async function siteChromeBasics(space: Space, siteBase: string) {
   // (siteLinkMapFor sets giveHref). A page of the owner's own named `give` (or labelled Give) stands instead.
   const give = !!siteLinks.giveHref
   if (give) pageLinks.push({ href: siteHref(siteBase, SITE_GIVE_SLUG), label: 'Give' })
-  // LIVE-4895: the Give page is served, and named in the menu, while the Space has an open fund that can take a gift.
-  // A page of the owner's own named `give` (or labelled Give) stands instead.
-  const ownGive = pages.some((p) => p.slug === SITE_GIVE_SLUG || p.label.trim().toLowerCase() === 'give') || hasPage(space.preferences, SITE_GIVE_SLUG)
-  const give = ownGive ? null : await readSiteGive(space.id)
-  if (give) pageLinks.push({ href: siteHref(siteBase, SITE_GIVE_SLUG), label: 'Give' })
   return {
     give,
     origin,
