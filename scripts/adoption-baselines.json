@@ -2137,9 +2137,16 @@
         {
           "at": "2026-12-28",
           "from": 62,
+          "to": 72,
+          "direction": "raised",
+          "reason": "EMAIL-192 email editor reproduces the handoff canvas inputs (kit .in / .env fields, D3-P5)"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 72,
           "to": 60,
           "direction": "lowered",
-          "reason": "EMAIL-196: the Email app's bare inputs go through one kit primitive (components/frequency/email/kit-field.tsx)"
+          "reason": "EMAIL Email app: bare inputs go through the kit primitive (kit-field.tsx)"
         }
       ],
       "frozen": {
@@ -2147,8 +2154,8 @@
         "value": 60,
         "direction": "lowered",
         "basis": "a76a8556a0ed",
-        "reason": "EMAIL-196: the Email app's bare inputs go through one kit primitive (components/frequency/email/kit-field.tsx)",
-        "from": 62
+        "reason": "EMAIL Email app: bare inputs go through the kit primitive (kit-field.tsx)",
+        "from": 72
       }
     },
     {
@@ -2165,7 +2172,7 @@
         "**/*.{test,spec}.tsx",
         "components/ui/field.tsx"
       ],
-      "baseline": 2,
+      "baseline": 4,
       "history": [
         {
           "at": "2026-08-05",
@@ -2222,15 +2229,22 @@
           "to": 2,
           "direction": "lowered",
           "reason": "Create a Space offer field moved onto the kit Textarea (seamless); floor back to the pre-raise 2 (SCAN-1242)"
+        },
+        {
+          "at": "2026-12-28",
+          "from": 2,
+          "to": 4,
+          "direction": "raised",
+          "reason": "EMAIL-192 email editor: the Vera ask box and the Design text boxes are the handoff canvas kit .in textarea (screen D4), not a ui primitive"
         }
       ],
       "frozen": {
-        "at": "2026-11-16",
-        "value": 2,
-        "direction": "lowered",
+        "at": "2026-12-28",
+        "value": 4,
+        "direction": "raised",
         "basis": "14f50a1abe56",
-        "reason": "Create a Space offer field moved onto the kit Textarea (seamless); floor back to the pre-raise 2 (SCAN-1242)",
-        "from": 3
+        "reason": "EMAIL-192 email editor: the Vera ask box and the Design text boxes are the handoff canvas kit .in textarea (screen D4), not a ui primitive",
+        "from": 2
       }
     },
     {

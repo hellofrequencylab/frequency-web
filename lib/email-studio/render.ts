@@ -547,7 +547,7 @@ function productCard(props: Record<string, unknown>, style: BlockStyle | undefin
  *  links out, up to two muted detail lines, and the CTA button. Same frame and radii as the Product card so
  *  the three read as one family. Fail-safe: nothing to show renders nothing. */
 function dataCard(
-  { title, lines, img, url, cta }: { title: string; lines: string[]; img: string; url: string; cta: string },
+  { title, lines, img, url, cta, noButton = false }: { title: string; lines: string[]; img: string; url: string; cta: string; noButton?: boolean },
   style: BlockStyle | undefined,
   colors: EmailColors,
 ): Rendered {
@@ -564,14 +564,14 @@ function dataCard(
   const d = detail
     .map((line) => `<p${styleAttr([`margin:0`, `font-family:${FONT_STACK}`, `font-size:14px`, `line-height:1.5`, `color:${colors.muted}`])}>${escapeHtml(line)}</p>`)
     .join('')
-  const btn = title || img
+  const btn = !noButton && (title || img)
     ? `<div style="height:14px;line-height:14px;font-size:0;">&nbsp;</div>${ctaButton(cta, url, 'left', colors)}`
     : ''
   const inner = `${media}${h}${d}${btn}`
   const wrapped = style?.background === false
     ? inner
     : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;"><tr><td${styleAttr([`padding:20px`, `background:${colors.surface}`, `border:1px solid ${colors.border}`, `border-radius:24px`, emailType.cardShadow && `box-shadow:${emailType.cardShadow}`])}>${inner}</td></tr></table>`
-  const text = [title, ...detail, url && `${cta}: ${url}`].filter(Boolean).join('\n')
+  const text = [title, ...detail, url && (noButton ? url : `${cta}: ${url}`)].filter(Boolean).join('\n')
   return { html: wrapped, text }
 }
 
@@ -579,7 +579,15 @@ function dataCard(
  *  The bag is refreshed from the live event at send (lib/email-studio/data-blocks.ts). */
 function eventCard(props: Record<string, unknown>, style: BlockStyle | undefined, colors: EmailColors): Rendered {
   return dataCard(
-    { title: s(props, 'title'), lines: [s(props, 'when'), s(props, 'where')], img: safeImageUrl(props.image), url: safeUrl(s(props, 'url')), cta: s(props, 'ctaLabel') || 'RSVP' },
+    {
+      title: s(props, 'title'),
+      // EMAIL-192: the card's Show switches (absent = shown).
+      lines: [props.showWhen === false ? '' : s(props, 'when'), props.showWhere === false ? '' : s(props, 'where')],
+      img: props.showImage === false ? '' : safeImageUrl(props.image),
+      url: safeUrl(s(props, 'url')),
+      cta: s(props, 'ctaLabel') || 'RSVP',
+      noButton: props.buttonOn === false,
+    },
     style,
     colors,
   )

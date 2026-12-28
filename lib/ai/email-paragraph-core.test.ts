@@ -8,6 +8,8 @@ describe('EMAIL-187 Vera paragraph', () => {
     expect(normalizeParagraphAsk('Add a line about bringing a friend')).toBe('Add a line about bringing a friend')
     expect(normalizeTone('warmer')).toBe('warmer')
     expect(normalizeTone('louder')).toBeNull()
+    expect(normalizeTone('spelling')).toBe('spelling')
+    expect(normalizeTone('voice')).toBe('voice')
   })
   it('puts the rewrite in the prompt only with a tone', () => {
     const p = paragraphPrompt({ spaceName: 'Frequency', ask: 'invite', subject: 'Sunday', current: 'Hi', previous: 'Come sit with us.', tone: 'shorter' })

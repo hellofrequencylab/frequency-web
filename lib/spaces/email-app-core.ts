@@ -22,6 +22,8 @@ export function emailAppHref(slug: string, tab: EmailAppTab = 'home'): string {
 /** Which place a path is in (the nav lights it). Anything unknown under the app reads as Home. */
 export function emailAppTabOf(pathname: string | null | undefined): EmailAppTab {
   const m = /^\/spaces\/[^/]+\/email\/([a-z]+)/.exec(pathname ?? '')
+  // Writing an email lives under Emails (the canvas lights Emails over D3).
+  if (m?.[1] === 'write') return 'emails'
   const hit = EMAIL_APP_TABS.find((t) => t.key === m?.[1])
   return hit ? hit.key : 'home'
 }
@@ -62,10 +64,17 @@ export function emailTabHref(slug: string, tab: EmailAppTab): string {
 
 /** The writer for one email, a start, or a blank email. One place, so the editor PR repoints every door here. */
 export function emailWriteHref(slug: string, open: { edit?: string; start?: string } = {}): string {
-  const base = `/spaces/${slug}/settings/email`
-  if (open.edit) return `${base}?edit=${encodeURIComponent(open.edit)}`
+  // EMAIL-192: the one editor. A draft opens by id; a new email (blank or from a start) is made by the browser.
+  const base = `/spaces/${slug}/email/write`
+  if (open.edit) return `${base}/${encodeURIComponent(open.edit)}`
   if (open.start) return `${base}?start=${encodeURIComponent(open.start)}`
-  return `${base}?new=1`
+  return base
+}
+
+/** Review and send for one email. Until the Review screen lands in the app (D5 / P6), it opens the designer's
+ *  review of the same draft, which sends through the same block send. */
+export function emailReviewHref(slug: string, id: string): string {
+  return `/spaces/${slug}/marketing?open=${encodeURIComponent(id)}`
 }
 
 /** One sequence (its builder), until the Sequences screens land in the app. */

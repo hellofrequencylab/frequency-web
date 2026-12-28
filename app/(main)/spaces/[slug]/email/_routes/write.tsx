@@ -1,0 +1,58 @@
+import { notFound, redirect } from 'next/navigation'
+import { envFlag } from '@/lib/env/string'
+import { resolveEmailApp } from '@/lib/spaces/email-app'
+import { asEmailStart } from '@/lib/spaces/email-starts'
+import { loadEmailForEditor } from '@/lib/spaces/email-editor'
+import { audienceWords } from '@/lib/spaces/email-editor-core'
+import { emailReviewHref, emailTabHref } from '@/lib/spaces/email-app-core'
+import { spaceEmailBrand } from '@/lib/spaces/email-colors'
+import { countSpaceAudience } from '@/lib/spaces/campaigns-actions'
+import { EmailEditorScreen } from '@/components/frequency/email/editor'
+import { EmailEditorFailed, EmailEditorStart } from '@/components/frequency/email/editor-states'
+
+// THE WRITER'S TWO SCREENS (EMAIL-192, canvas D3 / D4 / P3 / P4 / P5), drawn by the Email app's one path route
+// ([...path]/page.tsx) so the app costs the deploy one function, not one per screen (check:build-budget).
+
+/** A NEW EMAIL (/email/write). The page draws "Opening an email" and the browser makes the draft, so a link that
+ *  is only prefetched never makes one. A start from Home (?start=event) fills the first words. */
+export async function EmailWriteNew({ slug, start }: { slug: string; start?: string | string[] }) {
+  const app = await resolveEmailApp(slug)
+  if (!app) notFound()
+  if (app.locked) redirect(`/spaces/${slug}/settings/email`)
+  if (app.readOnly) redirect(emailTabHref(app.space.slug, 'emails'))
+  return <EmailEditorStart spaceId={app.space.id} slug={app.space.slug} start={asEmailStart(start)} />
+}
+
+/** WRITE ONE EMAIL (/email/write/<id>). The editor opens a draft or a failed email; one that has gone out or is
+ *  scheduled opens the Emails list instead. A read that fails draws "We could not load this email". */
+export async function EmailWriteOne({ slug, id }: { slug: string; id: string }) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
+  const app = await resolveEmailApp(slug)
+  if (!app) notFound()
+  if (app.locked) redirect(`/spaces/${slug}/settings/email`)
+  const { space, readOnly } = app
+  const email = await loadEmailForEditor(space.id, id).catch(() => null)
+  if (!email) return <EmailEditorFailed backHref={emailTabHref(space.slug, 'emails')} />
+  if (!email.editable && !readOnly) redirect(emailTabHref(space.slug, 'emails'))
+  const count = readOnly ? null : await countSpaceAudience(space.id, email.filter).catch(() => null)
+  const brand = spaceEmailBrand(space)
+  return (
+    <EmailEditorScreen
+      key={email.id}
+      spaceId={space.id}
+      slug={space.slug}
+      id={email.id}
+      subject={email.subject}
+      preheader={email.preheader}
+      look={email.look}
+      blocks={email.blocks}
+      bench={email.bench}
+      readOnly={readOnly || !email.editable}
+      brand={{ name: space.brandName ?? space.name, logo: brand.logoUrl ?? null, address: brand.address ?? null }}
+      audience={{ label: audienceWords(email.filter), count: typeof count === 'number' ? count : null }}
+      reviewHref={emailReviewHref(space.slug, email.id)}
+      backHref={emailTabHref(space.slug, 'emails')}
+      veraOn={envFlag('EMAIL_VERA_COMPOSE_ENABLED') && envFlag('EMAIL_DESIGNER_VERA_ENABLED')}
+    />
+  )
+}

@@ -8,6 +8,8 @@ import { rateLimitOk } from '@/lib/rate-limit'
 import { upgradeLayout, type NodeLayout } from '@/lib/entity-blocks/node-tree'
 import { renderPathEnabled } from '@/lib/platform-flags'
 import { parseEmailRenderLayout } from '@/lib/email-studio/render-layout'
+import { getSpaceCampaignLook } from '@/lib/spaces/campaigns'
+import { checkOutgoingEmail } from '@/lib/email-studio/send-check'
 
 // PER-SPACE BLOCK-EMAIL DRAFTS (Email in the Business CRM, P1 · deliverable 2 — the Marketing editor's data
 // seam). The space-scoped analog of app/(main)/admin/email-studio/actions.ts: the read + write actions behind
@@ -91,7 +93,7 @@ import type {
 
 // ── The typed `campaigns` seam (space_id/block_json are in the generated types; ADR-246 closed) ─────────────
 
-const DRAFT_COLS = 'id, subject, preheader, block_json, status, space_id, created_at, sending_started_at'
+const DRAFT_COLS = 'id, subject, preheader, block_json, status, space_id, created_at, sending_started_at, body'
 
 type DraftRow = {
   id: string
@@ -102,6 +104,8 @@ type DraftRow = {
   space_id: string | null
   created_at: string
   sending_started_at?: string | null
+  /** An older plain email keeps its words here; the editor moves them into blocks on its first save (EMAIL-192). */
+  body?: string | null
 }
 
 function campaignsTable() {
@@ -468,6 +472,8 @@ export async function saveSpaceEmailDraft(
 
   const existing = await readDraft(id, spaceId)
   if (!existing) return { error: 'That email no longer exists.' }
+  // EMAIL-192: an email that has gone out (or is going) is never rewritten under its own record.
+  if (existing.status === 'sent' || existing.status === 'sending') return { error: 'This email has already gone out.' }
 
   let prepared: EmailRenderLayout | null = null
   if (patch.layout) {
@@ -484,11 +490,14 @@ export async function saveSpaceEmailDraft(
     const layout = prepared ?? starterEmailLayout()
     // The jsonb block_json payload stays a narrow Json cast (the one loose shape in this module).
     update.block_json = layout as unknown as Json
+    // EMAIL-192: an older plain email's words now live in blocks, so the plain body is emptied in the same write
+    // (one body, never two that disagree). Every reader treats an empty body + blocks as a designed email.
+    if ((existing.body ?? '').trim()) update.body = ''
     try {
       const subject = typeof patch.subject === 'string' ? patch.subject : (existing.subject ?? '')
       const preheader = typeof patch.preheader === 'string' ? patch.preheader : (existing.preheader ?? '')
       const brand = spaceBrand(space)
-      const { html } = compileEmailDoc({ layout, subject, preheader }, { colors: brand.colors, brand })
+      const { html } = compileEmailDoc({ layout, subject, preheader }, { colors: brand.colors, brand, plain: (await getSpaceCampaignLook(spaceId, id)) === 'plain' })
       update.compiled_html = html
     } catch {
       // Compilation is best-effort caching; a failure never blocks the save of block_json.
@@ -504,6 +513,39 @@ export async function saveSpaceEmailDraft(
     return { error: 'Could not save your email. Try again.' }
   }
   return {}
+}
+
+/**
+ * THE EDITOR'S EMAIL CHECK (EMAIL-192, canvas D3 Checks). Compiles the stored draft exactly as it would go out
+ * (live cards refreshed, the Space's look) and runs the same email check every send runs (lib/email-studio/
+ * send-check.ts), so the side panel says early what the send would refuse or flag, and how big the message is.
+ * Read only; editor gated and pinned to the Space. Null when it cannot be read.
+ */
+export async function checkSpaceEmailDraft(
+  spaceId: string,
+  id: string,
+): Promise<{ fix: string[]; look: string[]; kb: number } | null> {
+  const gate = await requireSpaceEditor(spaceId)
+  if (!gate.ok) return null
+  const row = await readDraft(id, spaceId)
+  if (!row) return null
+  try {
+    const brand = spaceBrand(gate.space)
+    const stored = row.block_json
+    const layout = parseEmailRenderLayout(stored) ?? starterEmailLayout()
+    const compiled = compileEmailDoc(
+      { layout: await resolveDataBlockRefs(layout), subject: row.subject ?? '', preheader: row.preheader ?? '' },
+      { colors: brand.colors, brand, unsubscribeUrl: SPACE_UNSUBSCRIBE_PLACEHOLDER, plain: (await getSpaceCampaignLook(spaceId, id)) === 'plain' },
+    )
+    const result = checkOutgoingEmail({ kind: 'campaign', subject: row.subject ?? '', body: compiled.text, footerAddedLater: true })
+    return {
+      fix: result.blocks.map((b) => b.detail),
+      look: result.warnings.map((w) => w.detail),
+      kb: Math.max(1, Math.round(new TextEncoder().encode(compiled.html).length / 1024)),
+    }
+  } catch {
+    return null
+  }
 }
 
 /**
@@ -537,7 +579,7 @@ export async function sendSpaceTestEmail(
   const layout = parseEmailRenderLayout(row.block_json) ?? starterEmailLayout()
   const compiled = compileEmailDoc(
     { layout: await resolveDataBlockRefs(layout), subject: row.subject ?? '', preheader: row.preheader ?? '' },
-    { colors: brand.colors, brand },
+    { colors: brand.colors, brand, plain: (await getSpaceCampaignLook(spaceId, id)) === 'plain' },
   )
   if (!compiled.html.trim()) return fail('Add some content before sending a test.')
 
@@ -646,7 +688,7 @@ export async function sendSpaceEmailDraft(
   const layout = parseEmailRenderLayout(row.block_json) ?? starterEmailLayout()
   const compiled = compileEmailDoc(
     { layout: await resolveDataBlockRefs(layout), subject: row.subject ?? '', preheader: row.preheader ?? '' },
-    { colors: brand.colors, brand, unsubscribeUrl: SPACE_UNSUBSCRIBE_PLACEHOLDER, sentWithFrequency: campaignCarriesFrequencyFooter(space.plan) },
+    { colors: brand.colors, brand, unsubscribeUrl: SPACE_UNSUBSCRIBE_PLACEHOLDER, sentWithFrequency: campaignCarriesFrequencyFooter(space.plan), plain: (await getSpaceCampaignLook(spaceId, id)) === 'plain' },
   )
   if (!compiled.html.trim()) return fail('Add some content before sending.')
 
@@ -715,7 +757,7 @@ export async function sendSpaceEmailDraftToRecipients(
   const layout = parseEmailRenderLayout(row.block_json) ?? starterEmailLayout()
   const compiled = compileEmailDoc(
     { layout: await resolveDataBlockRefs(layout), subject: row.subject ?? '', preheader: row.preheader ?? '' },
-    { colors: brand.colors, brand, unsubscribeUrl: SPACE_UNSUBSCRIBE_PLACEHOLDER, sentWithFrequency: campaignCarriesFrequencyFooter(space.plan) },
+    { colors: brand.colors, brand, unsubscribeUrl: SPACE_UNSUBSCRIBE_PLACEHOLDER, sentWithFrequency: campaignCarriesFrequencyFooter(space.plan), plain: (await getSpaceCampaignLook(spaceId, id)) === 'plain' },
   )
   if (!compiled.html.trim()) return fail('Add some content before sending.')
 

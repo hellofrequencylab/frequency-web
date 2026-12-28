@@ -263,6 +263,8 @@ interface CompileEmailOptions extends RenderEmailOptions {
   manageUrl?: string
   /** See EmailFooterInput.sentWithFrequency. */
   sentWithFrequency?: boolean
+  /** The Plain look (EMAIL-168): no brand frame, the same footer. EMAIL-192 carries it to the block send. */
+  plain?: boolean
 }
 
 /**
@@ -282,6 +284,7 @@ export function compileEmailDoc(
     manageUrl: opts.manageUrl,
     brand: opts.brand,
     sentWithFrequency: opts.sentWithFrequency,
+    plain: opts.plain,
   })
   const footerLines: string[] = []
   if (opts.unsubscribeUrl) footerLines.push(`Unsubscribe: ${opts.unsubscribeUrl}`)
