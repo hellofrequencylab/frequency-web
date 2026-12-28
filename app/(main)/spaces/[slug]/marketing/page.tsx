@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { FocusTemplate } from '@/components/templates'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
@@ -13,6 +13,8 @@ import { SpaceEmailTabs } from '@/components/spaces/email/space-email-tabs'
 import { envFlag } from '@/lib/env/string'
 import { designerVersion } from '@/lib/email-studio/designer-flag'
 import { consoleBack } from '@/lib/spaces/console-back'
+import { emailAppTakesOver } from '@/lib/spaces/email-app'
+import { appAddressForOldEmail } from '@/lib/spaces/email-app-core'
 
 // SPACE MARKETING (Email in the Business CRM, P1 · deliverable 2). The full on-canvas email editor embedded in
 // the business-space CRM. A wide, no-right-rail workspace (registered in page-chrome.ts) that resolves the
@@ -36,6 +38,8 @@ export default async function SpaceMarketingPage({
   searchParams?: Promise<{ open?: string | string[] }>
 }) {
   const { slug } = await params
+  // EMAIL-199: with the Email app on, a designed draft opens in the one writer and the list is the app's Emails.
+  if (await emailAppTakesOver(slug)) redirect(appAddressForOldEmail(slug, 'marketing', { open: (await searchParams)?.open }))
   // EMAIL-174: the Emails list opens a designed draft here by id (?open=), not the newest one.
   const openRaw = (await searchParams)?.open
   const openId = typeof openRaw === 'string' && /^[0-9a-f-]{36}$/i.test(openRaw) ? openRaw : undefined

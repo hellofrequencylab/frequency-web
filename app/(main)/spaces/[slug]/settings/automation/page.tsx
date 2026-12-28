@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
@@ -11,6 +11,7 @@ import { spaceAutomationAllowed } from '@/lib/spaces/automation-access'
 import { consoleBack } from '@/lib/spaces/console-back'
 import { SpaceEmailTabs } from '@/components/spaces/email/space-email-tabs'
 import { envFlag } from '@/lib/env/string'
+import { emailAppTakesOver } from '@/lib/spaces/email-app'
 
 // OWNER AUTOMATION SURFACE (R5, business-accounts Automation). A centered, no-rail-less Focus surface at
 // /spaces/<slug>/settings/automation, registered like the other owner settings sub-pages (it matches the
@@ -40,6 +41,8 @@ export default async function SpaceAutomationPage({
   // EMAIL-166: ?sequence=<id> opens one sequence in the builder (behind SEQUENCES_BUILDER_ENABLED).
   const seqParam = (await searchParams).sequence
   const sequence = typeof seqParam === 'string' ? seqParam : undefined
+  // EMAIL-199: with the Email app on, one sequence opens in the app (the rules and Autopilot stay on this page).
+  if (sequence && /^[0-9a-f-]{36}$/i.test(sequence) && (await emailAppTakesOver(slug))) redirect(`/spaces/${slug}/email/sequences/${sequence}`)
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 

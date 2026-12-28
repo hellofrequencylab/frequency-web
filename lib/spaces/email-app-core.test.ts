@@ -51,3 +51,21 @@ describe('emails rows (EMAIL-190, D2)', () => {
     expect(rowNumbers(7, 0)).toBe('7 clicked')
   })
 })
+
+describe('old email addresses open the app (EMAIL-199)', () => {
+  it('maps every old view to its new home', async () => {
+    const { appAddressForOldEmail } = await import('./email-app-core')
+    const id = '8a84a398-0000-4000-8000-000000000000'
+    expect(appAddressForOldEmail('hq', 'email')).toBe('/spaces/hq/email')
+    expect(appAddressForOldEmail('hq', 'email', { view: 'all' })).toBe('/spaces/hq/email/emails')
+    expect(appAddressForOldEmail('hq', 'email', { view: 'audiences', aud: 'seg:x' })).toBe('/spaces/hq/email/audiences?aud=seg%3Ax')
+    expect(appAddressForOldEmail('hq', 'email', { view: 'results' })).toBe('/spaces/hq/email/results')
+    expect(appAddressForOldEmail('hq', 'email', { view: 'settings' })).toBe('/spaces/hq/email/settings')
+    expect(appAddressForOldEmail('hq', 'email', { edit: id })).toBe(`/spaces/hq/email/write/${id}`)
+    expect(appAddressForOldEmail('hq', 'email', { to: 'members' })).toBe('/spaces/hq/email/write?to=members')
+    expect(appAddressForOldEmail('hq', 'email', { new: '1' })).toBe('/spaces/hq/email/write')
+    expect(appAddressForOldEmail('hq', 'marketing', { open: id })).toBe(`/spaces/hq/email/write/${id}`)
+    expect(appAddressForOldEmail('hq', 'marketing')).toBe('/spaces/hq/email/emails')
+    expect(appAddressForOldEmail('hq', 'email-style')).toBe('/spaces/hq/email/settings')
+  })
+})

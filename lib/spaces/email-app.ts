@@ -75,3 +75,10 @@ export async function emailNeedsFor(spaceId: string): Promise<number> {
 
 /** The request's clock, read once per request (the Home times and the 30-day window agree). */
 export const emailNow = cache((): number => Date.now())
+
+/** EMAIL-199: the app takes over the old Space email pages for this viewer (switch on, allowed, not plan-locked).
+ *  A locked Space keeps the old page, which explains the plan, so the two never send each other in a loop. */
+export async function emailAppTakesOver(slug: string): Promise<boolean> {
+  const app = await resolveEmailApp(slug)
+  return Boolean(app && !app.locked)
+}
