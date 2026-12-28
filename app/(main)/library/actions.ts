@@ -66,7 +66,8 @@ export async function reviewContent(
   const review = { status: approved ? 'approved' : 'rejected', reviewed_by: caller.id, reviewed_at: new Date().toISOString() }
 
   if (type === 'practice') {
-    await d.from('practices').update({ ...review, ...(approved ? { is_public: true } : {}) }).eq('id', id)
+    // SEC-078: a rejection takes the practice down in the same write, so a rejected one is never left public.
+    await d.from('practices').update({ ...review, is_public: approved }).eq('id', id)
   } else {
     await d.from('journey_plans').update({ ...review, ...(approved ? { visibility: 'public' } : {}) }).eq('id', id)
   }
