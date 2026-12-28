@@ -71,6 +71,8 @@ Email has three tabs: **Campaigns** to write and send, **Design** to build a bra
 
 ## Look at each automatic email first
 
+Open a sequence to see each email in order. Each email card says how many people clicked it, and the email you pick shows how many it was sent to, clicked and replied. A click in the first two minutes is usually a mail filter checking the link, so it does not count.
+
 Sequences send on their own once someone joins, RSVPs or books. If you want to see each one before it goes, open **Manage**, then **Automation**, and tick **Ask me first** on that sequence.
 
 From then on, each email waits under **Waiting for your OK**. Tap **Send** and it goes out on its next run, or **Skip this one** to let that email go by. If you don't answer within 48 hours, that one email is skipped and the sequence moves on.

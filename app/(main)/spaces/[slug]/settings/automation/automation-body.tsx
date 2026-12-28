@@ -10,7 +10,8 @@ import {
 import { readImpersonation } from '@/lib/impersonation'
 import { listAudienceTags } from '@/lib/spaces/audiences'
 import { listSpaceSegments } from '@/lib/spaces/segments'
-import { listPlatformFlows, listSequencePositions, listSpaceRules, listSpaceSequences, loadFunnelScorecard, type PlatformFlow } from '@/lib/spaces/automation'
+import { listPlatformFlows, listSequencePositions,
+  listSequenceStepStats, listSpaceRules, listSpaceSequences, loadFunnelScorecard, type PlatformFlow } from '@/lib/spaces/automation'
 import { automationWallSentence, resolveAutomationWall, spaceAutomationAllowed } from '@/lib/spaces/automation-access'
 import { SectionHeader } from '@/components/ui/section-header'
 import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
@@ -105,7 +106,12 @@ export async function AutomationBody({ slug, sequence: openSequence }: { slug: s
   const builderOn = envFlag('SEQUENCES_BUILDER_ENABLED')
   const opened = builderOn && openSequence ? sequences.find((s) => s.id === openSequence) ?? null : null
   if (opened) {
-    const [rules, positions] = await Promise.all([listSpaceRules(space.id), listSequencePositions(space.id, opened.id)])
+    const [rules, positions, stepStats] = await Promise.all([
+      listSpaceRules(space.id),
+      listSequencePositions(space.id, opened.id),
+      // EMAIL-188 (D6c): each email with what it did, behind its own switch.
+      envFlag('SEQUENCE_STEP_STATS_ENABLED') ? listSequenceStepStats(space.id, opened).catch(() => null) : null,
+    ])
     return (
       <SequenceBuilder spaceId={space.id}
         slug={space.slug}
@@ -113,6 +119,7 @@ export async function AutomationBody({ slug, sequence: openSequence }: { slug: s
         flow={buildSequenceFlow(opened, rules)}
         readOnly={staffViewing}
         people={positions ? sequencePeople(opened.steps, positions) : undefined}
+        stats={stepStats ?? undefined}
       />
     )
   }

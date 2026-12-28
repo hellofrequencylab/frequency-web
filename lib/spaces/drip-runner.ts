@@ -1108,6 +1108,11 @@ async function sendPersonalStep(
           thread_subject: (typeof ctx.thread_subject === 'string' && ctx.thread_subject) || subject.replace(/^re:\s*/i, '').slice(0, 200),
           last_step_sent: step.step_order,
           last_step_sent_at: sentAt,
+          // EMAIL-188 (D6c): every step's own send time, so each email in the builder shows what it did.
+          step_sent: {
+            ...(ctx.step_sent && typeof ctx.step_sent === 'object' ? (ctx.step_sent as Record<string, unknown>) : {}),
+            [String(step.step_order)]: sentAt,
+          },
           // EMAIL-107: the inbox and Gmail thread, so the next step goes from the same inbox in the same thread.
           ...(started.delivery && typeof started.delivery.outreach_mailbox === 'string'
             ? {
