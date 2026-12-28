@@ -127,7 +127,7 @@ export interface WebsiteEditorShellProps {
   /** Vera's questions-only block coach for the selected section (LIVE-4636, PROG-E8). Present only while EDITOR_CANVAS
    *  is on; absent, the inspector draws no coach at all. The server reads the block's fields from its type. */
   onCoach?: (input: { trigger: 'block-created' | 'asked'; blockType: string; values: Readonly<Partial<Record<string, string | boolean>>> }) => Promise<BlockCoaching | null>
-  /** Vera lays out pasted notes as one infographic (LIVE-4947, ADR-2046); present only when SITE_VERA_INFOGRAPHIC_ENABLED is on. */
+  /** Vera lays out pasted notes as one infographic (LIVE-4947, ADR-2048); present only when SITE_VERA_INFOGRAPHIC_ENABLED is on. */
   onDraftInfographic?: (notes: string) => Promise<{ type: string; props: Record<string, unknown>; cleared: number } | { error: string }>
 }
 /** What the shortcut handler reads: a React key event (DAWN's root onKeyDown) or the document's (Frequency). */

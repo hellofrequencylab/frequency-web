@@ -174,7 +174,7 @@ export async function askVeraAboutWebsiteBlock(host: string, input: { trigger: s
 }
 
 /** Vera lays out the owner's pasted notes as one infographic (LIVE-4947, ADR-1739 L4; owner card 2026-12-28 "Yes, from
- *  your own words", ADR-2046). Returns a block type and its props for the editor to insert as a new section; it writes
+ *  your own words", ADR-2048). Returns a block type and its props for the editor to insert as a new section; it writes
  *  nothing. Numbers not in the notes come back empty, so they hold Publish until the owner fills them. */
 export async function draftInfographicFromWords(host: string, notes: string): Promise<{ type: string; props: Record<string, unknown>; cleared: number } | { error: string }> {
   const { envFlag } = await import('@/lib/env/string')
