@@ -227,7 +227,7 @@ export async function followUpSpaceEmail(
   spaceId: string,
   slug: string,
   sourceId: string,
-  input: { who: 'quiet' | 'clicked'; link: string | null; subject: string; copy: boolean },
+  input: { who: 'quiet' | 'clicked' | 'almost'; link: string | null; subject: string; copy: boolean; body?: string },
 ): Promise<ActionResult<{ id: string }>> {
   if (await isPlatformSpace(spaceId)) return fail('Frequency emails pick a list in Review. Duplicate it instead.')
   const res = await followUpSpaceCampaign(spaceId, sourceId, input)

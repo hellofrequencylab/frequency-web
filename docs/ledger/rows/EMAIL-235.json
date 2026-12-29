@@ -4,17 +4,18 @@
   "lane": "live",
   "priority": "P2",
   "size": "M",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "components/frequency/email/results.tsx",
     "ref": "Triple check 2026-12-28 vs canvas YCt22h6bfqobxkGmPeVz5r"
   },
-  "detail": "Triple check 2026-12-28 (owner: \"Triple check every list... make sure everything is complete\"). Canvas S6 (Who did what + \"Nudge the 5 who almost booked\"), S6b (the nudge sheet, already written: Shorter, Warmer, Try again, Send to N people, Edit first; \"They clicked, and have not booked or said yes\"), S6a (\"Give it a day\" while an email is under a day old) and S6c (\"Nobody booked from this one\", Try it with your regulars, Ask Vera for another angle) were never built. The 12-28 audit listed S6b; the build-out (EMAIL-217..234) closed every other gap but not this one. Results today shows the brought counts, clicks and people, and Resend to people who did not click (D8d) only.",
+  "detail": "Triple check 2026-12-28 (owner: \"Triple check every list... make sure everything is complete\"). Canvas S6 (Who did what + \"Nudge the 5 who almost booked\"), S6b (the nudge sheet, already written: Shorter, Warmer, Try again, Send to N people, Edit first; \"They clicked, and have not booked or said yes\"), S6a (\"Give it a day\" while an email is under a day old) and S6c (\"Nobody booked from this one\", Try it with your regulars, Ask Vera for another angle) were never built. The 12-28 audit listed S6b; the build-out (EMAIL-217..234) closed every other gap but not this one. Results today shows the brought counts, clicks and people, and Resend to people who did not click (D8d) only. Built 2026-12-29. S6c's \"Try it with your regulars\" reads \"Try it with a smaller group\" (duplicate, then pick the list), because no regulars audience exists.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/EMAIL-235.mjs",
     "checked": "2026-12-29",
-    "evidence": "Fails on main 462a4663 (none of the designed states exist)."
+    "evidence": "Passes: results.tsx draws the almost-booked nudge (S6/S6b sheet with Shorter, Warmer, Try again, Send to N people with the 10-second undo, Edit first), Give it a day for an email under a day old (S6a) and Nobody booked from this one (S6c) with a smaller group and Ask Vera for another angle. The follow-up audience 'almost' (clicked, no outcome credited within 7 days) is resolved at send time; if outcomes cannot be read nobody is reached."
   },
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-12-29"
 }

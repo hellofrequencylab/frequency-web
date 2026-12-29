@@ -8,7 +8,8 @@ import { HOME_TZ } from '@/lib/time/home-zone'
 import { listSpaceCampaigns } from '@/lib/spaces/campaigns'
 import { loadSpaceEmailOutcomes } from '@/lib/spaces/email-outcomes'
 import { oneCampaignLedger, sentCampaignContent } from '@/lib/spaces/email-analytics'
-import { foldOneEmail, markClicks, sentLine, type OneEmailPerson } from '@/lib/spaces/email-result-core'
+import { almostEmails, foldOneEmail, followUpEmails, markClicks, sentLine, tooEarly, wentOutLine, type OneEmailPerson } from '@/lib/spaces/email-result-core'
+import { campaignActedEmails } from '@/lib/spaces/email-outcomes'
 import { compileBlockCampaign } from '@/lib/spaces/block-campaign'
 import { renderCampaignHtml } from '@/lib/spaces/campaign-html'
 import { normalizeCampaignLook } from '@/lib/spaces/campaign-look'
@@ -44,6 +45,11 @@ export interface EmailResultView {
   quietCount: number
   /** EMAIL-222 (D8 / P8c): the email as it went out, with a count beside each clicked link. Null when it cannot be drawn. */
   mapHtml: string | null
+  /** EMAIL-235 (canvas S6 / S6b): who clicked and has not said yes, booked, joined or bought from it. Null when the
+   *  outcomes cannot be read (then no nudge is offered). */
+  almost: { count: number; people: ResultPerson[] } | null
+  /** EMAIL-235 (S6a): under a day old, so it is too early to say what it brought, and the words for when it went. */
+  early: { yes: boolean; line: string }
 }
 
 /** EMAIL-222: draw one sent email the way it went out (designed or plain, the Space's brand and look), then mark
@@ -81,6 +87,9 @@ export async function loadEmailResult(spaceId: string, id: string, withReplies: 
   const fold = foldOneEmail(ledger.sends, ledger.events)
   const mapHtml = await clickMap(spaceId, id, fold.links)
   const quietCount = foldOneEmail(ledger.sends, ledger.events, Infinity).quiet.length
+  const acted = await campaignActedEmails(spaceId, id).catch(() => null)
+  const almostSet = acted ? almostEmails(followUpEmails(ledger.sends, ledger.events, 'clicked', null), acted) : null
+  const now = Date.now()
   const o = outcomes.rows.find((r) => r.campaignId === id)
   const person = (what: (p: OneEmailPerson) => string) => (p: OneEmailPerson): ResultPerson => ({ email: p.email, name: ledger.names.get(p.email) ?? null, what: what(p) })
   return {
@@ -103,5 +112,9 @@ export async function loadEmailResult(spaceId: string, id: string, withReplies: 
     },
     quietCount,
     mapHtml,
+    almost: almostSet
+      ? { count: almostSet.size, people: [...almostSet].slice(0, 50).map((email) => ({ email, name: ledger.names.get(email) ?? null, what: 'Clicked, has not booked' })) }
+      : null,
+    early: { yes: tooEarly(c.sentAt, c.status === 'sending', now), line: wentOutLine(c.sentAt, c.status === 'sending', now) },
   }
 }

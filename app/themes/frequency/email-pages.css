@@ -514,8 +514,20 @@
 [data-design="frequency"] [data-kit="email"] .em-rpills{padding:24px 32px 20px}
 [data-design="frequency"] [data-kit="email"] .em-rnone{padding:0 32px 24px}
 [data-design="frequency"] [data-kit="email"] .em-err.em-rnoclick{padding:32px}
+/* EMAIL-235 (canvas S6 / S6a / S6b / S6c): what it brought, too early, did not bring much, and the nudge. */
+[data-design="frequency"] [data-kit="email"] .card.em-rbrought>.em-rsmall:only-child{border-top:0;padding-top:0}
+[data-design="frequency"] [data-kit="email"] .card.em-rbrought>.t2{margin:24px 0 0}
+[data-design="frequency"] [data-kit="email"] .card.em-rearly{margin:0 0 24px}
+[data-design="frequency"] [data-kit="email"] .card.em-rearly .em-err{padding:40px 24px}
+[data-design="frequency"] [data-kit="email"] .card.em-rquiet{padding:32px 40px;gap:14px;margin:0 0 24px}
+[data-design="frequency"] [data-kit="email"] .em-rquiet .btn.full{align-self:flex-start}
+[data-design="frequency"] [data-kit="email"] .em-rnudgesub{margin:-6px 0 0;padding-left:4px}
+[data-design="frequency"] [data-kit="email"] .em .mp.em-rnote{margin:0;color:var(--fq-text-strong);font-size:17px}
 @media (max-width:767px){
 [data-design="frequency"] [data-kit="email"] .body.em-rpbody{gap:20px;padding-bottom:120px}
+[data-design="frequency"] [data-kit="email"] .card.em-rquiet{padding:24px 20px;margin:0}
+[data-design="frequency"] [data-kit="email"] .em-rquiet .btn.full{align-self:stretch}
+[data-design="frequency"] [data-kit="email"] .card.em-rearly{margin:0}
 [data-design="frequency"] [data-kit="email"] .card.em-rpbrought{padding:24px 20px;gap:28px}
 [data-design="frequency"] [data-kit="email"] .em-rbig{gap:16px;margin:0}
 [data-design="frequency"] [data-kit="email"] .em-rbig>div{gap:16px}

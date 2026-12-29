@@ -111,6 +111,51 @@ export function followUpEmails(sends: readonly OneEmailSend[], events: readonly 
   return new Set(fold.clickers.filter((p) => !link || (fold.clickedLinks.get(p.email) ?? []).includes(link)).map((p) => p.email))
 }
 
+/** EMAIL-235 (canvas S6 / S6b): the people who "almost booked": they clicked, and are not credited with a yes, a
+ *  booking, a join or a purchase from it. Lowercased. Pure. */
+export function almostEmails(clicked: ReadonlySet<string>, acted: ReadonlySet<string>): Set<string> {
+  const out = new Set<string>()
+  for (const e of clicked) if (!acted.has(e.trim().toLowerCase())) out.add(e.trim().toLowerCase())
+  return out
+}
+
+/** EMAIL-235 (canvas S6a): an email under a day old is "too early to say". Pure. */
+const TOO_EARLY_MS = 24 * 3_600_000
+export function tooEarly(sentAt: string | null, sending: boolean, now: number): boolean {
+  if (sending) return true
+  const at = sentAt ? Date.parse(sentAt) : NaN
+  return Number.isFinite(at) && now - at < TOO_EARLY_MS
+}
+
+/** EMAIL-235 (S6a): "It went out 20 minutes ago." Pure. */
+export function wentOutLine(sentAt: string | null, sending: boolean, now: number): string {
+  if (sending) return 'It is going out now.'
+  const at = sentAt ? Date.parse(sentAt) : NaN
+  if (!Number.isFinite(at)) return 'It went out today.'
+  const mins = Math.max(1, Math.round((now - at) / 60_000))
+  if (mins < 60) return `It went out ${mins} ${mins === 1 ? 'minute' : 'minutes'} ago.`
+  const hours = Math.round(mins / 60)
+  return `It went out ${hours} ${hours === 1 ? 'hour' : 'hours'} ago.`
+}
+
+/** EMAIL-235 (canvas S6b "The nudge, already written"): the short notes the nudge sheet offers, written from the
+ *  email's subject. The first is the note; Shorter and Warmer swap it; Try again moves to the next one. The first
+ *  name is the merge tag every send fills in (the fallback reads "there"). Pure. */
+export const NUDGE_FIRST_NAME = '{{contact.first_name}}'
+export function nudgeNotes(subject: string): { note: string[]; shorter: string; warmer: string } {
+  const about = subject.trim().replace(/[.!?]+$/, '') || 'my last email'
+  const hi = `Hi ${NUDGE_FIRST_NAME},`
+  return {
+    note: [
+      `${hi} you had a look at "${about}". There is still room, and you are welcome to come as you are. Want a spot?`,
+      `${hi} I saw you opened the link in "${about}". If anything is in the way, just reply and I will help.`,
+      `${hi} a quick nudge on "${about}". It would be good to see you. Shall I save you a place?`,
+    ],
+    shorter: `${hi} still thinking about "${about}"? There is room for you.`,
+    warmer: `${hi} I noticed you had a look at "${about}", and I would love to see you there. No pressure at all, just reply if a spot would help.`,
+  }
+}
+
 /** EMAIL-222 (D8 / P8c "Where people clicked"): the email as it went out, with a count beside each link people
  *  clicked (the same words linkLabel gives the list). Scripts and event handlers are dropped, links go nowhere (the
  *  map is a picture), and a link nobody clicked gets no badge. The colors are written in the email's own inline style,

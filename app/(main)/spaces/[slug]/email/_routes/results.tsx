@@ -10,6 +10,7 @@ import { getSpaceEmailStats } from '@/lib/spaces/email-analytics'
 import { sendingHealth } from '@/lib/spaces/email-health-core'
 import { EmailResultScreen, ResultsScreen, type ResultsListRow } from '@/components/frequency/email/results'
 import { EmailLoadFailed } from '@/components/frequency/email/home'
+import { envFlag } from '@/lib/env/string'
 
 // RESULTS' TWO SCREENS (EMAIL-197, canvas D8 / P8), drawn by the Email app's one path route ([...path]/page.tsx).
 
@@ -46,7 +47,7 @@ export async function EmailResultOne({ slug, id }: { slug: string; id: string })
   if (view === null) redirect(`/spaces/${space.slug}/email/emails`)
   // EMAIL-221: a follow-up aims at a Space audience; Frequency's own emails send to platform lists instead.
   const canFollowUp = !readOnly && !(await isPlatformSpace(space.id).catch(() => true))
-  return <EmailResultScreen spaceId={space.id} slug={space.slug} view={view} readOnly={readOnly} canFollowUp={canFollowUp} />
+  return <EmailResultScreen spaceId={space.id} slug={space.slug} view={view} readOnly={readOnly} canFollowUp={canFollowUp} vera={envFlag('EMAIL_VERA_COMPOSE_ENABLED')} />
 }
 
 // RESULTS, LOADING (EMAIL-197, canvas D8 / P8 "Loading"): the frame stays and the numbers draw as skeletons.

@@ -60,3 +60,18 @@ describe('EMAIL-133 creditOutcomes', () => {
     await expect(loadSpaceEmailOutcomes('space-1')).resolves.toEqual({ rows: [], clicks: 0 })
   })
 })
+
+describe('EMAIL-235 actedEmails', () => {
+  it('names the addresses an email is credited with an outcome for', async () => {
+    const { actedEmails } = await import('./email-outcomes')
+    const acted = actedEmails(
+      [{ sendId: 's1', at: 0 }, { sendId: 's3', at: 0 }],
+      sends,
+      contacts,
+      [{ kind: 'booking', at: H, profileId: 'p1', email: null }],
+      'c1',
+    )
+    expect([...acted]).toEqual(['ana@example.com'])
+    expect(actedEmails([{ sendId: 's3', at: 0 }], sends, contacts, [], 'c2').size).toBe(0)
+  })
+})

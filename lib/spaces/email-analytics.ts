@@ -714,12 +714,18 @@ export async function oneCampaignLedger(spaceId: string, campaignId: string): Pr
  *  (bounces left out), or who clicked it (one link, when named). Read by the audience resolver on the send path,
  *  which runs for a gated writer or the scheduled-send cron, so it carries no session gate of its own; it only
  *  ever narrows this Space's own contacts, and the email must be this Space's. Null when it cannot be read. */
-export async function followUpAudienceEmails(spaceId: string, followUp: { campaign: string; who: 'quiet' | 'clicked'; link?: string | null }): Promise<Set<string> | null> {
+export async function followUpAudienceEmails(spaceId: string, followUp: { campaign: string; who: 'quiet' | 'clicked' | 'almost'; link?: string | null }): Promise<Set<string> | null> {
   if (!spaceId || !followUp?.campaign) return null
   const ledger = await readCampaignLedger(spaceId, followUp.campaign)
   if (!ledger) return null
-  const { followUpEmails } = await import('@/lib/spaces/email-result-core')
-  return followUpEmails(ledger.sends, ledger.events, followUp.who, followUp.link ?? null)
+  const { almostEmails, followUpEmails } = await import('@/lib/spaces/email-result-core')
+  if (followUp.who !== 'almost') return followUpEmails(ledger.sends, ledger.events, followUp.who, followUp.link ?? null)
+  // EMAIL-235 (S6b): who clicked it, less who it is credited with a yes, booking, join or purchase for. When the
+  // outcomes cannot be read the nudge reaches nobody (never every clicker, who may have booked already).
+  const { campaignActedEmails } = await import('@/lib/spaces/email-outcomes')
+  const acted = await campaignActedEmails(spaceId, followUp.campaign)
+  if (!acted) return null
+  return almostEmails(followUpEmails(ledger.sends, ledger.events, 'clicked', null), acted)
 }
 
 /** EMAIL-222 (D8 / P8c "Where people clicked"): what one SENT email said, to draw it with its click counts. Gated

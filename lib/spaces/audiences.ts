@@ -135,10 +135,11 @@ export interface AudienceFilter {
   followUp?: FollowUp | null
 }
 
-/** Who a follow-up email goes to (EMAIL-221). */
+/** Who a follow-up email goes to (EMAIL-221). 'almost' (EMAIL-235, canvas S6b) = clicked it, then did not say yes,
+ *  book, join or buy. */
 export interface FollowUp {
   campaign: string
-  who: 'quiet' | 'clicked'
+  who: 'quiet' | 'clicked' | 'almost'
   /** One link, in words (linkLabel), for "Email these 38 people" under a link. */
   link?: string | null
 }
@@ -151,7 +152,7 @@ export function normalizeFollowUp(raw: unknown): FollowUp | null {
   if (!raw || typeof raw !== 'object') return null
   const d = raw as Record<string, unknown>
   const campaign = typeof d.campaign === 'string' && FOLLOW_UP_ID_RE.test(d.campaign.trim()) ? d.campaign.trim().toLowerCase() : 'invalid'
-  const who = d.who === 'clicked' ? 'clicked' : 'quiet'
+  const who = d.who === 'clicked' ? 'clicked' : d.who === 'almost' ? 'almost' : 'quiet'
   const link = who === 'clicked' && typeof d.link === 'string' && d.link.trim() ? d.link.trim().slice(0, 300) : null
   return link ? { campaign, who, link } : { campaign, who }
 }
