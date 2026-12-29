@@ -4,7 +4,7 @@
 // into the counts the settings page draws: by kind, by list, and by month. Pure, so it is tested without a database.
 
 export type LeftKind = 'unsubscribed' | 'declined' | 'bounced' | 'spam' | 'blocked'
-export type LeftList = 'imported' | 'outreach' | 'members' | 'other'
+type LeftList = 'imported' | 'outreach' | 'members' | 'other'
 
 export interface LeftRow {
   email: string
@@ -15,8 +15,8 @@ export interface LeftRow {
   source: string | null
 }
 
-export const LEFT_KINDS: readonly LeftKind[] = ['unsubscribed', 'declined', 'bounced', 'spam', 'blocked']
-export const LEFT_LISTS: readonly LeftList[] = ['imported', 'outreach', 'members', 'other']
+const LEFT_KINDS: readonly LeftKind[] = ['unsubscribed', 'declined', 'bounced', 'spam', 'blocked']
+const LEFT_LISTS: readonly LeftList[] = ['imported', 'outreach', 'members', 'other']
 
 export const LEFT_KIND_WORD: Record<LeftKind, string> = {
   unsubscribed: 'Unsubscribed',
@@ -61,7 +61,7 @@ export function leftLine(row: LeftRow): string {
   return row.reason === 'soft_bounce_repeat' ? 'Kept bouncing' : word
 }
 
-export interface LeftSummary {
+interface LeftSummary {
   total: number
   byKind: { kind: LeftKind; count: number }[]
   /** Each list with any rows: how many left, and how many of those unsubscribed. */

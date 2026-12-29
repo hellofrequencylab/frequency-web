@@ -13,6 +13,7 @@ import type { OutreachInboxView } from '@/lib/comms/outreach-gmail-core'
 import { EmailSender, type SenderProps } from './settings-sender'
 import { Icon } from './icons'
 import { KitInput } from './kit-field'
+import { HOME_TZ } from '@/lib/time/home-zone'
 import { LEFT_KIND_WORD, LEFT_LIST_WORD, leftKind, leftLine, leftList, leftSummary, leftTrendLine, type LeftKind, type LeftRow } from '@/lib/spaces/email-left-core'
 
 // EMAIL SETTINGS (EMAIL-198, canvas D9 / P11). How this Space's email looks, the sending inboxes (staff, root Space),
@@ -270,7 +271,7 @@ function Safety({ spaceId, slug, emailOn, scheduled, sequences, readOnly, approv
 const LEFT_SHOWN = 20
 const fmtDay = (iso: string) => {
   const t = Date.parse(iso)
-  return Number.isFinite(t) ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Los_Angeles' }) : ''
+  return Number.isFinite(t) ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: HOME_TZ }) : ''
 }
 
 /** PEOPLE WHO LEFT (EMAIL-239): the counts by what happened, by list and by month, then the people, filterable. */
