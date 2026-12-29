@@ -23,6 +23,14 @@ const state = vi.hoisted(() => ({
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: (table: string) => {
+      // SEC-084: the runner keeps only leads a guarded door recorded. Every lead here came through one.
+      if (table === 'engagement_events') {
+        return {
+          select: () => ({
+            in: (_col: string, keys: string[]) => Promise.resolve({ data: keys.map((k) => ({ idempotency_key: k })), error: null }),
+          }),
+        }
+      }
       if (table !== 'signup_leads') throw new Error(`unexpected table ${table}`)
       const read = {
         is: (col: string, v: unknown) => { state.filters.push(`${col} is ${String(v)}`); return read },
