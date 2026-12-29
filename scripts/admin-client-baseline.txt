@@ -795,6 +795,7 @@ app/api/cron/this-week/route.ts
 app/api/events/made-it/route.ts
 app/api/observe/route.ts
 app/api/on-air/ambient/[slug]/route.ts
+app/api/post-photo/[...path]/route.ts
 app/api/qr/route.ts
 app/api/search-handles/route.ts
 app/api/search-scopes/route.ts

@@ -285,6 +285,23 @@ const nextConfig: NextConfig = {
     // change before it merged; the reading is on the HYG-241 row.
     serverSourceMaps: false,
   },
+  // PERF-057. Report-only imports need the shared @sentry/core functions, not
+  // the SDK installer in every function trace. Keep the installer and all Next
+  // instrumentation hooks, edge and browser code on the complete SDK.
+  turbopack: {
+    rules: {
+      '*.{ts,tsx}': {
+        condition: {
+          all: [
+            'production', 'node',
+            { path: /^(app|components|lib)\// },
+            { content: /@sentry\/nextjs/ },
+          ],
+        },
+        loaders: ['./scripts/loaders/sentry-reporting.cjs'],
+      },
+    },
+  },
   // Keep the wasm rasterizer (styled QR PNG export, lib/qr/raster.ts) external so the
   // bundler doesn't try to bundle its .wasm — it's loaded from node_modules at runtime.
   // `sharp` is a NATIVE binary: it re-encodes every OG card from Satori's lossless PNG to a
