@@ -14347,7 +14347,7 @@
         {
           "file": "supabase/tests/private_calendar_feed_revoke_on_leave.test.sql",
           "status": "added",
-          "sha256": "86a7e2aa42a9c8b3de78e94b9887037a77432f4cc271b949a6a58176b44f8448",
+          "sha256": "afc608c7a4f9ac0d212bb6254b4ff9f9525e01de079b2256e961ff9d0f68fc0a",
           "baseMode": "000000",
           "headMode": "100644"
         }
