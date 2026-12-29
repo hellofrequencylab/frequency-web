@@ -1,0 +1,20 @@
+{
+  "id": "EMAIL-237",
+  "title": "Autopilot draws its designed waits: Vera is writing them, and Vera needs a little more",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "open",
+  "source": {
+    "file": "components/frequency/email/autopilot.tsx",
+    "ref": "Triple check 2026-12-28 vs canvas YCt22h6bfqobxkGmPeVz5r"
+  },
+  "detail": "Triple check 2026-12-28. Canvas S2e (\"Reading your Space page. 6 emails, about a minute. You can leave and come back.\" with skeleton rows) and S2f (\"Vera needs a little more\": Add services, Add an event, when the Space page is too thin to write from) were never built; Autopilot has no writing or thin-page state.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-237.mjs",
+    "checked": "2026-12-29",
+    "evidence": "Fails on main 462a4663 (none of the designed states exist)."
+  },
+  "wave": "W7"
+}
