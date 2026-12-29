@@ -14,14 +14,14 @@ import { MessagesScreen, MessageThreadScreen } from '@/components/frequency/emai
 // gate is the old Conversations page's: a console Space, someone who edits it (staff get a read-only look), and
 // the Space's inbox on. Without the inbox, the old page's lock still explains why.
 
-async function messagesGate(slug: string) {
+async function messagesGate(slug: string, id?: string) {
   const app = await resolveEmailApp(slug)
   if (!app) notFound()
   const { space, staffViewing } = app
   if (!isConsoleSpaceType(space.type) || space.status !== 'active') notFound()
   const caller = await getCallerProfile()
   const caps = await getSpaceCapabilities(space, caller?.id ?? null, { freshMembership: true })
-  if (!staffViewing && !(await spaceFunctionAccessLive(space, 'inbox', caps.role, space.plan))) redirect(`/spaces/${space.slug}/crm/conversations`)
+  if (!staffViewing && !(await spaceFunctionAccessLive(space, 'inbox', caps.role, space.plan))) redirect(`/spaces/${space.slug}/crm/conversations${id ? `?id=${encodeURIComponent(id)}` : ''}`)
   return { app, viewer: caller?.id ?? '' }
 }
 
@@ -35,7 +35,7 @@ export async function EmailMessages({ slug }: { slug: string }) {
 
 /** ONE MESSAGE (/email/messages/<id>): the conversation, Vera's drafted reply when one is owed, and a reply box. */
 export async function EmailMessageOne({ slug, id }: { slug: string; id: string }) {
-  const { app } = await messagesGate(slug)
+  const { app } = await messagesGate(slug, id) // LIVE-4975: a Sent row's thread still opens without the inbox
   const thread = await loadEmailThread(app.space.id, id)
   if (!thread) redirect(`/spaces/${app.space.slug}/email/messages`)
   return <MessageThreadScreen slug={app.space.slug} thread={thread} readOnly={app.readOnly} vera={envFlag('MESSAGES_VERA_REPLY_ENABLED')} />
