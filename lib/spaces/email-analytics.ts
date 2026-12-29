@@ -92,6 +92,8 @@ interface SpaceSuppression {
    *  own opt-out. The list can label these so an owner understands a platform-wide opt-out. */
   isGlobal: boolean
   createdAt: string
+  /** EMAIL-239: contacts.source for this address in THIS Space (which list they came from); null when unknown. */
+  source: string | null
 }
 
 /** One recent send, for the owner's history list. */
@@ -207,7 +209,7 @@ type ContactEmailQuery = {
   eq: (col: string, val: string) => ContactEmailQuery
   or: (filter: string) => ContactEmailQuery
   then: (
-    resolve: (r: { data: { email: string | null }[] | null; error: unknown }) => unknown,
+    resolve: (r: { data: { email: string | null; source?: string | null }[] | null; error: unknown }) => unknown,
   ) => Promise<unknown>
 }
 
@@ -571,8 +573,9 @@ export async function listSpaceSuppressions(
       if (!error) for (const r of data ?? []) if (r.space_id === spaceId) visible.set(r.id, r)
     }
 
-    return [...visible.values()]
-      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+    const rows = [...visible.values()].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, max)
+    const sources = await contactSources(spaceId, rows.flatMap((r) => (r.email ? [normEmail(r.email)] : [])))
+    return rows
       .flatMap((r) => {
         const email = typeof r.email === 'string' ? r.email.trim() : ''
         if (!email) return []
@@ -583,13 +586,34 @@ export async function listSpaceSuppressions(
             reason: typeof r.reason === 'string' && r.reason.trim() ? r.reason.trim() : null,
             isGlobal: r.space_id == null,
             createdAt: r.created_at,
+            source: sources.get(normEmail(email)) ?? null,
           },
         ]
       })
-      .slice(0, max)
   } catch {
     return []
   }
+}
+
+/** EMAIL-239: which list each address came from (contacts.source in THIS Space only). Only addresses already
+ *  shown to this Space are asked about, so it reveals nothing new. Empty on any failure: the label is optional. */
+async function contactSources(spaceId: string, emails: string[]): Promise<Map<string, string | null>> {
+  const list = [...new Set(emails.filter((e) => /^[^\s@"\\]+@[^\s@"\\]+$/.test(e)))]
+  const out = new Map<string, string | null>()
+  try {
+    for (let i = 0; i < list.length; i += CONTACT_CHECK_BATCH) {
+      const batch = list.slice(i, i + CONTACT_CHECK_BATCH)
+      const { data, error } = await contactsTable()
+        .select('email, source')
+        .eq('space_id', spaceId)
+        .or(batch.map((e) => `email.ilike."${e}"`).join(','))
+      if (error || !data) return out
+      for (const c of data) if (c.email) out.set(normEmail(c.email), typeof c.source === 'string' ? c.source : null)
+    }
+  } catch {
+    // the list still draws, without where people came from
+  }
+  return out
 }
 
 /** Which of these normalized addresses are contacts of THIS Space. Null when it could not be read, so
