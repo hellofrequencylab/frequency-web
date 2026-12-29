@@ -107,3 +107,13 @@ describe('CSP — the parser this file depends on', () => {
     expect(sources('frame-src')).toContain("'self'")
   })
 })
+
+describe('CSP — NMI Collect.js, the health-line card fields (LIVE-4984)', () => {
+  it('loads the script, mounts its card iframes and lets it tokenize, all on secure.nmi.com', () => {
+    // Missing any one of the three blanks the card form with no error in our code (same failure as above).
+    expect(sources('script-src')).toContain('https://secure.nmi.com')
+    expect(sources('frame-src')).toContain('https://secure.nmi.com')
+    expect(sources('connect-src')).toContain('https://secure.nmi.com')
+    expect(sources('frame-src').some((s) => s.includes('*.nmi.com'))).toBe(false)
+  })
+})

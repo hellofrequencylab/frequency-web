@@ -118,11 +118,12 @@ export async function connectHealthLineAccount(
   if (provider === 'nmi') {
     const securityKey = field(formData, 'securityKey')
     const tokenizationKey = field(formData, 'tokenizationKey')
-    if (!KEY_RE.test(securityKey) || !KEY_RE.test(tokenizationKey)) {
-      return { ok: false, message: 'Paste both NMI keys: the private security key and the public tokenization key.' }
+    const signingKey = field(formData, 'signingKey')
+    if (!KEY_RE.test(securityKey) || !KEY_RE.test(tokenizationKey) || !KEY_RE.test(signingKey)) {
+      return { ok: false, message: 'Paste all three NMI keys: the private security key, the public tokenization key and the webhook signing key.' }
     }
     check = await verifyNmiKeys(securityKey)
-    keys = { securityKey, tokenizationKey }
+    keys = { securityKey, tokenizationKey, signingKey }
   } else if (provider === 'opennode') {
     const apiKey = field(formData, 'apiKey')
     if (!KEY_RE.test(apiKey)) return { ok: false, message: 'Paste your OpenNode API key.' }

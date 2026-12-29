@@ -19,10 +19,11 @@ const ROWS: { provider: HealthLineProvider; name: string; what: string; fields: 
   {
     provider: 'nmi',
     name: 'Card payments for health products (NMI)',
-    what: 'Your own high-risk card account, through the NMI gateway. Find both keys in NMI under Settings, Security Keys.',
+    what: 'Your own high-risk card account, through the NMI gateway. Find the first two keys in NMI under Settings, Security Keys.',
     fields: [
       { name: 'securityKey', label: 'Private security key', hint: 'API permission. Never share it with anyone else.' },
       { name: 'tokenizationKey', label: 'Public tokenization key', hint: 'Collect.js. It draws the card fields at checkout.' },
+      { name: 'signingKey', label: 'Webhook signing key', hint: 'In NMI under Settings, Webhooks: add your site address followed by /api/webhooks/nmi for Sale Success, then copy its signing key.' },
     ],
   },
   {
