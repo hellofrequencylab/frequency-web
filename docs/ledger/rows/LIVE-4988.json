@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4988",
+  "title": "FlowWeb's Support lead can see where members report problems: open tickets by type and the pages bug reports come from, with no member text",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/flowweb/site-health.ts",
+    "ref": "Owner 2026-12-29: a FlowWeb web development department on alert for customer support, bug reports and repairs (card 'Build it in order', step 4)"
+  },
+  "detail": "FlowWeb's daily site-improvement read (LIVE-3220) had no view of support. The signed site-health answer gains a support block from support_tickets: open tickets by type, tickets new in the window, open bug reports grouped by page (ids folded to [id]), and the newest open tickets as ref, type, priority, status, page and time. Subjects, messages, screenshots, context and who filed a ticket never leave: the route selects only the closed columns, and FlowWeb's Support lead points the owner at ticket #ref in the admin console. A failed ticket read answers support null, never an empty list.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node --experimental-strip-types --no-warnings --import ./scripts/probe-ts.mjs scripts/probes/LIVE-4988.mjs",
+    "checked": "2026-12-29",
+    "evidence": "Passes: supportOf counts open tickets by type, groups bug reports by page with ids folded, lists the newest as closed keys, and the route selects no member column. Fails on main (no supportOf)."
+  },
+  "wave": "W7",
+  "closed": "2026-12-29"
+}
