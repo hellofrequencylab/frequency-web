@@ -203,6 +203,22 @@ describe('how often each Fifth Seat event was recorded', () => {
     expect(await countSeatEvents(7)).toEqual(new Map())
   })
 
+  it('reports the missing activity function separately from an empty activity log', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      db.answers = [{ data: null, error: { code: 'PGRST202', message: 'function missing' } }]
+      expect(await countSeatEvents(7)).toBeNull()
+      expect(warning).toHaveBeenCalledWith('[fifth-seat] Activity counts unavailable', 'PGRST202')
+    } finally {
+      warning.mockRestore()
+    }
+  })
+
+  it('keeps permission denials on the error path', async () => {
+    db.answers = [{ data: null, error: { code: '42501', message: 'permission denied' } }]
+    await expect(countSeatEvents(7)).rejects.toThrow('permission denied')
+  })
+
   it('throws when the counts cannot be read, so a failed read is never shown as zero', async () => {
     db.answers = [{ data: null, error: { message: 'statement timeout' } }]
     await expect(countSeatEvents(30)).rejects.toThrow(/engagement_event_counts failed: statement timeout/)

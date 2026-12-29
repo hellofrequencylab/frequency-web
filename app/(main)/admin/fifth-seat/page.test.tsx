@@ -96,6 +96,16 @@ describe('the number that counts', () => {
     )
   })
 
+  it('keeps the tally and seats visible without reporting zero activity when the aggregate is missing', async () => {
+    m.events.mockResolvedValue(null)
+    const text = words(await render())
+    expect(text).toContain(`Reservations by real people 1 of ${LINE}`)
+    expect(text).toContain('Fifth Seat seats')
+    expect(text).toContain('Activity counts are unavailable')
+    expect(text).not.toContain('Presses of Reserve')
+    expect(text).not.toContain('People who reserved')
+  })
+
   it('lets a failed read throw to the error page rather than show a zero', async () => {
     m.seats.mockRejectedValue(new Error('fifth_seats read failed: no answer'))
     await expect(render()).rejects.toThrow('fifth_seats read failed')
