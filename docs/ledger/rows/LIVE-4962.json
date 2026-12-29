@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-4962",
+  "title": "Royal Temple, unpaid, cannot publish its website or wear the Temple Kit theme",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/payment-hold.ts",
+    "ref": "Owner 2026-12-29 03:50Z: \"turn off the royal temple website and sub theme. They haven't paid and should treated as such. They also don't get a custom theme.\""
+  },
+  "detail": "Royal Temple ran on a comped Business plan with no subscription and wore Temple Kit, the kit drawn from the theme made for it. Production 2026-12-29: plan reset to free, entitlements cleared, website unpublished, theme set to New World (backup ops_backup.royaltemple_unpaid_20261229). Code: lib/spaces/payment-hold.ts lists held Space ids; setWebsitePublished and the website editor's Publish and Schedule refuse for a held Space (drafts still save). lib/theme/site-style.ts THEME_BARRED_SITES takes Temple Kit out of Royal Temple's pickers and saves. Lift by removing the id and the bar in the change that records payment.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4962.mjs"
+  },
+  "closed": "2026-12-29",
+  "wave": "W7"
+}

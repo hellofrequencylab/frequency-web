@@ -367,6 +367,17 @@ export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly 
   shear: ['shearkarma'],
 }
 
+/** Public themes a named Space may not wear (by slug), the reverse of PRIVATE_THEME_SITES. Owner 2026-12-29 on Royal
+ *  Temple: "They haven't paid ... They also don't get a custom theme" (LIVE-4962): Temple Kit was drawn from the theme made
+ *  for them, so it leaves their pickers and their saves, even the one they once wore. */
+export const THEME_BARRED_SITES: Readonly<Partial<Record<SiteThemeId, readonly string[]>>> = {
+  'temple-kit': ['royaltemple'],
+}
+
+function barredFrom(theme: string, slug: string | null | undefined): boolean {
+  return !!slug && (THEME_BARRED_SITES[theme as SiteThemeId] ?? []).includes(slug)
+}
+
 /** Whether a theme is private: offered only to its own sites, never shown publicly. */
 export function isPrivateTheme(id: string): boolean {
   return RETIRED_FROM_PICKERS.has(id as SiteThemeId)
@@ -381,6 +392,7 @@ export type SoldThemes = { themes: ReadonlyMap<string, string | null>; spaceId: 
  *  private one; every save passes `sold`, render-time checks of the house private themes need not. */
 export function mayWearTheme(theme: string, slug: string | null | undefined, current?: string | null, sold?: SoldThemes): boolean {
   if (!isSiteThemeId(theme)) return false
+  if (barredFrom(theme, slug)) return false
   // Default is the read fallback every Space without a saved theme already wears (DEFAULT_SITE_THEME), so a save may always
   // return to it; it is still never offered in a picker (themesForSpace).
   if (theme === current || theme === 'frequency') return true
@@ -407,7 +419,8 @@ export const SITE_THEMES: readonly SiteThemeDef[] = SITE_THEME_DEFS.filter((t) =
 export function themesForSpace(slug: string | null | undefined, claimedElsewhere: readonly string[] = []): readonly SiteThemeDef[] {
   const own = slug ? SITE_THEME_DEFS.filter((t) => isPrivateTheme(t.id) && (PRIVATE_THEME_SITES[t.id] ?? []).includes(slug)) : []
   // A public theme another Space bought outright (LIVE-4201) leaves this Space's pickers; the saves refuse it anyway (LIVE-4200).
-  const open = claimedElsewhere.length ? SITE_THEMES.filter((t) => !claimedElsewhere.includes(t.id)) : SITE_THEMES
+  const allowed = claimedElsewhere.length ? SITE_THEMES.filter((t) => !claimedElsewhere.includes(t.id)) : SITE_THEMES
+  const open = slug && allowed.some((t) => barredFrom(t.id, slug)) ? allowed.filter((t) => !barredFrom(t.id, slug)) : allowed
   return own.length ? [...open, ...own] : open
 }
 

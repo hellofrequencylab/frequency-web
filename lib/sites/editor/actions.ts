@@ -27,6 +27,10 @@ export async function saveWebsiteDraft(host: string, expectedRevision: number, d
     const { sandboxRefusal } = await import('@/lib/spaces/sandbox-guard')
     const sandbox = await sandboxRefusal(auth.space.id)
     if (sandbox) return { ok: false, error: sandbox }
+    // LIVE-4962: a Space on a payment hold keeps its website off until it pays. Its drafts still save.
+    const { paymentHoldWebsiteRefusal } = await import('@/lib/spaces/payment-hold')
+    const held = paymentHoldWebsiteRefusal(auth.space.id)
+    if (held) return { ok: false, error: held }
   }
   if (scheduledAt) {
     // A scheduled publish goes live without this session, and the live theme is written at publish time here.
