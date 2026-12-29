@@ -88,8 +88,10 @@ update public.profiles set web_role = 'admin' where id = '00000000-0000-4000-b08
 update public.profiles set web_role = 'none' where id = '00000000-0000-4000-b084-000000000003';
 select is(pg_temp.live_feeds(), 0::bigint, 'staff losing the admin role revokes the link');
 
--- Platform staff deactivated: every live link is revoked.
+-- Platform staff deactivated: every live link is revoked. is_active is guarded to service_role
+-- (the account action runs there), so the change is made under that claim.
 select pg_temp.mint_feed();
+select set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
 update public.profiles set web_role = 'janitor', is_active = true where id = '00000000-0000-4000-b084-000000000003';
 update public.profiles set is_active = false where id = '00000000-0000-4000-b084-000000000003';
 select is(pg_temp.live_feeds(), 0::bigint, 'staff deactivated revokes the link');
