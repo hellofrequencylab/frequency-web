@@ -120,7 +120,7 @@ export function almostEmails(clicked: ReadonlySet<string>, acted: ReadonlySet<st
 }
 
 /** EMAIL-235 (canvas S6a): an email under a day old is "too early to say". Pure. */
-export const TOO_EARLY_MS = 24 * 3_600_000
+const TOO_EARLY_MS = 24 * 3_600_000
 export function tooEarly(sentAt: string | null, sending: boolean, now: number): boolean {
   if (sending) return true
   const at = sentAt ? Date.parse(sentAt) : NaN
