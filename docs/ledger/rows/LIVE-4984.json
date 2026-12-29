@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-4984",
+  "title": "Health-line card checkout: NMI card fields, a sale on the Space's own NMI account, and a webhook that writes the order, receipt and delivery",
+  "lane": "live",
+  "priority": "P2",
+  "size": "L",
+  "status": "open",
+  "source": {
+    "file": "lib/commerce/checkout.ts",
+    "ref": "Owner 2026-12-29: sell health, holistic and nutraceutical products beside Stripe, with crypto; card pick 'Every Space's shop too'"
+  },
+  "detail": "Phase 3 (plan https://claude.ai/artifact/4Zf6QAXbML9TQGG4ooLAKq). A cart holding health-line items checks those out on their own page: NMI Collect.js fields (card data never reaches Frequency servers), a server sale call with the seller's security key, then the same order write as Stripe (commerce_orders with payment_provider nmi, order items, receipt, digital delivery). The NMI webhook (signature checked with the seller's signing key) makes the write idempotent on provider_txn_id.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4984.mjs"
+  },
+  "wave": "W7"
+}

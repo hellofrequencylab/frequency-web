@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-4985",
+  "title": "Health-line Bitcoin checkout: OpenNode invoice on the Space's own account, order written when paid, expired invoices cancel the order",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "lib/commerce/checkout.ts",
+    "ref": "Owner 2026-12-29: sell health, holistic and nutraceutical products beside Stripe, with crypto; card pick 'Every Space's shop too'"
+  },
+  "detail": "Phase 4 (plan https://claude.ai/artifact/4Zf6QAXbML9TQGG4ooLAKq). The health-line checkout offers Pay with Bitcoin (Lightning or on-chain) through the seller's OpenNode key; OpenNode settles to the seller in USD or BTC. The charge webhook (HMAC with the seller's key) marks the order paid once; expired or underpaid invoices cancel it. Crypto has no chargebacks; refunds are done by the seller in OpenNode and recorded here.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4985.mjs"
+  },
+  "wave": "W7"
+}
