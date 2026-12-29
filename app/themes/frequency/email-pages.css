@@ -721,6 +721,7 @@
 [data-design="frequency"] [data-kit="email"] .em-galit img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
 [data-design="frequency"] [data-kit="email"] .em-galbar{gap:0;justify-content:space-between}
 }
+<<<<<<< HEAD
 
 /* EMAIL-243: the block Style steps, drawn on the writer canvas the way the sent email draws them. */
 @layer components {
@@ -767,3 +768,5 @@
 [data-design="frequency"] [data-kit="email"] .em-lookseg{flex-wrap:wrap}
 [data-design="frequency"] [data-kit="email"] .em-lookedit{align-self:flex-start}
 }
+=======
+>>>>>>> origin/main
