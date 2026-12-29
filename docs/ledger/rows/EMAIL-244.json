@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-244",
+  "title": "Message Member on a contact opens the Email writer in a popup over Contacts",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/writer-popup.tsx",
+    "ref": "Daniel 2026-12-29 04:08Z: \"I still want hte popup here, just make it lok right\" (People and Messages > Contacts, contact card)"
+  },
+  "detail": "Message Member on a contact's card (Space People and Messages > Contacts, and the CRM roster) left the page for the Email app's write page; the old popup was deleted with the old composer (EMAIL-210/212). Now the button opens the Email app's own writer in a popup over the contacts: the same EmailEditorScreen read the same way (lib/spaces/email-writer-props.ts, gated by resolveEmailApp in openEmailWriterPopup), with every block, the Style controls, Checks, test send and Review and send. Back closes the popup, a send holds its 10 second undo on the page (the send queue lives in a host above the per-person card), and the writer and its styles load only when the popup first opens. Where no host is mounted the button still opens the write page.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node --experimental-strip-types --no-warnings --import ./scripts/probe-ts.mjs scripts/probes/EMAIL-244.mjs",
+    "checked": "2026-12-29",
+    "evidence": "Fails on main with 18 problems (no popup host, no popup, Message Member leaves the page, Back and Send jump to Emails, no sheet look, no help). Passes: both Message Member doors open the popup, Contacts and the roster mount it, the popup draws the Email writer behind the app gate, Back closes it, a send stays on Contacts."
+  },
+  "wave": "W7",
+  "closed": "2026-12-29"
+}

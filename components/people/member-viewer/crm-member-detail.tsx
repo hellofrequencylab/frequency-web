@@ -33,6 +33,7 @@ import type { MemberNetwork, NetworkItem } from '@/lib/crm/member-network'
 import { MessagePathFold } from './message-path'
 import { startSpaceMemberEmailInApp } from '@/modules/crm/client'
 import { startMemberEmailInApp } from '@/lib/spaces/platform-email-actions'
+import { useEmailWriterPopup } from '@/components/frequency/email/writer-popup-host'
 import type { CrmMemberDetail, MemberMessaging } from './types'
 import type { MemberRole } from '@/lib/people/member-viewer'
 import { capsLabel } from '@/components/ui/caps-label'
@@ -257,6 +258,12 @@ export function CrmMemberDetailPane({
   // this viewer here, a short note says so.
   const [composeNote, setComposeNote] = useState<string | null>(null)
   const router = useRouter()
+  // EMAIL-244: on a page with the email popup (Contacts), the writer opens over the contacts; elsewhere it opens the
+  // Email app's write page.
+  const popup = useEmailWriterPopup()
+  const openWriter = (href: string) => {
+    if (!popup?.open(href)) router.push(href)
+  }
   const [opening, startOpening] = useTransition()
   function openCompose() {
     setComposeNote(null)
@@ -267,7 +274,7 @@ export function CrmMemberDetailPane({
       return startOpening(async () => {
         const res = await startSpaceMemberEmailInApp(slug, address)
         if (isError(res)) return setComposeNote(res.error)
-        if (res.data.href) return router.push(res.data.href)
+        if (res.data.href) return openWriter(res.data.href)
         setComposeNote('Email is not open to you for this member here. The Email page says why.')
       })
     }
@@ -276,7 +283,7 @@ export function CrmMemberDetailPane({
     startOpening(async () => {
       const res = await startMemberEmailInApp(profileId)
       if (isError(res)) return setComposeNote(res.error)
-      if (res.data.href) return router.push(res.data.href)
+      if (res.data.href) return openWriter(res.data.href)
       setComposeNote('Only Frequency\'s email managers write from here.')
     })
   }

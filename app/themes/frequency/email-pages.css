@@ -791,3 +791,19 @@
 [data-design="frequency"] [data-kit="email"] .em-lookseg{flex-wrap:wrap}
 [data-design="frequency"] [data-kit="email"] .em-lookedit{align-self:flex-start}
 }
+
+/* EMAIL-244: the contact panel's email popup. The Email app's writer over People and Messages > Contacts: a sheet
+   with the page dimmed behind it on a computer, the whole screen on a phone. The writer inside is drawn as on its
+   own page; only its height follows the sheet instead of the window. */
+@layer components {
+[data-design="frequency"] [data-kit="email"].em-pophost{background:none}
+[data-design="frequency"] [data-kit="email"] .em-pop{position:fixed;inset:0;z-index:80;display:flex;padding:24px;background:color-mix(in srgb,var(--fq-ink) 32%,transparent)}
+[data-design="frequency"] [data-kit="email"] .em-pop>.em.app.em-popapp{flex:1;min-width:0;min-height:0;height:100%;overflow:hidden;border-radius:20px;background:var(--fq-bg-canvas);box-shadow:var(--fq-shadow-float)}
+[data-design="frequency"] [data-kit="email"] .em-pop .em-popapp>.em-ed{height:100%}
+[data-design="frequency"] [data-kit="email"] .em-popfailbody{flex:1;align-items:center;justify-content:center;text-align:center;gap:8px;padding:48px 24px}
+[data-design="frequency"] [data-kit="email"] .em-pophost>.toast.em-qtoast{z-index:90}
+@media (max-width:767px){
+[data-design="frequency"] [data-kit="email"] .em-pop{padding:0;background:var(--fq-bg-sunken)}
+[data-design="frequency"] [data-kit="email"] .em-pop>.em.app.em-popapp{border-radius:0;box-shadow:none;height:100dvh;overflow:visible}
+}
+}

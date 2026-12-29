@@ -29,6 +29,7 @@ import { BlockBody, BlockTip, FormatTip, SlashMenu, choiceGlyph, slashCount, sla
 import { Icon } from './icons'
 import { BlockLook, lookData } from './block-look'
 import { EmailReviewPanel } from './review'
+import { useWriterHost } from './writer-host'
 import { KitInput } from './kit-field'
 import { useDialogFocusTrap } from '@/components/ui/use-dialog-focus-trap'
 
@@ -118,6 +119,8 @@ export function EmailEditorScreen(props: EditorInput & { brand: EditorBrand; aud
 
 function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInput & { brand: EditorBrand; audience: { label: string; count: number | null }; backHref: string; veraOn: boolean }) {
   const ed = useEmailEditor(input)
+  // EMAIL-244: open in the contact panel's popup, Back closes the popup instead of going to Emails.
+  const host = useWriterHost()
   const [tab, setTab] = useState<Tab>('checks')
   const [preview, setPreview] = useState(false)
   const [typing, setTyping] = useState<string | null>(null)
@@ -530,7 +533,7 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
       {/* DESKTOP (D3 / D4) */}
       <main className="g em-ed em-donly">
         <header className="edh">
-          <Link className="ib" href={backHref} aria-label={ed.step ? 'Back to the sequence' : 'Back to emails'}><Icon name="back" /></Link>
+          {host ? <button className="ib" type="button" aria-label="Close" onClick={host.close}><Icon name="close" /></button> : <Link className="ib" href={backHref} aria-label={ed.step ? 'Back to the sequence' : 'Back to emails'}><Icon name="back" /></Link>}
           <div className="g">
             <h1 className="t1 cut em-edt">{ed.subject.trim() || 'Untitled email'}</h1>
             <span className="t2 f em-saved" role="status">{status(false)}</span>
@@ -569,7 +572,7 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
       {/* PHONE (P3 / P4 / P5) */}
       <main className="ph em-ph em-ponly">
         <header className="bar">
-          <Link className="ib t" href={backHref} aria-label="Back"><Icon name="back" /></Link>
+          {host ? <button className="ib t" type="button" aria-label="Close" onClick={host.close}><Icon name="back" /></button> : <Link className="ib t" href={backHref} aria-label="Back"><Icon name="back" /></Link>}
           <div className="g">
             <h1 className="t1 cut em-pedt">{ed.subject.trim() || 'Untitled email'}</h1>
             <span className="t2 cut em-psaved" role="status"><span className="f em-g8">{status(true)}</span></span>
