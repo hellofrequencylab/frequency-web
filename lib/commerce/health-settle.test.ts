@@ -67,7 +67,7 @@ describe('settleHealthLineOrder fence', () => {
   })
 
   it('a redelivery long after an unfinished settle resumes it', async () => {
-    replay = { ...row, paid_at: new Date(Date.now() - 10 * 60_000).toISOString() }
+    replay = { ...row, paid_at: new Date(Date.now() - 20 * 60_000).toISOString() }
     expect(await settleHealthLineOrder(input)).toBe(true)
     expect(deliver).toHaveBeenCalledTimes(1)
   })

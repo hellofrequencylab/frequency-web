@@ -43,8 +43,9 @@ interface HealthOrderRow {
   metadata: Record<string, unknown> | null
 }
 
-/** A replay resumes an unfinished settle only once the first call has had this long to finish. */
-const RESUME_AFTER_MS = 2 * 60_000
+/** A replay resumes an unfinished settle only once the first call cannot still be running: longer than
+ *  the longest a Vercel function may live (800 s), so the two can never overlap. */
+const RESUME_AFTER_MS = 15 * 60_000
 
 const COLS = 'id, owner_kind, owner_profile_id, owner_space_id, entity_id, amount_cents, platform_fee_cents, buyer_profile_id, currency, status, paid_at, metadata'
 
