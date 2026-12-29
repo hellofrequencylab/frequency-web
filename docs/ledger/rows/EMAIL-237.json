@@ -4,7 +4,7 @@
   "lane": "live",
   "priority": "P3",
   "size": "S",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "components/frequency/email/autopilot.tsx",
     "ref": "Triple check 2026-12-28 vs canvas YCt22h6bfqobxkGmPeVz5r"
@@ -14,7 +14,8 @@
     "kind": "cmd",
     "cmd": "node scripts/probes/EMAIL-237.mjs",
     "checked": "2026-12-29",
-    "evidence": "Fails on main 462a4663 (none of the designed states exist)."
+    "evidence": "Passes: autopilot.tsx draws S2e (status Writing, \"Reading your Space page\", \"N emails, about a minute. You can leave and come back.\", skeleton rows) while Turn on Autopilot runs, and S2f (\"Vera needs a little more\", Add services to settings/services, Add an event to /events/new?space=) when the Space has no Autopilot emails and no event, booking or service (AutopilotPage.thin from readStarterFacts)."
   },
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-12-29"
 }

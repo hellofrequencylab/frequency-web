@@ -581,6 +581,13 @@
 [data-design="frequency"] [data-kit="email"] .em-ap16{font-size:16px}
 [data-design="frequency"] [data-kit="email"] .em-ap17{font-size:17px}
 [data-design="frequency"] [data-kit="email"] .em-aprec{min-height:60px}
+/* EMAIL-237: Autopilot S2e (Vera is writing them) and S2f (not enough to go on yet). */
+[data-design="frequency"] [data-kit="email"] .card.f.em-apwrite{padding:20px;align-items:center;gap:14px}
+[data-design="frequency"] [data-kit="email"] .em-apwrite .t1{font-weight:700}
+[data-design="frequency"] [data-kit="email"] .g.v.em-apsk{gap:12px;flex:1}
+[data-design="frequency"] [data-kit="email"] .sk.em-apsk1{height:12px}
+[data-design="frequency"] [data-kit="email"] .sk.em-apsk2{height:10px;width:48%}
+[data-design="frequency"] [data-kit="email"] .card.em-apthin .em-err{padding:40px 24px}
 [data-design="frequency"] [data-kit="email"] .em-apmode{gap:12px}
 [data-design="frequency"] [data-kit="email"] .seg.em-apseg{display:flex}
 [data-design="frequency"] [data-kit="email"] .seg.em-apseg>button{flex:1}
