@@ -370,7 +370,7 @@ export const PRIVATE_THEME_SITES: Readonly<Partial<Record<SiteThemeId, readonly 
 /** Public themes a named Space may not wear (by slug), the reverse of PRIVATE_THEME_SITES. Owner 2026-12-29 on Royal
  *  Temple: "They haven't paid ... They also don't get a custom theme" (LIVE-4962): Temple Kit was drawn from the theme made
  *  for them, so it leaves their pickers and their saves, even the one they once wore. */
-export const THEME_BARRED_SITES: Readonly<Partial<Record<SiteThemeId, readonly string[]>>> = {
+const THEME_BARRED_SITES: Readonly<Partial<Record<SiteThemeId, readonly string[]>>> = {
   'temple-kit': ['royaltemple'],
 }
 

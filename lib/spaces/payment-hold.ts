@@ -8,7 +8,7 @@
 //     don't get a custom theme." Its plan was reset to free and its website unpublished in production the same
 //     day (backup ops_backup.royaltemple_unpaid_20261229); its Temple Kit bar lives in lib/theme/site-style.ts.
 
-export const PAYMENT_HOLD_SPACE_IDS: readonly string[] = [
+const PAYMENT_HOLD_SPACE_IDS: readonly string[] = [
   'e4e224aa-966d-4cda-b748-e1209a633173', // Royal Temple
 ]
 
