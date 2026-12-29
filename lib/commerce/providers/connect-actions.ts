@@ -20,7 +20,7 @@ import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { readSpaceMembershipFresh } from '@/lib/spaces/membership'
 import { envFlag } from '@/lib/env/string'
-import { removeHealthLineAccount, saveHealthLineAccount, type HealthLineProvider } from './accounts'
+import { pendingHealthLineOrderCount, removeHealthLineAccount, saveHealthLineAccount, type HealthLineProvider } from './accounts'
 
 export interface ConnectResult {
   ok: boolean
@@ -88,6 +88,15 @@ async function authorise(slug: string): Promise<{ spaceId: string; profileId: st
   return { spaceId: space.id, profileId: caller.id }
 }
 
+/** A payment in flight is confirmed with the current keys; replacing or deleting them would strand a
+ *  buyer who paid. Null when the account may change. */
+async function inFlightRefusal(spaceId: string, provider: HealthLineProvider): Promise<ConnectResult | null> {
+  const n = await pendingHealthLineOrderCount(spaceId, provider)
+  if (n === null) return { ok: false, message: 'Could not check this account right now. Try again.' }
+  if (n === 0) return null
+  return { ok: false, message: `${n === 1 ? 'An order is' : `${n} orders are`} still being paid on this account. Try again once ${n === 1 ? 'it is' : 'they are'} paid or expired.` }
+}
+
 function field(formData: FormData, name: string): string {
   const v = formData.get(name)
   return typeof v === 'string' ? v.trim() : ''
@@ -101,6 +110,8 @@ export async function connectHealthLineAccount(
 ): Promise<ConnectResult> {
   const who = await authorise(slug)
   if (!who) return { ok: false, message: 'Only the owner or an admin of this Space can connect a payment account.' }
+  const busy = await inFlightRefusal(who.spaceId, provider)
+  if (busy) return busy
 
   let keys: Record<string, string>
   let check: ConnectResult
@@ -126,6 +137,8 @@ export async function connectHealthLineAccount(
   if (!still || still.spaceId !== who.spaceId) {
     return { ok: false, message: 'Only the owner or an admin of this Space can connect a payment account.' }
   }
+  const stillBusy = await inFlightRefusal(who.spaceId, provider)
+  if (stillBusy) return stillBusy
 
   const primary = provider === 'nmi' ? keys.securityKey : keys.apiKey
   const saved = await saveHealthLineAccount({
@@ -144,6 +157,8 @@ export async function disconnectHealthLineAccount(slug: string, provider: Health
   const who = await authorise(slug)
   if (!who) return { ok: false, message: 'Only the owner or an admin of this Space can disconnect a payment account.' }
   if (provider !== 'nmi' && provider !== 'opennode') return { ok: false, message: 'Unknown payment account.' }
+  const busy = await inFlightRefusal(who.spaceId, provider)
+  if (busy) return busy
   const removed = await removeHealthLineAccount(who.spaceId, provider)
   if (!removed) return { ok: false, message: 'Could not disconnect. Try again.' }
   revalidatePath(`/spaces/${slug}/settings/payments`)

@@ -435,6 +435,12 @@
       "reason": "The private preview card (EMAIL-125): the picture a founder outreach email shows an organizer of their own private claim draft. The claim token in the path is the credential, the same one that opens /events/claim/<token>. The handler reads the one event behind that token and draws its title, date, place, host and first preview photo ONLY when it is a live private draft (published status, private visibility, unclaimed, not removed, not past expiry, the same gate the claim page uses). Any other token, including one for a published, deleted or expired draft, gets a neutral card with no identity. Read-only, no writes, noindex, five-minute cache.",
       "checked": "2026-12-17",
       "digest": "e4886580bbd24fbf"
+    },
+    "app/api/webhooks/opennode/route.ts": {
+      "verdict": "token-credential",
+      "reason": "OpenNode charge webhook for health-line Bitcoin orders (LIVE-4985). OpenNode sends no session; the credential is hashed_order = HMAC-SHA256(the selling Space's own OpenNode API key, charge id), verified by verifyOpenNodeSignature with a timing-safe compare. The one service-role read before it is unavoidable and narrow: the order id must be a UUID, the row must be a health-line OpenNode order whose provider_txn_id is this charge id, and it returns only the Space id used to open that Space's key; a miss is a 401 that reveals nothing. After the signature, the charge is re-read from OpenNode with the same key and only OpenNode's status and dollar value decide settle or cancel, so a forged or replayed body can at most settle a payment that happened. Proven by app/api/webhooks/opennode/route.test.ts.",
+      "checked": "2026-12-29",
+      "digest": "7d8c64d2f7b3c04e"
     }
   }
 }

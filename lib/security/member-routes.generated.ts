@@ -262,6 +262,7 @@ export const MEMBER_ROUTE_PATTERNS: readonly string[] = [
   "^/on-air$",
   "^/on-air/dispatches$",
   "^/orders$",
+  "^/orders/pay/[^/]+$",
   "^/outreach$",
   "^/pages$",
   "^/pages/canvas$",

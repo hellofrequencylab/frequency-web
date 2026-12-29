@@ -61,6 +61,11 @@ import { cartCheckoutEnabled } from './cart-checkout-flag'
 import { takePaidOutOfStoredCart } from './cart-store'
 import { huntsAfterOrderReturn } from '@/lib/hunts/merch-hooks'
 import { routeCart } from './providers'
+import { liveHealthLineProviders } from './providers/accounts'
+import { envFlag } from '@/lib/env/string'
+
+/** Health-line gateways whose checkout is built. NMI joins with LIVE-4984. */
+const HEALTH_LINE_BUILT: readonly ('nmi' | 'opennode')[] = ['opennode']
 
 function db(): SupabaseClient {
   return createAdminClient()
@@ -178,7 +183,7 @@ type ResolvedCharge =
   | { platformFeeCents: number; sellerStripeAccountId: string | null; source: OrderSource; guestCoversCardFee?: boolean }
   | { error: string }
 
-async function resolveCharge(seller: ProductRow, grossCents: number, source: OrderSource): Promise<ResolvedCharge> {
+async function resolveCharge(seller: ProductRow, grossCents: number, source: OrderSource, healthLine = false): Promise<ResolvedCharge> {
   if (seller.owner_kind === 'platform') {
     return { platformFeeCents: 0, sellerStripeAccountId: null, source }
   }
@@ -238,8 +243,11 @@ async function resolveCharge(seller: ProductRow, grossCents: number, source: Ord
   // LIVE-3782: a practice sandbox never takes money (shop, bookings, Journeys sold from it).
   const sandbox = await sandboxRefusal(seller.owner_space_id)
   if (sandbox) return { error: sandbox }
-  const status = await getConnectStatus(owner.owner_profile_id)
-  if (!status.accountId || !status.ready) return { error: 'This storefront can’t take payment yet.' }
+  // A HEALTH-LINE sale (LIVE-4985) is paid on the Space's OWN gateway account, never a Stripe destination,
+  // so it needs no Stripe payout account. Frequency's fee is the same rung, recorded on the order and
+  // invoiced to the Space monthly (LIVE-4986), because no application fee can ride a non-Stripe charge.
+  const status = healthLine ? null : await getConnectStatus(owner.owner_profile_id)
+  if (status && (!status.accountId || !status.ready)) return { error: 'This storefront can’t take payment yet.' }
   // A standalone (disconnected) Space has left the graph, so it can have NO network-sourced revenue —
   // its source collapses to self (ADR-811 §3), guaranteeing 0% even if a stray referral cookie was set.
   const effective = effectiveOrderSource(source, owner.network_connected)
@@ -247,9 +255,9 @@ async function resolveCharge(seller: ProductRow, grossCents: number, source: Ord
     // A space store's take-rate is 0% on its OWN booking (the hard promise) and the tier's network rate
     // on a sale the collective sourced (ADR-811), keyed on the space plan (Business 5% → Collective 3% → …).
     platformFeeCents: await spaceTakeRateCents(grossCents, owner.plan ?? 'free', effective, seller.owner_space_id),
-    sellerStripeAccountId: status.accountId,
+    sellerStripeAccountId: status?.accountId ?? null,
     source: effective,
-    guestCoversCardFee: guestCardFeeApplies(owner.preferences),
+    guestCoversCardFee: !healthLine && guestCardFeeApplies(owner.preferences),
   }
 }
 
@@ -281,11 +289,29 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
   const products = (data ?? []) as ProductRow[]
   if (products.length !== ids.length) return { error: 'Some items are no longer available.' }
   if (products.some((p) => p.status !== 'active')) return { error: 'Some items are no longer on sale.' }
-  // LIVE-4982: a health-line product never goes to Stripe. Until the Space's own health-line gateway
-  // checkout exists (LIVE-4984, LIVE-4985) a health-line cart refuses here rather than reach Stripe.
-  const route = routeCart(products)
+  // LIVE-4982: a health-line product never goes to Stripe. It is paid on the Space's OWN gateway, picked
+  // on /orders/pay/<id> (LIVE-4985). Only gateways whose checkout is built are offered: OpenNode
+  // (Bitcoin) today; NMI (card) joins with LIVE-4984. No live gateway = the cart refuses, never Stripe.
+  const healthSpaceId = products.find((p) => p.health_line === true)?.owner_space_id ?? null
+  // Off switch first: with HEALTH_LINE_PAYMENTS_ENABLED off, no gateway is live and a health cart refuses.
+  const liveHealth = healthSpaceId && envFlag('HEALTH_LINE_PAYMENTS_ENABLED')
+    ? (await liveHealthLineProviders(healthSpaceId)).filter((p) => HEALTH_LINE_BUILT.includes(p))
+    : []
+  const route = routeCart(products, liveHealth)
   if (!route.ok) return { error: route.error }
-  if (route.provider !== 'stripe') return { error: 'This shop cannot take payment for these items yet.' }
+  const healthLine = route.provider === 'stripe' ? null : route.provider
+  if (healthLine) {
+    // What the health-line checkout takes today: a signed-in buyer, one Space's own products, physical
+    // or digital, no gift card. Each refusal is a plain sentence before any order is written.
+    if (!buyerProfileId) return { error: 'Sign in to buy this.' }
+    if (products.some((p) => p.owner_kind !== 'space' || p.owner_space_id !== healthSpaceId)) {
+      return { error: 'Please check out health items from one shop at a time.' }
+    }
+    if (products.some((p) => p.product_kind !== 'physical' && p.product_kind !== 'digital')) {
+      return { error: 'This item cannot be bought with this checkout yet.' }
+    }
+    if ((input.giftCode || '').trim()) return { error: 'Gift cards cannot be used on health products yet.' }
+  }
 
   // 🔴 WHAT A GUEST MAY BUY (LIVE-396, widened by SCAN-1462). A Journey opens on sign-in through
   // `claim_guest_orders` + `enrolByOrder`. A shop product (physical or digital) is now a guest sale
@@ -472,7 +498,7 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
       sellerSpaceId: g.seller.owner_kind === 'space' ? g.seller.owner_space_id ?? null : null,
     })
     // A gift card's value was already paid for when it was sold, so Frequency's fee is on what the card pays.
-    const charge = await resolveCharge(g.seller, g.grossCents - giftCents, source)
+    const charge = await resolveCharge(g.seller, g.grossCents - giftCents, source, !!healthLine)
     if ('error' in charge) return charge
     priced.push({ seller: g.seller, grossCents: g.grossCents, charge, attributionRef: attributionRef ?? null })
   }
@@ -562,6 +588,8 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
         : networkShare?.attributionRef ?? null,
       currency: cartCurrency,
       status: 'pending',
+      // LIVE-4985: which gateway takes this order. A health-line order is paid on /orders/pay/<id>.
+      payment_provider: healthLine ?? 'stripe',
       shipping: input.shipping ?? {},
       // One destination account on a destination order; none on a split order, whose sellers are paid
       // by transfer against the charge.
@@ -639,6 +667,10 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
     }
   }
   const giftBack = () => giveGiftCardBack(gift?.spaceId ?? null, gift, orderId)
+
+  // A HEALTH-LINE ORDER (LIVE-4985) is paid on Frequency's own pay page, which collects the address and
+  // hands the buyer to the Space's own gateway. No Stripe session is ever made for it.
+  if (healthLine) return { url: `${appUrl()}/orders/pay/${orderId}`, orderId }
 
   // Stripe's own receipt, as a backstop (LIVE-344). The first-party order receipt is what a buyer is
   // meant to read (lib/commerce/order-receipt.ts); this is what still reaches them when that message

@@ -1,6 +1,6 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { sealPaymentKeys } from './seal'
+import { openPaymentKeys, sealPaymentKeys } from './seal'
 
 // HEALTH-LINE GATEWAY ACCOUNTS (LIVE-4983). One row per Space per gateway in
 // commerce_payment_accounts, the Space's OWN NMI or OpenNode account. The table is service-role only
@@ -37,6 +37,29 @@ export async function listHealthLineAccounts(spaceId: string): Promise<HealthLin
       }))
   } catch {
     return []
+  }
+}
+
+/** The Space's LIVE gateways, card first, for routeCart. [] on any error, so a health-line cart refuses. */
+export async function liveHealthLineProviders(spaceId: string | null): Promise<HealthLineProvider[]> {
+  if (!spaceId) return []
+  const rows = await listHealthLineAccounts(spaceId)
+  return (['nmi', 'opennode'] as const).filter((p) => rows.some((r) => r.provider === p && r.status === 'live'))
+}
+
+/** The opened keys of the Space's LIVE account for one gateway. Server only; never sent to a browser. */
+export async function openHealthLineKeys(spaceId: string, provider: HealthLineProvider): Promise<Record<string, string> | null> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from('commerce_payment_accounts')
+      .select('status, sealed_keys')
+      .eq('space_id', spaceId)
+      .eq('provider', provider)
+      .maybeSingle()
+    if (error || !data || data.status !== 'live') return null
+    return openPaymentKeys({ spaceId, provider }, data.sealed_keys)
+  } catch {
+    return null
   }
 }
 
@@ -85,5 +108,21 @@ export async function removeHealthLineAccount(spaceId: string, provider: HealthL
     return !error
   } catch {
     return false
+  }
+}
+
+/** Pending orders that already carry a payment on this gateway. Null when unreadable (callers refuse). */
+export async function pendingHealthLineOrderCount(spaceId: string, provider: HealthLineProvider): Promise<number | null> {
+  try {
+    const { count, error } = await createAdminClient()
+      .from('commerce_orders')
+      .select('id', { count: 'exact', head: true })
+      .eq('owner_space_id', spaceId)
+      .eq('payment_provider', provider)
+      .eq('status', 'pending')
+      .not('provider_txn_id', 'is', null)
+    return error ? null : (count ?? 0)
+  } catch {
+    return null
   }
 }
