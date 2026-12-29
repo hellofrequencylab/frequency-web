@@ -29,9 +29,19 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ path: stri
   const isUploader = !!auth.user && path.startsWith(`${auth.user.id}/`)
 
   if (!isUploader) {
+    // The photo must sit on a post by its own uploader (the folder is their auth id). Without this, a
+    // member could paste someone else's photo path into a public post of their own and re-expose it.
+    const ownerAuthId = path.slice(0, path.indexOf('/'))
+    const { data: owner } = await createAdminClient()
+      .from('profiles')
+      .select('id')
+      .eq('auth_user_id', ownerAuthId)
+      .maybeSingle()
+    if (!owner) return notFound()
     const { data, error } = await supabase
       .from('posts')
       .select('id')
+      .eq('author_id', owner.id)
       .overlaps('media_urls', storedFormsFor(path))
       .is('hidden_at', null)
       .limit(1)
