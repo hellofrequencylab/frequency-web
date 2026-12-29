@@ -190,7 +190,6 @@ In the list of blocks beside the email, press and hold the grip on a block's lef
 
 Words (a heading, text, a quote), pictures (one photo, a banner, a gallery of two or three photos to a row), live cards from your Space (an event, a Circle, a product) and a button or a divider. Every one of them sends, in every theme. A gallery sits side by side on a computer and stacks on a phone; add photos from **Design**, change their order or take one out there, and write one line that describes them. For a Circle or a product card, pick which one in **Design**: the card shows it as it is when the email goes out. The writer shows your email in your Space's theme, with its colors, corners and heading font, so what you see is what people get. Where a theme's link or small grey words would be hard to read, they are darkened just enough to read.
 
-<<<<<<< HEAD
 ### How do I change how a block looks?
 
 Pick the block, then open **Design**. Under its own fields, **Style** sets the look of that one block:
@@ -205,8 +204,6 @@ Pick the block, then open **Design**. Under its own fields, **Style** sets the l
 
 What you see in the writer is what people get. **Edit and crop** saves a new copy of the photo, so the original stays in your photos.
 
-=======
->>>>>>> origin/main
 ### Why are some people left out of the count?
 
 People who unsubscribed, muted that kind of email, or whose address bounced are skipped. The count tells you how many were left out for each reason.
