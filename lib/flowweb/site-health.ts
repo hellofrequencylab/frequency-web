@@ -73,10 +73,14 @@ function ticketRoute(pageUrl: string | null): string | null {
 }
 
 /**
- * Pages whose next segment is a bearer token (ticket passes, claim, RSVP and invite links). A token in a
+ * Pages whose next segment is a bearer token or code (ticket and seat passes, claim, RSVP, join and invite
+ * links, meet and hunt codes; the parent of every [token] and [code] route under app). A token in a
  * bug report's page would let anyone holding the support signal open that page, so it never leaves.
  */
-const TOKEN_PARENTS = new Set(['ticket', 'claim', 'rsvp', 'c', 'card', 'find-a-time', 'team-invite', 'private', 'calendar'])
+const TOKEN_PARENTS = new Set([
+  'ticket', 'seat', 'claim', 'invite', 'team-invite', 'join', 'rsvp', 'c', 'o', 'i', 'p', 'card', 'meet',
+  'find-a-time', 'private', 'calendar',
+])
 
 /** A long segment that is not a plain hyphenated slug, such as a hex or base64url token. */
 function looksLikeToken(seg: string): boolean {
