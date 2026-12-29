@@ -137,6 +137,8 @@ export async function connectHealthLineAccount(
   if (!still || still.spaceId !== who.spaceId) {
     return { ok: false, message: 'Only the owner or an admin of this Space can connect a payment account.' }
   }
+  const stillBusy = await inFlightRefusal(who.spaceId, provider)
+  if (stillBusy) return stillBusy
 
   const primary = provider === 'nmi' ? keys.securityKey : keys.apiKey
   const saved = await saveHealthLineAccount({
