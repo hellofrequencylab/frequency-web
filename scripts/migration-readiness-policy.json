@@ -14291,6 +14291,82 @@
         "Real local service, anon and authenticated Quest support API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6972,
+      "expiresAt": "2027-01-05T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270406120000_private_calendar_feed_revoke_on_leave.sql",
+          "sha256": "d0ab01ec3335c7653214713a96a052693b2bbfc0a84897f1e92f6f7edd93f03c"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/api/cron/signup-lead-recovery/route.test.ts",
+          "status": "modified",
+          "sha256": "0ef11d58e268a176decfd1ae363dc1794d61df663e5e52299ef1c2e270ffbdaa",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/SEC-084.json",
+          "status": "added",
+          "sha256": "f806f43d3224f397e1b22317f924ae9c1c6f03bb50c389a56826120596a31cee",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/crm/signup-lead-recovery.test.ts",
+          "status": "modified",
+          "sha256": "ad8b30ef72898f35aa84caefb2520ac28aed0ae9d354bfa62c869d0c01f1b515",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/crm/signup-lead-recovery.ts",
+          "status": "modified",
+          "sha256": "561a85ac05c9b9daf7f08ad4a1903b632c1f0ca6a4f1ce1b763e3b5af68364a6",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/SEC-084.mjs",
+          "status": "added",
+          "sha256": "8b7ca86d246ad61eaafa4f2d96b769c5bdf341201861b7cbd0ccb8a294f7ff2e",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270406120000_private_calendar_feed_revoke_on_leave.sql",
+          "status": "added",
+          "sha256": "d0ab01ec3335c7653214713a96a052693b2bbfc0a84897f1e92f6f7edd93f03c",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/tests/private_calendar_feed_revoke_on_leave.test.sql",
+          "status": "added",
+          "sha256": "1325baf160fc098106cefb052df4d00e7274449f39161c6e7c0c3d5a8bb0c7cd",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "63633c0f20e011bd09196fdb3aae916cee6e87e7fad0f07410298743331e9946",
+      "apiAcceptanceStep": "Real local service, anon and authenticated room API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated room API acceptance",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Real local service, anon and authenticated analytics experiment API acceptance",
+        "Real local service, anon and authenticated growth API acceptance",
+        "Real local service, anon and authenticated Quest support API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }
