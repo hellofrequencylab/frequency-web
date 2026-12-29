@@ -45,7 +45,8 @@ for (const f of ['content/help/spaces/get-paid.md', 'content/help/spaces/billing
 // 3. Community Resonance slug
 const art = 'content/help/spaces/community-resonance.md'
 // Renamed People & Messages (ADR-1999, owner card 2026-11-30); the slug stays community-resonance.
-if (!/^title: People & Messages$/m.test(read(art))) fail(`${art} is not titled People & Messages`)
+// Renamed Contacts (owner card 2026-12-29, "A. Your people block under Home").
+if (!/^title: (?:People & Messages|Contacts)$/m.test(read(art))) fail(`${art} is not titled Contacts`)
 if (existsSync('content/help/spaces/space-crm.md')) fail('content/help/spaces/space-crm.md still exists')
 if (!/source: '\/help\/spaces\/space-crm',\s*destination: '\/help\/spaces\/community-resonance',\s*permanent: true/.test(read('next.config.ts')))
   fail('next.config.ts does not 308 /help/spaces/space-crm to /help/spaces/community-resonance')

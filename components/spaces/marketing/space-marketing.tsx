@@ -14,8 +14,8 @@ import { EmailBody } from '@/app/(main)/spaces/[slug]/settings/email/email-body'
 // THE SPACE MARKETING TAB. Email is the Email app (/spaces/<slug>/email): with the app open to this viewer the tab
 // opens it (EMAIL-199). Otherwise (a plan-locked Space) the tab reads the Email lock, the one thing the old Email
 // body still draws, with the other marketing tools as link-box CARDS below it (EMAIL-211: the old marketing
-// dashboard and its composer popup are gone). Header grammar as before: eyebrow "People & Messages" + the
-// Send-iconed "Marketing" H1. No pill sub-nav.
+// dashboard and its composer popup are gone). Header grammar: eyebrow "Your people" + the Send-iconed "Email" H1
+// (owner 2026-12-29: the menu row is Email, so the page is too). No pill sub-nav.
 //
 // This is a Server Component. Voice canon: no em dashes.
 
@@ -83,12 +83,12 @@ export async function SpaceMarketing({
     })
     .filter((t): t is { id: string; href: string } => t !== null)
 
-  const description = 'Email for your own contacts lives in Email. Your other marketing tools are below.'
+  const description = 'Email for your own contacts. Your other reach tools are below.'
   // Under the Frequency design (SITE_DESIGN, build-time) the tab wears the admin shell's page frame: the
   // same eyebrow, title and description as the design's head, around the same body.
   const frame = (body: React.ReactNode) =>
     SITE_DESIGN === 'frequency' ? (
-      <AdminPageFrame kicker="People & Messages" title="Marketing" meta={description}>
+      <AdminPageFrame kicker="Your people" title="Email" meta={description}>
         {body}
       </AdminPageFrame>
     ) : (
@@ -99,11 +99,11 @@ export async function SpaceMarketing({
     )
   const header = (
     <PageHeading
-      eyebrow="People & Messages"
+      eyebrow="Your people"
       title={
         <span className="inline-flex items-center gap-2">
           <Send className="h-5 w-5 shrink-0 text-primary-strong" aria-hidden />
-          Marketing
+          Email
         </span>
       }
       description={description}
@@ -116,7 +116,7 @@ export async function SpaceMarketing({
         {marketingModuleIds.includes('space.comms') && <EmailBody slug={slug} />}
         {tools.length > 0 && (
           <div>
-            <SectionHeader title="Marketing tools" />
+            <SectionHeader title="Reach tools" />
             <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {tools.map((t) => (
                 <MarketingToolCard key={t.id} id={t.id} href={t.href} />

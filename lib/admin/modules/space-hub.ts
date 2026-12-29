@@ -43,8 +43,11 @@ export const SPACE_HUB_SECTIONS: readonly { key: SpaceHubSection; label: string;
   // "Resonance", which is also the feed sort and the match header inside the tab (ADR-1745).
   // Each blurb names what the tab's catalog rows actually hold (ADR-1745 audit): lead capture and
   // automation sit on this tab, not Marketing, and no Space tool sells tickets (events do).
-  { key: 'resonance', label: 'People & Messages', blurb: 'Your people and every conversation: pipeline, contacts, the inbox, lead capture, and automation.' },
-  { key: 'marketing', label: 'Marketing', blurb: 'Reach and grow: email, its design and style, QR codes, and your reach across the network.' },
+  // CONTACTS and EMAIL (owner 2026-12-29, card "A. Your people block under Home": "People & Messages is not the
+  // right name"). The tab holds the people; the inbox is the Messages row and email is the Email app. The
+  // marketing tab opens the Email app, so it wears that name.
+  { key: 'resonance', label: 'Contacts', blurb: 'Your people: contacts, the pipeline, lead capture, capture links, and cards shared with the team.' },
+  { key: 'marketing', label: 'Email', blurb: 'Write, send and automate email to your people, and see how it does.' },
   { key: 'offerings', label: 'Money', blurb: 'Getting paid, and everything your space sells: bookings, memberships, donations, and the shop.' },
   { key: 'programs', label: 'Content', blurb: 'What your space teaches and hosts: the calendar, practices, journeys, circles, recordings, and images.' },
   { key: 'settings', label: 'Profile & Settings', blurb: 'Your identity and brand, team and collaborators, reviews, plan and billing, and the danger zone.' },
@@ -87,8 +90,8 @@ export function isSettingsModule(module: SpaceModule): boolean {
 /** The display name for each section (including the header-level Profile & Settings surface). */
 export const SPACE_HUB_SECTION_LABEL: Record<SpaceHubSection, string> = {
   dashboard: 'Home',
-  resonance: 'People & Messages',
-  marketing: 'Marketing',
+  resonance: 'Contacts',
+  marketing: 'Email',
   offerings: 'Money',
   programs: 'Content',
   settings: 'Profile & Settings',

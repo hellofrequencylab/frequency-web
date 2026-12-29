@@ -23,25 +23,41 @@ describe('hrefScore', () => {
 
 describe('the Space console sidebar', () => {
   const items = spaceNavItems('royal-temple', true)
-  // Calendar right under Home: owner 2026-11-29, "let's drop it right under Home on the left menu."
+  // Email first under Home (owner 2026-12-29, card "A. Your people block under Home"): Email, Messages and
+  // Contacts lead, then Calendar, Projects and Content. This moves Calendar off "right under Home" (2026-11-29).
   // Projects under Calendar, and no Deals row: owner 2026-12-01, "I told you to roll everything into Projects.
   // Deals are just a thing you can do with Projects".
-  it('is Today, Home, Calendar, Projects, the two public pages, then the hub tabs in four groups', () => {
-    expect(items.map((i) => i.key)).toEqual(['today', 'dashboard', 'calendar', 'plans', 'editor', 'spotlight', 'resonance', 'programs', 'offerings', 'marketing', 'checkin', 'settings'])
-    expect(items.map((i) => i.group)).toEqual([undefined, undefined, undefined, undefined, 'Your public pages', 'Your public pages', 'Run', 'Run', 'Money and reach', 'Money and reach', 'Your Space', 'Your Space'])
+  it('is Today, Home, then Your people, Your work, the public pages, Money and reach, and Your Space', () => {
+    expect(items.map((i) => i.key)).toEqual(['today', 'dashboard', 'email', 'messages', 'resonance', 'calendar', 'plans', 'programs', 'editor', 'spotlight', 'offerings', 'reach', 'checkin', 'settings'])
+    expect(items.map((i) => i.group)).toEqual([undefined, undefined, 'Your people', 'Your people', 'Your people', 'Your work', 'Your work', 'Your work', 'Your public pages', 'Your public pages', 'Money and reach', 'Money and reach', 'Your Space', 'Your Space'])
+    expect(items.find((i) => i.key === 'resonance')?.label).toBe('Contacts')
+    expect(items.some((i) => i.label === 'People & Messages' || i.label === 'Marketing')).toBe(false)
   })
-  // Owner 2026-11-29, decision card "Yes, Today replaces one slot": Today joins the phone bar and Programs moves to More.
-  it('puts Today, Home, Community and Money in the phone bar, and Programs in More', () => {
+  it('puts Today, Home, Email and Contacts in the phone bar, and Money in More', () => {
     const { tabs, more } = phoneSlots(items)
-    expect(tabs.map((t) => t.phoneLabel)).toEqual(['Today', 'Home', 'Community', 'Money'])
-    expect(more.some((m) => m.key === 'programs')).toBe(true)
+    expect(tabs.map((t) => t.phoneLabel)).toEqual(['Today', 'Home', 'Email', 'Contacts'])
+    expect(more.some((m) => m.key === 'offerings')).toBe(true)
+  })
+  it('lights Email across the Email app and its old addresses, and Messages on the inbox', () => {
+    expect(items.find((i) => i.key === 'email')).toMatchObject({ href: '/spaces/royal-temple/email' })
+    for (const page of ['email', 'email/emails', 'email/sequences', 'marketing', 'settings/email']) {
+      expect(activeNav(items, `/spaces/royal-temple/${page}`, q()).item?.key).toBe('email')
+    }
+    expect(activeNav(items, '/spaces/royal-temple/manage', q('section=marketing')).item?.key).toBe('email')
+    expect(activeNav(items, '/spaces/royal-temple/email/messages', q()).item?.key).toBe('messages')
+    expect(activeNav(items, '/spaces/royal-temple/crm/conversations', q()).item?.key).toBe('messages')
+  })
+  it('gives QR codes, Your reach and Collective listings a Reach row', () => {
+    for (const page of ['settings/qr', 'settings/reach', 'settings/cross-listing']) {
+      expect(activeNav(items, `/spaces/royal-temple/${page}`, q()).item?.key).toBe('reach')
+    }
   })
   it('puts Spotlight up with the page editor, and lights it on its own page', () => {
     expect(items.find((i) => i.key === 'spotlight')).toMatchObject({ href: '/spaces/royal-temple/manage/spotlight' })
     expect(activeNav(items, '/spaces/royal-temple/manage/spotlight', q()).item?.key).toBe('spotlight')
     expect(spaceNavItems('royal-temple', false).some((i) => i.key === 'spotlight')).toBe(true)
   })
-  it('gives Calendar its own row under Home, lit on the calendar desk', () => {
+  it('gives Calendar its own row, lit on the calendar desk', () => {
     expect(items.find((i) => i.key === 'calendar')).toMatchObject({ href: '/spaces/royal-temple/settings/calendar' })
     expect(activeNav(items, '/spaces/royal-temple/settings/calendar', q()).item?.key).toBe('calendar')
     expect(spaceNavItems('royal-temple', false).some((i) => i.key === 'calendar')).toBe(true)

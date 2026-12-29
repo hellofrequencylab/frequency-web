@@ -1,0 +1,15 @@
+{
+  "id": "LIVE-2569",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e \"const fs=require('fs');const s=fs.readFileSync('components/frequency/admin/space-console.tsx','utf8');const q=fs.readFileSync('components/spaces/manage-quick-links.tsx','utf8');if(!/key: 'calendar', label: 'Calendar', href: .{0,12}settings\\/calendar/.test(s)||!/\\{ \\.\\.\\.calendar, group: NAV_GROUP\\.work \\}/.test(s)){console.error('LIVE-2569: Calendar has no row of its own');process.exit(1)}if(!/label: 'Space Editor'/.test(q)){console.error('LIVE-2569: the Manage shortcut does not read Space Editor');process.exit(1)}\"",
+      "checked": "2026-12-29",
+      "evidence": "Calendar keeps its own row in the Space menu; since ADR-2051 it leads Your work under the Your people block (Email, Messages, Contacts), no longer right under Home."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-29 (LIVE-4980, ADR-2051): Calendar keeps its own row in the Space menu; since ADR-2051 it leads Your work under the Your people block (Email, Messages, Contacts), no longer right under Home. The probe follows the owner's 12-29 menu ruling."
+  },
+  "wave": "W7"
+}

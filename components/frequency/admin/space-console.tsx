@@ -51,17 +51,21 @@ const SECTION_ICON: Record<SpaceHubSection, FqIconName> = {
  *  give up (its alternative put Marketing in the bar and Programs in More), and its one daily phone door, the
  *  Calendar (lib/spaces/console-thumb.ts, LIVE-704), now has its own row outside the tab. Community (people,
  *  CRM) and Money (Shop orders, Check in) still hold daily phone doors. */
+// EMAIL ON THE BAR (owner 2026-12-29, card "A. Your people block under Home"): the bar is Today, Home, Email,
+// Contacts, More. Money moves into the More sheet with the rest.
 const PHONE_SLOT: Partial<Record<SpaceHubSection, { label: string; slot: number }>> = {
   dashboard: { label: 'Home', slot: 1 },
-  resonance: { label: 'Community', slot: 2 },
-  offerings: { label: 'Money', slot: 3 },
+  resonance: { label: 'Contacts', slot: 3 },
 }
 
-/** The sidebar's headings, top to bottom. Every row sits under one: what you show people, who and what you
- *  run, how the money and the reach work, and the Space itself. Home sits above them, alone. */
+/** The sidebar's headings, top to bottom. Today and Home sit above them, alone. Then the people you talk to
+ *  (Email, Messages, Contacts), the work you run, what you show people, how the money and the reach work, and
+ *  the Space itself (owner 2026-12-29, card "A. Your people block under Home": "We have this extensive email
+ *  system, and we need to have that up front"). */
 const NAV_GROUP = {
+  people: 'Your people',
+  work: 'Your work',
   public: 'Your public pages',
-  run: 'Run',
   grow: 'Money and reach',
   space: 'Your Space',
 } as const
@@ -117,17 +121,55 @@ export function spaceNavItems(slug: string, editor: boolean): AdminNavItem[] {
   const editorDoor: AdminNavItem[] = editor
     ? [{ key: 'editor', label: 'Page editor', href: siteAdminHandoffPath(slug, 'editor'), icon: 'page', external: true, group: NAV_GROUP.public }]
     : []
+  // EMAIL (owner 2026-12-29): the Email app has its own row, first under Home. It was hidden behind a Marketing
+  // row that redirected into the app. A Space whose plan has no email still gets the row: the old Email pages
+  // show the plan lock. The Marketing tab's own address stays lit here, since it opens the same app.
+  const email: AdminNavItem = {
+    key: 'email',
+    label: 'Email',
+    href: `${base}/email`,
+    icon: 'send',
+    group: NAV_GROUP.people,
+    phone: { label: 'Email', slot: 2 },
+    match: [`${base}/manage?section=marketing`, `${base}/marketing`, `${base}/settings/email`, `${base}/settings/email-style`],
+  }
+  // MESSAGES: every reply, site chat, contact form and booking in one inbox. It opens through the Conversations
+  // door, which forwards into the Email app's Messages screen when the app is open and keeps its lock otherwise.
+  // Messages is its own row, so the Email row's /email prefix must not claim it (a longer match wins).
+  const messages: AdminNavItem = {
+    key: 'messages',
+    label: 'Messages',
+    href: `${base}/crm/conversations`,
+    icon: 'message',
+    group: NAV_GROUP.people,
+    match: [`${base}/email/messages`],
+  }
+  // CONTACTS (was People & Messages): the people, lead capture, capture links and Automation rules. The inbox moved
+  // to Messages.
+  const contacts: AdminNavItem = { ...row('resonance', NAV_GROUP.people), match: (tab.get('resonance')!.match ?? []).filter((m) => m !== `${base}/crm/conversations`) }
+  // REACH: QR codes, Your reach and Collective listings. They were cards on the Marketing tab, which now opens
+  // Email, so they get a row of their own again.
+  const reach: AdminNavItem = {
+    key: 'reach',
+    label: 'Reach',
+    href: `${base}/settings/qr`,
+    icon: 'qr',
+    group: NAV_GROUP.grow,
+    match: [`${base}/settings/reach`, `${base}/settings/cross-listing`],
+  }
   return [
     today,
     tab.get('dashboard')!,
-    calendar,
-    plans,
+    email,
+    messages,
+    contacts,
+    { ...calendar, group: NAV_GROUP.work },
+    { ...plans, group: NAV_GROUP.work },
+    row('programs', NAV_GROUP.work),
     ...editorDoor,
     spotlight,
-    row('resonance', NAV_GROUP.run),
-    row('programs', NAV_GROUP.run),
     row('offerings', NAV_GROUP.grow),
-    row('marketing', NAV_GROUP.grow),
+    reach,
     checkin,
     row('settings', NAV_GROUP.space),
   ]

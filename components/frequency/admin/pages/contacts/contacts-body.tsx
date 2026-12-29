@@ -96,7 +96,7 @@ export async function FqContactsBody({
   return (
     <AdminPageBody>
       <AdminHead
-        kicker="People through the door"
+        kicker="Your people"
         title="Contacts"
         meta={`${n(rows.length)} ${rows.length === 1 ? 'person' : 'people'} · ${n(health.weeklyActive)} active this week`}
         actions={

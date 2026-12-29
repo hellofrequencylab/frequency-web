@@ -65,7 +65,7 @@ export default async function SpaceQrPage({
 
   if (featureLocked) {
     return (
-      <ConsoleFocusTemplate back={consoleBack(slug, 'marketing')} actions={libraryLink} eyebrow={brandName} title="QR codes" description="The codes for this space.">
+      <ConsoleFocusTemplate back={consoleBack(slug, 'dashboard')} actions={libraryLink} eyebrow={brandName} title="QR codes" description="The codes for this space.">
         <QrBody slug={slug} />
       </ConsoleFocusTemplate>
     )
@@ -73,7 +73,7 @@ export default async function SpaceQrPage({
 
   return (
     <ConsoleFocusTemplate
-      back={consoleBack(slug, 'marketing')}
+      back={consoleBack(slug, 'dashboard')}
       actions={libraryLink}
       eyebrow={brandName}
       title="QR codes"

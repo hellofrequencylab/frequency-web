@@ -123,8 +123,12 @@ Funnel is a tab of Funnels (`/pages/sequences?tab=default`); `/pages/splash` 301
 catalog row.
 
 **Space console** (`SPACE_HUB_SECTIONS` in `lib/admin/modules/space-hub.ts` over `SPACE_MODULES`):
-Home · People & Messages · Marketing · Money · Content · Profile & Settings,
-plus the website editor door. A row declares its tab in `SpaceModule.hub`; the tab's cards are its links.
+Home · Contacts · Email · Money · Content · Profile & Settings,
+plus the website editor door. The sidebar (`spaceNavItems`, `components/frequency/admin/space-console.tsx`) reads
+Today, Home, then **Your people** (Email, Messages, Contacts), **Your work** (Calendar, Projects, Content), Your
+public pages, Money and reach (Money, Reach), Your Space (Check in, Profile & Settings) ([ADR-2051](DECISIONS.md)).
+The Email row opens the Email app; Messages opens the one inbox; Reach holds QR codes, Your reach and Collective
+listings. The phone bar is Today, Home, Email, Contacts, More. A row declares its tab in `SpaceModule.hub`; the tab's cards are its links.
 Content holds six cards by default and eight once an owner switches on Airwaves and Loom
 Studio (ADR‑796 advanced tools). "Your reach" sits on Marketing beside Reach, nested under the Reach box
 (ADR‑1746, amending ADR‑1313's placement on Content).

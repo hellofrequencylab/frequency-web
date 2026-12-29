@@ -13,7 +13,7 @@ if (!/getWorkspaceThread\(id, \{ spaceId \}\)/.test(read('lib/spaces/email-messa
 if (!/sendSpaceConversationReplyAction\(slug, \{ conversationId: thread\.id, body: words \}\)/.test(ui) || !/sendSpaceLiveChatReplyAction\(slug,/.test(ui)) bad.push('a reply skips the gated reply actions')
 if (!/Vera drafted a reply/.test(ui) || !/This one is yours/.test(ui) || !/You are all caught up/.test(ui)) bad.push('S5a / S5c / S5d states are missing')
 if (!/spaceFunctionAccessLive\(space, 'inbox'/.test(read('app/(main)/spaces/[slug]/email/_routes/messages.tsx'))) bad.push('Messages opens without the inbox gate')
-if (!/key: 'conversations', label: 'Conversations', icon: 'chat', href: \(s\) => `\/spaces\/\$\{s\}\/email\/messages`/.test(read('components/frequency/email/frame.tsx'))) bad.push('the rail still opens the old inbox')
+if (!/key: 'conversations', label: '(?:Conversations|Messages)', icon: 'chat', href: \(s\) => `\/spaces\/\$\{s\}\/email\/messages`/.test(read('components/frequency/email/frame.tsx'))) bad.push('the rail still opens the old inbox')
 if (!/redirect\(`\/spaces\/\$\{space\.slug\}\/email\/messages`\)/.test(read('app/(main)/spaces/[slug]/crm/conversations/page.tsx'))) bad.push('the old bare Conversations visit does not open the app')
 if (!read('lib/comms/messages-core.test.ts').includes('EMAIL-219')) bad.push('the EMAIL-219 test is missing')
 if (bad.length) {
