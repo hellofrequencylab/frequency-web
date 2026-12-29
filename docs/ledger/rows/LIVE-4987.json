@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4987",
+  "title": "Get paid lists every way a buyer can pay the Space today, read from Stripe, with PayPal and Venmo and Health line and Bitcoin as one row each",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/payments/payments-body.tsx",
+    "ref": "Owner 2026-12-29: payments must be robust and super simple, killer gateways for Space owners plus crypto; card 'Yes, all three layers'"
+  },
+  "detail": "Step 1 of the payment strategy (https://claude.ai/artifact/UcRYRmsyeZQAM3skoAkbzj). Stripe already switches extra methods onto connected accounts (prod 12-29: Cash App Pay and Affirm active on House of Fates, inactive on danieltyack; Klarna and Link active on all ready accounts; platform has no crypto or ACH yet). Owners had no way to see this. lib/billing/payment-ways.ts maps capabilities to buyer words (card with Apple and Google Pay, Link, Cash App Pay, Klarna, Affirm, ACH, USDC), on only when the capability is active; the Get paid page gains 'Ways people can pay you' with the Stripe row and one row each for the two layers still to come. Help get-paid.md explains it.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4987.mjs",
+    "checked": "2026-12-29",
+    "evidence": "Passes: payments-body.tsx draws Ways people can pay you from lib/billing/payment-ways.ts (on only when the capability is active), help get-paid.md explains it. Fails on main (no band, no module)."
+  },
+  "wave": "W7",
+  "closed": "2026-12-29"
+}

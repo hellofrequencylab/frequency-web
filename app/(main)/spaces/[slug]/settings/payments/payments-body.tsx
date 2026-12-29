@@ -7,6 +7,7 @@ import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { getConnectStatus, payoutsLive } from '@/lib/billing/connect'
+import { loadAccountCapabilities, paymentWaysFromCapabilities } from '@/lib/billing/payment-ways'
 import { resolvedNetworkRate, spaceNetworkBps } from '@/lib/billing/fees'
 import { isNetworkConnected } from '@/lib/pricing/network-world'
 import { spaceCanTakePayments } from '@/lib/pricing/payments-gate'
@@ -90,6 +91,17 @@ export async function PaymentsBody({ slug }: { slug: string }) {
         </p>
         <Suspense fallback={<BandSkeleton />}>
           <PathsBand space={space} viewerProfileId={viewerProfileId} staffViewing={staffViewing} />
+        </Suspense>
+      </section>
+
+      {/* BAND 2b (LIVE-4987) — every way a buyer can pay this Space, in buyer words, one row per layer. */}
+      <section className="mb-10">
+        <SectionHeader title="Ways people can pay you" />
+        <p className="-mt-2 mb-4 text-body-sm text-muted">
+          Buyers see one checkout and pick how to pay. Every sale lands in the same Orders list.
+        </p>
+        <Suspense fallback={<BandSkeleton />}>
+          <PaymentWaysBand space={space} />
         </Suspense>
       </section>
 
@@ -289,6 +301,46 @@ async function CardFeeBand({ space, slug, viewerProfileId }: { space: Space; slu
         </form>
       )}
     </div>
+  )
+}
+
+/** BAND 2b (LIVE-4987). Layer 1 reads the owner's Stripe capabilities, so a way shows as on only when
+ *  Stripe has switched it on for this account. Layers 2 and 3 are one row each until they are built. */
+async function PaymentWaysBand({ space }: { space: Space }) {
+  const ownerId = space.ownerProfileId ?? null
+  const owner = ownerId ? await getConnectStatus(ownerId) : null
+  const caps = owner?.ready ? await loadAccountCapabilities(owner.accountId) : null
+  const ways = paymentWaysFromCapabilities(caps)
+  return (
+    <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+      <li className="px-4 py-3">
+        <p className="text-body-sm font-semibold text-text">Stripe</p>
+        <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
+          {ways.map((w) => (
+            <li key={w.key} className="flex items-center gap-1.5 text-body-sm text-muted">
+              {w.on ? (
+                <Check className="h-4 w-4 text-primary-strong" aria-hidden />
+              ) : (
+                <Minus className="h-4 w-4 text-subtle" aria-hidden />
+              )}
+              <span className={w.on ? 'text-text' : undefined}>{w.label}</span>
+              <span className="sr-only">{w.on ? 'on' : 'not on yet'}</span>
+            </li>
+          ))}
+        </ul>
+        {!owner?.ready && (
+          <p className="mt-2 text-body-sm text-muted">These switch on once your payout account is set up.</p>
+        )}
+      </li>
+      <li className="flex items-center justify-between gap-3 px-4 py-3">
+        <span className="text-body-sm font-semibold text-text">PayPal and Venmo</span>
+        <span className="text-body-sm text-muted">Coming soon</span>
+      </li>
+      <li className="flex items-center justify-between gap-3 px-4 py-3">
+        <span className="text-body-sm font-semibold text-text">Health line and Bitcoin</span>
+        <span className="text-body-sm text-muted">Coming soon</span>
+      </li>
+    </ul>
   )
 }
 
