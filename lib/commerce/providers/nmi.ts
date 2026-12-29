@@ -35,7 +35,8 @@ function parseSaleResponse(body: string): SaleResult {
   const code = r.get('response')
   const txn = (r.get('transactionid') ?? '').trim()
   if (code === '1' && /^\d{4,40}$/.test(txn)) return { kind: 'approved', transactionId: txn }
-  if (code === '2' || code === '3') return { kind: 'declined', message: plain(r.get('responsetext')) }
+  if (code === '2') return { kind: 'declined', message: plain(r.get('responsetext')) }
+  // 3 is a gateway error: NMI may still have charged the card, so it is never a safe decline.
   return { kind: 'unknown' }
 }
 
