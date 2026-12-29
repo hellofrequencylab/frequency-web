@@ -53,7 +53,7 @@ const PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const
 const MAX_RECENT = 20
 
 /** The page a ticket was filed from, as a path with ids folded, so a member's own URL never leaves. */
-export function ticketRoute(pageUrl: string | null): string | null {
+function ticketRoute(pageUrl: string | null): string | null {
   if (!pageUrl) return null
   let path: string
   try {
