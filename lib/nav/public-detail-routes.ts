@@ -19,6 +19,8 @@
 //
 // PURE (no server imports) so the layout and the drift guard can both read the same list.
 
+import { isGuestEventPath } from './member-event-rewrite'
+
 /** The route families a signed-out visitor may view inside (main). DETAIL routes only: the index
  *  pages (/store, /market) stay members-only and carry their own noindex, and any deeper sub-route
  *  (/manage, /edit) must never match. */
@@ -35,8 +37,9 @@ export const PUBLIC_DETAIL_PATTERNS: readonly RegExp[] = [
   /^\/spaces\/[^/]+\/podcasts\/[^/]+$/,
 ]
 
-/** Whether a path is one of the sitemap-advertised public detail pages. */
+/** Guest links can reach their own page-level checks without signing in.
+ *  Keep these private, unindexed links separate from the sitemap patterns. */
 export function isAnonPublicDetail(p: string | null): boolean {
   if (!p) return false
-  return PUBLIC_DETAIL_PATTERNS.some((re) => re.test(p))
+  return isGuestEventPath(p) || PUBLIC_DETAIL_PATTERNS.some((re) => re.test(p))
 }
