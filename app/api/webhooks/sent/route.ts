@@ -17,6 +17,7 @@
 import { NextResponse } from 'next/server'
 import { recordGlobalStop, recordSmsRestart } from '@/lib/crm/contact-consent'
 import { verifySentSignature } from '@/lib/webhook-verify'
+import { log } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -46,9 +47,12 @@ async function stop(phone: string): Promise<void> {
   try {
     await recordGlobalStop({ phone, reason: 'stop_reply', source: 'sms_webhook' })
   } catch (err) {
-    console.error(
-      `[sent-webhook] recordGlobalStop failed for ${phone}: ${err instanceof Error ? err.message : String(err)}`,
-    )
+    // Structured fields (JSON-escaped, so a crafted value cannot forge a log line) and only the
+    // number's last four digits: a phone number is personal data and the runtime log is not the CRM.
+    log.error('webhook.sent.global_stop_failed', {
+      phone_tail: phone.replace(/\D/g, '').slice(-4),
+      error: err instanceof Error ? err.message : String(err),
+    })
   }
 }
 
@@ -104,9 +108,12 @@ export async function POST(req: Request) {
 
   // ── Delivery status (delivered, failed, filtered) ─────────────────────────
   if (type.startsWith('message.')) {
-    console.info(
-      `[sent-webhook] ${type} id=${str(data.message_id) || 'unknown'} status=${str(data.message_status) || 'n/a'} channel=${str(data.channel) || 'n/a'}`,
-    )
+    log.info('webhook.sent.status', {
+      type: type.slice(0, 64),
+      id: str(data.message_id).slice(0, 128) || 'unknown',
+      status: str(data.message_status).slice(0, 64) || 'n/a',
+      channel: str(data.channel).slice(0, 64) || 'n/a',
+    })
     return ack('status')
   }
 

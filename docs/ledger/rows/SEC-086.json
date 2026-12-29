@@ -1,0 +1,15 @@
+{
+  "id": "SEC-086",
+  "title": "SMS webhook logs keep phone numbers out, and the mobile app's semver and terser are patched",
+  "status": "done",
+  "priority": "P2",
+  "lane": "hygiene",
+  "size": "S",
+  "detail": "Triaged 2026-12-29 by the FlowWeb web department from the open GitHub code scanning and Dependabot alerts. The Twilio and Sent SMS webhooks wrote whole phone numbers and raw payload values into free-text log lines (CodeQL js/log-injection 357, 358, 584, 585): they now log structured fields through lib/log.ts, which JSON-escapes every value, and keep only a phone number's last four digits. The mobile lockfile now resolves semver 6.3.2 and 7.8.6 and terser 5.51.4 through pnpm overrides (Dependabot 104, 117, 118). The other medium alerts were checked and are not exploitable: ids logged in crew-space-sync and listing-restored-notice, the device log lines already stripped of control characters, image previews in field-control, a same-origin fetch in recording-block-embed, and scripts/ that only run by hand. Dependabot 77 (zod 3) is already fixed by patches/zod@3.25.76.patch. The css-what alerts need a major upgrade inside Expo's build tooling and stay open.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-086.mjs"
+  },
+  "closed": "2026-12-29",
+  "wave": "W7"
+}
