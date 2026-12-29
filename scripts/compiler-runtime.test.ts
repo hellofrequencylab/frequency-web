@@ -1,3 +1,4 @@
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import { supportsCompilerStartup } from './lib/compiler-startup-node.mjs'
 import { compilerArgs, compilerQueues, planCommand } from './lib/compiler-startup-args.mjs'
@@ -48,5 +49,24 @@ it('keeps the compiler bridge pinned to the two verified Node runtimes', () => {
   expect(supportsCompilerStartup('22.24.0')).toBe(true)
   for (const unknown of ['22.23.3', '22.23.5', '22.24.0-rc.0', '22.24.1', '22.25.0', '24.0.0']) {
     expect(supportsCompilerStartup(unknown), unknown).toBe(false)
+  }
+})
+
+it.skipIf(process.platform === 'win32')('optimizes only the opened regular script and does not follow a replacement symlink', () => {
+  const dir = mkdtempSync('scripts/plan-read-')
+  const file = dir + '/entry.mjs'
+  try {
+    writeFileSync(file, source)
+    const plan = () => planCommand('node ' + file)
+    expect(plan().args).toEqual(compilerArgs([file], source))
+    writeFileSync(dir + '/other.mjs', source)
+    rmSync(file)
+    symlinkSync('other.mjs', file)
+    expect(plan()).toEqual({ args: [file], renderBytes: 0 })
+    rmSync(file)
+    mkdirSync(file)
+    expect(plan()).toEqual({ args: [file], renderBytes: 0 })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
   }
 })
