@@ -57,7 +57,7 @@ export function JourneyBoard({
 }: {
   practices: Practice[]
   /** Practices started but not finished today (a partial timed log). Each renders a
-   *  "Continue Practice" row that resumes the right timer where the member left off. */
+   *  "Continue practice" row that resumes the right timer where the member left off. */
   partials?: PartialPracticeToday[]
   streak?: number
   /** Season zaps — the standing scoreboard count (gamified-stat law, §2). */
@@ -253,7 +253,7 @@ export function JourneyBoard({
       <div className="mx-4 mt-3 border-t border-border pt-3">
         {hasReminders ? (
           <ul className="space-y-2">
-            {/* Partials first — a started-but-unfinished sit reads "Continue Practice" and
+            {/* Partials first — a started-but-unfinished sit reads "Continue practice" and
                 resumes the right timer where the member left off. */}
             {partials.map(({ practice, secondsDone, secondsTarget }) => (
               <li key={`partial-${practice.id}`} className="flex items-center justify-between gap-3">

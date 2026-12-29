@@ -6,7 +6,7 @@ import { CommunityBoardBody } from '@/components/feed/community-board'
 // LIVE-248 built this board and made it the first module above the composer on /feed, moving the
 // practice board to this column. The owner reverted that placement: the rail is `hidden lg:flex`,
 // so a desktop-only column is the wrong home for the practice board — it carries the one-tap
-// Start Practice button, and a phone lost it entirely. The two swapped back.
+// Start practice button, and a phone lost it entirely. The two swapped back.
 //
 // The board itself was never the problem, so none of its code was thrown away. Its reader, its
 // two groups (Next in your Circles, In your Spaces) and its empty state are unchanged; only the

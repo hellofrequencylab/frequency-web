@@ -31,7 +31,7 @@ There are two ways to have a practice:
 
 Each practice you have adopted sits under **Your practices**. Tap its title to open its page. How you mark it done depends on the practice, and the button tells you which:
 
-- A **timed** practice shows **Start Practice**. Tap it and [Mindless](/help/the-quest/on-air) opens to run it. Finishing the timer is what logs the day. Stopped partway? The button reads **Continue Practice** and picks up where you left off.
+- A **timed** practice shows **Start practice**. Tap it and [Mindless](/help/the-quest/on-air) opens to run it. Finishing the timer is what logs the day. Stopped partway? The button reads **Continue practice** and picks up where you left off.
 - A **log-it** practice (an action or a reflection, no timer) shows **Log it**. One tap and it is done.
 
 Marking any practice done, your own or your Circle's, earns **Zaps**. It also keeps your **streak** alive and counts you as active for the week.

@@ -1351,7 +1351,7 @@ export async function getPracticeBacklinks(practiceId: string): Promise<Practice
 
 /** A practice's PARTIAL-today state for a single practice (the completion-economy partial):
  *  a today log that banked time but isn't complete, with how far the member got. Threaded to a
- *  "Continue Practice" button so it resumes the timer for the REMAINING time. */
+ *  "Continue practice" button so it resumes the timer for the REMAINING time. */
 export interface PartialToday {
   /** Seconds already banked on today's partial log (the resume point). */
   bankedSec: number
@@ -1361,7 +1361,7 @@ export interface PartialToday {
 
 /** Whether a member has adopted a practice + already logged it today (detail CTAs), plus the
  *  PARTIAL-today state when today's log is a banked-but-unfinished sit (completed=false with a
- *  target ahead of where they got) — powers the "Continue Practice" affordance. "Today" is the
+ *  target ahead of where they got) — powers the "Continue practice" affordance. "Today" is the
  *  member's LOCAL day (profiles.home_timezone), with an optional client tz fallback, so an
  *  already-logged practice stays "logged today" until the member's own midnight rather than UTC's. */
 export async function getPracticeMemberState(

@@ -20,7 +20,7 @@ export function PracticeTimerPanel({
   setupHref,
 }: {
   config: TimerConfigInput
-  /** The Start Practice or Log it control, when this member can do the Practice. */
+  /** The Start practice or Log it control, when this member can do the Practice. */
   action?: ReactNode
   /** The editor's Timer section, shown to the author only. */
   setupHref?: string | null

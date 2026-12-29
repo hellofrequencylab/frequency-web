@@ -88,7 +88,7 @@ function MineRow({
   byId: Map<string, Pillar>
   profileId: string
   loggedToday: boolean
-  /** A banked-but-unfinished log today → the card offers "Continue Practice". */
+  /** A banked-but-unfinished log today → the card offers "Continue practice". */
   partialToday: PartialToday | null
   today: string
 }) {

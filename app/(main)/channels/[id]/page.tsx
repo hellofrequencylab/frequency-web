@@ -482,9 +482,9 @@ export default async function ChannelPage({
                the hero (the Journey/Profile placement).
             7. BAND: icon fact rows, key fact semibold (the events subtitle idiom); social proof
                up front (pattern 2).
-            8. BACK: DetailTemplate's `back` slot, above the band. Tabs stay in `tabs`. */}
+            8. BACK: DetailTemplate's `breadcrumb` (Channels > name), above the cover, like Events and Spaces (ADR-2047). Tabs stay in `tabs`. */}
       <DetailTemplate
-        back={{ href: '/channels', label: 'Channels' }}
+        breadcrumb={[{ href: '/channels', label: 'Channels' }, { href: `/channels/${channel.slug}`, label: channel.name }]}
         title={channel.name}
         hero={
           <PageHero

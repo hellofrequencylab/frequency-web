@@ -45,7 +45,7 @@ export function PracticeRowActions({
   mindlessMode?: MindlessMode | null
   /** The Movement config (its mode opens the timer) for a timer_kind = 'movement' practice. */
   movementConfig?: MovementConfig | null
-  /** A banked-but-unfinished log today → the row shows "Continue Practice" (resumes the timer
+  /** A banked-but-unfinished log today → the row shows "Continue practice" (resumes the timer
    *  for the remaining time) instead of collapsing to "Logged today". */
   partialToday?: PartialToday | null
   /** The viewer created this practice → can edit/remove it from the overflow. */
@@ -57,7 +57,7 @@ export function PracticeRowActions({
   const [logged, setLogged] = useState(loggedToday)
 
   // A PARTIAL today wins over the collapsed "Logged today" line: the member wants to finish the
-  // rest, so the row offers "Continue Practice" (resumes the right timer) plus the same Undo +
+  // rest, so the row offers "Continue practice" (resumes the right timer) plus the same Undo +
   // owner overflow. Only a partial on a TIMED practice can resume; a non-timed partial can't, so
   // it falls through to the normal logged-state collapse.
   const canResume = !!partialToday && timerKind != null && timerKind !== 'none'

@@ -113,7 +113,7 @@ export function PracticeActions({
             onClick={openTimer}
             className="min-h-[44px]"
           >
-            <Timer className="h-4 w-4 shrink-0" aria-hidden /> {isResume ? 'Continue Practice' : 'Start Practice'}
+            <Timer className="h-4 w-4 shrink-0" aria-hidden /> {isResume ? 'Continue practice' : 'Start practice'}
           </Button>
         ) : (
           // Log it — earns Zaps + a streak tick. Confirms inline, then resets.

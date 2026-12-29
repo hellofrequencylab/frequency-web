@@ -171,13 +171,13 @@ time floored at target) to avoid regressing the core countdown.
 | Step / button | State | What encourages going a little deeper |
 |---|---|---|
 | **Open practice → Target control** | setup | Pre-filled with *last time's* length + "Yesterday: 15 min · Heavy." The tier ladder shows the payoff ("5 = Standard, 15 = Heavy"). |
-| **Start Practice / pre-roll** | setup→live | "Aiming for [X] min · [tier]. Go as long as feels right." No lock-in language. |
+| **Start practice / pre-roll** | setup→live | "Aiming for [X] min · [tier]. Go as long as feels right." No lock-in language. |
 | **Running** | live | Live ladder: "Standard reached · +12. 6 min to Heavy." Soft chime at each threshold. |
 | **Target reached** | live (auto-continue) | Gentle chime + "Target done. Keep going for Heavy?" The clock keeps running; a subtle "+min to next tier" sits under it. |
 | **Pause / Resume** | live | No pressure; paused time never counts (wall-clock math). |
 | **Finish** | live→reveal | Banks the **highest tier reached**; the message names the tier + the exact activity. |
 | **Close & Log (early)** | live→reveal | Below Light floor → "You banked the day and earned 1 Zap. Finish any time today for the rest." Above → the achieved tier. Never shaming. |
-| **Continue Practice (later)** | resume | Tops up a partial toward a real tier; same ladder. |
+| **Continue practice (later)** | resume | Tops up a partial toward a real tier; same ladder. |
 | **Reveal → Dispatch from Vera** | reveal | Names the activity + remembers: "You went 15 min · Heavy. Match it tomorrow?" Sets the next default + the nudge. |
 
 The whole arc is "you already did great; one more minute is right there" — never a contract, always an invitation.

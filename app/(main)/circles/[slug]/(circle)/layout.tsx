@@ -100,9 +100,8 @@ import { loadCircleProgram } from '@/lib/programs/circle-program'
 //                 The active Frequency shell renders member/type/place metadata under the title
 //                 and keeps the human About text in its own panel.
 //   5. BAND     — below the hero, and it is the part that moved. See the next block.
-//   6. BACK     — DetailTemplate's `back` slot, above the band. The breadcrumb and the back link
-//                 coexisted here for a year and the owner reads both as correct; this is not the
-//                 page to relitigate it on.
+//   6. BACK     — the breadcrumb (Circles > name) at the top of FqCircleShell, the same pattern as
+//                 Events, Spaces, Practices, Channels and Journeys (ADR-2047, 2026-12-27).
 //
 // ── THE ACTIONS SIT IN THE BAND, ON THE FACT LINE (owner ruling, 2026-08-13, second pass) ────────
 //
@@ -363,6 +362,7 @@ export default async function CircleDetailLayout({
     <FqCircleShell
       spaceLink={owner ? { href: `/spaces/${owner}`, name: spaceDisplayName ?? owner } : null}
       libraryLink={!!user}
+      href={`/circles/${slug}`}
       notices={
         <>
           {isDraft && (

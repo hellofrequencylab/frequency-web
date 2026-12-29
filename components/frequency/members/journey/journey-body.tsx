@@ -6,6 +6,7 @@ import type { JourneyTree, Lesson } from '@/lib/journeys/tree'
 import { phaseHeading, splitTitle } from '@/lib/journeys/lesson-markdown'
 import type { JourneyFriend } from '@/lib/journeys/friends-on-journey'
 import { OnThisJourneyPanel, MoreJourneysPanel, peopleLine, type MoreJourney } from './journey-side'
+import { Breadcrumbs } from '@/components/layout/breadcrumbs'
 
 // THE JOURNEY BODY under Frequency (design_handoff/frequency/templates/members/Journey.html). The
 // page (app/(main)/journeys/[slug]/page.tsx) keeps every read, gate, redirect and control it had; it
@@ -126,6 +127,8 @@ export function JourneyBody({
 
   return (
     <MembersBody>
+      {/* One back pattern on every entity page: the breadcrumb with the real name, like Events and Spaces (ADR-2047). */}
+      <Breadcrumbs trail={[{ href: '/journeys', label: 'Journeys' }, { href: `/journeys/${plan.slug}`, label: plan.title }]} />
       {notice}
       <MemberHead
         kicker="The Quest · Journey"

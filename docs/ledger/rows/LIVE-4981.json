@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-4981",
+  "title": "The practice timer button reads Start practice / Continue practice, in sentence case like every other button",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/practice/practice-timer-button.tsx",
+    "ref": "12-23 consistency walk note; design-directions scan 2026-12-27; owner direction via the project coordinator 2026-12-27 (ADR-2046)"
+  },
+  "detail": "BEFORE: the timer button and its notes read \"Start Practice\" / \"Continue Practice\" in Title Case, the only buttons on the member site that broke CONTENT-VOICE's sentence case rule (ADR-592 had written the label that way). FIX: every member-facing label, the On Air resume lines, the Studio timer note, three help articles and the On Air docs read \"Start practice\" / \"Continue practice\". History (DECISIONS, CHANGELOG, ledger) keeps its old wording.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4981.mjs",
+    "note": "No file under app, components, lib or content/help renders the Title Case label."
+  },
+  "closed": "2026-12-29",
+  "wave": "W7"
+}

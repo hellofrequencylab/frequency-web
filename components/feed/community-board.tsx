@@ -10,7 +10,7 @@ import { getCommunityBoard, type CommunityBoard as Board } from '@/lib/feed/comm
 //
 // It led /feed for a day under LIVE-248, with the practice board moved to the rail to make room.
 // The owner reversed that: the rail is `hidden lg:flex`, so the practice board — which carries the
-// one-tap Start Practice button — was not demoted by the move, it was deleted from every phone.
+// one-tap Start practice button — was not demoted by the move, it was deleted from every phone.
 // This board takes the rail slot instead, which is the panel a desktop-only column can afford.
 // The body is unchanged; only its host is. The rail spaces its panels with `space-y-6`, so the
 // root sets no bottom margin of its own (components/sidebar/community-panel.tsx is the host).

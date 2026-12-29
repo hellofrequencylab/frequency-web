@@ -437,7 +437,7 @@ export function MovementSession({
   }, [gateTargetSec])
 
   // Whether THIS session is a resume (the selected practice has a partial today, or the open-args
-  // did). Drives the setup's "Continue Practice" label + the remaining-time cue. The live math
+  // did). Drives the setup's "Continue practice" label + the remaining-time cue. The live math
   // already resumes off bankedSec; this is the render flag for the SELECTED practice.
   const activeResume = resolveResume(practiceId)
   // The remaining time of a resume, in seconds: target minus what's already banked. The plan total
@@ -1407,7 +1407,7 @@ export function MovementSession({
             remaining time. Surfaced so the setup makes the resume clear (it is no longer the full walk). */}
         {activeResume && remainingMin > 0 && (
           <p className="text-center text-meta font-semibold text-move">
-            Continue Practice, {remainingMin} min left.
+            Continue practice, {remainingMin} min left.
           </p>
         )}
 
@@ -1440,8 +1440,8 @@ export function MovementSession({
         </div>
 
         {/* Docked Start bar — always visible, even as the setup body scrolls. The door already
-            resolved the practice (no picker), so the button AUTO-STARTS it: "Continue Practice"
-            when it has a partial today (resumes the remaining time), else "Start Practice". */}
+            resolved the practice (no picker), so the button AUTO-STARTS it: "Continue practice"
+            when it has a partial today (resumes the remaining time), else "Start practice". */}
         <div className="sticky bottom-0 -mx-6 bg-gradient-to-t from-canvas via-canvas/90 to-transparent px-6 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-6">
           {practicedToday >= 3 && (
             <p className="pb-1.5 text-center text-2xs text-muted">{practicedToday} members practiced today.</p>
@@ -1455,7 +1455,7 @@ export function MovementSession({
             className="flex w-full items-center justify-center gap-2 rounded-control bg-move px-4 py-3.5 text-body-sm font-bold text-on-move transition-colors hover:bg-move-hover disabled:opacity-50 lg:mx-auto lg:max-w-sm"
           >
             <OnAirIcon className="h-4 w-4" />{' '}
-            {activeResume ? 'Continue Practice' : 'Start Practice'}
+            {activeResume ? 'Continue practice' : 'Start practice'}
           </button>
         </div>
       </div>

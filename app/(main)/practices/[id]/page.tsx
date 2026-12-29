@@ -152,7 +152,7 @@ export default async function PracticeDetailPage({ params }: Params) {
   return (
     <DetailTemplate
       {...hero}
-      back={{ href: '/practices', label: 'Practices' }}
+      breadcrumb={[{ href: '/practices', label: 'Practices' }, { href: `/practices/${practice.id}`, label: practice.title }]}
       title={practice.title}
       subtitle={
         summary || authorLine ? (
@@ -212,7 +212,7 @@ export default async function PracticeDetailPage({ params }: Params) {
           canDo ? (
             // A timed practice is logged from its timer (the server refuses a one-tap on it), so
             // it shows ONLY the timer button; the one-tap log is for a practice with no timer. A
-            // partial today resumes ("Continue Practice") instead of starting from zero.
+            // partial today resumes ("Continue practice") instead of starting from zero.
             practice.uses_timer ? (
               <PracticeTimerButton
                 prominent

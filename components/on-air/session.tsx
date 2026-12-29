@@ -125,7 +125,7 @@ export interface OnAirPractice {
    *  sit for THIS practice today. Non-null = the timer auto-resumes — it runs only the REMAINING
    *  time (target - banked) and reports the TOTAL so the server tops the log up. Null = a fresh sit.
    *  Set by lib/on-air/session-data; the engines recompute their resume from the SELECTED practice's
-   *  value so a Zap-menu / chooser pick resumes just like the "Continue Practice" button does. */
+   *  value so a Zap-menu / chooser pick resumes just like the "Continue practice" button does. */
   partialToday?: { bankedSec: number; targetSec: number } | null
   /** Typical length in minutes (the practice's duration_min). The timer defaults to it on select;
    *  null/undefined = open length (a free-length sit). */
@@ -333,7 +333,7 @@ export function OnAirSession({
     defaultPracticeId ?? practices.find((p) => !p.loggedToday)?.id ?? practices[0]?.id ?? ''
   // The resume point for a sit, in { bankedSec, targetSec }. The SELECTED practice's
   // `partialToday` is now the PRIMARY source (so a Zap-menu / chooser / auto-select all resume,
-  // not just the "Continue Practice" button), recomputed whenever the selected practice changes.
+  // not just the "Continue practice" button), recomputed whenever the selected practice changes.
   // The explicit resumeFromSec/secondsTarget open-args remain a fallback for the initial practice
   // (a /on-air?practice link, the streak box) when the loader hasn't attached a partial. Returns
   // null unless there's real remaining time, so anything malformed is a normal sit.
@@ -539,7 +539,7 @@ export function OnAirSession({
   // The author pinned the length: the minutes editor is hidden + locked to the practice's length.
   const durationLocked = !!practice?.durationLocked && (practice?.durationMin ?? 0) > 0
   // The SELECTED practice's resume point (its partial today, or the open-arg fallback). Drives the
-  // "Continue Practice" label + the remaining-time read-out, recomputed as the pick changes. Only a
+  // "Continue practice" label + the remaining-time read-out, recomputed as the pick changes. Only a
   // timed practice resumes — a 'none' (log-only) practice has no countdown to continue.
   const activeResume = practiceCanTime ? resolveResume(practiceId) : null
   const activeResumeRemainingMin = activeResume
@@ -1955,10 +1955,10 @@ export function OnAirSession({
             <span className="truncate font-semibold">{runPractice.title}</span>
             {runPractice.loggedToday && <Check className="h-3.5 w-3.5 shrink-0 text-success" />}
           </p>
-          {/* A partial today resumes: surface the remaining time so "Continue Practice" reads true. */}
+          {/* A partial today resumes: surface the remaining time so "Continue practice" reads true. */}
           {activeResume && (
             <p className="mt-1 text-2xs text-primary-strong">
-              {activeResumeRemainingMin} min left. Continue Practice picks up where you stopped.
+              {activeResumeRemainingMin} min left. Continue practice picks up where you stopped.
             </p>
           )}
         </div>
@@ -1980,8 +1980,8 @@ export function OnAirSession({
         )}
         {/* The primary action AUTO-STARTS the resolved practice (no "Select practice" step). Just
             Log is an instant log; everything else begins the sit on the resolved practice's mode +
-            minutes — "Continue Practice" when it has a partial today (resumes the remaining time),
-            else "Start Practice". Pressing it arms the single warm-up countdown, then runs. */}
+            minutes — "Continue practice" when it has a partial today (resumes the remaining time),
+            else "Start practice". Pressing it arms the single warm-up countdown, then runs. */}
         {mode !== 'log' && activeResume ? (
           // An unfinished practice today: the button SPLITS into Continue (resume the remaining
           // time) and New Practice (start the full length fresh, dropping the banked partial).
@@ -2014,7 +2014,7 @@ export function OnAirSession({
             disabled={!runPracticeId}
             className="w-full lg:mx-auto lg:max-w-sm"
           >
-            <OnAirIcon className="h-4 w-4" /> {mode === 'log' ? 'Log it' : 'Start Practice'}
+            <OnAirIcon className="h-4 w-4" /> {mode === 'log' ? 'Log it' : 'Start practice'}
           </Button>
         )}
       </div>

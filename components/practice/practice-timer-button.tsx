@@ -9,7 +9,7 @@
 //        reads mindless_mode = 'log' and opens the Just Log screen + optional note.
 // duration_min seeds both timers (loaded by the session data). Pass `resumeFromSec`
 // + `secondsTarget` (from a partial log today) to resume in place: the label reads
-// "Continue Practice" and the timer opens where the member left off.
+// "Continue practice" and the timer opens where the member left off.
 
 import { Timer } from 'lucide-react'
 import { useMindless } from '@/components/on-air/mindless'
@@ -34,7 +34,7 @@ export function PracticeTimerButton({
   /** The Movement mode to open on, from the practice's movement_config. */
   movementMode?: MovementMode | null
   /** Resume a PARTIAL log started today: open the timer where the member left off.
-   *  When set (with secondsTarget), the label becomes "Continue Practice". */
+   *  When set (with secondsTarget), the label becomes "Continue practice". */
   resumeFromSec?: number
   /** The target length of the partial sit, in seconds (paired with resumeFromSec). */
   secondsTarget?: number
@@ -70,13 +70,13 @@ export function PracticeTimerButton({
     }
   }
 
-  // A timed practice always leads with the timer icon + "Start Practice" (a resume reads
-  // "Continue Practice"), so the affordance reads as timed at a glance — distinct from the
+  // A timed practice always leads with the timer icon + "Start practice" (a resume reads
+  // "Continue practice"), so the affordance reads as timed at a glance — distinct from the
   // check-off a logged practice shows (LogPracticeButton).
   if (prominent) {
     return (
       <Button type="button" size="lg" onClick={onClick} className="w-full sm:w-auto">
-        <Timer className="h-4 w-4 shrink-0" aria-hidden /> {isResume ? 'Continue Practice' : 'Start Practice'}
+        <Timer className="h-4 w-4 shrink-0" aria-hidden /> {isResume ? 'Continue practice' : 'Start practice'}
       </Button>
     )
   }
@@ -86,7 +86,7 @@ export function PracticeTimerButton({
       onClick={onClick}
       variant="secondary" size="sm"
     >
-      <Timer className="h-3.5 w-3.5 shrink-0" aria-hidden /> {isResume ? 'Continue Practice' : 'Start Practice'}
+      <Timer className="h-3.5 w-3.5 shrink-0" aria-hidden /> {isResume ? 'Continue practice' : 'Start practice'}
     </Button>
   )
 }

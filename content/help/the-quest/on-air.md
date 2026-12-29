@@ -24,7 +24,7 @@ Same fullscreen quiet, same timer, same payout at the end. Pick a practice and M
 
 - Open **The Quest** in the header and choose **Mindless**.
 - Tap the Zap button and choose **Mindless**.
-- Tap **Start Practice** on a timer practice in a Journey, or start from a practice's own page.
+- Tap **Start practice** on a timer practice in a Journey, or start from a practice's own page.
 
 Mindless opens already set to the right practice and its length, and it remembers your choices for next time.
 
@@ -52,7 +52,7 @@ There is nothing you have to choose. You still get a say over how you do it.
 
 ## Start, pause, finish
 
-1. Tap **Start Practice**. A short countdown settles you in first, with the length you are about to do shown below it. Tap **Begin now** to skip it.
+1. Tap **Start practice**. A short countdown settles you in first, with the length you are about to do shown below it. Tap **Begin now** to skip it.
 2. If the person who built the practice left a warm-up note, it shows on screen as the timer counts you in.
 3. While you are tuned out, the screen stays awake and everything else gets out of the way. Tap **Pause** if life interrupts. Paused time does not count.
 4. When the timer runs out, tap **Finish** to collect.
@@ -61,7 +61,7 @@ The countdown is five seconds by default. Change it to three or ten under **Soun
 
 ## If you stop early
 
-Stop early and it still counts, as long as you got at least halfway: the day is logged, your streak holds, and you bank one Zap right then. The practice then reads **Continue Practice** wherever you would log it, so you can pick up at the time you had left and collect the rest of the Zaps.
+Stop early and it still counts, as long as you got at least halfway: the day is logged, your streak holds, and you bank one Zap right then. The practice then reads **Continue practice** wherever you would log it, so you can pick up at the time you had left and collect the rest of the Zaps.
 
 Stop before halfway and nothing logs yet. Come back to it when you can. The practice is the point, not the clock.
 
