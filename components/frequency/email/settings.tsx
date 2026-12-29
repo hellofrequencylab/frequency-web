@@ -13,6 +13,8 @@ import type { OutreachInboxView } from '@/lib/comms/outreach-gmail-core'
 import { EmailSender, type SenderProps } from './settings-sender'
 import { Icon } from './icons'
 import { KitInput } from './kit-field'
+import { HOME_TZ } from '@/lib/time/home-zone'
+import { LEFT_KIND_WORD, LEFT_LIST_WORD, leftKind, leftLine, leftList, leftSummary, leftTrendLine, type LeftKind, type LeftRow } from '@/lib/spaces/email-left-core'
 
 // EMAIL SETTINGS (EMAIL-198, canvas D9 / P11). How this Space's email looks, the sending inboxes (staff, root Space),
 // who it comes from, and the safety rules. The rules are facts that always hold, so they read "Always on" and have no
@@ -44,7 +46,7 @@ export interface EmailSettingsProps {
   }
   inboxes: { list: OutreachInboxView[]; canResume: boolean } | null
   sender: SenderProps | null
-  leftOut: { email: string; reason: string | null; isGlobal: boolean }[]
+  leftOut: LeftRow[]
   /** EMAIL-218 (D9 Safety): who approves a Frequency email before it goes out (the root Space only). */
   approvers?: string | null
   /** EMAIL-225 (D9): the heading face and the sign-off, with the two faces' names. */
@@ -266,20 +268,75 @@ function Safety({ spaceId, slug, emailOn, scheduled, sequences, readOnly, approv
   )
 }
 
+const LEFT_SHOWN = 20
+const fmtDay = (iso: string) => {
+  const t = Date.parse(iso)
+  return Number.isFinite(t) ? new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: HOME_TZ }) : ''
+}
+
+/** PEOPLE WHO LEFT (EMAIL-239): the counts by what happened, by list and by month, then the people, filterable. */
 function LeftOut({ list }: { list: EmailSettingsProps['leftOut'] }) {
-  const reason = (r: string | null, g: boolean) => (g ? 'Left every Space' : r === 'bounce' ? 'Bounced' : r === 'complaint' ? 'Marked you as spam' : 'Unsubscribed')
+  const [kind, setKind] = useState<LeftKind | 'all'>('all')
+  const [all, setAll] = useState(false)
+  const sum = leftSummary(list)
+  const shown = list.filter((p) => kind === 'all' || leftKind(p.reason, p.isGlobal) === kind)
+  const rows = all ? shown : shown.slice(0, LEFT_SHOWN)
+  const peak = Math.max(1, ...sum.months.map((m) => m.total))
   return (
-    <section className="card open">
+    <section className={list.length === 0 ? 'card open' : 'card open em-sleft'}>
       <div className="f sb em-sch"><h2 className="h2">People who left</h2><span className="t2">Never emailed again</span></div>
       {list.length === 0 ? <p className="t2 em-spad">Nobody has unsubscribed or bounced.</p> : (
-        <ul className="rows em-srows">
-          {list.map((p) => (
-            <li key={p.email} className="f sb em-srule">
-              <span className="t1 cut em-min0">{p.email}</span>
-              <span className="t2">{reason(p.reason, p.isGlobal)}</span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <dl className="em-sltot">
+            {sum.byKind.map((k) => (
+              <div key={k.kind} className="v em-g8"><dt className="t2">{LEFT_KIND_WORD[k.kind]}</dt><dd className="num">{k.count}</dd></div>
+            ))}
+          </dl>
+          <p className="t2 em-spad">{leftTrendLine(sum)} Bounced and blocked addresses never chose to leave: the address failed, or it was blocked.</p>
+          <div className="cols em-slcols">
+            <div className="v em-g12">
+              <h3 className="h3">Where they came from</h3>
+              <table className="tbl">
+                <thead><tr><th scope="col">List</th><th scope="col" className="r">Left</th><th scope="col" className="r">Unsubscribed</th></tr></thead>
+                <tbody>
+                  {sum.byList.map((l) => (
+                    <tr key={l.list}><td>{LEFT_LIST_WORD[l.list]}</td><td className="r">{l.count}</td><td className="r">{l.unsubscribed}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="v em-g12">
+              <h3 className="h3">By month</h3>
+              <ul className="rows em-slmon" aria-label="People who left by month">
+                {sum.months.map((m) => (
+                  <li key={m.key} className="f em-g12">
+                    <span className="t2 em-slm">{m.label}</span>
+                    <span className="g em-slbar"><span className="em-slfill" style={{ width: `${Math.round((m.total / peak) * 100)}%` }} /></span>
+                    <span className="t2 em-sln">{m.total}{m.counts.unsubscribed ? ` (${m.counts.unsubscribed} unsubscribed)` : ''}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <div className="f w em-g8 em-spills" role="group" aria-label="Show">
+            {(['all', ...sum.byKind.filter((k) => k.count > 0).map((k) => k.kind)] as const).map((k) => (
+              <button key={k} type="button" className={kind === k ? 'pill on' : 'pill'} aria-pressed={kind === k} onClick={() => { setKind(k); setAll(false) }}>
+                {k === 'all' ? `Everyone (${sum.total})` : LEFT_KIND_WORD[k]}
+              </button>
+            ))}
+          </div>
+          <ul className="rows em-srows">
+            {rows.map((p) => (
+              <li key={`${p.email}-${p.createdAt}`} className="f sb em-srule">
+                <span className="v em-min0"><span className="t1 cut">{p.email}</span><span className="t2 cut">{LEFT_LIST_WORD[leftList(p.source)]}</span></span>
+                <span className="v em-slr"><span className="t2">{leftLine(p)}</span><span className="t2">{fmtDay(p.createdAt)}</span></span>
+              </li>
+            ))}
+          </ul>
+          {shown.length > rows.length && (
+            <div className="em-spad"><button className="lnk nb" type="button" onClick={() => setAll(true)}>Show all {shown.length}</button></div>
+          )}
+        </>
       )}
     </section>
   )

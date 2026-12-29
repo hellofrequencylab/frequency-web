@@ -688,6 +688,30 @@
 @media (prefers-reduced-motion:reduce){[data-design="frequency"] [data-kit="email"] .em-swcard{transition:none}}
 [data-design="frequency"] [data-kit="email"] .em-sbounced{list-style:none;margin:4px 0 0;padding:12px 16px;border-radius:12px;background:var(--fq-bg-sunken);display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
 
+/* People who left, in numbers (EMAIL-239): the card spans both Settings columns once it has rows. */
+[data-design="frequency"] [data-kit="email"] .card.em-sleft{grid-column:1/-1}
+[data-design="frequency"] [data-kit="email"] .em-sltot{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:8px 0 20px}
+[data-design="frequency"] [data-kit="email"] .em-sltot>div{padding:0 32px}
+[data-design="frequency"] [data-kit="email"] .em-sltot>div+div{border-left:1px solid var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="email"] .em-sltot dd{margin:0}
+[data-design="frequency"] [data-kit="email"] .cols.em-slcols{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;padding:0 32px 24px}
+[data-design="frequency"] [data-kit="email"] .rows.em-slmon{margin:0;padding:0;list-style:none}
+[data-design="frequency"] [data-kit="email"] .em-slmon li{min-height:36px;align-items:center}
+[data-design="frequency"] [data-kit="email"] .em-slm{width:36px;flex:none}
+[data-design="frequency"] [data-kit="email"] .em-slbar{height:10px;border-radius:999px;background:var(--fq-border-hair);overflow:hidden}
+[data-design="frequency"] [data-kit="email"] .em-slfill{display:block;height:100%;border-radius:999px;background:var(--fq-ink)}
+[data-design="frequency"] [data-kit="email"] .em-sln{width:168px;flex:none;text-align:right}
+[data-design="frequency"] [data-kit="email"] .em-spills{padding:0 32px 12px}
+[data-design="frequency"] [data-kit="email"] .em-slr{align-items:flex-end;flex:none;text-align:right}
+@media (max-width:767px){
+[data-design="frequency"] [data-kit="email"] .em-sltot{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 0}
+[data-design="frequency"] [data-kit="email"] .em-sltot>div{padding:0 20px}
+[data-design="frequency"] [data-kit="email"] .em-sltot>div+div{border-left:0}
+[data-design="frequency"] [data-kit="email"] .cols.em-slcols{grid-template-columns:1fr;gap:24px;padding:0 20px 20px}
+[data-design="frequency"] [data-kit="email"] .em-spills{padding:0 20px 12px}
+[data-design="frequency"] [data-kit="email"] .em-sln{width:auto}
+}
+
 /* EMAIL-238: the writer wears the Space's email theme. The editor sets --em-* on the email (the literal colors the
    send paints with, lib/spaces/email-colors.ts emailEditorPaint), so on every theme the Theme look on the page is
    the email people get: card, ink, headings, links, buttons, lines and footer. Plain keeps the note look. */

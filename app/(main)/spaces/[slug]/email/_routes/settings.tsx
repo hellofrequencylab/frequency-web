@@ -40,7 +40,8 @@ export async function EmailSettings({ slug }: { slug: string }) {
   const inboxDomain = root ? spaceInboxDomain(space.slug, root) : null
   const [inboxes, leftOut, inboxRow, approvers] = await Promise.all([
     showInboxes ? loadOutreachInboxPanel().catch(() => null) : Promise.resolve(null),
-    listSpaceSuppressions(space.id, 20).catch(() => []),
+    // EMAIL-239: the whole list (hard max 200), so the counts above it are true, not the newest 20.
+    listSpaceSuppressions(space.id, 200).catch(() => []),
     inboxDomain ? readSpaceInboxAddress(space.id).catch(() => null) : Promise.resolve(null),
     // EMAIL-218 (D9 Safety): Frequency's own emails wait for an approver; say who.
     isPlatformSpace(space.id).then((yes) => (yes ? listEmailApprovers().then((a) => approverPhrase(a, null)) : null)).catch(() => null),
@@ -68,7 +69,7 @@ export async function EmailSettings({ slug }: { slug: string }) {
       } : null}
       approvers={approvers}
       voice={{ ...readSpaceEmailVoice(space.preferences), faces: emailFaceNames() }}
-      leftOut={leftOut.map((s) => ({ email: s.email, reason: s.reason, isGlobal: s.isGlobal }))}
+      leftOut={leftOut.map((s) => ({ email: s.email, reason: s.reason, isGlobal: s.isGlobal, createdAt: s.createdAt, source: s.source }))}
     />
   )
 }
