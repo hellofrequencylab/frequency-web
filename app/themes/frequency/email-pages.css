@@ -712,7 +712,7 @@
 [data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-rich:empty::before{color:var(--em-muted)}
 /* Bold's email is square; Wildheart's wordmark is the serif hand; "Same as the words" sets headings in the body face. */
 [data-design="frequency"] [data-kit="email"] .mail[data-square]{border-radius:0}
-[data-design="frequency"] [data-kit="email"] .mail[data-serif] .em-wmt{font-family:'IM Fell English',Georgia,'Times New Roman',serif;font-weight:400}
+[data-design="frequency"] [data-kit="email"] .mail[data-serif] .em-wmt{font-family:var(--fq-font-serif);font-weight:400}
 [data-design="frequency"] [data-kit="email"] .mail[data-sansh] .mh{font-family:var(--fq-font-sans);letter-spacing:-.01em}
 /* The email Gallery: two or three to a row, as the send lays them out. */
 [data-design="frequency"] [data-kit="email"] .em-gal.em-gal2{grid-template-columns:repeat(2,minmax(0,1fr))}
