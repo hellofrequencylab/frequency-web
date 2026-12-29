@@ -1,3 +1,4 @@
+import { scoreTask, taskTerms, tasks } from './task-index'
 import { slugify } from '@/lib/utils'
 // Product names group existing pages and functions. Availability is resolved by the
 // caller's own session and the Space menu before anything reaches a member's browser.
@@ -293,7 +294,7 @@ export function spaceApps(slug: string, modules: LaunchModule[], access: LaunchA
 }
 
 export function searchApps(entries: Destination[], query: string, section: string, pinned: string[]) {
-  const tokens = query.trim().toLowerCase().split(/\s+/)
+  const scores = new Map<Destination,number>()
   return entries.filter(row => {
     if (section === 'Apps' && row.section === 'Included') return false
     if (section === 'Built in' && row.section !== 'Included') return false
@@ -301,12 +302,21 @@ export function searchApps(entries: Destination[], query: string, section: strin
     if (!['All','Apps','Built in','Pinned'].includes(section) && row.section !== section) return false
     // Search actual permitted tasks only. Never suggest an inaccessible Relay workspace by alias.
     const alias=row.id==='messages'||row.links ? '' : appAliases[row.id as ProductId]
-    const haystack = [row.name,row.summary,row.section,alias,
+    const id = row.id as keyof typeof tasks
+    const canSearchTask = Object.hasOwn(tasks,id) &&
+      (id!=='messages'||row.links?.some(link=>link.label==='Inbox')) &&
+      (id!=='events'||!!row.links?.some(link=>link.label==='Host an event')) &&
+      (id!=='staff'||!!row.links?.some(link=>link.label==='Staff & roles')) &&
+      (id!=='learn'||!!row.links) && (id!=='chart'||!row.links)
+    const task = canSearchTask ? taskTerms(id,false) : null
+    const context = [row.summary,row.section,alias,
       row.links?.map(item=>[item.label,item.keywords].join(' ')).join(' '),
       row.id==='chart'?'astrology zodiac human design numerology':null,
       row.id==='home'?'settings':null,row.id==='time'?'team calendar planning planner':null,row.id==='staff'?'team':null,row.id==='chat'?'messaging dm':null,
       row.id==='door'?'door team regulars check-in loyalty':null,
-    ].join(' ').toLowerCase()
-    return tokens.every(token => haystack.includes(token))
-  }).sort((a,b) => Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)))
+    ].filter((x):x is string=>!!x)
+    const score=scoreTask(query, [row.name, ...(task ? [PRODUCTS[id][0],task.label] : [])], task?.aliases ?? [], context)
+    scores.set(row,score)
+    return score>0
+  }).sort((a,b) => (scores.get(b)! - scores.get(a)!) || Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)))
 }
