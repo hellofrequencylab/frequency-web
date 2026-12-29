@@ -14298,7 +14298,7 @@
       "migrations": [
         {
           "file": "supabase/migrations/20270406120000_private_calendar_feed_revoke_on_leave.sql",
-          "sha256": "d0ab01ec3335c7653214713a96a052693b2bbfc0a84897f1e92f6f7edd93f03c"
+          "sha256": "8a7f6d678de77fc03017d7b0ee1a35f42ea5c6d3b71183e62218dd0ee54531ed"
         }
       ],
       "reviewedChanges": [
@@ -14340,14 +14340,14 @@
         {
           "file": "supabase/migrations/20270406120000_private_calendar_feed_revoke_on_leave.sql",
           "status": "added",
-          "sha256": "d0ab01ec3335c7653214713a96a052693b2bbfc0a84897f1e92f6f7edd93f03c",
+          "sha256": "8a7f6d678de77fc03017d7b0ee1a35f42ea5c6d3b71183e62218dd0ee54531ed",
           "baseMode": "000000",
           "headMode": "100644"
         },
         {
           "file": "supabase/tests/private_calendar_feed_revoke_on_leave.test.sql",
           "status": "added",
-          "sha256": "1325baf160fc098106cefb052df4d00e7274449f39161c6e7c0c3d5a8bb0c7cd",
+          "sha256": "5ab1645ca2109a872a3dfec6d47d850af6ce9940f42c4e3b16d18e11296e08eb",
           "baseMode": "000000",
           "headMode": "100644"
         }
