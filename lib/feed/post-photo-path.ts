@@ -5,7 +5,6 @@
 
 const POST_PHOTO_PREFIX = '/api/post-photo/'
 
-const LEGACY_PUBLIC = /^https:\/\/(?:api\.frequencylocal\.com|azsqfeonabsbmemvddqd\.supabase\.co)\/storage\/v1\/object\/public\/posts\//
 
 /** The app path a post stores for an object at `path` in the posts bucket. */
 export function postPhotoUrl(path: string): string {
