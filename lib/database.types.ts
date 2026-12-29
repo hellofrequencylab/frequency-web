@@ -2645,6 +2645,8 @@ export type Database = {
       }
       commerce_orders: {
         Row: {
+          payment_provider: string
+          provider_txn_id: string | null
           amount_cents: number
           attribution_ref: string | null
           buyer_profile_id: string | null
@@ -2674,6 +2676,8 @@ export type Database = {
           stripe_payment_intent_id: string | null
         }
         Insert: {
+          payment_provider?: string
+          provider_txn_id?: string | null
           amount_cents: number
           attribution_ref?: string | null
           buyer_profile_id?: string | null
@@ -2703,6 +2707,8 @@ export type Database = {
           stripe_payment_intent_id?: string | null
         }
         Update: {
+          payment_provider?: string
+          provider_txn_id?: string | null
           amount_cents?: number
           attribution_ref?: string | null
           buyer_profile_id?: string | null
@@ -2764,6 +2770,7 @@ export type Database = {
       }
       commerce_products: {
         Row: {
+          health_line: boolean
           booking_space_id: string | null
           category: string | null
           condition: string | null
@@ -2790,6 +2797,7 @@ export type Database = {
           vertical: string
         }
         Insert: {
+          health_line?: boolean
           booking_space_id?: string | null
           category?: string | null
           condition?: string | null
@@ -2816,6 +2824,7 @@ export type Database = {
           vertical?: string
         }
         Update: {
+          health_line?: boolean
           booking_space_id?: string | null
           category?: string | null
           condition?: string | null

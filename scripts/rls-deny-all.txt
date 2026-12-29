@@ -359,3 +359,4 @@ fifth_seats
 fifth_seat_events
 # LIVE-4885 printed member cards: read and written only by lib/member-cards (staff queue + facts reader) through the service role.
 member_card_prints
+commerce_payment_accounts
