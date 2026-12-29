@@ -1,0 +1,21 @@
+{
+  "id": "LIVE-4982",
+  "title": "Health-line payments seam: orders record which provider took them, products carry a health-line tick, each Space's own gateway keys are stored encrypted",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/commerce/checkout.ts",
+    "ref": "Owner 2026-12-29: sell health, holistic and nutraceutical products beside Stripe, with crypto; card pick 'Every Space's shop too'"
+  },
+  "detail": "Phase 1 of the second checkout (owner 2026-12-29 chose 'Every Space's shop too' after the high-risk gateway research, doc https://claude.ai/artifact/FYhHu5ufF7ZEqaL4YkSM9m, plan https://claude.ai/artifact/4Zf6QAXbML9TQGG4ooLAKq). Commerce is Stripe-only today: commerce_orders carries stripe ids and funds_flow destination/separate. Additive migration: commerce_orders.payment_provider (stripe default | nmi | opennode) + provider_txn_id, commerce_products.health_line boolean default false, and commerce_payment_accounts (one row per Space per provider, encrypted keys, service-role only, no client policy). lib/commerce/providers/ is the one seam that picks a provider for a cart; a health-line product never goes to Stripe; switch HEALTH_LINE_PAYMENTS_ENABLED (envFlag, .env.example blank) keeps it all off.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4982.mjs",
+    "checked": "2026-12-29",
+    "evidence": "Passes: migration 20270406100000_health_line_payments adds commerce_orders.payment_provider + provider_txn_id, commerce_products.health_line and service-role-only commerce_payment_accounts; lib/commerce/providers/index.ts routeCart is wired into createCommerceCheckout so a health-line cart never reaches Stripe; HEALTH_LINE_PAYMENTS_ENABLED in .env.example + RUNBOOKS. Key sealing ships with the connect screen (LIVE-4983)."
+  },
+  "wave": "W7",
+  "closed": "2026-12-29"
+}

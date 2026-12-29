@@ -1,0 +1,19 @@
+{
+  "id": "PERF-055",
+  "title": "Reuse Node startup for isolated read-only backlog predicates",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "scripts/check-backlog.mjs",
+    "ref": "Frequency full sweep performance review, December 29"
+  },
+  "detail": "Reduce repetitive shell and Node startup. Preserve every predicate, reread inputs, isolate each program, reconcile child CPU with the original preload, and keep the standalone process for unsupported programs. No changes to budgets or verification scope.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/PERF-055.mjs",
+    "note": "Run the same literal twice in fresh realms, check indeterminate exit propagation and require a positive charge for each job."
+  },
+  "closed": "2026-12-29"
+}

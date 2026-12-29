@@ -1,0 +1,15 @@
+{
+  "id": "SEC-083",
+  "title": "Feed post photos open only for people who can read the post",
+  "status": "done",
+  "priority": "P1",
+  "lane": "hygiene",
+  "size": "M",
+  "detail": "Aikido cloud scan (Supabase, 2026-12-29), issue 1593382568: the `posts` Storage bucket was public, so a photo on a circle-only or Space post opened for anyone holding its link. Daniel picked 'Fix the real ones' on the 12-29 card. Migration 20270406090000 makes the bucket private and points the 3 posts that stored the old public URL at the gated path. The composer now stores /api/post-photo/<uid>/<file>; that route reads, as the viewer under RLS, a visible post carrying the photo (or lets the uploader through) and redirects to a 5 minute signed URL, otherwise 404. next/image skips the optimizer for these (it fetches without cookies). Same pass, from the same scan: the 3 edge functions stop using the gateway's legacy-secret JWT check (embed checks the service-role key itself; the two retired stubs need none), deployed 12-29.\n\nPost photos sit in a private bucket behind a per-viewer route.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-083.mjs"
+  },
+  "closed": "2026-12-29",
+  "wave": "W7"
+}

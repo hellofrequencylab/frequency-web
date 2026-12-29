@@ -14090,6 +14090,207 @@
         "Real local service, anon and authenticated Quest support API acceptance",
         "Always destroy dispatched staging containers and volumes"
       ]
+    },
+    {
+      "pullRequest": 6967,
+      "expiresAt": "2027-01-12T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270406100000_health_line_payments.sql",
+          "sha256": "64e8899a874a9c2dadeb3a7d86df26d5d4b35052a205a0876345868ff2724043"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": ".env.example",
+          "status": "modified",
+          "sha256": "15335998fb979d845caeb8ad5e1237782c36d2ff3b67256ac53425edd339c7a5",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/RUNBOOKS.md",
+          "status": "modified",
+          "sha256": "9138749bc3a702144b546fb67b9949cbfedbef1b886d4285d231afb3b3d5f9b4",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/LIVE-4982.json",
+          "status": "modified",
+          "sha256": "249a09c2cb08630ea99314bc4403f1edeecc63421550936766be39a7e54b1f92",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/commerce/checkout.ts",
+          "status": "modified",
+          "sha256": "0cd1d812ed40d865b5795f87ae3e364cac615405fd76af99169aa879c8a717c0",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/commerce/products.ts",
+          "status": "modified",
+          "sha256": "ad0c714087d634f9eba59ce48ea4ca73d9db6768e1a95ffedc926670a192ff4e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/commerce/providers/index.test.ts",
+          "status": "added",
+          "sha256": "ca49feea6824ddb3fb728bb50d94f71d7062b999e655161d9195eafaeab2812f",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/commerce/providers/index.ts",
+          "status": "added",
+          "sha256": "2cd6adb7dccffc65e180b2d48717f94710db4cf7d2c3451b17f5d8642297b985",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/database.types.ts",
+          "status": "modified",
+          "sha256": "8f70f82c86a9e65bb2596f6bbd42e7a80beba7ca013490b1d8feb17364680c1f",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "f369f37cb45847839352ac2ba446b837c23ac8cbb10f98f2b83606c9069b6374",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "b078908686e30d095cc853e23c7ed2d1a5adb1bfe4164a25aa740aa9704bd38e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270406100000_health_line_payments.sql",
+          "status": "added",
+          "sha256": "64e8899a874a9c2dadeb3a7d86df26d5d4b35052a205a0876345868ff2724043",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "63633c0f20e011bd09196fdb3aae916cee6e87e7fad0f07410298743331e9946",
+      "apiAcceptanceStep": "Real local service, anon and authenticated room API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated room API acceptance",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Real local service, anon and authenticated analytics experiment API acceptance",
+        "Real local service, anon and authenticated growth API acceptance",
+        "Real local service, anon and authenticated Quest support API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
+    },
+    {
+      "pullRequest": 6966,
+      "expiresAt": "2027-01-05T00:00:00Z",
+      "migrations": [
+        {
+          "file": "supabase/migrations/20270406090000_private_post_photos.sql",
+          "sha256": "a1dcd3a05e81509a94a82933e7fb2d56449bedd67c3af0e645a4b4e1302bc24f"
+        }
+      ],
+      "reviewedChanges": [
+        {
+          "file": "app/api/post-photo/[...path]/route.ts",
+          "status": "added",
+          "sha256": "d1ca490521c7e7864c836c1d34f26aedba5dc65cd29b837f838d8810717fcfa1",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/discover/cards.tsx",
+          "status": "modified",
+          "sha256": "ea492b0677d85217ee9d970163df79aead79389090ffbab0ac7dd9ae4659ec3e",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/feed/composer.tsx",
+          "status": "modified",
+          "sha256": "d9f08e23340405c8d420bb167cffebc42da07411bfb2e08dd2b1a2a7f10256e8",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "components/feed/post-card.tsx",
+          "status": "modified",
+          "sha256": "d514ba952944dc0a0bba7458c01828949a8924130fc727470e3d1970cf7e4004",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "docs/ledger/rows/SEC-083.json",
+          "status": "added",
+          "sha256": "6d4d31716569c9cdb841de41edab404abbf603150aa650e1321a8e88dd4ae01e",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/feed/post-photo-path.test.ts",
+          "status": "added",
+          "sha256": "4651a5175360b030dd60cbc00d369ae22a45b186c64884f51b45807d3de358a4",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "lib/feed/post-photo-path.ts",
+          "status": "added",
+          "sha256": "924435b2d26985b41a9c5180e8ce949570ec172a5dcd6e9a97c540569786962f",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/admin-client-baseline.txt",
+          "status": "modified",
+          "sha256": "3a047718c2bedd949753c18069cc8d77974ae25621683c275a2c5af852214a5a",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/probes/SEC-083.mjs",
+          "status": "added",
+          "sha256": "2fe6757fbee7866e2e3a2a4de8bab994d12b2b71df0ad128c49aa18f305d91db",
+          "baseMode": "000000",
+          "headMode": "100644"
+        },
+        {
+          "file": "supabase/migrations/20270406090000_private_post_photos.sql",
+          "status": "added",
+          "sha256": "a1dcd3a05e81509a94a82933e7fb2d56449bedd67c3af0e645a4b4e1302bc24f",
+          "baseMode": "000000",
+          "headMode": "100644"
+        }
+      ],
+      "workflowPath": ".github/workflows/db-tests.yml",
+      "workflowSha256": "63633c0f20e011bd09196fdb3aae916cee6e87e7fad0f07410298743331e9946",
+      "apiAcceptanceStep": "Real local service, anon and authenticated room API acceptance",
+      "requiredSteps": [
+        "Start local Supabase (applies all migrations)",
+        "Run pgTAP RLS/RPC tests",
+        "Refuse an unstated permanent skip in the TAP output",
+        "Real local service, anon and authenticated room API acceptance",
+        "Real local service, anon and authenticated Launch API acceptance",
+        "Real local service, anon and authenticated calendar suite API acceptance",
+        "Real local service, anon and authenticated analytics experiment API acceptance",
+        "Real local service, anon and authenticated growth API acceptance",
+        "Real local service, anon and authenticated Quest support API acceptance",
+        "Always destroy dispatched staging containers and volumes"
+      ]
     }
   ]
 }

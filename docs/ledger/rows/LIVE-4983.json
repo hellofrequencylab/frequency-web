@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-4983",
+  "title": "Space Shop settings connects the Space's own NMI and OpenNode accounts, proves the keys with a $0 check, and lets the owner disconnect",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "lib/commerce/checkout.ts",
+    "ref": "Owner 2026-12-29: sell health, holistic and nutraceutical products beside Stripe, with crypto; card pick 'Every Space's shop too'"
+  },
+  "detail": "Phase 2 (plan https://claude.ai/artifact/4Zf6QAXbML9TQGG4ooLAKq). Shop settings > Health-line payments: paste NMI security key + Collect.js tokenization key and the OpenNode API key; the server validates (NMI validate call, OpenNode account read) before saving to commerce_payment_accounts; the owner confirms the account is in their own business's name (one MID per seller; running others' sales through it is factoring, a MATCH/VMSS reason). The product editor shows the health-line tick only when a working account is connected.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4983.mjs"
+  },
+  "wave": "W7"
+}
