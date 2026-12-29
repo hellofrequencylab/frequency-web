@@ -8,7 +8,7 @@ published: 2026-09-10
 updated: 2026-12-29
 audience: member
 featureKeys: [payouts]
-keywords: [payouts, cash app, klarna, affirm, usdc, ways to pay, bitcoin, opennode, nmi, supplements, stripe, bank account, take payments, finder's fee, card fee, minimum price, all-in price]
+keywords: [payouts, cash app, klarna, affirm, usdc, ways to pay, bitcoin, opennode, nmi, card fields, collect.js, supplements, stripe, bank account, take payments, finder's fee, card fee, minimum price, all-in price]
 status: published
 ---
 
@@ -72,10 +72,14 @@ Stripe does not take some health, holistic and supplement products. For those, y
 When this opens for your Space, Get paid shows a row for each one under **Ways people can pay you**:
 
 1. Open your account with the provider first (a high-risk card account that uses the NMI gateway, or an OpenNode account).
-2. Copy the keys from the provider. For NMI, that is the private security key and the public tokenization key, under Settings, Security Keys. For OpenNode, make an API key with Invoices and Read access.
+2. Copy the keys from the provider. For NMI, that is the private security key and the public tokenization key under Settings, Security Keys, plus a webhook signing key: under Settings, Webhooks, add your site address followed by `/api/webhooks/nmi` for the Sale Success event, then copy its signing key. For OpenNode, make an API key with Invoices and Read access.
 3. Paste them in and press **Check and connect**. Frequency checks the keys with the provider without charging anything, then stores them locked. Nobody can read them back, including you, so keep your own copy safe.
 
 The row then shows **Connected** and the last four characters of the key. **Disconnect** deletes the keys. Only the owner or an admin of the Space can connect or disconnect.
+
+#### How a buyer pays by card
+
+Once NMI is connected, buyers of a health product see card fields on the payment page, after the shipping address. The card fields come from NMI itself, so the card number never reaches Frequency. Pressing **Pay by card** charges the exact total on your NMI account, and the order moves to paid right away, with the usual receipts and stock change. A declined card charges nothing, and the buyer can try another card. If the answer from NMI is ever lost on the way back, the webhook you added in NMI settles the order a moment later, so a charged card is never left with an unpaid order.
 
 #### How a buyer pays with Bitcoin
 

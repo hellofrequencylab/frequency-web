@@ -441,6 +441,12 @@
       "reason": "OpenNode charge webhook for health-line Bitcoin orders (LIVE-4985). OpenNode sends no session; the credential is hashed_order = HMAC-SHA256(the selling Space's own OpenNode API key, charge id), verified by verifyOpenNodeSignature with a timing-safe compare. The one service-role read before it is unavoidable and narrow: the order id must be a UUID, the row must be a health-line OpenNode order whose provider_txn_id is this charge id, and it returns only the Space id used to open that Space's key; a miss is a 401 that reveals nothing. After the signature, the charge is re-read from OpenNode with the same key and only OpenNode's status and dollar value decide settle or cancel, so a forged or replayed body can at most settle a payment that happened. Proven by app/api/webhooks/opennode/route.test.ts.",
       "checked": "2026-12-29",
       "digest": "7d8c64d2f7b3c04e"
+    },
+    "app/api/webhooks/nmi/route.ts": {
+      "verdict": "token-credential",
+      "reason": "NMI transaction.sale.success webhook for health-line card orders (LIVE-4984). NMI sends no session; the credential is the Webhook-Signature header, HMAC-SHA256(the selling Space's own NMI signing key, nonce + raw body), verified by verifyNmiSignature with a timing-safe compare. The one service-role read before it is unavoidable and narrow: the order id must be a UUID and the row a health-line NMI order, and it returns only the Space id used to open that Space's signing key; a miss is a 401 that reveals nothing. After the signature, the amount must match the order and a held transaction id must match, so a forged or replayed body cannot settle an order it does not belong to. Proven by app/api/webhooks/nmi/route.test.ts.",
+      "checked": "2026-12-29",
+      "digest": "cb3e5ee846c9f35d"
     }
   }
 }

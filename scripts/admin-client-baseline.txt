@@ -805,6 +805,7 @@ app/api/webhooks/aikido/route.ts
 app/api/webhooks/flowweb-link/route.ts
 app/api/webhooks/flowweb-outcomes/route.ts
 app/api/webhooks/flowweb-site-health/route.ts
+app/api/webhooks/nmi/route.ts
 app/api/webhooks/opennode/route.ts
 app/api/webhooks/resend/route.ts
 app/api/webhooks/stripe/route.ts
