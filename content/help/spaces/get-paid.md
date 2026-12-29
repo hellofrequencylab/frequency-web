@@ -8,7 +8,7 @@ published: 2026-09-10
 updated: 2026-12-29
 audience: member
 featureKeys: [payouts]
-keywords: [payouts, cash app, klarna, affirm, usdc, ways to pay, stripe, bank account, take payments, finder's fee, card fee, minimum price, all-in price]
+keywords: [payouts, cash app, klarna, affirm, usdc, ways to pay, bitcoin, opennode, nmi, supplements, stripe, bank account, take payments, finder's fee, card fee, minimum price, all-in price]
 status: published
 ---
 
@@ -63,7 +63,19 @@ Set each path up from the tool that owns it. Booking, memberships, donations and
 
 Under **Ways people can pay you**, Get paid lists every way a buyer can pay this Space today: card with Apple Pay and Google Pay, Link, Cash App Pay, Klarna, Affirm, bank transfer and USDC. A tick means it is on for your account. Stripe switches each one on for your account, so a dash means it is not on yet.
 
-Buyers never pick a payment company. They see one checkout and choose how to pay, and every sale lands in the same Orders list. PayPal and Venmo, and a health-line checkout with Bitcoin, are coming next and will show here as one row each.
+Buyers never pick a payment company. They see one checkout and choose how to pay, and every sale lands in the same Orders list. PayPal and Venmo are coming next and will show here as one row.
+
+### Health products and Bitcoin
+
+Stripe does not take some health, holistic and supplement products. For those, your Space can use its own card account through NMI and its own Bitcoin account through OpenNode. Each one is your own account, opened in your name, so the money goes straight to you.
+
+When this opens for your Space, Get paid shows a row for each one under **Ways people can pay you**:
+
+1. Open your account with the provider first (a high-risk card account that uses the NMI gateway, or an OpenNode account).
+2. Copy the keys from the provider. For NMI, that is the private security key and the public tokenization key, under Settings, Security Keys. For OpenNode, make an API key with Invoices and Read access.
+3. Paste them in and press **Check and connect**. Frequency checks the keys with the provider without charging anything, then stores them locked. Nobody can read them back, including you, so keep your own copy safe.
+
+The row then shows **Connected** and the last four characters of the key. **Disconnect** deletes the keys. Only the owner or an admin of the Space can connect or disconnect.
 
 ## Read your rate
 

@@ -1047,6 +1047,7 @@ lib/commerce/journey-fulfilment.ts
 lib/commerce/order-receipt.ts
 lib/commerce/orders.ts
 lib/commerce/products.ts
+lib/commerce/providers/accounts.ts
 lib/commerce/reports.ts
 lib/commerce/reviews.ts
 lib/commerce/seller-audience.ts

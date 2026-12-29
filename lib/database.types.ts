@@ -2768,6 +2768,63 @@ export type Database = {
           },
         ]
       }
+      commerce_payment_accounts: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          key_hint: string | null
+          last_checked_at: string | null
+          last_error: string | null
+          provider: string
+          sealed_keys: string
+          space_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          key_hint?: string | null
+          last_checked_at?: string | null
+          last_error?: string | null
+          provider: string
+          sealed_keys: string
+          space_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          key_hint?: string | null
+          last_checked_at?: string | null
+          last_error?: string | null
+          provider?: string
+          sealed_keys?: string
+          space_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "commerce_payment_accounts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "commerce_payment_accounts_space_id_fkey"
+            columns: ["space_id"]
+            isOneToOne: false
+            referencedRelation: "spaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       commerce_products: {
         Row: {
           health_line: boolean
