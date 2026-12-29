@@ -29,7 +29,7 @@ describe('the member journey (/codes, and a scanned code)', () => {
 describe('the management journey (/spaces/<slug>/settings/qr)', () => {
   it('has a way back to the Space console and to the Space app library', () => {
     const page = read(SPACE)
-    expect(page.match(/back=\{consoleBack\(slug, 'marketing'\)\}/g)).toHaveLength(2)
+    expect(page.match(/back=\{consoleBack\(slug, 'dashboard'\)\}/g)).toHaveLength(2)
     expect(page.match(/actions=\{libraryLink\}/g)).toHaveLength(2)
     expect(page).toContain("'/apps?space=' + encodeURIComponent(slug)")
   })
