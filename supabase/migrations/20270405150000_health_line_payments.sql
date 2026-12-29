@@ -49,3 +49,6 @@ alter table public.commerce_payment_accounts enable row level security;
 revoke all on table public.commerce_payment_accounts from public;
 revoke all on table public.commerce_payment_accounts from anon, authenticated;
 grant select, insert, update, delete on public.commerce_payment_accounts to service_role;
+
+create index if not exists commerce_payment_accounts_created_by_idx
+  on public.commerce_payment_accounts (created_by) where created_by is not null;
