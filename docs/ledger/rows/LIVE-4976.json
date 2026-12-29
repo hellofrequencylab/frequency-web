@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-4976",
+  "title": "The Business printed card follows the Frequency design system",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "design_handoff/member-cards/README.md",
+    "ref": "Owner 2026-12-29: \"The business card needs to follow the design system better\"; mock approved \"looks good\""
+  },
+  "detail": "The Business face (InstantCard template #42016) was cream and teal, off the Frequency system. Redrawn: near-white canvas with the sky, aqua and seaglass wash, the iridescent sweep as the band, the pastel --fq-pa pill with ink text, blue-black ink text, a soft sky big number (rgb(211, 230, 247), drawn per card by lib/member-cards/print-images.tsx) and the Frequency wordmark in place of the FR mark. Variable fields keep their places; the pill and tap sit where InstantCard's edge check already passed. The template needs the new background and overlay uploaded and a staff re-approval.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4976.mjs"
+  },
+  "closed": "2026-12-29",
+  "wave": "W7"
+}
