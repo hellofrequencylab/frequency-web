@@ -287,13 +287,16 @@ export function AutopilotScreen({ spaceId, slug, brand, screen, readOnly }: { sp
   const { waiting, letGo, autopilot, ownOpen, held } = screen
   const [preview, setPreview] = useState<AutopilotRow | null>(null)
   const [asking, setAsking] = useState(false)
+  const [adding, setAdding] = useState(false)
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const rows = autopilot?.rows ?? []
   const own = autopilot?.sendsOnItsOwn === true
   const paused = autopilot?.pausedItself === true
   const tally = autopilot?.tally ?? { yes: 0, answered: 0 }
-  const status = paused ? 'Paused' : rows.length > 0 ? autopilotStatus(rows) : waiting.length > 0 ? `${plural(waiting.length, 'email')} waiting` : 'Nothing waiting'
+  const writing = adding && pending
+  const thin = autopilot?.thin === true && rows.length === 0
+  const status = writing ? 'Writing' : paused ? 'Paused' : rows.length > 0 ? autopilotStatus(rows) : waiting.length > 0 ? `${plural(waiting.length, 'email')} waiting` : 'Nothing waiting'
   const home = `/spaces/${slug}/email`
 
   const choose = (mode: 'ask' | 'auto') => {
@@ -315,10 +318,12 @@ export function AutopilotScreen({ spaceId, slug, brand, screen, readOnly }: { sp
   }
   const add = () => {
     setError(null)
+    setAdding(true)
     start(async () => {
       const res = await addAutopilot(spaceId, slug)
       if (isError(res)) setError(res.error)
       else router.refresh()
+      setAdding(false)
     })
   }
   const showMode = rows.length > 0 && (ownOpen || own)
@@ -363,7 +368,45 @@ export function AutopilotScreen({ spaceId, slug, brand, screen, readOnly }: { sp
           </section>
         </>
       )}
-      {autopilot && (rows.length === 0 || autopilot.missing > 0) && !readOnly && (
+      {writing && autopilot && (
+        <>
+          {/* S2e: Vera is writing them. */}
+          <div className="card f em-apwrite" role="status">
+            <span className="orb think" />
+            <span className="g">
+              <span className="t1 em-blk2">Reading your Space page</span>
+              <span className="t2">{autopilot.missing > 0 ? plural(autopilot.missing, 'email') : 'A few emails'}, about a minute. You can leave and come back.</span>
+            </span>
+          </div>
+          <section className="card" aria-busy="true" aria-label="Writing your Autopilot emails">
+            <div className="rows">
+              {[56, 66, 48, 60, 44, 62].slice(0, Math.max(1, Math.min(6, autopilot.missing || 6))).map((w, i) => (
+                <div className="row" key={i}>
+                  <span className="g v em-apsk">
+                    <span className="sk em-apsk1" style={{ width: `${w}%` }} />
+                    <span className="sk em-apsk2" />
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        </>
+      )}
+      {thin && !writing && !readOnly && (
+        <section className="card em-apthin">
+          {/* S2f: not enough to go on yet. */}
+          <div className="v em-err">
+            <span className="ic"><Icon name="doc" /></span>
+            <h2 className="h2">Vera needs a little more</h2>
+            <p>Add your services or one event to your Space page, and she can write these in your words.</p>
+            <div className="f w">
+              <Link className="btn ink" href={`/spaces/${slug}/settings/services`}>Add services</Link>
+              <Link className="btn" href={`/events/new?space=${encodeURIComponent(spaceId)}`}>Add an event</Link>
+            </div>
+          </div>
+        </section>
+      )}
+      {autopilot && !thin && !writing && (rows.length === 0 || autopilot.missing > 0) && !readOnly && (
         <section className="card">
           <div className="v em-err">
             <span className="ic"><Icon name="sparkle" /></span>
