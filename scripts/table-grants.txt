@@ -550,3 +550,4 @@ vera_memory_epochs  internal
 # LIVE-4599: Fifth Seat reservations and their log; service role only, every read and write goes through lib/fifth-seat/reservations.ts.
 fifth_seats  internal
 fifth_seat_events  internal
+commerce_payment_accounts  internal

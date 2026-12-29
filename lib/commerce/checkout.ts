@@ -60,6 +60,7 @@ import { emitDisputeLost } from '@/lib/trust/emitters'
 import { cartCheckoutEnabled } from './cart-checkout-flag'
 import { takePaidOutOfStoredCart } from './cart-store'
 import { huntsAfterOrderReturn } from '@/lib/hunts/merch-hooks'
+import { routeCart } from './providers'
 
 function db(): SupabaseClient {
   return createAdminClient()
@@ -94,10 +95,11 @@ interface ProductRow {
   journey_plan_id: string | null
   /** Read only to refuse buying a gift card with a gift card (SCAN-1465). */
   metadata: Record<string, unknown> | null
+  health_line?: boolean | null
 }
 
 const PRODUCT_COLS =
-  'id, owner_kind, owner_profile_id, owner_space_id, entity_id, title, price_cents, currency, stock, status, product_kind, journey_plan_id, metadata'
+  'id, owner_kind, owner_profile_id, owner_space_id, entity_id, title, price_cents, currency, stock, status, product_kind, journey_plan_id, metadata, health_line'
 
 /** Member-facing copy for a checkout that could not start. One string so every failure arm agrees. */
 const CHECKOUT_START_FAILED = 'Could not start checkout. Please try again.'
@@ -279,6 +281,11 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
   const products = (data ?? []) as ProductRow[]
   if (products.length !== ids.length) return { error: 'Some items are no longer available.' }
   if (products.some((p) => p.status !== 'active')) return { error: 'Some items are no longer on sale.' }
+  // LIVE-4982: a health-line product never goes to Stripe. Until the Space's own health-line gateway
+  // checkout exists (LIVE-4984, LIVE-4985) a health-line cart refuses here rather than reach Stripe.
+  const route = routeCart(products)
+  if (!route.ok) return { error: route.error }
+  if (route.provider !== 'stripe') return { error: 'This shop cannot take payment for these items yet.' }
 
   // 🔴 WHAT A GUEST MAY BUY (LIVE-396, widened by SCAN-1462). A Journey opens on sign-in through
   // `claim_guest_orders` + `enrolByOrder`. A shop product (physical or digital) is now a guest sale

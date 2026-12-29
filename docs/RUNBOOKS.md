@@ -1729,3 +1729,10 @@ It also turns on the Chemistry panel for Space admins on their own projects (`li
 **Cancel.** Before sending: the queue's Cancel button (the minted card link is switched off). After sending: call InstantCard, 888-980-6179, then `update member_card_prints set status = 'cancelled', updated_at = now() where id = '<row id>';`.
 
 **Turn it off.** Blank the variable and redeploy. Queued and prepared cards stay where they are.
+
+
+## Health-line payments
+
+`HEALTH_LINE_PAYMENTS_ENABLED` defaults off. Same `envFlag` contract. It is the second checkout for health, holistic and nutraceutical products (owner 2026-12-29; plan https://claude.ai/artifact/4Zf6QAXbML9TQGG4ooLAKq). The seam is `lib/commerce/providers/index.ts` `routeCart`: a cart with no `commerce_products.health_line` item goes to Stripe as always; a health-line item never does. While the switch is off, or the Space has no live gateway in `commerce_payment_accounts`, a health-line cart refuses with a plain message. Each Space connects its OWN NMI and OpenNode accounts: never route one seller's sale through another's merchant account (factoring, MATCH list).
+
+**Gate before turning it on.** Migration `20270405150000_health_line_payments` applied, LIVE-4983 (connect screen), LIVE-4984 (NMI checkout) and LIVE-4985 (OpenNode checkout) on main, one live test sale and refund on the owner's own Space. Then set `HEALTH_LINE_PAYMENTS_ENABLED` to `1` in Vercel (Production) and redeploy.
