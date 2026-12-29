@@ -13,7 +13,7 @@
 --
 -- Covered changes: a space_members row deleted, its role dropped below editor, or its status leaving
 -- 'active'; spaces.owner_profile_id changing hands; and platform staff (web_role admin or janitor, who
--- can read every Space's feed row) losing that role or their profile. A staff change revokes every live
+-- can read every Space's feed row) losing that role, being deactivated, or losing their profile. A staff change revokes every live
 -- feed, because staff could have copied any of them. Additive and idempotent.
 
 create or replace function private.revoke_space_private_feeds(p_space_id uuid)
@@ -87,7 +87,9 @@ set search_path = public, private, pg_temp
 as $$
 begin
   if old.web_role in ('admin', 'janitor')
-     and (tg_op = 'DELETE' or new.web_role is distinct from old.web_role and new.web_role not in ('admin', 'janitor')) then
+     and (tg_op = 'DELETE'
+       or (new.web_role is distinct from old.web_role and new.web_role not in ('admin', 'janitor'))
+       or (old.is_active is true and new.is_active is false)) then
     update public.space_calendar_private_feeds set revoked_at = now() where revoked_at is null;
   end if;
   return null;
@@ -98,5 +100,5 @@ revoke all on function private.trg_profiles_staff_revoke_private_feeds() from pu
 
 drop trigger if exists profiles_staff_revoke_private_feeds on public.profiles;
 create trigger profiles_staff_revoke_private_feeds
-  after update of web_role or delete on public.profiles
+  after update of web_role, is_active or delete on public.profiles
   for each row execute function private.trg_profiles_staff_revoke_private_feeds();
