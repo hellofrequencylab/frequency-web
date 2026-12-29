@@ -1731,6 +1731,12 @@ It also turns on the Chemistry panel for Space admins on their own projects (`li
 **Turn it off.** Blank the variable and redeploy. Queued and prepared cards stay where they are.
 
 
+## PayPal and Venmo
+
+**Connect (LIVE-4991).** Each Space links its own PayPal business account through PayPal's multiparty seller onboarding: Get paid, **Connect PayPal** (`lib/commerce/providers/paypal-connect-actions.ts`) asks the Partner Referrals API for a single-use link tracked by the Space id; PayPal returns the owner to `/spaces/<slug>/settings/payments/paypal?merchantIdInPayPal=...`, which re-checks the caller (owner or active admin) and reads PayPal's merchant-integrations record: it must carry this Space's id as `tracking_id`, `payments_receivable` and `primary_email_confirmed`. Only then does a `commerce_payment_accounts` row (provider `paypal`, sealed merchant id) go live. No platform fee (revenue split hold).
+
+**Gate.** `PAYPAL_PAYMENTS_ENABLED` stays off until: (1) Frequency is an approved PayPal partner and `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_PARTNER_MERCHANT_ID` and `PAYPAL_BN_CODE` are set (sandbox first, `PAYPAL_LIVE` off); (2) `COMMERCE_KEYS_ENCRYPTION_KEY` is set (the merchant id is sealed like the other gateways); (3) one staff Space connects a sandbox seller end to end; (4) checkout (LIVE-4992) is merged. Then live credentials and `PAYPAL_LIVE` on.
+
 ## Health-line payments
 
 `HEALTH_LINE_PAYMENTS_ENABLED` defaults off. Same `envFlag` contract. It is the second checkout for health, holistic and nutraceutical products (owner 2026-12-29; plan https://claude.ai/artifact/4Zf6QAXbML9TQGG4ooLAKq). The seam is `lib/commerce/providers/index.ts` `routeCart`: a cart with no `commerce_products.health_line` item goes to Stripe as always; a health-line item never does. While the switch is off, or the Space has no live gateway in `commerce_payment_accounts`, a health-line cart refuses with a plain message. Each Space connects its OWN NMI and OpenNode accounts: never route one seller's sale through another's merchant account (factoring, MATCH list).

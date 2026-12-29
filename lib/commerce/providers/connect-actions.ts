@@ -15,11 +15,8 @@
 // and a key-checking endpoint is not one the app should offer.
 
 import { revalidatePath } from 'next/cache'
-import { getCallerProfile } from '@/lib/auth'
-import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
-import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
-import { readSpaceMembershipFresh } from '@/lib/spaces/membership'
 import { envFlag } from '@/lib/env/string'
+import { gatewayAuthority } from './gateway-authority'
 import { pendingHealthLineOrderCount, removeHealthLineAccount, saveHealthLineAccount, type HealthLineProvider } from './accounts'
 
 export interface ConnectResult {
@@ -73,19 +70,7 @@ async function verifyOpenNodeKey(apiKey: string): Promise<ConnectResult> {
 
 async function authorise(slug: string): Promise<{ spaceId: string; profileId: string } | null> {
   if (!envFlag('HEALTH_LINE_PAYMENTS_ENABLED')) return null
-  const caller = await getCallerProfile()
-  if (!caller) return null
-  const space = await getVisibleSpaceBySlug(slug, caller.id)
-  if (!space) return null
-  const caps = await getSpaceCapabilities(space, caller.id, { freshMembership: true })
-  if (!caps.canManageMembers) return null
-  // Staff previewing a Space carry full capabilities with no seat. Gateway keys are the seller's money,
-  // so only the owner or an active admin of the Space may change them.
-  if (space.ownerProfileId !== caller.id) {
-    const seat = await readSpaceMembershipFresh(space.id, caller.id)
-    if (seat?.status !== 'active' || seat.role !== 'admin') return null
-  }
-  return { spaceId: space.id, profileId: caller.id }
+  return gatewayAuthority(slug)
 }
 
 /** A payment in flight is confirmed with the current keys; replacing or deleting them would strand a

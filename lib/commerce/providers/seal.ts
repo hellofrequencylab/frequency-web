@@ -10,7 +10,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 
 export interface PaymentKeyBinding {
   spaceId: string
-  provider: 'nmi' | 'opennode'
+  provider: 'nmi' | 'opennode' | 'paypal'
 }
 
 /** The 32-byte key, canonical base64. `openssl rand -base64 32` makes one. */

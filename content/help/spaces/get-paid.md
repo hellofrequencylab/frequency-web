@@ -8,7 +8,7 @@ published: 2026-09-10
 updated: 2026-12-29
 audience: member
 featureKeys: [payouts]
-keywords: [payouts, cash app, klarna, affirm, usdc, ways to pay, bitcoin, opennode, nmi, card fields, collect.js, supplements, stripe, bank account, take payments, finder's fee, card fee, minimum price, all-in price]
+keywords: [payouts, paypal, venmo, cash app, klarna, affirm, usdc, ways to pay, bitcoin, opennode, nmi, card fields, collect.js, supplements, stripe, bank account, take payments, finder's fee, card fee, minimum price, all-in price]
 status: published
 ---
 
@@ -63,7 +63,13 @@ Set each path up from the tool that owns it. Booking, memberships, donations and
 
 Under **Ways people can pay you**, Get paid lists every way a buyer can pay this Space today: card with Apple Pay and Google Pay, Link, Cash App Pay, Klarna, Affirm, bank transfer and USDC. A tick means it is on for your account. Stripe switches each one on for your account, so a dash means it is not on yet.
 
-Buyers never pick a payment company. They see one checkout and choose how to pay, and every sale lands in the same Orders list. PayPal and Venmo are coming next and will show here as one row.
+Buyers never pick a payment company. They see one checkout and choose how to pay, and every sale lands in the same Orders list.
+
+### PayPal and Venmo
+
+Once PayPal is switched on for Frequency, the **PayPal and Venmo** row has a **Connect PayPal** button. It opens PayPal, where you sign in to your PayPal business account or make one. PayPal then sends you back to Frequency, which checks with PayPal that the account can take payments. If PayPal still needs you to confirm your email, do that and press Connect PayPal again.
+
+The money goes straight into your own PayPal account, and Frequency takes no fee on it. To stop, press **Disconnect**. If a buyer is in the middle of paying with PayPal, wait until that order is paid first.
 
 ### Health products and Bitcoin
 
