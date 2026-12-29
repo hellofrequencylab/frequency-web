@@ -61,11 +61,27 @@ function ticketRoute(pageUrl: string | null): string | null {
   } catch {
     return null
   }
-  return path
+  const folded = path
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '[id]')
+    .split('/')
+    .map((seg, i, all) => (TOKEN_PARENTS.has(all[i - 1] ?? '') || looksLikeToken(seg) ? '[token]' : seg))
+    .join('/')
+  return folded
     .replace(/\/\d+(?=\/|$)/g, '/[n]')
     .replace(/[^A-Za-z0-9/_.[\]-]/g, '')
     .slice(0, 120) || '/'
+}
+
+/**
+ * Pages whose next segment is a bearer token (ticket passes, claim, RSVP and invite links). A token in a
+ * bug report's page would let anyone holding the support signal open that page, so it never leaves.
+ */
+const TOKEN_PARENTS = new Set(['ticket', 'claim', 'rsvp', 'c', 'card', 'find-a-time', 'team-invite', 'private', 'calendar'])
+
+/** A long segment that is not a plain hyphenated slug, such as a hex or base64url token. */
+function looksLikeToken(seg: string): boolean {
+  if (seg.length < 16 || seg.startsWith('[')) return false
+  return !/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(seg) || /[0-9a-f]{16}/i.test(seg)
 }
 
 /**
