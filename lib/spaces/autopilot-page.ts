@@ -44,6 +44,8 @@ export interface AutopilotPage {
   tally?: { yes: number; answered: number }
   /** EMAIL-140: back in Ask me first because too many recent Autopilot emails bounced (screen S2d). */
   pausedItself?: boolean
+  /** EMAIL-237 (canvas S2f): the Space page has no event and no service yet, so there is too little to write from. */
+  thin?: boolean
 }
 
 /** What this Space does, for picking which starters fit: any event it hosts, any booking or bookable service. */
@@ -96,7 +98,8 @@ export async function loadAutopilot(spaceId: string): Promise<AutopilotPage> {
       body: fillDripMergeFields(String(first.get(String(s.id))?.body ?? ''), blank),
     }))
     const have = new Set(sequences.map((s) => s.kind))
-    const fits = startersFor(await readStarterFacts(spaceId))
+    const facts = await readStarterFacts(spaceId)
+    const fits = startersFor(facts)
     const sendsOnItsOwn = (seqs ?? []).length > 0 && (seqs ?? []).every((s) => s.approval_mode === 'auto')
     const any = (seqs ?? []).length > 0
     const [tally, bouncing] = await Promise.all([
@@ -109,6 +112,7 @@ export async function loadAutopilot(spaceId: string): Promise<AutopilotPage> {
       sendsOnItsOwn,
       tally,
       pausedItself: bouncing,
+      thin: !facts.hostsEvents && !facts.takesBookings,
     }
   } catch (err) {
     log.error('spaces.autopilot.page_read_failed', { spaceId, error: briefError(err) })

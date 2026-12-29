@@ -43,12 +43,14 @@ self.addEventListener('push', (event) => {
   }
   // EMAIL-142: an email waiting for the owner's OK carries Send / Review buttons.
   if (Array.isArray(payload.actions) && payload.actions.length) options.actions = payload.actions.slice(0, 2)
+  // EMAIL-236 (canvas S4): an answerable notice always shows both, even if the sender left the buttons off.
+  else if (payload.answer) options.actions = [{ action: 'send', title: 'Send' }, { action: 'review', title: 'Review' }]
 
   event.waitUntil(self.registration.showNotification(title, options))
 })
 
 // ONE-TAP ANSWERS (EMAIL-142, screen S4). Send posts the answer with the owner's own session, then shows
-// "Sending in 10 seconds" with Undo for those 10 seconds. Undo takes it back. Anything that fails (signed out, too
+// "On its way" (EMAIL-236, screen S4a) with Undo for those 10 seconds. Undo takes it back. Anything that fails (signed out, too
 // late, offline) opens the page instead, so nothing is ever decided silently.
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -84,8 +86,11 @@ async function answerFromNotice(data, kind) {
   if (kind === 'undo') {
     return self.registration.showNotification('Not sent', { body: 'It is waiting for your OK again.', tag, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data })
   }
-  await self.registration.showNotification('Sending in 10 seconds', {
-    body: 'Changed your mind? Tap Undo.',
+  // S4a: "On its way to N people. Goes out in 10 seconds." with Undo for those 10 seconds.
+  const people = Math.max(1, Number(data.answer.people) || 1)
+  const onItsWay = 'On its way to ' + people + (people === 1 ? ' person' : ' people')
+  await self.registration.showNotification(onItsWay, {
+    body: 'Goes out in 10 seconds.',
     tag,
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
@@ -94,7 +99,7 @@ async function answerFromNotice(data, kind) {
   })
   await sleep(10000)
   const open = await self.registration.getNotifications({ tag })
-  for (const n of open) if (n.title === 'Sending in 10 seconds') n.close()
+  for (const n of open) if (n.title === onItsWay) n.close()
 }
 
 self.addEventListener('notificationclick', (event) => {
@@ -104,6 +109,7 @@ self.addEventListener('notificationclick', (event) => {
     event.waitUntil(answerFromNotice(data, event.action))
     return
   }
+  // Review (S4) and a tap on the notice body both open the email: its Look before sending page (S4b).
   const targetUrl = data.url || '/feed'
 
   event.waitUntil(
