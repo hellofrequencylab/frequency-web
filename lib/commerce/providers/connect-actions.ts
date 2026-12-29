@@ -121,6 +121,11 @@ export async function connectHealthLineAccount(
     return { ok: false, message: 'Unknown payment account.' }
   }
   if (!check.ok) return check
+  // The gateway check is a network round trip; a seat can be revoked meanwhile, so ask again before saving.
+  const still = await authorise(slug)
+  if (!still || still.spaceId !== who.spaceId) {
+    return { ok: false, message: 'Only the owner or an admin of this Space can connect a payment account.' }
+  }
 
   const primary = provider === 'nmi' ? keys.securityKey : keys.apiKey
   const saved = await saveHealthLineAccount({
