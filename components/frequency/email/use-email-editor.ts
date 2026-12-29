@@ -6,6 +6,7 @@ import { setSpaceCampaignLook } from '@/lib/spaces/campaigns-actions'
 import { checkSequenceStepDesign, saveSequenceStepDesign, sendSequenceStepDesignTest } from '@/lib/spaces/sequence-step-design-actions'
 import { checkNurtureStepDesign, saveNurtureStepDesign, sendNurtureStepTest } from '@/lib/nurture/design-actions'
 import type { CampaignLook } from '@/lib/spaces/campaign-look'
+import { sanitizeBlockStyle, type BlockStyle } from '@/lib/entity-blocks/block-content'
 import {
   SAVE_AFTER_MS,
   UNDO_DEPTH,
@@ -216,6 +217,20 @@ export function useEmailEditor(input: EditorInput) {
     [change],
   )
 
+  /** EMAIL-243: a block's look (font, size, colour, spacing, button and photo steps). An empty look is dropped. */
+  const setStyle = useCallback(
+    (nid: string, style: BlockStyle) =>
+      change({
+        blocks: latest.current.blocks.map((b) => {
+          if (b.nid !== nid) return b
+          const next = { ...b, style: sanitizeBlockStyle(style) }
+          if (!next.style) delete next.style
+          return next
+        }),
+      }),
+    [change],
+  )
+
   const add = useCallback(
     (type: string, after: string | null, content?: Record<string, unknown>, replace = false): string => {
       const list = latest.current.blocks
@@ -330,6 +345,7 @@ export function useEmailEditor(input: EditorInput) {
     undo,
     redo,
     setBlock,
+    setStyle,
     add,
     move,
     duplicate,
