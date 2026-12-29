@@ -1,6 +1,6 @@
 'use client'
 
-// THE BLOCK'S LOOK (EMAIL-239). Daniel 12-29: "Add more controls over fonts, accents, images". Under a block's own
+// THE BLOCK'S LOOK (EMAIL-243). Daniel 12-29: "Add more controls over fonts, accents, images". Under a block's own
 // fields the Design tab offers its look: the words' font, size, weight and colour; a Button's fill, ring or plain
 // link and its width; a photo's width, corners, tap-through link and Edit and crop; and the block's alignment,
 // card and spacing. Every step is a fixed choice stored on the block's style bag (sanitizeBlockStyle), so the

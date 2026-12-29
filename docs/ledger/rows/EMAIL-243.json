@@ -1,5 +1,5 @@
 {
-  "id": "EMAIL-239",
+  "id": "EMAIL-243",
   "title": "The email writer controls each block's look: fonts, accents, buttons, photos and spacing",
   "lane": "live",
   "priority": "P1",
@@ -12,7 +12,7 @@
   "detail": "The writer's Design tab only edited a block's words and links: no font, size, weight or color for the words, no button looks, no photo width, corners or tap-through link, no spacing, and the Button's Alignment field was ignored by the sent email. Now a Style section under every block sets Font (Theme, Sans, Serif, Mono), Size, Weight, Color (Theme, Soft, Accent), Button (Accent, Dark, Outline, Link) and width, Photo width (Full, Wide, Half), Corners, Edit and crop (the one shared editor, components/image-edit), Line up, Card behind it and Space above and below. Each step is a fixed choice on the block's style bag (sanitizeBlockStyle), drawn by the renderer only when set, so every email already written renders byte for byte as before.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node --experimental-strip-types --no-warnings --import ./scripts/probe-ts.mjs scripts/probes/EMAIL-239.mjs",
+    "cmd": "node --experimental-strip-types --no-warnings --import ./scripts/probe-ts.mjs scripts/probes/EMAIL-243.mjs",
     "checked": "2026-12-29",
     "evidence": "Fails on main with 39 problems (the save drops every new step, the renderer ignores Button alignment and photo links, no Style section). Passes: 11 steps save, send and show, a tampered look drops, a Button lines up by its own field, a photo links when tapped, and the writer shows and draws the Style section."
   },

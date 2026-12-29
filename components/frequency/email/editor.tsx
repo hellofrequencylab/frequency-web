@@ -933,7 +933,7 @@ function BlockDesign({ block, events, loadEvents, picks, loadPicks, eventOpen, s
 /** The fields the Design tab can edit: plain words, links, switches and choices. Rich words stay on the email. */
 function editable(type: string, f: FieldDef): boolean {
   if ((type === 'image' || type === 'photoHero' || type === 'callout') && (f.key === 'src' || f.key === 'image')) return false
-  // EMAIL-239: mail apps cannot crop to a shape, so the shape is set with Edit and crop in Style instead.
+  // EMAIL-243: mail apps cannot crop to a shape, so the shape is set with Edit and crop in Style instead.
   if (type === 'image' && f.key === 'aspect') return false
   if ((RICH_TYPES.has(type) || LINE_TYPES.has(type)) && f.key === 'text') return false
   return ['text', 'textarea', 'url', 'toggle', 'segmented', 'align'].includes(f.type)

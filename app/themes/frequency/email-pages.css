@@ -722,7 +722,7 @@
 [data-design="frequency"] [data-kit="email"] .em-galbar{gap:0;justify-content:space-between}
 }
 
-/* EMAIL-239: the block Style steps, drawn on the writer canvas the way the sent email draws them. */
+/* EMAIL-243: the block Style steps, drawn on the writer canvas the way the sent email draws them. */
 @layer components {
 [data-design="frequency"] [data-kit="email"] .em-blk[data-sz="sm"] .mh{font-size:28px}
 [data-design="frequency"] [data-kit="email"] .em-blk[data-sz="sm"] .mp{font-size:16px}

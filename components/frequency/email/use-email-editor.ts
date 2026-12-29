@@ -217,7 +217,7 @@ export function useEmailEditor(input: EditorInput) {
     [change],
   )
 
-  /** EMAIL-239: a block's look (font, size, colour, spacing, button and photo steps). An empty look is dropped. */
+  /** EMAIL-243: a block's look (font, size, colour, spacing, button and photo steps). An empty look is dropped. */
   const setStyle = useCallback(
     (nid: string, style: BlockStyle) =>
       change({

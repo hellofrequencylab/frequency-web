@@ -1,9 +1,9 @@
-// EMAIL-239: the email writer gives a block real control over its look, and the sent email honours it. Daniel
+// EMAIL-243: the email writer gives a block real control over its look, and the sent email honours it. Daniel
 // 2026-12-29: "Add more controls over fonts, accents, images, etc." For each Style step the Design tab offers
 // (components/frequency/email/block-look.tsx): the save keeps it (sanitizeNodeLayout, 'email'), the renderer draws
 // it (lib/email-studio/render.ts), and a block with no step set renders exactly as before. Also: a Button's own
 // Alignment field lines it up (it was ignored), and a photo can link somewhere when tapped.
-// Run: node --experimental-strip-types --no-warnings --import ./scripts/probe-ts.mjs scripts/probes/EMAIL-239.mjs
+// Run: node --experimental-strip-types --no-warnings --import ./scripts/probe-ts.mjs scripts/probes/EMAIL-243.mjs
 import { existsSync, readFileSync } from 'node:fs'
 const read = (f) => (existsSync(f) ? readFileSync(f, 'utf8') : '')
 const { renderEmailLayout } = await import('../../lib/email-studio/render.ts')
@@ -60,7 +60,7 @@ if (!ed.includes('<BlockLook ') || !ed.includes('{...lookData(b.style)}')) bad.p
 if (!read('components/frequency/email/use-email-editor.ts').includes('const setStyle')) bad.push('the writer cannot save a look')
 if (!read('app/themes/frequency/email-pages.css').includes('.em-blk[data-btn="outline"] .mbtn')) bad.push('the canvas does not draw the button looks')
 if (bad.length) {
-  console.error(`EMAIL-239: ${bad.length} problem(s)\n  ${bad.join('\n  ')}`)
+  console.error(`EMAIL-243: ${bad.length} problem(s)\n  ${bad.join('\n  ')}`)
   process.exit(1)
 }
-console.log(`EMAIL-239: ${cases.length} Style steps save, send and show; tampered looks drop; Button alignment and photo links work`)
+console.log(`EMAIL-243: ${cases.length} Style steps save, send and show; tampered looks drop; Button alignment and photo links work`)

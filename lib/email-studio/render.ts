@@ -208,10 +208,10 @@ const FONT_STACK = emailType.sans
 /** Display face for the heading family, the eyebrow label and numerals. */
 const DISPLAY_STACK = emailType.display
 
-/** EMAIL-239: a monospace stack every mail client has. */
+/** EMAIL-243: a monospace stack every mail client has. */
 const MONO_STACK = `ui-monospace,SFMono-Regular,Menlo,Consolas,monospace`
 
-/** EMAIL-239: the typeface a block's Font step picks, or the element's own when it picks none. */
+/** EMAIL-243: the typeface a block's Font step picks, or the element's own when it picks none. */
 function fontOf(style: BlockStyle | undefined, own: string): string {
   switch (style?.text?.font) {
     case 'sans':
@@ -225,7 +225,7 @@ function fontOf(style: BlockStyle | undefined, own: string): string {
   }
 }
 
-/** EMAIL-239: a photo's corner radius from the Corners step, or the block's own. */
+/** EMAIL-243: a photo's corner radius from the Corners step, or the block's own. */
 function cornerPx(style: BlockStyle | undefined, own: number): number {
   return style?.corners === 'square' ? 0 : style?.corners === 'round' ? 28 : own
 }
@@ -337,7 +337,7 @@ function eyebrow(text: string, colors: EmailColors): string {
 function ctaButton(label: string, url: string, align: 'left' | 'center' | 'right', colors: EmailColors, look?: BlockStyle): string {
   if (!label) return ''
   const href = safeUrl(url) || '#'
-  // EMAIL-239: a Button may read as words, a ring, a dark fill, or span the width. Absent, it is the pill below.
+  // EMAIL-243: a Button may read as words, a ring, a dark fill, or span the width. Absent, it is the pill below.
   if (look?.button === 'link')
     return `<p${styleAttr([`margin:0`, `text-align:${align}`])}><a href="${escapeHtml(href)}" data-fq="fq-link"${styleAttr([`color:${colors.primaryStrong}`, `font-family:${FONT_STACK}`, `font-size:16px`, `font-weight:600`, `line-height:1.4`, `text-decoration:underline`])}>${escapeHtml(label)}</a></p>`
   if (look?.button || look?.full) {
@@ -727,7 +727,7 @@ function renderBlockInner(id: string, props: Record<string, unknown>, style: Blo
     case 'button': {
       const label = s(props, 'label')
       if (!label) return { html: '', text: '' }
-      // EMAIL-239: the Button's own Alignment field is honoured when the block style sets none.
+      // EMAIL-243: the Button's own Alignment field is honoured when the block style sets none.
       const own = props.align === 'center' ? 'center' : props.align === 'end' ? 'right' : null
       return {
         html: ctaButton(label, s(props, 'url'), style?.align ? alignOf(style) : (own ?? 'left'), colors, style),
@@ -736,7 +736,7 @@ function renderBlockInner(id: string, props: Record<string, unknown>, style: Blo
     }
     case 'image': {
       const src = safeImageUrl(props.src)
-      // EMAIL-239: corners, a narrower width and a tap-through link, each only when set.
+      // EMAIL-243: corners, a narrower width and a tap-through link, each only when set.
       let html = image(src, s(props, 'alt'), cornerPx(style, 16))
       const href = safeUrl(props.href)
       if (html && href) html = `<a href="${escapeHtml(href)}" style="text-decoration:none;">${html}</a>`

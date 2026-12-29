@@ -43,7 +43,7 @@ export interface TextStyle {
   weight?: TextWeightStep
   color?: TextColorToken
   shadow?: TextShadowStep
-  /** The typeface (EMAIL-239): absent === the theme's own; `sans`, `serif` or `mono` pick an email-safe stack. */
+  /** The typeface (EMAIL-243): absent === the theme's own; `sans`, `serif` or `mono` pick an email-safe stack. */
   font?: 'sans' | 'serif' | 'mono'
 }
 
@@ -81,14 +81,14 @@ export interface BlockStyle {
    *  Eyebrow. Only the multi-element blocks (design blocks, Callout, Features) carry it; each role is
    *  sparse (absent === the block's own default). */
   textByRole?: Partial<Record<TextRole, TextStyle>>
-  /** How a Button reads (EMAIL-239): absent === filled in the accent; `dark` filled in the ink, `outline` a
+  /** How a Button reads (EMAIL-243): absent === filled in the accent; `dark` filled in the ink, `outline` a
    *  ring in the accent, `link` underlined words. */
   button?: 'dark' | 'outline' | 'link'
-  /** A Button that spans the email's width (EMAIL-239). Absent === it fits its words. */
+  /** A Button that spans the email's width (EMAIL-243). Absent === it fits its words. */
   full?: true
-  /** A photo narrower than the email (EMAIL-239): `wide` about four fifths, `half` half. Absent === full width. */
+  /** A photo narrower than the email (EMAIL-243): `wide` about four fifths, `half` half. Absent === full width. */
   width?: 'wide' | 'half'
-  /** Corners on photos and the card (EMAIL-239): `square` or `round`. Absent === the theme's soft corner. */
+  /** Corners on photos and the card (EMAIL-243): `square` or `round`. Absent === the theme's soft corner. */
   corners?: 'square' | 'round'
 }
 
@@ -152,7 +152,7 @@ export function sanitizeBlockStyle(raw: unknown): BlockStyle | undefined {
     }
     if (Object.keys(byRole).length) out.textByRole = byRole
   }
-  // EMAIL-239: the button look, full width, photo width and corners. Fixed enums; anything else is dropped.
+  // EMAIL-243: the button look, full width, photo width and corners. Fixed enums; anything else is dropped.
   if (o.button === 'dark' || o.button === 'outline' || o.button === 'link') out.button = o.button
   if (o.full === true) out.full = true
   if (o.width === 'wide' || o.width === 'half') out.width = o.width
@@ -466,7 +466,7 @@ const CONTENT_FIELDS: Readonly<Record<string, readonly FieldDef[]>> = {
     { key: 'src', label: 'Image', type: 'url', placeholder: 'https://', upload: true },
     { key: 'alt', label: 'Alt text', type: 'text', placeholder: 'Describe the image' },
     IMAGE_ASPECT_FIELD,
-    // EMAIL-239: a photo can open a page when tapped (email and website both honour it).
+    // EMAIL-243: a photo can open a page when tapped (email and website both honour it).
     { key: 'href', label: 'Link when tapped', type: 'url', placeholder: 'https://' },
   ],
   // The image GALLERY: the photos plus a LAYOUT (three views) and a SPACING step. Both are declared enum
