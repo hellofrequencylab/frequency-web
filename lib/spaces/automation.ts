@@ -18,7 +18,8 @@
 // every plan since ADR-1709 and metered instead; the surface enforces that. These server actions independently gate every write on
 // canEditProfile, so the data layer is safe even if a surface forgets.
 
-import { sequenceStepStats, type StatsEnrollment, type StepStat } from '@/lib/spaces/sequence-step-stats'
+import { sentSteps, sequenceStepStats, type StatsEnrollment, type StepStat } from '@/lib/spaces/sequence-step-stats'
+import type { ListDirectSend, StepSends } from '@/lib/spaces/email-list-core'
 import { parseDripLinkTitle } from '@/lib/spaces/drip-click'
 import { dripLinkSourceTag } from '@/lib/spaces/drip-merge'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -1910,4 +1911,94 @@ export async function writeSequenceStepDesign(
     return fail('Could not save the step. Try again.')
   }
   return ok()
+}
+
+// EVERY EMAIL A SPACE SENT (LIVE-4975). The Emails list read only campaigns, so an owner who wrote to people one at a
+// time (a contact's Message box, a reply in a thread) or through a sequence opened Sent and saw "Nothing here yet".
+// This reads the two other places a send is recorded, both pinned to space_id: outbound email messages in the
+// Space's conversations that are not a sequence's own thread (a campaign sent to one person also opens a thread;
+// the pure core in email-list-core.ts drops those), and how many people each sequence step went to and when, from
+// the enrollments (sentSteps). The Emails page that calls it is gated on managing the Space. FAIL-SAFE: no rows.
+interface SentHistory {
+  direct: ListDirectSend[]
+  steps: Map<string, StepSends>
+}
+
+/** The Space's one-to-one sends and each sequence step's send count. */
+export async function listSpaceSentHistory(spaceId: string, sequences: readonly SpaceDripSequence[]): Promise<SentHistory> {
+  const empty: SentHistory = { direct: [], steps: new Map() }
+  if (!spaceId) return empty
+  try {
+    const enrollments = await allRows(() =>
+      table('space_drip_enrollments').select('id, sequence_id, status, current_step, context, conversation_id, created_at, last_sent_at').eq('space_id', spaceId),
+    )
+    const dripThreads = new Set((enrollments ?? []).map((e) => str(e.conversation_id)).filter((x): x is string => !!x))
+    if (!enrollments) return empty // a sequence's threads cannot be told apart: no rows rather than wrong ones
+    return { direct: await sentHistoryDirect(spaceId, dripThreads), steps: sentHistoryStepSends(sequences, enrollments) }
+  } catch {
+    return empty
+  }
+}
+
+function sentHistoryStepSends(sequences: readonly SpaceDripSequence[], rows: Row[]): Map<string, StepSends> {
+  const out = new Map<string, StepSends>()
+  const bySeq = new Map<string, Row[]>()
+  for (const r of rows) {
+    const k = String(r.sequence_id)
+    bySeq.set(k, [...(bySeq.get(k) ?? []), r])
+  }
+  for (const seq of sequences) {
+    const emails = seq.steps.filter((s) => s.kind !== 'condition')
+    const orders = emails.map((s) => s.order)
+    const idOf = new Map(emails.map((s) => [s.order, s.id]))
+    for (const r of bySeq.get(seq.id) ?? []) {
+      const e: StatsEnrollment = {
+        id: String(r.id),
+        status: str(r.status),
+        current_step: typeof r.current_step === 'number' ? r.current_step : null,
+        context: r.context,
+        conversation_id: str(r.conversation_id),
+        created_at: str(r.created_at),
+      }
+      const got = sentSteps(e, orders, seq.mode === 'personal')
+      const lastOrder = got.size ? Math.max(...got.keys()) : null
+      for (const [order, at] of got) {
+        const id = idOf.get(order)
+        if (!id) continue
+        const when = at ?? (order === lastOrder ? str(r.last_sent_at) : null)
+        const cur = out.get(id) ?? { sent: 0, lastSentAt: null }
+        cur.sent++
+        if (when && (!cur.lastSentAt || when > cur.lastSentAt)) cur.lastSentAt = when
+        out.set(id, cur)
+      }
+    }
+  }
+  return out
+}
+
+async function sentHistoryDirect(spaceId: string, dripThreads: Set<string>): Promise<ListDirectSend[]> {
+  const convs = await allRows(() => table('comms_conversations').select('id, subject, external_email, last_outbound_at').eq('space_id', spaceId))
+  if (!convs) return []
+  const mine = convs.filter((c) => !!c.last_outbound_at && !dripThreads.has(String(c.id)))
+  const byId = new Map(mine.map((c) => [String(c.id), c]))
+  const ids = [...byId.keys()]
+  const out: ListDirectSend[] = []
+  for (let i = 0; i < ids.length; i += IN_CHUNK) {
+    const msgs = await allRows(() =>
+      table('comms_messages')
+        .select('id, conversation_id, occurred_at, created_at, is_internal')
+        .in('conversation_id', ids.slice(i, i + IN_CHUNK))
+        .eq('direction', 'outbound')
+        .eq('channel', 'email'),
+    )
+    if (!msgs) return []
+    for (const m of msgs) {
+      if (m.is_internal === true) continue // a staff note, never sent
+      const c = byId.get(String(m.conversation_id))
+      const at = str(m.occurred_at) ?? str(m.created_at)
+      if (!c || !at) continue
+      out.push({ id: String(m.id), conversationId: String(c.id), subject: str(c.subject) ?? '', to: str(c.external_email), at })
+    }
+  }
+  return out
 }
