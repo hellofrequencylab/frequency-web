@@ -18,6 +18,7 @@ import { revalidatePath } from 'next/cache'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
+import { readSpaceMembershipFresh } from '@/lib/spaces/membership'
 import { envFlag } from '@/lib/env/string'
 import { removeHealthLineAccount, saveHealthLineAccount, type HealthLineProvider } from './accounts'
 
@@ -78,6 +79,12 @@ async function authorise(slug: string): Promise<{ spaceId: string; profileId: st
   if (!space) return null
   const caps = await getSpaceCapabilities(space, caller.id, { freshMembership: true })
   if (!caps.canManageMembers) return null
+  // Staff previewing a Space carry full capabilities with no seat. Gateway keys are the seller's money,
+  // so only the owner or an active admin of the Space may change them.
+  if (space.ownerProfileId !== caller.id) {
+    const seat = await readSpaceMembershipFresh(space.id, caller.id)
+    if (seat?.status !== 'active' || seat.role !== 'admin') return null
+  }
   return { spaceId: space.id, profileId: caller.id }
 }
 
