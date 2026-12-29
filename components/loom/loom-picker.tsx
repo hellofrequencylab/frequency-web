@@ -10,7 +10,7 @@
 // re-authorizes server-side, and uploads run service-role (so they never hit the browser-session RLS
 // trap). Drop it in anywhere: it resolves the caller's scopes itself, so the host needs no config.
 
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, useTransition } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLoomPickerActions } from './picker-actions-context'
 import { renditionUrl } from '@/lib/library/rendition-url'
 import { Dialog } from '@/components/ui/dialog'
@@ -52,6 +52,11 @@ type View = 'images' | 'icons' | 'elements' | 'tags' | 'recordings'
 
 // The library_assets `kind`s each browse view pulls. Purpose-scoping intersects a caller's `kinds`
 // with these, so a photo picker never surfaces icons/audio and a logo picker can offer both.
+// The display guard also covers local upload previews and custom asset providers.
+function gridOptions(view: View) {
+  return { generatedOnly: view === 'elements', includeSiteIcons: view === 'icons' }
+}
+
 const KINDS_FOR_VIEW: Record<'images' | 'icons' | 'elements', string[]> = {
   images: ['image'],
   icons: ['icon'],
@@ -109,14 +114,15 @@ export function LoomPicker({
   const uploadAction = scopedActions?.upload ?? uploadLoomImage
   const [scopes, setScopes] = useState<LoomScope[]>([])
   const [config, setConfig] = useState<LoomPickerConfig>(FALLBACK_CONFIG)
-  const [scope, setScope] = useState(scopeKey ?? 'mine')
+  const [selectedScope, setScope] = useState('mine')
+  const scope = scopeKey ?? selectedScope
   const [view, setView] = useState<View>('images')
   const [tag, setTag] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [assets, setAssets] = useState<LoomPickAsset[]>([])
   const [siteIcons, setSiteIcons] = useState<SiteIcon[]>([])
   const [tags, setTags] = useState<string[]>([])
-  const [loading, startLoad] = useTransition()
+  const [retry, setRetry] = useState(0)
   // The last look in the library failed. Said in place of the grid, so it never reads as an empty library (LIVE-4818).
   const [notLoaded, setNotLoaded] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -144,7 +150,6 @@ export function LoomPicker({
       scopeAction(scopeKey)
         .then((r) => {
           if (!live) return
-          setScope(scopeKey)
           setScopes(r.scope ? [r.scope] : [])
           setConfig(r.config)
         })
@@ -165,36 +170,6 @@ export function LoomPicker({
     }
     return () => { live = false }
   }, [open, scopeKey, scopeAction, scopesAction])
-
-  const refresh = useCallback(
-    (opts: { scope: string; view: View; tag: string | null; q: string }) => {
-      startLoad(async () => {
-        setError(null)
-        const viewKinds = opts.view === 'icons' ? KINDS_FOR_VIEW.icons
-          : opts.view === 'elements' ? KINDS_FOR_VIEW.elements
-          : KINDS_FOR_VIEW.images
-        // The Icons view unions the scope's UPLOADED icons with the house SITE icons (Lucide/Phosphor/
-        // Tabler), each resolved to a self-contained SVG data URL server-side.
-        const [res, site] = await Promise.all([
-          imagesAction(opts.scope, {
-            q: opts.q || undefined,
-            tag: opts.tag || undefined,
-            kinds: viewKinds,
-            generatedOnly: opts.view === 'elements',
-            // A Space scope also offers the Frequency shared library, its own images first (LIVE-569).
-            // The personal scope ignores this.
-            shared: 'with',
-          }),
-          opts.view === 'icons' ? fetchSiteIcons(opts.q, 60) : Promise.resolve([] as SiteIcon[]),
-        ]).catch(() => [null, []] as const)
-        setNotLoaded(!res)
-        setAssets(res?.assets ?? [])
-        setTags(res?.tags ?? [])
-        setSiteIcons([...site])
-      })
-    },
-    [imagesAction],
-  )
 
   // Which browse views this popup offers = the role-gated config INTERSECTED with the caller's purpose
   // (`kinds`). No purpose = the full asset manager (every family the config allows).
@@ -219,6 +194,9 @@ export function LoomPicker({
   // one. Derived (not stored), so a narrowed purpose never needs a setState-in-effect to correct it.
   const activeView: View = availableViews.includes(view) ? view : (availableViews[0] ?? 'images')
 
+  const grid = gridOptions(activeView)
+  const visibleAssets = grid.generatedOnly ? assets.filter((asset) => asset.generated) : assets
+
   // The grid's tiles, normalized across sources. The Icons view appends the house SITE icons (SVG data
   // URLs) after any uploaded icons; every other view is just its assets. `contain` = pad + object-contain
   // (glyphs), else object-cover (photos). Value is what gets picked/stored (a URL or a data URL).
@@ -229,26 +207,63 @@ export function LoomPicker({
     // rendition, so a 3-across grid of tiles stops pulling multi-megabyte originals (PROG-D3).
     // A PROTECTED row arrives with a signed proof as its url (LIVE-580): it is shown, `locked`, and
     // never picked, so no page ever stores a protected asset or a URL that expires.
-    ...assets.map((a) => ({ key: a.id, value: a.url, label: a.title, src: renditionUrl(a.url, 'grid'), contain: a.kind === 'icon', generated: a.generated, shared: a.ownedByViewer === false, assetId: a.id, alt: a.alt, locked: a.isProtected })),
-    ...(activeView === 'icons'
+    ...visibleAssets.map((a) => ({ key: a.id, value: a.url, label: a.title, src: renditionUrl(a.url, 'grid'), contain: a.kind === 'icon', generated: a.generated, shared: a.ownedByViewer === false, assetId: a.id, alt: a.alt, locked: a.isProtected })),
+    ...(grid.includeSiteIcons
       ? siteIcons.map((s) => ({ key: `site:${s.name}`, value: s.dataUrl, label: s.label, src: s.dataUrl, contain: true, generated: false }))
       : []),
   ]
 
-  // Reload when scope / active view / tag change (query has its own debounce below).
+  // One request per browse state. Only typing waits: moving between libraries, tabs or tags
+  // consumes the current query immediately and cancels any search from the previous view.
+  const request = useMemo(
+    () => ({ open, scope, view: activeView, tag, query, retry, imagesAction }),
+    [open, scope, activeView, tag, query, retry, imagesAction],
+  )
+  const previous = useRef<typeof request | null>(null)
+  const [loaded, setLoaded] = useState<typeof request | null>(null)
+  const loading = loaded !== request
   useEffect(() => {
-    if (!open || activeView === 'recordings') return
-    refresh({ scope, view: activeView, tag, q: query })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, scope, activeView, tag])
+    const prev = previous.current
+    previous.current = request
+    if (!request.open || request.view === 'recordings') return
 
-  // Debounced text search.
-  useEffect(() => {
-    if (!open) return
-    const t = setTimeout(() => refresh({ scope, view: activeView, tag, q: query }), 300)
-    return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query])
+    const typing = prev?.open && prev.scope === request.scope && prev.view === request.view
+      && prev.tag === request.tag && prev.query !== request.query
+    let live = true
+    async function load() {
+      const opts = request
+      const { scope, view, tag, query, imagesAction } = opts
+      const viewKinds = view === 'icons' ? KINDS_FOR_VIEW.icons
+        : view === 'elements' ? KINDS_FOR_VIEW.elements
+        : KINDS_FOR_VIEW.images
+      // Icons include both uploaded icons and the house library.
+      const [res, site] = await Promise.all([
+        imagesAction(scope, {
+          q: query || undefined,
+          tag: tag || undefined,
+          kinds: viewKinds,
+          generatedOnly: opts.view === 'elements',
+          shared: 'with',
+        }),
+        view === 'icons' ? fetchSiteIcons(query, 60) : Promise.resolve([] as SiteIcon[]),
+      ]).catch(() => [null, []] as const)
+      // Server actions may finish out of order. Neither stale tiles nor a stale error may
+      // replace the active library, and a slow old request cannot hold its spinner open.
+      if (!live) return
+      setError(null)
+      setNotLoaded(!res)
+      setAssets(res?.assets ?? [])
+      setTags(res?.tags ?? [])
+      setSiteIcons([...site])
+      setLoaded(request)
+    }
+    const timer = typing ? setTimeout(load, 300) : undefined
+    if (!typing) void load()
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+  }, [request])
 
   const doUpload = useCallback(
     async (files: File[]): Promise<{ url: string; id: string } | null> => {
@@ -524,11 +539,11 @@ export function LoomPicker({
               {notLoaded && !loading && tiles.length === 0 ? (
                 <div role="alert" className="flex flex-col items-center gap-3 py-10 text-center">
                   <p className="text-body-sm text-muted">This library did not load. Your images are still there.</p>
-                  <Button variant="secondary" size="sm" onClick={() => refresh({ scope, view: activeView, tag, q: query })}>
+                  <Button variant="secondary" size="sm" onClick={() => setRetry((value) => value + 1)}>
                     Try again
                   </Button>
                 </div>
-              ) : activeView === 'tags' ? (
+              ) : activeView === 'tags' && !loading ? (
                 <div>
                   {tags.length === 0 ? (
                     <p className="py-8 text-center text-body-sm text-subtle">No tags yet in this library.</p>

@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1704",
+  "title": "Preserve the active Loom library when search requests overlap",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/loom/loom-picker.tsx",
+    "ref": "Frequency local experience review, December 28"
+  },
+  "detail": "Fetch immediately on a library, tab or tag change. Cancel delayed searches and ignore late errors and results from previous requests, including after closing or reopening the picker.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1704.mjs",
+    "note": "Preserve the active Loom library when search requests overlap"
+  },
+  "closed": "2026-12-28"
+}
