@@ -12,14 +12,14 @@ import { stripe } from './stripe'
 import { log, briefError } from '@/lib/log'
 
 /** A buyer-facing way to pay, named the way a buyer would say it. */
-export interface PaymentWay {
+interface PaymentWay {
   key: string
   label: string
   on: boolean
 }
 
 /** Stripe capability → the words a buyer knows. Order = what most buyers reach for first. */
-export const STRIPE_WAYS: { key: string; label: string; capability: string | null }[] = [
+const STRIPE_WAYS: { key: string; label: string; capability: string | null }[] = [
   // Card covers Apple Pay and Google Pay: both ride on card_payments.
   { key: 'card', label: 'Card, Apple Pay and Google Pay', capability: 'card_payments' },
   { key: 'link', label: 'Link (saved card in one tap)', capability: 'link_payments' },
