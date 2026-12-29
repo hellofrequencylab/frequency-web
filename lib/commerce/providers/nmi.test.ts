@@ -54,6 +54,8 @@ describe('NMI sale', () => {
   it('a decline carries a plain reason; anything unreadable is unknown, never declined', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('response=2&responsetext=DECLINE <b>x</b>&transactionid=1')))
     expect(await saleWithToken('k', input)).toEqual({ kind: 'declined', message: 'DECLINE b x b' })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('response=3&responsetext=Gateway error')))
+    expect(await saleWithToken('k', input)).toEqual({ kind: 'unknown' })
     vi.stubGlobal('fetch', vi.fn(async () => new Response('garbage')))
     expect(await saleWithToken('k', input)).toEqual({ kind: 'unknown' })
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('timeout') }))

@@ -8,6 +8,7 @@ import { liveHealthLineProviders, openHealthLineKeys, type HealthLineProvider } 
 import { createCharge, fetchCharge } from './providers/opennode'
 import { saleWithToken } from './providers/nmi'
 import { settleHealthLineOrder } from './health-settle'
+import { envFlag } from '@/lib/env/string'
 
 // THE HEALTH-LINE PAY PAGE'S READS AND ITS ONE WRITE (LIVE-4985). A health-line order is written
 // pending by createCommerceCheckout and paid on /orders/pay/<id>: the buyer confirms the address (for
@@ -25,8 +26,11 @@ function db(): SupabaseClient {
 /** Gateways whose pay step is built here. */
 const PAYABLE: readonly HealthLineProvider[] = ['nmi', 'opennode']
 
-/** An in-flight card sale holds the order with `claim:<ms>:<id>`; a claim older than this may be retaken. */
-const CLAIM_TTL_MS = 5 * 60_000
+/**
+ * An in-flight card sale holds the order with `claim:<ms>:<id>`. A claim is never retaken on a timer: a sale
+ * NMI did not confirm may still have charged the card, so the claim holds until the webhook binds it or the
+ * nightly match (LIVE-4986) reconciles it with NMI.
+ */
 const TOKEN_RE = /^[A-Za-z0-9-]{8,128}$/
 
 interface HealthPayOrder {
@@ -75,7 +79,9 @@ export async function loadHealthPayOrder(orderId: string, buyerId: string): Prom
         .select('title, qty, subtotal_cents, product:commerce_products(product_kind)')
         .eq('order_id', order.id),
       db().from('spaces').select('name').eq('id', order.owner_space_id ?? '').maybeSingle(),
-      liveHealthLineProviders(order.owner_space_id),
+      // The rollout switch is the kill switch: off, no health-line gateway is offered or charged, even on
+      // an order written while it was on.
+      envFlag('HEALTH_LINE_PAYMENTS_ENABLED') ? liveHealthLineProviders(order.owner_space_id) : Promise.resolve([] as HealthLineProvider[]),
     ])
     const providers = live.filter((p) => PAYABLE.includes(p))
     const nmiKeys = providers.includes('nmi') && order.owner_space_id ? await openHealthLineKeys(order.owner_space_id, 'nmi') : null
@@ -93,8 +99,9 @@ export async function loadHealthPayOrder(orderId: string, buyerId: string): Prom
       spaceName: (space as { name?: string } | null)?.name ?? null,
       needsShipping: cartNeedsShipping(rows.map((r) => r.product?.product_kind ?? null)),
       lines: rows.map((r) => ({ title: r.title, qty: r.qty, subtotalCents: r.subtotal_cents })),
-      providers: nmiKeys?.tokenizationKey ? providers : providers.filter((p) => p !== 'nmi'),
-      nmiTokenizationKey: nmiKeys?.tokenizationKey ?? null,
+      // Card needs the signing key too: without it the webhook could not recover a sale the pay step lost.
+      providers: nmiKeys?.tokenizationKey && nmiKeys.signingKey ? providers : providers.filter((p) => p !== 'nmi'),
+      nmiTokenizationKey: nmiKeys?.tokenizationKey && nmiKeys.signingKey ? nmiKeys.tokenizationKey : null,
     }
   } catch {
     return null
@@ -150,7 +157,7 @@ export async function startHealthLinePayment(
 
   if (provider === 'nmi') return payByCard(order, row, buyerId, shipping, formData)
 
-  if (row.payment_provider === 'nmi' && liveClaim(row.provider_txn_id)) {
+  if (holdsCardPayment(row)) {
     return { error: 'A card payment for this order is still going through. Check this page again in a few minutes.' }
   }
 
@@ -193,9 +200,9 @@ export async function startHealthLinePayment(
   return { url: charge.hostedCheckoutUrl }
 }
 
-function liveClaim(txn: string | null): boolean {
-  const m = /^claim:(\d+):/.exec(txn ?? '')
-  return !!m && Date.now() - Number(m[1]) < CLAIM_TTL_MS
+/** Any NMI transaction on the order, a claim or a bound sale, owns it: nothing may replace it. */
+function holdsCardPayment(row: OrderRow): boolean {
+  return row.payment_provider === 'nmi' && !!row.provider_txn_id
 }
 
 /** Card: claim the order, run the sale on the Space's own NMI account, then settle it here and now. */
@@ -218,11 +225,10 @@ async function payByCard(
       return { error: 'A Bitcoin invoice is open for this order. Pay it there, or wait an hour for it to expire.' }
     }
   }
-  if (row.payment_provider === 'nmi' && liveClaim(row.provider_txn_id)) {
-    return { error: 'A card payment for this order is already going through. Check this page again in a few minutes.' }
-  }
-  if (row.payment_provider === 'nmi' && row.provider_txn_id && !row.provider_txn_id.startsWith('claim:')) {
-    return { error: 'This order has a card payment on it already.' }
+  if (holdsCardPayment(row)) {
+    return row.provider_txn_id?.startsWith('claim:')
+      ? { error: 'A card payment for this order is already going through. Check this page again in a few minutes.' }
+      : { error: 'This order has a card payment on it already.' }
   }
 
   const keys = await openHealthLineKeys(row.owner_space_id as string, 'nmi')
@@ -256,7 +262,7 @@ async function payByCard(
   }
   if (sale.kind === 'unknown') {
     // The card may have been charged. The claim stays, so nothing charges it twice; the NMI webhook
-    // settles a sale that went through, and a claim that never became one lapses after CLAIM_TTL_MS.
+    // settles a sale that went through, and the nightly match (LIVE-4986) asks NMI about the rest.
     return { error: 'We could not confirm the card payment. Do not pay again yet: check this page in a few minutes.' }
   }
 
