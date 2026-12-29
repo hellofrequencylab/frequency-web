@@ -318,9 +318,14 @@ export interface SeatEventCount {
 /**
  * How often each Fifth Seat event (`fifthseat.*`) was recorded over the last `days` days. Counts only:
  * the Console page reads this to show how many presses of Reserve became a seat.
+ * A missing aggregate is unavailable (null), never a successful empty reading.
  */
-export async function countSeatEvents(days: number): Promise<Map<string, SeatEventCount>> {
+export async function countSeatEvents(days: number): Promise<Map<string, SeatEventCount> | null> {
   const { data, error } = await createAdminClient().rpc('engagement_event_counts', { _days: days })
+  if (error?.code === 'PGRST202') {
+    console.warn('[fifth-seat] Activity counts unavailable', error.code)
+    return null
+  }
   if (error) throw new Error(`engagement_event_counts failed: ${error.message}`)
   const counts = new Map<string, SeatEventCount>()
   for (const row of data ?? []) {

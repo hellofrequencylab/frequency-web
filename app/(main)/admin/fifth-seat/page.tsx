@@ -23,7 +23,7 @@ import { CutoffRead } from './cutoff-read'
 // holders with no class on record) is shown beside it and never added in. Read-only.
 //
 // The page holds no arithmetic. Every number comes from lib/fifth-seat/tally.ts and every read from
-// lib/fifth-seat/reservations.ts. A read that fails is left to throw to the Console's error page
+// lib/fifth-seat/reservations.ts. Only a missing activity aggregate is optional. Other reads throw to the Console's error page
 // (app/(main)/admin/error.tsx): a zero here would read as a real count.
 //
 // Staff eyes only. It names people and orders them by how many reserved through their link, so nothing
@@ -227,25 +227,31 @@ function ByInviter({ tally, people }: { tally: FifthSeatTally; people: Map<strin
   )
 }
 
-function Started({ flow }: { flow: StartedAndFinished }) {
+function Started({ flow }: { flow: StartedAndFinished | null }) {
   return (
     <section aria-labelledby="fifth-seat-started">
       <SectionHeader id="fifth-seat-started" title={`Started and finished, last ${STARTED_DAYS} days`} />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard size="sm" label="Presses of Reserve" value={num(flow.presses)} detail="Recorded presses, by people who were signed in" />
-        <StatCard size="sm" label="Signed-in people who pressed" value={num(flow.peoplePressed)} detail="Each person once" />
-        <StatCard
-          size="sm"
-          label="People who reserved"
-          value={num(flow.peopleReserved)}
-          detail={`${num(flow.reservationsSaved)} ${flow.reservationsSaved === 1 ? 'reservation' : 'reservations'} saved`}
-        />
-      </div>
-      <p className={noteCls}>
-        For a signed-out visitor, Reserve is a plain link into joining, and that tap is not recorded. So these numbers start when a person is signed in
-        and back on the page: they cannot show how many visitors left before joining. The first number is presses and the other two are people. They
-        come from the activity log and include staff and test accounts, so they will not match the number at the top.
-      </p>
+      {flow === null ? (
+        <p className={noteCls} role="status">Activity counts are unavailable. Reload the page to try again.</p>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <StatCard size="sm" label="Presses of Reserve" value={num(flow.presses)} detail="Recorded presses, by people who were signed in" />
+            <StatCard size="sm" label="Signed-in people who pressed" value={num(flow.peoplePressed)} detail="Each person once" />
+            <StatCard
+              size="sm"
+              label="People who reserved"
+              value={num(flow.peopleReserved)}
+              detail={`${num(flow.reservationsSaved)} ${flow.reservationsSaved === 1 ? 'reservation' : 'reservations'} saved`}
+            />
+          </div>
+          <p className={noteCls}>
+            For a signed-out visitor, Reserve is a plain link into joining, and that tap is not recorded. So these numbers start when a person is signed in
+            and back on the page: they cannot show how many visitors left before joining. The first number is presses and the other two are people. They
+            come from the activity log and include staff and test accounts, so they will not match the number at the top.
+          </p>
+        </>
+      )}
     </section>
   )
 }
@@ -329,7 +335,7 @@ export default async function AdminFifthSeatPage({ searchParams }: { searchParam
           />
         )}
 
-        <Started flow={startedAndFinished(eventCounts)} />
+        <Started flow={eventCounts === null ? null : startedAndFinished(eventCounts)} />
 
         {hasSeats && <Seats shown={recent.shown} notShown={recent.notShown} people={people} />}
 
