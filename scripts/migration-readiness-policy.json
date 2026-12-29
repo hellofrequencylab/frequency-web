@@ -14130,6 +14130,13 @@
           "headMode": "100644"
         },
         {
+          "file": "lib/commerce/products.ts",
+          "status": "modified",
+          "sha256": "fa12b186e8c363518fbb1d42896a2292869018f0feac170b557b4234bf193057",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
           "file": "lib/commerce/providers/index.test.ts",
           "status": "added",
           "sha256": "ca49feea6824ddb3fb728bb50d94f71d7062b999e655161d9195eafaeab2812f",
