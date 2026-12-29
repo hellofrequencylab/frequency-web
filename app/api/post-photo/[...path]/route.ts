@@ -32,16 +32,17 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ path: stri
     // The photo must sit on a post by its own uploader (the folder is their auth id). Without this, a
     // member could paste someone else's photo path into a public post of their own and re-expose it.
     const ownerAuthId = path.slice(0, path.indexOf('/'))
-    const { data: owner } = await createAdminClient()
+    // auth_user_id is not unique on profiles, so take every profile of that login.
+    const { data: owners } = await createAdminClient()
       .from('profiles')
       .select('id')
       .eq('auth_user_id', ownerAuthId)
-      .maybeSingle()
-    if (!owner) return notFound()
+    const ownerIds = (owners ?? []).map((o) => o.id)
+    if (ownerIds.length === 0) return notFound()
     const { data, error } = await supabase
       .from('posts')
       .select('id')
-      .eq('author_id', owner.id)
+      .in('author_id', ownerIds)
       .overlaps('media_urls', storedFormsFor(path))
       .is('hidden_at', null)
       .limit(1)
