@@ -23,6 +23,7 @@ import { PostPoll } from './post-poll'
 
 import { type CommunityRole, RoleBadge } from '@/lib/community-roles'
 import { capsLabel } from '@/components/ui/caps-label'
+import { isPostPhotoUrl } from '@/lib/feed/post-photo-path'
 
 /** WHERE a post lives — the wall / Circle / Channel / event / Space it was posted
  *  to. Rendered as the linked context half of the header's one attribution line
@@ -338,6 +339,9 @@ export function PostCard({
             <Image
               src={post.media_urls[0]}
               alt="Post attachment"
+              // SEC-083: a gated post photo answers per viewer, so the optimizer (which fetches
+              // without the viewer's cookies) must not fetch it; the browser loads it directly.
+              unoptimized={isPostPhotoUrl(post.media_urls[0])}
               fill
               sizes="(min-width: 768px) 36rem, 100vw"
               className="object-cover"
