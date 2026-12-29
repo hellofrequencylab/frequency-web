@@ -133,6 +133,9 @@ const CONTENT_BLOCKS: readonly EntityBlockDef[] = [
   // shows a Space's events and circles through its connected `events` / `circles` data blocks.
   { id: 'eventCard', label: 'Event', description: 'An upcoming event, pulled live from a Space calendar.', category: 'content', kinds: ['email'], order: 286 },
   { id: 'circleCard', label: 'Circle', description: 'A circle to join, pulled live from a Space.', category: 'content', kinds: ['email'], order: 287 },
+  // EMAIL-238: the email Gallery. The web `gallery` scrolls and stacks masonry, which no mail client draws, so the
+  // email writer's Gallery is its own block: two or three photos to a row in plain tables, stacking on a phone.
+  { id: 'photoGrid', label: 'Gallery', description: 'A few photos side by side, two or three to a row.', category: 'content', kinds: ['email'], order: 287.5 },
   { id: 'zigzag', label: 'Zigzag', description: 'A photo beside a column of text.', category: 'content', kinds: ['space'], order: 288 },
   { id: 'accentBeat', label: 'Accent beat', description: 'A splash of color with a headline and a button.', category: 'content', kinds: ['space'], order: 289 },
   // Two focused TEXT design blocks (ADR-571): a big Display heading and a Prose paragraph, each with its own
@@ -297,6 +300,7 @@ export const EMAIL_PALETTE_BLOCK_IDS: ReadonlySet<string> = new Set([
   'productCard',
   'eventCard',
   'circleCard',
+  'photoGrid',
   'features',
   'callout',
   'button',

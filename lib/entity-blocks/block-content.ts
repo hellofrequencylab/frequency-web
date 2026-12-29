@@ -610,6 +610,22 @@ const CONTENT_FIELDS: Readonly<Record<string, readonly FieldDef[]>> = {
     { key: 'url', label: 'Link', type: 'url', placeholder: 'https://' },
     { key: 'ctaLabel', label: 'Button label', type: 'text', placeholder: 'Join the circle' },
   ],
+  // EMAIL-238: the email Gallery (registry `photoGrid`). The photos, one line that describes them (each photo's
+  // alt text), and how many sit in a row. Rendered as plain tables by lib/email-studio/render.ts.
+  photoGrid: [
+    { key: 'images', label: 'Photos', type: 'images', upload: true },
+    { key: 'alt', label: 'Photo description', type: 'text', placeholder: 'Describe the photos' },
+    {
+      key: 'columns',
+      label: 'Photos in a row',
+      type: 'segmented',
+      defaultValue: '3',
+      options: [
+        { value: '2', label: '2' },
+        { value: '3', label: '3' },
+      ],
+    },
+  ],
   zigzag: [
     { key: 'eyebrow', label: 'Eyebrow', type: 'text', placeholder: 'Small text above the heading' },
     { key: 'title', label: 'Heading', type: 'textarea', placeholder: 'The story beat' },

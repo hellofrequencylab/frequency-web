@@ -645,6 +645,19 @@ function photoHero(props: Record<string, unknown>, style: BlockStyle | undefined
   return { html, text }
 }
 
+/** EMAIL-238: the email GALLERY (registry `photoGrid`): two or three photos to a row, cropped square by the cell
+ *  width, in the same fluid-hybrid columns as Features (side by side on a wide screen, stacked on a phone, an MSO
+ *  ghost table for Outlook). Every photo carries the block's one description as its alt text. Fail-safe: no safe
+ *  photo renders nothing. */
+function photoGrid(props: Record<string, unknown>): Rendered {
+  const imgs = Array.isArray(props.images) ? props.images.map((v) => safeImageUrl(v)).filter(Boolean).slice(0, 12) : []
+  if (!imgs.length) return { html: '', text: '' }
+  const cols = props.columns === '2' ? 2 : 3
+  const alt = s(props, 'alt')
+  const cells = imgs.map((src) => `<div style="padding:0 0 8px 0;">${image(src, alt, 10)}</div>`)
+  return { html: featureColumns(cells, Math.min(cols, imgs.length) || 1), text: `[${imgs.length} ${imgs.length === 1 ? 'photo' : 'photos'}]` }
+}
+
 function editorial(props: Record<string, unknown>, style: BlockStyle | undefined, colors: EmailColors): Rendered {
   const eb = s(props, 'eyebrow')
   const title = s(props, 'title')
@@ -719,6 +732,8 @@ function renderBlockInner(id: string, props: Record<string, unknown>, style: Blo
       return photoHero(props, style, colors)
     case 'editorial':
       return editorial(props, style, colors)
+    case 'photoGrid':
+      return photoGrid(props)
     default:
       // Any id outside the email palette (a data block, embed, gallery, ...) renders nothing.
       return { html: '', text: '' }

@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-238",
+  "title": "Every block the email writer offers sends, on every theme, and reads",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/email-editor-core.ts",
+    "ref": "Daniel 2026-12-29 02:57Z: \"Make sure all blocks are working on every theme\""
+  },
+  "detail": "Block x theme audit 2026-12-29 (11 writer blocks x 27 email themes x 3 accents). The writer's Gallery was the web `gallery`, which the email renderer never draws and the email save drops (it is not an email block), so a Gallery sent nothing. Circle and Product cards had no way to pick a Circle or a product. Link ink sat under 4.5:1 on 14 theme and accent pairs (Temple, Craftsman, Celestial, Designer, Free Human and more), the footer grey at 3.6:1 on Shear and Boutique, and New World's button label at 2.9:1. The writer drew every Space in the Frequency look, not its theme.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node --experimental-strip-types --no-warnings --import ./scripts/probe-ts.mjs scripts/probes/EMAIL-238.mjs",
+    "checked": "2026-12-29",
+    "evidence": "Fails on main c17e4c6a with 106 problems (Gallery is not an email block, dropped on save on every theme; links under AA on 14 theme and accent pairs; Shear and Boutique footer 3.56:1; New World button 2.86:1). Passes: the email Gallery is its own block (photoGrid, two or three photos to a row in plain tables) and an older Gallery opens as it, Circle and Product cards pick from the Space, the defaults are nudged to AA toward the theme's ink, and every one of the 11 writer blocks saves and renders on 27 themes x 3 accents."
+  },
+  "wave": "W7",
+  "closed": "2026-12-29"
+}

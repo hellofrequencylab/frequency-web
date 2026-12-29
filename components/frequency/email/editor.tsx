@@ -1,10 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { fieldsForBlock, safeImageUrl, type FieldDef } from '@/lib/entity-blocks/block-content'
 import { suggestEmailParagraph } from '@/lib/spaces/email-paragraph-actions'
-import { listEditorEvents, type EditorEvent } from '@/lib/spaces/email-editor-actions'
+import { listEditorCircles, listEditorEvents, listEditorProducts, type EditorEvent, type EditorPick } from '@/lib/spaces/email-editor-actions'
 import { PARAGRAPH_TONES, TONE_LABEL, type ParagraphTone } from '@/lib/ai/email-paragraph-core'
 import {
   ADD_GROUPS,
@@ -15,6 +15,7 @@ import {
   checksLine,
   escapeText,
   findChoices,
+  galleryPhotos,
   plainWords,
   saveWords,
   veraLineFor,
@@ -44,6 +45,57 @@ export interface EditorBrand {
   logo: string | null
   /** The footer's postal line, or null when the Space has none yet (the send adds the platform's). */
   address: string | null
+  /** EMAIL-238: the Space's email colors and faces (its theme, its accent, its Email settings), so the Theme look on
+   *  the page is the email people get. Absent draws the Frequency look. */
+  paint?: EditorPaint | null
+}
+
+/** The literal colors the send paints with (lib/spaces/email-colors.ts spaceEmailBrand), plus the theme's corners and
+ *  heading face. Set as custom properties on the email in the editor; email-pages.css reads them. */
+export interface EditorPaint {
+  canvas: string
+  surface: string
+  text: string
+  heading: string
+  muted: string
+  border: string
+  accent: string
+  onAccent: string
+  accentInk: string
+  accentSoft: string
+  /** Bold: square corners and condensed caps headings. */
+  square?: boolean
+  /** Wildheart: a serif heading face. */
+  serif?: boolean
+  /** Email settings "Heading font: Same as the words". */
+  sansHeadings?: boolean
+}
+
+/** The paint as custom properties on the email article. */
+function paintVars(p: EditorPaint | null | undefined): CSSProperties | undefined {
+  if (!p) return undefined
+  return {
+    '--em-canvas': p.canvas,
+    '--em-surface': p.surface,
+    '--em-text': p.text,
+    '--em-heading': p.heading,
+    '--em-muted': p.muted,
+    '--em-border': p.border,
+    '--em-accent': p.accent,
+    '--em-on-accent': p.onAccent,
+    '--em-accent-ink': p.accentInk,
+    '--em-accent-soft': p.accentSoft,
+  } as CSSProperties
+}
+
+/** The class that turns the paint on, with the theme's corners and heading face. */
+function paintData(p: EditorPaint | null | undefined): Record<string, string> {
+  if (!p) return {}
+  const d: Record<string, string> = { 'data-paint': '' }
+  if (p.square) d['data-square'] = ''
+  if (p.serif) d['data-serif'] = ''
+  if (p.sansHeadings) d['data-sansh'] = ''
+  return d
 }
 
 type Tab = 'checks' | 'design' | 'vera'
@@ -78,6 +130,8 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
   const [photoFor, setPhotoFor] = useState<string | null>(null)
   const [events, setEvents] = useState<EditorEvent[] | null>(null)
   const [eventFor, setEventFor] = useState<string | null>(null)
+  const [circles, setCircles] = useState<EditorPick[] | null>(null)
+  const [products, setProducts] = useState<EditorPick[] | null>(null)
   const [addQuery, setAddQuery] = useState('')
   const els = useRef(new Map<string, HTMLDivElement>())
   const readOnly = ed.readOnly || preview
@@ -89,6 +143,14 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
     if (events) return
     setEvents(await listEditorEvents(input.spaceId))
   }, [events, input.spaceId])
+  const loadCircles = useCallback(async () => {
+    if (circles) return
+    setCircles(await listEditorCircles(input.spaceId))
+  }, [circles, input.spaceId])
+  const loadProducts = useCallback(async () => {
+    if (products) return
+    setProducts(await listEditorProducts(input.spaceId))
+  }, [products, input.spaceId])
 
   const askVera = useCallback(
     async (nid: string, ask: string, tone: ParagraphTone | null = null) => {
@@ -142,8 +204,13 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
       void loadEvents()
       setTab('design')
       if (window.matchMedia('(max-width: 767px)').matches) setSheet('event')
-    } else if (c.type === 'image' || c.type === 'photoHero') {
+    } else if (c.type === 'image' || c.type === 'photoHero' || c.type === 'photoGrid') {
       setPhotoFor(nid)
+    } else if (c.type === 'circleCard' || c.type === 'productCard') {
+      setEventFor(nid)
+      void (c.type === 'circleCard' ? loadCircles() : loadProducts())
+      setTab('design')
+      if (window.matchMedia('(max-width: 767px)').matches) setSheet('block')
     } else if (!RICH_TYPES.has(c.type) && !LINE_TYPES.has(c.type)) {
       setTab('design')
     }
@@ -389,6 +456,8 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
       block={picked}
       events={events}
       loadEvents={loadEvents}
+      picks={picked.type === 'circleCard' ? circles : products}
+      loadPicks={picked.type === 'circleCard' ? loadCircles : loadProducts}
       eventOpen={eventFor === picked.nid}
       setEventOpen={(o) => setEventFor(o ? picked.nid : null)}
       readOnly={readOnly}
@@ -470,7 +539,7 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
         </header>
         <div className="f em-edrow">
           <div className="stage em-stage" onClick={(e) => { if (e.target === e.currentTarget) { ed.setSelected(null); setTyping(null) } }}>
-            <article className={plain ? 'mail em-plain' : 'mail'}>
+            <article className={plain ? 'mail em-plain' : 'mail'} {...(plain ? {} : paintData(brand.paint))} style={plain ? undefined : paintVars(brand.paint)}>
               {envelope}
               {body(false)}
               {footer}
@@ -509,7 +578,7 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
             <div><span className="l">Subject</span><span className="g cut">{ed.subject || 'Add a subject'}</span></div>
             {!ed.noPreheader && <div><span className="l">Preview</span><span className="g cut">{ed.preheader || 'Add a preview line'}</span></div>}
           </button>
-          <article className="mail">
+          <article className="mail" {...(plain ? {} : paintData(brand.paint))} style={plain ? undefined : paintVars(brand.paint)}>
             {body(true)}
             {footer}
           </article>
@@ -648,12 +717,14 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
       {photoFor && (
         <LoomImagePopup
           open
-          currentUrl={safeImageUrl(ed.blocks.find((b) => b.nid === photoFor)?.content?.[photoKey(ed.blocks.find((b) => b.nid === photoFor))])}
+          currentUrl={ed.blocks.find((b) => b.nid === photoFor)?.type === 'photoGrid' ? '' : safeImageUrl(ed.blocks.find((b) => b.nid === photoFor)?.content?.[photoKey(ed.blocks.find((b) => b.nid === photoFor))])}
           currentAlt={String(ed.blocks.find((b) => b.nid === photoFor)?.content?.alt ?? '')}
           onClose={() => setPhotoFor(null)}
           onSelect={(url, alt) => {
             const b = ed.blocks.find((x) => x.nid === photoFor)
-            if (b) ed.setBlock(b.nid, { ...b.content, [photoKey(b)]: url, alt })
+            // A Gallery adds the photo to its row; every other block swaps its one photo.
+            if (b?.type === 'photoGrid') ed.setBlock(b.nid, { ...b.content, images: [...galleryPhotos(b), url].slice(0, 12), ...(alt && !String(b.content?.alt ?? '').trim() ? { alt } : {}) })
+            else if (b) ed.setBlock(b.nid, { ...b.content, [photoKey(b)]: url, alt })
             setPhotoFor(null)
           }}
         />
@@ -711,6 +782,27 @@ function EventPicker({ events, load, current, onPick, phone = false }: { events:
   )
 }
 
+/** "Which Circle" / "Which product": the Space's own, as the Event picker's radio rows (EMAIL-238). */
+function CardPicker({ items, load, current, name, empty, onPick }: { items: EditorPick[] | null; load: () => Promise<void> | void; current: string | null; name: string; empty: string; onPick: (p: EditorPick) => void }) {
+  useEffect(() => {
+    if (items === null) void load()
+  }, [items, load])
+  if (items === null) return <div className="v em-evp"><span className="sk em-w100" /><span className="sk em-w92" /></div>
+  if (items.length === 0) return <p className="t2 em-evp">{empty}</p>
+  return (
+    <div className="v em-evp">
+      {items.map((p) => (
+        <label key={p.id} className={current === p.id ? 'radio on em-evr' : 'radio em-evr'}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- the email preview draws the same img tags the sent email carries */}
+          {p.image ? <img className="em-evth" src={p.image} alt="" /> : <span className="ic"><Icon name={name === 'circle' ? 'people' : 'bag'} /></span>}
+          <span className="g"><span className="t1 em-blk2">{p.title}</span>{p.line && <span className="t2 cut">{p.line}</span>}</span>
+          <KitInput type="radio" name={`em-${name}`} checked={current === p.id} onChange={() => onPick(p)} />
+        </label>
+      ))}
+    </div>
+  )
+}
+
 const SHOW: { key: string; label: string }[] = [
   { key: 'showImage', label: 'Photo' },
   { key: 'showWhen', label: 'Date and time' },
@@ -719,9 +811,77 @@ const SHOW: { key: string; label: string }[] = [
 ]
 
 /** The Design tab for the picked block (D4): the Event card's own settings, else the block's own fields. */
-function BlockDesign({ block, events, loadEvents, eventOpen, setEventOpen, readOnly, onChange, onPhoto }: { block: EditorBlock; events: EditorEvent[] | null; loadEvents: () => void; eventOpen: boolean; setEventOpen: (o: boolean) => void; readOnly: boolean; onChange: (c: Record<string, unknown>) => void; onPhoto: () => void }) {
+function BlockDesign({ block, events, loadEvents, picks, loadPicks, eventOpen, setEventOpen, readOnly, onChange, onPhoto }: { block: EditorBlock; events: EditorEvent[] | null; loadEvents: () => void; picks: EditorPick[] | null; loadPicks: () => void; eventOpen: boolean; setEventOpen: (o: boolean) => void; readOnly: boolean; onChange: (c: Record<string, unknown>) => void; onPhoto: () => void }) {
   const c = block.content ?? {}
   const set = (k: string, v: unknown) => onChange({ ...c, [k]: v })
+  if (block.type === 'circleCard' || block.type === 'productCard') {
+    const circle = block.type === 'circleCard'
+    const refKey = circle ? 'circle' : 'product'
+    const ref = c[refKey] as { id?: unknown } | undefined
+    return (
+      <div className="v em-des">
+        <div className="v em-g12">
+          <span className="lab">{circle ? 'Which Circle' : 'Which product'}</span>
+          <button className="in em-inbtn" type="button" disabled={readOnly} aria-expanded={eventOpen} onClick={() => { setEventOpen(!eventOpen); loadPicks() }}>
+            <span className="g cut">{String(c.title ?? '') || (circle ? 'Pick a Circle' : 'Pick a product')}</span>
+            <Icon name="chevdown" />
+          </button>
+          {eventOpen && (
+            <CardPicker
+              items={picks}
+              load={loadPicks}
+              name={refKey}
+              current={typeof ref?.id === 'string' ? ref.id : null}
+              empty={circle ? 'No open Circles in this Space yet. Start one, then pick it here.' : 'No products on sale in this Space yet. Add one in your Shop, then pick it here.'}
+              onPick={(p) => { onChange({ ...c, [refKey]: { id: p.id }, title: p.title, [circle ? 'blurb' : 'price']: p.line, image: p.image, url: p.url }); setEventOpen(false) }}
+            />
+          )}
+        </div>
+        <label className="v em-g12">
+          <span className="lab">Words on the button</span>
+          <KitInput className="in" type="text" value={String(c.ctaLabel ?? '')} placeholder={circle ? 'Join the circle' : 'Have a look'} readOnly={readOnly} onChange={(e) => set('ctaLabel', e.target.value)} />
+        </label>
+        <p className="t2">{circle ? 'The card shows the Circle as it is when the email goes out.' : 'The card shows the product, its price and its photo as they are when the email goes out.'}</p>
+      </div>
+    )
+  }
+  if (block.type === 'photoGrid') {
+    const imgs = galleryPhotos(block)
+    const put = (next: string[]) => onChange({ ...c, images: next })
+    const shift = (i: number, by: -1 | 1) => {
+      const next = [...imgs]
+      const j = i + by
+      if (j < 0 || j >= next.length) return
+      ;[next[i], next[j]] = [next[j], next[i]]
+      put(next)
+    }
+    return (
+      <div className="v em-des">
+        <div className="v em-g12">
+          <span className="lab">Photos</span>
+          {imgs.length > 0 && (
+            <ul className="em-galed">
+              {imgs.map((src, i) => (
+                <li key={`${src}-${i}`} className="em-galit">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- the email preview draws the same img tags the sent email carries */}
+                  <img src={safeImageUrl(src)} alt="" />
+                  <span className="f em-galbar">
+                    <button className="ib t" type="button" aria-label={`Move photo ${i + 1} earlier`} disabled={readOnly || i === 0} onClick={() => shift(i, -1)}><Icon name="back" /></button>
+                    <button className="ib t" type="button" aria-label={`Move photo ${i + 1} later`} disabled={readOnly || i === imgs.length - 1} onClick={() => shift(i, 1)}><Icon name="chevright" /></button>
+                    <button className="ib t" type="button" aria-label={`Take out photo ${i + 1}`} disabled={readOnly} onClick={() => put(imgs.filter((_, k) => k !== i))}><Icon name="trash" /></button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button className="btn" type="button" disabled={readOnly || imgs.length >= 12} onClick={onPhoto}><Icon name="plus" />{imgs.length ? 'Add another photo' : 'Add photos'}</button>
+        </div>
+        {fieldsForBlock(block.type).filter((f) => editable(block.type, f)).map((f) => (
+          <FieldRow key={f.key} field={f} value={c[f.key]} readOnly={readOnly} onChange={(v) => set(f.key, v)} />
+        ))}
+      </div>
+    )
+  }
   if (block.type === 'eventCard')
     return (
       <div className="v em-des">

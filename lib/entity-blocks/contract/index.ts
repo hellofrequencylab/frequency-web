@@ -21,6 +21,7 @@ import { proseBlock } from './prose'
 import { productCardBlock } from './productCard'
 import { eventCardBlock } from './eventCard'
 import { circleCardBlock } from './circleCard'
+import { photoGridBlock } from './photoGrid'
 import { aboutBlock } from './about'
 import { storyBlock } from './story'
 import { statsBlock } from './stats'
@@ -72,6 +73,7 @@ export const ADOPTED_BLOCKS = [
   productCardBlock,
   eventCardBlock,
   circleCardBlock,
+  photoGridBlock,
   aboutBlock,
   storyBlock,
   statsBlock,

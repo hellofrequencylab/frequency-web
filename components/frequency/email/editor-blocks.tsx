@@ -7,6 +7,7 @@ import {
   RICH_TYPES,
   blockName,
   findChoices,
+  galleryPhotos,
   htmlForEditing,
   htmlForSaving,
   plainWords,
@@ -190,13 +191,18 @@ export function BlockBody({
       </button>
     )
   }
-  if (t === 'gallery') {
-    const imgs = Array.isArray(block.content?.images) ? (block.content.images as { src?: string; alt?: string }[]) : []
+  if (t === 'photoGrid') {
+    const imgs = galleryPhotos(block)
     return imgs.length ? (
-      // eslint-disable-next-line @next/next/no-img-element -- the email preview draws the same img tags the sent email carries
-      <div className="em-gal">{imgs.slice(0, 6).map((im, i) => <img key={i} src={safeImageUrl(im?.src)} alt={im?.alt ?? ''} />)}</div>
+      <div className={block.content?.columns === '2' ? 'em-gal em-gal2' : 'em-gal'}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- the email preview draws the same img tags the sent email carries */}
+        {imgs.slice(0, 12).map((src, i) => <img key={`${src}-${i}`} src={safeImageUrl(src)} alt={str(block, 'alt')} />)}
+      </div>
     ) : (
-      <div className="sand em-other"><Icon name="image" />Add photos in Design</div>
+      <button type="button" className="sand em-ph-empty" onClick={onPhoto} disabled={readOnly}>
+        <Icon name="image" />
+        Add photos
+      </button>
     )
   }
   if (t === 'eventCard') {
@@ -340,7 +346,7 @@ export function choiceGlyph(type: string): EmailIconName {
       return 'chat'
     case 'image':
     case 'photoHero':
-    case 'gallery':
+    case 'photoGrid':
       return 'image'
     case 'eventCard':
       return 'calendar'
