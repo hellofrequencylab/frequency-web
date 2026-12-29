@@ -13,8 +13,23 @@ export type EditorBlock = BlockNode
 export function editorBlocks(doc: NodeLayout | null | undefined): EditorBlock[] {
   if (!doc) return []
   const out: EditorBlock[] = []
-  for (const row of doc.rows ?? []) for (const cell of row.cells ?? []) for (const node of cell ?? []) if (node && !node.hidden) out.push(node)
+  for (const row of doc.rows ?? []) for (const cell of row.cells ?? []) for (const node of cell ?? []) if (node && !node.hidden) out.push(asEmailBlock(node))
   return out
+}
+
+/** EMAIL-238: a Gallery written before the email Gallery existed was the web `gallery`, which no email draws and the
+ *  save drops. It opens as the email Gallery (`photoGrid`) with the same photos, so nothing written is lost. */
+function asEmailBlock(node: EditorBlock): EditorBlock {
+  if (node.type !== 'gallery') return node
+  const raw = Array.isArray(node.content?.images) ? (node.content.images as unknown[]) : []
+  const images = raw.map((im) => (typeof im === 'string' ? im : im && typeof im === 'object' && typeof (im as { src?: unknown }).src === 'string' ? (im as { src: string }).src : null)).filter((u): u is string => !!u)
+  return { nid: node.nid, type: 'photoGrid', content: images.length ? { images } : {} }
+}
+
+/** The photos of an email Gallery, as URLs. */
+export function galleryPhotos(block: EditorBlock): string[] {
+  const raw = Array.isArray(block.content?.images) ? (block.content.images as unknown[]) : []
+  return raw.filter((u): u is string => typeof u === 'string' && u.length > 0)
 }
 
 /** The blocks written back as a document: one row per block, so moving a block is moving a row. Rows are named
@@ -111,7 +126,7 @@ export const ADD_CHOICES: readonly AddChoice[] = [
   { type: 'quote', label: 'Quote', hint: 'Someone else in their words', group: 'Words', words: 'quote' },
   { type: 'image', label: 'Image', hint: 'One photo, full width', group: 'Pictures', words: 'image photo picture' },
   { type: 'photoHero', label: 'Banner', hint: 'A headline over a photo', group: 'Pictures', words: 'banner hero' },
-  { type: 'gallery', label: 'Gallery', hint: 'A few photos together', group: 'Pictures', words: 'gallery photos' },
+  { type: 'photoGrid', label: 'Gallery', hint: 'Two or three photos to a row', group: 'Pictures', words: 'gallery photos grid' },
   { type: 'eventCard', label: 'Event', hint: 'Pulls live from your calendar', group: 'Live from your Space', words: 'event calendar rsvp' },
   { type: 'circleCard', label: 'Circle', hint: 'A Circle people can join', group: 'Live from your Space', words: 'circle group' },
   { type: 'productCard', label: 'Product', hint: 'Something from your shop', group: 'Live from your Space', words: 'product shop' },
@@ -201,7 +216,8 @@ export function editorChecks(f: CheckFacts): EditorCheck[] {
   for (const line of f.server?.fix ?? []) out.push({ key: `fix:${line}`, label: line, state: 'fix' })
   const noAlt = f.blocks.find((b) => (b.type === 'image' || b.type === 'photoHero') && typeof b.content?.src === 'string' && b.content.src && !String(b.content?.alt ?? '').trim())
     ?? f.blocks.find((b) => b.type === 'photoHero' && typeof b.content?.image === 'string' && b.content.image && !String(b.content?.alt ?? '').trim())
-  const photos = f.blocks.some((b) => b.type === 'image' || b.type === 'photoHero' || b.type === 'gallery' || b.type === 'eventCard')
+    ?? f.blocks.find((b) => b.type === 'photoGrid' && galleryPhotos(b).length > 0 && !String(b.content?.alt ?? '').trim())
+  const photos = f.blocks.some((b) => b.type === 'image' || b.type === 'photoHero' || b.type === 'photoGrid' || b.type === 'eventCard')
   const badLink = f.blocks.find((b) =>
     (b.type === 'button' && String(b.content?.label ?? '').trim() && !linkOpens(b.content?.url)) ||
     (RICH_TYPES.has(b.type) && inlineLinks(String(b.content?.text ?? '')).some((h) => !linkOpens(h))))

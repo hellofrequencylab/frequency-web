@@ -5,7 +5,7 @@ category: spaces
 order: 23
 group: Grow it
 published: 2026-11-30
-updated: 2026-12-27
+updated: 2026-12-29
 audience: host
 featureKeys: [space-email]
 keywords: [email, newsletter, campaign, broadcast, announcement, mailing list, schedule email, send to members, segment, template]
@@ -185,6 +185,10 @@ Select a photo spot in the email to open **Choose a photo**. Pick one from your 
 ### How do I move a block in an email?
 
 In the list of blocks beside the email, press and hold the grip on a block's left and drag it where you want it. This works with a finger on a phone or tablet as well as with a mouse. You can also tap the up and down arrows on the block, or select the grip and press the up and down arrow keys.
+
+### Which blocks can I put in an email?
+
+Words (a heading, text, a quote), pictures (one photo, a banner, a gallery of two or three photos to a row), live cards from your Space (an event, a Circle, a product) and a button or a divider. Every one of them sends, in every theme. A gallery sits side by side on a computer and stacks on a phone; add photos from **Design**, change their order or take one out there, and write one line that describes them. For a Circle or a product card, pick which one in **Design**: the card shows it as it is when the email goes out. The writer shows your email in your Space's theme, with its colors, corners and heading font, so what you see is what people get. Where a theme's link or small grey words would be hard to read, they are darkened just enough to read.
 
 ### Why are some people left out of the count?
 

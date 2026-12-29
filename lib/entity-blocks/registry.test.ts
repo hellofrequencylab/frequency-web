@@ -57,7 +57,8 @@ describe('unified entity-block registry', () => {
     // Email-only content blocks: the data-bound `productCard` (Phase 4) and its `eventCard` / `circleCard`
     // siblings (EMAIL-025) resolve live rows at send time, so they belong only to the email kind (a Space
     // already shows its catalog, events and circles via the web data blocks).
-    const emailOnly = new Set(['productCard', 'eventCard', 'circleCard'])
+    // EMAIL-238: the email Gallery (`photoGrid`) is email-only too: the web Gallery is `gallery`.
+    const emailOnly = new Set(['productCard', 'eventCard', 'circleCard', 'photoGrid'])
     for (const b of ENTITY_BLOCKS.filter((x) => x.category === 'content')) {
       expect(b.kinds.length).toBeGreaterThan(0)
       if (emailOnly.has(b.id)) {

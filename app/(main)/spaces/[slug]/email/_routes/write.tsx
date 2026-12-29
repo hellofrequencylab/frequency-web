@@ -7,7 +7,7 @@ import { loadNurtureStepForEditor } from '@/lib/spaces/email-nurture'
 import { nurtureIdOf } from '@/lib/spaces/email-nurture-core'
 import { audienceWords } from '@/lib/spaces/email-editor-core'
 import { emailSequenceHref, emailTabHref } from '@/lib/spaces/email-app-core'
-import { spaceEmailBrand } from '@/lib/spaces/email-colors'
+import { emailEditorPaint, spaceEmailBrand } from '@/lib/spaces/email-colors'
 import { countSpaceAudience } from '@/lib/spaces/campaigns-actions'
 import { isPlatformSpace, loadPlatformReview } from '@/lib/spaces/platform-email'
 import { EmailEditorScreen } from '@/components/frequency/email/editor'
@@ -58,7 +58,7 @@ export async function EmailWriteOne({ slug, id }: { slug: string; id: string }) 
       blocks={email.blocks}
       bench={email.bench}
       readOnly={readOnly || !email.editable}
-      brand={{ name: space.brandName ?? space.name, logo: brand.logoUrl ?? null, address: brand.address ?? null }}
+      brand={{ name: space.brandName ?? space.name, logo: brand.logoUrl ?? null, address: brand.address ?? null, paint: emailEditorPaint(brand) }}
       audience={{ label: toLabel, count: typeof count === 'number' ? count : null }}
       backHref={emailTabHref(space.slug, 'emails')}
       veraOn={envFlag('EMAIL_VERA_COMPOSE_ENABLED') && envFlag('EMAIL_DESIGNER_VERA_ENABLED')}
@@ -94,7 +94,7 @@ export async function EmailStepWrite({ slug, sequenceId, stepId }: { slug: strin
       blocks={step.blocks}
       bench={step.bench}
       readOnly={readOnly}
-      brand={{ name: space.brandName ?? space.name, logo: brand.logoUrl ?? null, address: brand.address ?? null }}
+      brand={{ name: space.brandName ?? space.name, logo: brand.logoUrl ?? null, address: brand.address ?? null, paint: emailEditorPaint(brand) }}
       audience={{ label: 'People in this sequence', count: null }}
       backHref={back}
       veraOn={envFlag('EMAIL_VERA_COMPOSE_ENABLED') && envFlag('EMAIL_DESIGNER_VERA_ENABLED')}

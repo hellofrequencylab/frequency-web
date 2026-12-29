@@ -687,3 +687,37 @@
 [data-design="frequency"] [data-kit="email"] .em-swcard{position:relative;transition:transform .18s ease}
 @media (prefers-reduced-motion:reduce){[data-design="frequency"] [data-kit="email"] .em-swcard{transition:none}}
 [data-design="frequency"] [data-kit="email"] .em-sbounced{list-style:none;margin:4px 0 0;padding:12px 16px;border-radius:12px;background:var(--fq-bg-sunken);display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+
+/* EMAIL-238: the writer wears the Space's email theme. The editor sets --em-* on the email (the literal colors the
+   send paints with, lib/spaces/email-colors.ts emailEditorPaint), so on every theme the Theme look on the page is
+   the email people get: card, ink, headings, links, buttons, lines and footer. Plain keeps the note look. */
+@layer components {
+[data-design="frequency"] [data-kit="email"] .mail[data-paint]{background:var(--em-surface);color:var(--em-text)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .env{border-bottom-color:var(--em-border)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .env>div{color:var(--em-text);border-top-color:var(--em-border)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .env .l{color:var(--em-muted)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .env input{color:var(--em-text);background:transparent}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .env input::placeholder{color:var(--em-muted)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .mh,[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-wmt,[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-evt{color:var(--em-heading)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .mp,[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-evl,[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-quote .t2{color:var(--em-muted)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-quote .mp{color:var(--em-heading)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .mp a,[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-plink{color:var(--em-accent-ink)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .mbtn{background:var(--em-accent);color:var(--em-on-accent)!important}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .ev{background:var(--em-surface);box-shadow:inset 0 0 0 1px var(--em-border)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-hr{border-top-color:var(--em-border)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-quote{border-left-color:var(--em-accent)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .tok{background:var(--em-accent-soft);color:var(--em-accent-ink)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .mfoot{border-top-color:var(--em-border);color:var(--em-muted)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .sel{outline-color:var(--em-text)!important}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-rich:empty::before{color:var(--em-muted)}
+/* Bold's email is square; Wildheart's wordmark is the serif hand; "Same as the words" sets headings in the body face. */
+[data-design="frequency"] [data-kit="email"] .mail[data-square]{border-radius:0}
+[data-design="frequency"] [data-kit="email"] .mail[data-serif] .em-wmt{font-family:'IM Fell English',Georgia,'Times New Roman',serif;font-weight:400}
+[data-design="frequency"] [data-kit="email"] .mail[data-sansh] .mh{font-family:var(--fq-font-sans);letter-spacing:-.01em}
+/* The email Gallery: two or three to a row, as the send lays them out. */
+[data-design="frequency"] [data-kit="email"] .em-gal.em-gal2{grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-design="frequency"] [data-kit="email"] .em-galed{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+[data-design="frequency"] [data-kit="email"] .em-galit{display:flex;flex-direction:column;gap:4px}
+[data-design="frequency"] [data-kit="email"] .em-galit img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+[data-design="frequency"] [data-kit="email"] .em-galbar{gap:0;justify-content:space-between}
+}
