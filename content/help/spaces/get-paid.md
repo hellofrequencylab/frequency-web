@@ -5,10 +5,10 @@ category: spaces
 order: 15
 group: Money and plans
 published: 2026-09-10
-updated: 2026-12-28
+updated: 2026-12-29
 audience: member
 featureKeys: [payouts]
-keywords: [payouts, stripe, bank account, take payments, finder's fee, card fee, minimum price, all-in price]
+keywords: [payouts, cash app, klarna, affirm, usdc, ways to pay, stripe, bank account, take payments, finder's fee, card fee, minimum price, all-in price]
 status: published
 ---
 
@@ -58,6 +58,12 @@ Three things have to be true for a path to take money: your Space is on a plan t
 - **Turned off in your settings.** You have not turned that tool on for this Space, even if payouts are live.
 
 Set each path up from the tool that owns it. Booking, memberships, donations and your **Shop** all sit beside Get paid under **Money**. Tickets live in the event's own settings. Journeys use **Sell this Journey** on the Journey itself.
+
+## See the ways people can pay you
+
+Under **Ways people can pay you**, Get paid lists every way a buyer can pay this Space today: card with Apple Pay and Google Pay, Link, Cash App Pay, Klarna, Affirm, bank transfer and USDC. A tick means it is on for your account. Stripe switches each one on for your account, so a dash means it is not on yet.
+
+Buyers never pick a payment company. They see one checkout and choose how to pay, and every sale lands in the same Orders list. PayPal and Venmo, and a health-line checkout with Bitcoin, are coming next and will show here as one row each.
 
 ## Read your rate
 
