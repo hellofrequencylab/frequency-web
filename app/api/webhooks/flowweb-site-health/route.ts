@@ -12,7 +12,7 @@ import { verifySignature } from '@/lib/flowweb/claim'
 import { flowwebSecret } from '@/lib/flowweb/secret'
 import { clientIp, rateLimitOk, tooMany } from '@/lib/rate-limit'
 import { growthSnapshotSchema } from '@/lib/analytics/growth'
-import { parseSiteHealthRequest, siteHealthOf } from '@/lib/flowweb/site-health'
+import { parseSiteHealthRequest, siteHealthOf, supportOf, type SupportTicketRow } from '@/lib/flowweb/site-health'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { log } from '@/lib/log'
 
@@ -48,8 +48,20 @@ export async function POST(req: Request) {
   const c = growthSnapshotSchema.safeParse(cur.data)
   const b = growthSnapshotSchema.safeParse(base.data)
   if (!c.success || !b.success) return fail('the growth snapshot does not match its contract')
+  // LIVE-4988: the support signal. Closed keys only (no subject, message or member). A failed read is null,
+  // never an empty list, so FlowWeb cannot read an outage as "no tickets".
+  const now = new Date()
+  const since = new Date(now.getTime() - parsed.baselineDays * 86_400_000).toISOString()
+  const tickets = await db
+    .from('support_tickets')
+    .select('ref, type, priority, status, page_url, created_at')
+    .or(`status.in.(open,in_progress,waiting),created_at.gte."${since}"`)
+    .order('created_at', { ascending: false })
+    .limit(200)
+  if (tickets.error) log.error('flowweb.site_health_support_failed', { error: tickets.error.message })
+  const support = tickets.error ? null : supportOf((tickets.data ?? []) as SupportTicketRow[], now, parsed.days)
   log.info('flowweb.site_health', { days: parsed.days })
-  return NextResponse.json(siteHealthOf(c.data, b.data, new Date()))
+  return NextResponse.json(siteHealthOf(c.data, b.data, now, support))
 }
 
 function fail(reason: string) {
