@@ -400,9 +400,13 @@ export async function duplicateProduct(id: string): Promise<CommerceProduct | nu
   const { data: src } = await db().from('commerce_products').select(PRODUCT_COLS).eq('id', id).maybeSingle()
   if (!src) return null
   const r = src as Record<string, unknown>
+  // LIVE-4982: a copy of a health-line product stays health-line, so it can never reach Stripe.
+  const { data: line } = await db().from('commerce_products').select('health_line').eq('id', id).maybeSingle()
+  const healthLine = (line as { health_line?: boolean | null } | null)?.health_line === true
   const { data, error } = await db()
     .from('commerce_products')
     .insert({
+      health_line: healthLine,
       owner_kind: r.owner_kind,
       owner_profile_id: r.owner_profile_id ?? null,
       owner_space_id: r.owner_space_id ?? null,
