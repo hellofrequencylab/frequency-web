@@ -12,10 +12,11 @@ import { createRoot, type Root } from 'react-dom/client'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const loomScopes = vi.fn()
+const loomScope = vi.fn()
 const loomImages = vi.fn()
 vi.mock('@/lib/loom/picker-actions', () => ({
   loomScopes: (...a: unknown[]) => loomScopes(...a),
-  loomScope: vi.fn(),
+  loomScope: (...a: unknown[]) => loomScope(...a),
   loomImages: (...a: unknown[]) => loomImages(...a),
   uploadLoomImage: vi.fn(),
 }))
@@ -144,5 +145,96 @@ describe('LoomPicker edit and crop (LIVE-4870)', () => {
     loomImages.mockReset().mockResolvedValue({ assets: [{ ...element, isProtected: true }], tags: [] })
     await mount({ onSelect: vi.fn() })
     expect(document.body.querySelector('[data-loom-edit-tile]')).toBeNull()
+  })
+})
+
+describe('LoomPicker search lifecycle', () => {
+  afterEach(() => { vi.useRealTimers() })
+
+  async function search(value: string) {
+    const input = document.querySelector<HTMLInputElement>('input[aria-label="Search this library"]')!
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+
+  it('does not run a second initial search over the Elements filter', async () => {
+    vi.useFakeTimers()
+    await mount()
+    await act(async () => button('Elements').click())
+    await act(async () => vi.advanceTimersByTimeAsync(310))
+    expect(loomImages).toHaveBeenCalledTimes(2)
+    expect(loomImages).toHaveBeenLastCalledWith('mine', expect.objectContaining({ generatedOnly: true }))
+  })
+
+  it('coalesces typing and uses the latest query immediately when switching Space', async () => {
+    vi.useFakeTimers()
+    await mount()
+    await search('sun')
+    await search('sunset')
+    await act(async () => vi.advanceTimersByTimeAsync(299))
+    expect(loomImages).toHaveBeenCalledTimes(1)
+    await act(async () => vi.advanceTimersByTimeAsync(1))
+    expect(loomImages).toHaveBeenLastCalledWith('mine', expect.objectContaining({ q: 'sunset' }))
+    await search('beach')
+    await act(async () => button('Oak Circle').click())
+    expect(loomImages).toHaveBeenLastCalledWith('sp-1', expect.objectContaining({ q: 'beach' }))
+    await act(async () => vi.advanceTimersByTimeAsync(310))
+    expect(loomImages).toHaveBeenCalledTimes(3)
+  })
+
+  it('shows the new Space without waiting for older searches and ignores their results', async () => {
+    let finish!: (result: { assets: (typeof element)[]; tags: string[] }) => void
+    loomImages.mockReturnValueOnce(new Promise((resolve) => { finish = resolve }))
+    await mount()
+    await act(async () => button('Oak Circle').click())
+    expect(document.querySelector('button[title="Sunrise element"]')).toBeTruthy()
+    await act(async () => finish({ assets: [{ ...element, title: 'Personal image' }], tags: [] }))
+    expect(document.querySelector('button[title="Personal image"]')).toBeNull()
+    expect(document.querySelector('button[title="Sunrise element"]')).toBeTruthy()
+  })
+
+  it('cancels a pending search when the picker closes and searches once on reopen', async () => {
+    vi.useFakeTimers()
+    await mount()
+    await search('reef')
+    await act(async () => root!.render(<LoomPicker open={false} onClose={() => {}} />))
+    await act(async () => vi.advanceTimersByTimeAsync(310))
+    expect(loomImages).toHaveBeenCalledTimes(1)
+    await act(async () => root!.render(<LoomPicker open onClose={() => {}} />))
+    expect(loomImages).toHaveBeenCalledTimes(2)
+    expect(loomImages).toHaveBeenLastCalledWith('mine', expect.objectContaining({ q: 'reef' }))
+  })
+
+  it('uses a new locked Space immediately, even if its settings have not arrived', async () => {
+    loomScope.mockResolvedValueOnce({ scope: null, config: CONFIG })
+    await mount({ scopeKey: 'sp-1' })
+    let resolveScope!: () => void
+    loomScope.mockReturnValueOnce(new Promise((resolve) => {
+      resolveScope = () => resolve({ scope: null, config: CONFIG })
+    }))
+    await act(async () => root!.render(<LoomPicker open scopeKey="sp-2" onClose={() => {}} />))
+    expect(loomImages).toHaveBeenLastCalledWith('sp-2', expect.anything())
+    await act(async () => resolveScope())
+    expect(loomImages).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps a delayed rejection from replacing the active search with an error', async () => {
+    let fail!: (reason: Error) => void
+    loomImages.mockReturnValueOnce(new Promise((_, reject) => { fail = reject }))
+    await mount()
+    await act(async () => button('Elements').click())
+    await act(async () => fail(new Error('previous search failed')))
+    expect(document.querySelector('button[title="Sunrise element"]')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('This library did not load.')
+  })
+
+  it('allows an immediate retry of a failed request without changing the tab', async () => {
+    loomImages.mockRejectedValueOnce(new Error('offline'))
+    await mount()
+    await act(async () => button('Try again').click())
+    expect(loomImages).toHaveBeenCalledTimes(2)
+    expect(document.querySelector('button[title="Sunrise element"]')).toBeTruthy()
   })
 })
