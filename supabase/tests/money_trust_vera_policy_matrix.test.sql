@@ -34,6 +34,7 @@ insert into _deny_matrix (tbl, denied) values
   ('commerce_order_items',        'insert,update,delete'),
   ('commerce_order_transfers',    'select,insert,update,delete'),
   ('commerce_orders',             'insert,update,delete'),
+  ('commerce_payment_accounts',   'select,insert,update,delete'),
   ('commerce_products',           'insert,update,delete'),
   ('commerce_variants',           'insert,update,delete'),
   ('creator_tips',                'select,insert,update,delete'),
