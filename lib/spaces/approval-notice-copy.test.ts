@@ -7,7 +7,7 @@ describe('approval notice copy (EMAIL-141)', () => {
   })
   it('names the subject for one, never the address', () => {
     const c = approvalNoticeCopy('Studio', [{ subject: 'Welcome, {{first_name}}!', to: 'a@b.test' }])
-    expect(c).toEqual({ title: 'Studio: one email to OK', body: '"Welcome!" is ready. Send it, or skip it.' })
+    expect(c).toEqual({ title: 'Studio: one email to OK', body: '"Welcome!" is ready. Send it, or read it first.' })
     expect(c?.body).not.toContain('a@b.test')
   })
   it('folds several into one notice', () => {
