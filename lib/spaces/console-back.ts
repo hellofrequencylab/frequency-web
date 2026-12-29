@@ -10,8 +10,8 @@ import { isConsoleSpaceType, spaceManageHref, type SpaceType } from '@/lib/space
 // back link do not each pull the whole module catalog and its icons into their bundle.
 const TAB_LABEL: Record<SpaceHubSection, string> = {
   dashboard: 'Home',
-  resonance: 'People & Messages',
-  marketing: 'Marketing',
+  resonance: 'Contacts',
+  marketing: 'Email',
   offerings: 'Money',
   programs: 'Content',
   settings: 'Profile & Settings',
@@ -24,7 +24,10 @@ interface ConsoleBack {
 
 /** The back link to a hub tab of a Space's console. Home is the bare /manage; every other tab is
  *  /manage?section=<tab> and wears the tab's own name. */
-export function consoleBack(slug: string, tab: SpaceHubSection): ConsoleBack {
+// REACH is a menu row, not a hub tab (owner 2026-12-29): QR codes, Your reach and Collective listings left the
+// Marketing tab when it became the Email app, so Your reach and Collective listings go back to the QR codes page.
+export function consoleBack(slug: string, tab: SpaceHubSection | 'reach'): ConsoleBack {
+  if (tab === 'reach') return { href: `/spaces/${slug}/settings/qr`, label: 'Reach' }
   const base = `/spaces/${slug}/manage`
   return { href: tab === 'dashboard' ? base : `${base}?section=${tab}`, label: TAB_LABEL[tab] }
 }

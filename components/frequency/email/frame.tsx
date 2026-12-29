@@ -12,13 +12,15 @@ import { EmailSendQueue } from './send-queue'
 // `main`. On a phone the rail and nav give way to the page's phone header and five tabs along the bottom
 // (P1-P11). Class names are the canvas's, styled by kit-email.css; email-pages.css holds what it drew inline.
 
+// The rail names its places the way the Space menu does (owner 2026-12-29, card "A. Your people block under Home"):
+// Home, then the people block (Email, Messages, Contacts), then Calendar and Money. Messages keeps its key.
 const RAIL: { key: string; label: string; icon: EmailIconName; href: (slug: string) => string }[] = [
-  { key: 'overview', label: 'Overview', icon: 'home', href: (s) => `/spaces/${s}/manage` },
-  { key: 'contacts', label: 'Contacts', icon: 'people', href: (s) => `/spaces/${s}/crm` },
-  { key: 'events', label: 'Events', icon: 'calendar', href: (s) => `/spaces/${s}/settings/calendar` },
-  { key: 'conversations', label: 'Conversations', icon: 'chat', href: (s) => `/spaces/${s}/email/messages` },
+  { key: 'overview', label: 'Home', icon: 'home', href: (s) => `/spaces/${s}/manage` },
   { key: 'email', label: 'Email', icon: 'send', href: (s) => emailAppHref(s) },
-  { key: 'memberships', label: 'Memberships', icon: 'card', href: (s) => `/spaces/${s}/settings/memberships` },
+  { key: 'conversations', label: 'Messages', icon: 'chat', href: (s) => `/spaces/${s}/email/messages` },
+  { key: 'contacts', label: 'Contacts', icon: 'people', href: (s) => `/spaces/${s}/manage?section=resonance` },
+  { key: 'events', label: 'Calendar', icon: 'calendar', href: (s) => `/spaces/${s}/settings/calendar` },
+  { key: 'memberships', label: 'Money', icon: 'card', href: (s) => `/spaces/${s}/settings/offerings` },
 ]
 
 export function EmailFrame({ slug, spaces, needs, children }: { slug: string; spaces: SwitchSpace[]; needs: number; children: React.ReactNode }) {

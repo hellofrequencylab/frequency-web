@@ -1,0 +1,15 @@
+{
+  "id": "LIVE-2630",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e \"const fs=require('fs');const r=(p)=>fs.readFileSync(p,'utf8');const admin=['lib/nav-areas.ts','lib/nav/studio.ts','components/frequency/members/shell/nav.ts','app/(main)/admin/crm/page.tsx'];const space=['lib/admin/modules/space-hub.ts','lib/spaces/console-back.ts','components/spaces/marketing/space-marketing.tsx'];const old=/'(Community Resonance|Resonance CRM)'|\\\"(Community Resonance|Resonance CRM)\\\"/;process.exit(admin.every((p)=>r(p).includes('People & Messages')&&!old.test(r(p)))&&space.every((p)=>!old.test(r(p)))&&r('lib/admin/modules/space-hub.ts').includes(\\\"label: 'Contacts'\\\") ? 0 : 1)\"",
+      "checked": "2026-12-29",
+      "evidence": "The platform console keeps People & Messages; a Space's tab is Contacts since ADR-2051, and neither carries the retired Community Resonance or Resonance CRM names."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-29 (LIVE-4980, ADR-2051): The platform console keeps People & Messages; a Space's tab is Contacts since ADR-2051, and neither carries the retired Community Resonance or Resonance CRM names. The probe follows the owner's 12-29 menu ruling."
+  },
+  "wave": "W7"
+}

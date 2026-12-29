@@ -14,7 +14,7 @@ status: published
 
 Your people want to hear from you, but a group text isn't the place for a monthly update and a separate newsletter app is one more login. Email campaigns go out from your Space, to the people already in it.
 
-Where to find it: open your Space, then **Manage**, then **Marketing**, then **Email**.
+Where to find it: open your Space, then **Manage**, then **Email**, the first row under **Home** (on a phone it is on the bottom bar).
 
 ## Turn it on
 
@@ -215,5 +215,5 @@ Only people who gave you permission, and only about what they signed up for. The
 ## Related
 
 - [Send Space email from your own domain](/help/spaces/email-domain)
-- [People & Messages](/help/spaces/community-resonance)
+- [Contacts](/help/spaces/community-resonance)
 - [Invite your team](/help/spaces/invite-your-team)
