@@ -7,6 +7,7 @@ import { eventDateBadge, formatEventDate } from '@/lib/discover'
 import type { PublicCircle, PublicEvent, PublicPost, TopicalChannel } from '@/lib/discover'
 import type { JourneyPlan } from '@/lib/journey-plans'
 import { Button, Card } from '@/components/marketing/marketing-ui'
+import { isPostPhotoUrl } from '@/lib/feed/post-photo-path'
 
 // Presentational building blocks shared by the /discover hub and detail pages.
 // Social items (circles, events, authors) link STRAIGHT AT the real in-app community
@@ -225,6 +226,8 @@ export function PostPreview({ post }: { post: PublicPost }) {
           <Image
             src={post.media_urls[0]}
             alt="Post attachment"
+            // SEC-083: gated post photos answer per viewer; skip the optimizer (no cookies there).
+            unoptimized={isPostPhotoUrl(post.media_urls[0])}
             fill
             sizes="(min-width: 768px) 36rem, 100vw"
             className="object-cover"
