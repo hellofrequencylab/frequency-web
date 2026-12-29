@@ -14,7 +14,7 @@
     "kind": "cmd",
     "cmd": "node scripts/probes/LIVE-4982.mjs",
     "checked": "2026-12-29",
-    "evidence": "Passes: migration 20270405150000_health_line_payments adds commerce_orders.payment_provider + provider_txn_id, commerce_products.health_line and service-role-only commerce_payment_accounts; lib/commerce/providers/index.ts routeCart is wired into createCommerceCheckout so a health-line cart never reaches Stripe; HEALTH_LINE_PAYMENTS_ENABLED in .env.example + RUNBOOKS. Key sealing ships with the connect screen (LIVE-4983)."
+    "evidence": "Passes: migration 20270406100000_health_line_payments adds commerce_orders.payment_provider + provider_txn_id, commerce_products.health_line and service-role-only commerce_payment_accounts; lib/commerce/providers/index.ts routeCart is wired into createCommerceCheckout so a health-line cart never reaches Stripe; HEALTH_LINE_PAYMENTS_ENABLED in .env.example + RUNBOOKS. Key sealing ships with the connect screen (LIVE-4983)."
   },
   "wave": "W7",
   "closed": "2026-12-29"
