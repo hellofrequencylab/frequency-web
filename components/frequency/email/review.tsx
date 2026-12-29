@@ -27,6 +27,7 @@ import type { EditorBrand } from './editor'
 import { useDialogFocusTrap } from '@/components/ui/use-dialog-focus-trap'
 import { useIsPhone } from './use-phone'
 import { useSendQueue } from './send-queue'
+import { useWriterHost } from './writer-host'
 import { Icon } from './icons'
 import { KitInput } from './kit-field'
 
@@ -67,6 +68,9 @@ export function EmailReviewPanel({
 }) {
   const router = useRouter()
   const queue = useSendQueue()
+  // EMAIL-244: in the contact panel's popup a held send closes the popup (the countdown keeps going on the page).
+  const host = useWriterHost()
+  const leave = () => (host ? host.close() : router.push(emailTabHref(slug, 'emails')))
   const uid = useId()
   // Review is drawn twice (drawer and phone screen); focus is held in the one on screen.
   const phoneNow = useIsPhone()
@@ -164,7 +168,7 @@ export function EmailReviewPanel({
       }
       const words = `Sending to ${counted.toLocaleString('en-US')} ${counted === 1 ? 'person' : 'people'}`
       queue.holdSend({ spaceId, slug, id, words })
-      router.push(emailTabHref(slug, 'emails'))
+      leave()
       return
     }
     const res = await scheduleSpaceEmail(spaceId, slug, id, at.toISOString())
@@ -175,7 +179,7 @@ export function EmailReviewPanel({
       return
     }
     queue?.noteScheduled({ spaceId, slug, id, words: `Scheduled for ${whenWords(at, nowMs, tz)}` })
-    router.push(emailTabHref(slug, 'emails'))
+    leave()
   }
 
   const sendFoot = reviewFootnote({ counting, blocked, pickMissing, failed: sendFailed, nobody })

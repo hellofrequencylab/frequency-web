@@ -21,6 +21,7 @@ import {
 } from '@/lib/people/member-viewer'
 import { MemberDetailCard } from './member-detail-card'
 import { CrmMemberDetailPane } from './crm-member-detail'
+import { EmailWriterPopupHost } from '@/components/frequency/email/writer-popup-host'
 import { WelcomeBanner, WelcomeDialog, WelcomeGlowMark } from './welcome-glow'
 import { startWelcomeInApp } from '@/lib/spaces/platform-email-actions'
 import { isError } from '@/lib/action-result'
@@ -368,206 +369,209 @@ export function MemberViewer({
       detailInner
     )
 
+  // EMAIL-244: Message Member on the CRM pane opens the Email writer in a popup over the roster.
   return (
-    <div className="flex flex-col gap-4">
-      {/* HERO toolbar: live search + the sort selector are the headline of the block. Search spans the
-          row; the sort segmented control sits right beside it. Facets + the view toggle follow on a
-          quieter second line so the two primary affordances read first. */}
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          {search && (
-            <div className="relative min-w-0 flex-1 basis-64">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
-              <Input
-                value={text}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder={search.placeholder ?? 'Search members'}
-                aria-label={search.placeholder ?? 'Search members'}
-                className="py-2.5 pl-10 pr-9"
-              />
-              {text && (
-                <button
-                  type="button"
-                  onClick={() => setSearchText('')}
-                  aria-label="Clear search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-subtle transition-colors hover:bg-surface-elevated hover:text-text"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-          )}
-
-          {options.length > 0 && (
-            <SegmentedControl
-              label="Sort members"
-              value={sortKey}
-              onChange={chooseSort}
-              className="min-w-0"
-              segments={options.map((o) => ({ value: o.key, label: o.label }))}
-            />
-          )}
-        </div>
-
-        {/* Quieter second line: facets refine the set; the view toggle flips list / card. */}
-        <div className="flex flex-wrap items-center gap-2">
-            {facets.map((f) => (
-              <label key={f.key} className="sr-only" htmlFor={`facet-${f.key}`}>
-                {f.label}
-              </label>
-            ))}
-            {facets.map((f) => (
-              // `tone` rather than a className tint: `cn` is a plain join, so a `border-primary`
-              // passed in would land BESIDE the primitive's own `border-border` and Tailwind's
-              // emit order — not this call site — would pick the winner.
-              <Select
-                key={f.key}
-                id={`facet-${f.key}`}
-                value={facetSel[f.key] ?? ''}
-                onChange={(e) => setFacet(f.key, e.target.value)}
-                tone={facetSel[f.key] ? 'active' : 'default'}
-                emptyLabel={f.label}
-                options={f.options}
-                wrapperClassName="inline-block w-max max-w-full"
-                className="text-meta font-medium"
-              />
-            ))}
-
-            <div className="ml-auto inline-flex rounded-lg border border-border bg-surface p-0.5">
-              <ViewToggleButton active={view === 'list'} onClick={() => setView('list')} label="List view">
-                <ListIcon className="h-4 w-4" aria-hidden />
-              </ViewToggleButton>
-              <ViewToggleButton active={view === 'card'} onClick={() => setView('card')} label="Card view">
-                <LayoutGrid className="h-4 w-4" aria-hidden />
-              </ViewToggleButton>
-            </div>
-        </div>
-      </div>
-
-      {/* Two-pane (desktop) / list-primary (mobile). Each column scrolls within ITSELF (self-contained,
-          no host overflow): the left list caps its height and scrolls; the right pane scrolls too. */}
-      <div className="flex min-w-0 items-start gap-5">
-        {/* LEFT: the list, a skinny column that scrolls within itself. Kept narrow (w-64) so the detail
-            pane + its composer get the most room on desktop. */}
-        <div
-          className={cn(
-            'min-w-0 flex-1 lg:w-64 lg:flex-none',
-            // The CRM roster's rich rows carry role tags + a signals line: a touch wider on big screens.
-            detailVariant === 'crm' && 'xl:w-80',
-          )}
-        >
-          {visible.length === 0 ? (
-            empty
-          ) : (
-            <>
-              <div
-                ref={listRef}
-                role="listbox"
-                aria-label="Members"
-                tabIndex={0}
-                onKeyDown={onListKeyDown}
-                className="max-h-[calc(100vh-2rem)] overflow-y-auto overflow-x-hidden rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
-              >
-                {view === 'card' ? (
-                  <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
-                    {visible.map((m) => (
-                      <div
-                        key={m.id}
-                        role="option"
-                        aria-selected={m.id === effectiveSelectedId}
-                        // Card view repurposes the click for SELECTION (open the detail pane), so
-                        // intercept PersonCard's internal navigation; Open Profile lives in the pane.
-                        onClickCapture={(e) => {
-                          // The welcome pill is its own control: let its click through untouched.
-                          if ((e.target as Element).closest('[data-welcome-glow]')) return
-                          e.preventDefault()
-                          chooseRow(m.id)
-                        }}
-                        className={cn(
-                          'relative cursor-pointer rounded-card transition-shadow',
-                          m.id === effectiveSelectedId && 'ring-2 ring-primary/50',
-                        )}
-                      >
-                        <PersonCard
-                          handle={m.handle}
-                          displayName={m.displayName}
-                          avatarUrl={m.avatarUrl}
-                          online={m.online}
-                          context={m.headline ? m.headline : `@${m.handle}`}
-                        />
-                        {glows(m) && (
-                          <WelcomeGlowMark member={m} onOpen={openWelcome} className="absolute right-3 top-3" />
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <ul role="presentation" className="divide-y divide-border rounded-card border border-border bg-surface lift-1">
-                    {visible.map((m) => (
-                      <ListRow
-                        key={m.id}
-                        member={m}
-                        selected={m.id === effectiveSelectedId}
-                        onSelect={() => chooseRow(m.id)}
-                        rich={detailVariant === 'crm'}
-                        onWelcome={glows(m) ? openWelcome : undefined}
-                      />
-                    ))}
-                  </ul>
-                )}
-
-                {/* Infinite-scroll sentinel: sits inside the scroll column so the observer roots to it.
-                    A no-JS / motion-reduce fallback button is kept for keyboard + non-observer paths. */}
-                {hasMore && (
-                  <div ref={sentinelRef} className="mt-3 flex justify-center">
-                    <Button
-                      type="button"
-                      onClick={() => setPage((p) => p + 1)}
-                      variant="secondary" size="sm"
-                    >
-                      Load more members
-                    </Button>
-                  </div>
+    <EmailWriterPopupHost>
+      <div className="flex flex-col gap-4">
+        {/* HERO toolbar: live search + the sort selector are the headline of the block. Search spans the
+            row; the sort segmented control sits right beside it. Facets + the view toggle follow on a
+            quieter second line so the two primary affordances read first. */}
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {search && (
+              <div className="relative min-w-0 flex-1 basis-64">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
+                <Input
+                  value={text}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  placeholder={search.placeholder ?? 'Search members'}
+                  aria-label={search.placeholder ?? 'Search members'}
+                  className="py-2.5 pl-10 pr-9"
+                />
+                {text && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchText('')}
+                    aria-label="Clear search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-subtle transition-colors hover:bg-surface-elevated hover:text-text"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
                 )}
               </div>
+            )}
 
-              <p className="mt-2 text-center text-2xs text-muted">
-                Showing {visible.length} of {total}
-              </p>
-            </>
-          )}
-        </div>
+            {options.length > 0 && (
+              <SegmentedControl
+                label="Sort members"
+                value={sortKey}
+                onChange={chooseSort}
+                className="min-w-0"
+                segments={options.map((o) => ({ value: o.key, label: o.label }))}
+              />
+            )}
+          </div>
 
-        {/* RIGHT: the wide detail pane (desktop only; mobile uses the overlay). Opens FULLY — no inner
-            scroll or sticky cap, so the member's stats stretch to their natural height and the page
-            (not this panel) scrolls. The email editor opens in a popup, so this pane never has to hold it. */}
-        <div ref={detailPaneRef} className="hidden min-w-0 flex-1 scroll-mt-4 lg:block">
-          <div className="rounded-card border border-border bg-surface p-5 lift-1">
-            {detailPane}
+          {/* Quieter second line: facets refine the set; the view toggle flips list / card. */}
+          <div className="flex flex-wrap items-center gap-2">
+              {facets.map((f) => (
+                <label key={f.key} className="sr-only" htmlFor={`facet-${f.key}`}>
+                  {f.label}
+                </label>
+              ))}
+              {facets.map((f) => (
+                // `tone` rather than a className tint: `cn` is a plain join, so a `border-primary`
+                // passed in would land BESIDE the primitive's own `border-border` and Tailwind's
+                // emit order — not this call site — would pick the winner.
+                <Select
+                  key={f.key}
+                  id={`facet-${f.key}`}
+                  value={facetSel[f.key] ?? ''}
+                  onChange={(e) => setFacet(f.key, e.target.value)}
+                  tone={facetSel[f.key] ? 'active' : 'default'}
+                  emptyLabel={f.label}
+                  options={f.options}
+                  wrapperClassName="inline-block w-max max-w-full"
+                  className="text-meta font-medium"
+                />
+              ))}
+
+              <div className="ml-auto inline-flex rounded-lg border border-border bg-surface p-0.5">
+                <ViewToggleButton active={view === 'list'} onClick={() => setView('list')} label="List view">
+                  <ListIcon className="h-4 w-4" aria-hidden />
+                </ViewToggleButton>
+                <ViewToggleButton active={view === 'card'} onClick={() => setView('card')} label="Card view">
+                  <LayoutGrid className="h-4 w-4" aria-hidden />
+                </ViewToggleButton>
+              </div>
           </div>
         </div>
+
+        {/* Two-pane (desktop) / list-primary (mobile). Each column scrolls within ITSELF (self-contained,
+            no host overflow): the left list caps its height and scrolls; the right pane scrolls too. */}
+        <div className="flex min-w-0 items-start gap-5">
+          {/* LEFT: the list, a skinny column that scrolls within itself. Kept narrow (w-64) so the detail
+              pane + its composer get the most room on desktop. */}
+          <div
+            className={cn(
+              'min-w-0 flex-1 lg:w-64 lg:flex-none',
+              // The CRM roster's rich rows carry role tags + a signals line: a touch wider on big screens.
+              detailVariant === 'crm' && 'xl:w-80',
+            )}
+          >
+            {visible.length === 0 ? (
+              empty
+            ) : (
+              <>
+                <div
+                  ref={listRef}
+                  role="listbox"
+                  aria-label="Members"
+                  tabIndex={0}
+                  onKeyDown={onListKeyDown}
+                  className="max-h-[calc(100vh-2rem)] overflow-y-auto overflow-x-hidden rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                >
+                  {view === 'card' ? (
+                    <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2">
+                      {visible.map((m) => (
+                        <div
+                          key={m.id}
+                          role="option"
+                          aria-selected={m.id === effectiveSelectedId}
+                          // Card view repurposes the click for SELECTION (open the detail pane), so
+                          // intercept PersonCard's internal navigation; Open Profile lives in the pane.
+                          onClickCapture={(e) => {
+                            // The welcome pill is its own control: let its click through untouched.
+                            if ((e.target as Element).closest('[data-welcome-glow]')) return
+                            e.preventDefault()
+                            chooseRow(m.id)
+                          }}
+                          className={cn(
+                            'relative cursor-pointer rounded-card transition-shadow',
+                            m.id === effectiveSelectedId && 'ring-2 ring-primary/50',
+                          )}
+                        >
+                          <PersonCard
+                            handle={m.handle}
+                            displayName={m.displayName}
+                            avatarUrl={m.avatarUrl}
+                            online={m.online}
+                            context={m.headline ? m.headline : `@${m.handle}`}
+                          />
+                          {glows(m) && (
+                            <WelcomeGlowMark member={m} onOpen={openWelcome} className="absolute right-3 top-3" />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <ul role="presentation" className="divide-y divide-border rounded-card border border-border bg-surface lift-1">
+                      {visible.map((m) => (
+                        <ListRow
+                          key={m.id}
+                          member={m}
+                          selected={m.id === effectiveSelectedId}
+                          onSelect={() => chooseRow(m.id)}
+                          rich={detailVariant === 'crm'}
+                          onWelcome={glows(m) ? openWelcome : undefined}
+                        />
+                      ))}
+                    </ul>
+                  )}
+
+                  {/* Infinite-scroll sentinel: sits inside the scroll column so the observer roots to it.
+                      A no-JS / motion-reduce fallback button is kept for keyboard + non-observer paths. */}
+                  {hasMore && (
+                    <div ref={sentinelRef} className="mt-3 flex justify-center">
+                      <Button
+                        type="button"
+                        onClick={() => setPage((p) => p + 1)}
+                        variant="secondary" size="sm"
+                      >
+                        Load more members
+                      </Button>
+                    </div>
+                  )}
+                </div>
+
+                <p className="mt-2 text-center text-2xs text-muted">
+                  Showing {visible.length} of {total}
+                </p>
+              </>
+            )}
+          </div>
+
+          {/* RIGHT: the wide detail pane (desktop only; mobile uses the overlay). Opens FULLY — no inner
+              scroll or sticky cap, so the member's stats stretch to their natural height and the page
+              (not this panel) scrolls. The email editor opens in a popup, so this pane never has to hold it. */}
+          <div ref={detailPaneRef} className="hidden min-w-0 flex-1 scroll-mt-4 lg:block">
+            <div className="rounded-card border border-border bg-surface p-5 lift-1">
+              {detailPane}
+            </div>
+          </div>
+        </div>
+
+        {/* MOBILE overlay */}
+        {overlayOpen && selectedMember && (
+          <Dialog open onClose={() => setOverlayOpen(false)} ariaLabel="Member details" align="sheet" className="max-w-2xl">
+          <div className="flex h-full flex-col bg-canvas sm:max-h-[90vh] sm:rounded-card">
+            <div className="flex items-center gap-2 border-b border-border bg-surface px-4 py-3">
+              <button
+                type="button"
+                onClick={() => setOverlayOpen(false)}
+                className="inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-body-sm font-semibold text-muted transition-colors hover:bg-surface-elevated hover:text-text"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden />
+                Back
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5">{detailPane}</div>
+          </div>
+          </Dialog>
+        )}
+        {welcomeFor && <WelcomeDialog member={welcomeFor} onClose={closeWelcome} onWelcomed={markWelcomedNow} />}
       </div>
-
-      {/* MOBILE overlay */}
-      {overlayOpen && selectedMember && (
-        <Dialog open onClose={() => setOverlayOpen(false)} ariaLabel="Member details" align="sheet" className="max-w-2xl">
-        <div className="flex h-full flex-col bg-canvas sm:max-h-[90vh] sm:rounded-card">
-          <div className="flex items-center gap-2 border-b border-border bg-surface px-4 py-3">
-            <button
-              type="button"
-              onClick={() => setOverlayOpen(false)}
-              className="inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-body-sm font-semibold text-muted transition-colors hover:bg-surface-elevated hover:text-text"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden />
-              Back
-            </button>
-          </div>
-          <div className="flex-1 overflow-y-auto p-5">{detailPane}</div>
-        </div>
-        </Dialog>
-      )}
-      {welcomeFor && <WelcomeDialog member={welcomeFor} onClose={closeWelcome} onWelcomed={markWelcomedNow} />}
-    </div>
+    </EmailWriterPopupHost>
   )
 }
 
