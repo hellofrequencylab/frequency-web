@@ -44,6 +44,8 @@ commerce_order_items                 money      insert,update,delete
 # The transfer ledger (LIVE-622, ADR-1614): RLS on, zero policies, service role only, like
 # financial_transactions. A seller's view of their share is served by the server (LIVE-624).
 commerce_order_transfers             money      select,insert,update,delete
+# A Space's OWN health-line gateway keys, sealed (LIVE-4982/4983): RLS on, zero policies, service role only.
+commerce_payment_accounts            money      select,insert,update,delete
 commerce_orders                      money      insert,update,delete
 commerce_products                    money      insert,update,delete
 commerce_variants                    money      insert,update,delete
