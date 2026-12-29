@@ -19,7 +19,7 @@ export async function approxCoordsForArea(label: string | null | undefined): Pro
 
   let coords: { lat: number; lng: number } | null = null
   try {
-    const rows = await nominatimSearch({ q: key, format: 'json', limit: '1' })
+    const rows = await nominatimSearch({ q: key, format: 'json', limit: '1' }, undefined, 'public-area')
     const first = Array.isArray(rows) ? (rows[0] as { lat?: string; lon?: string } | undefined) : undefined
     const lat = first?.lat ? Number(first.lat) : NaN
     const lng = first?.lon ? Number(first.lon) : NaN

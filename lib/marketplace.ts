@@ -81,6 +81,23 @@ function computeSeededUnclaimed(row: Record<string, unknown>, seedOwnerId: strin
 
 // --- Reads ----------------------------------------------------------------
 
+/** A JSONB default does not guarantee the shape of older rows. Keep valid chips in
+ *  their original order without rewriting the seller's data when a page opens. */
+function readListing(row: Record<string, unknown>, seedOwnerId: string | null): MarketListingWithAuthor {
+  const details = Array.isArray(row.details)
+    ? row.details.filter((entry: unknown): entry is ListingDetailField =>
+        typeof entry === 'object' && entry !== null &&
+        'label' in entry && typeof entry.label === 'string' &&
+        'value' in entry && typeof entry.value === 'string',
+      )
+    : []
+  return {
+    ...(row as unknown as MarketListingWithAuthor),
+    details,
+    seededUnclaimed: computeSeededUnclaimed(row, seedOwnerId),
+  }
+}
+
 interface ListOpts {
   kind?: ListingKind | null
   q?: string | null
@@ -118,7 +135,7 @@ export async function listListings(opts: ListOpts = {}): Promise<MarketListingWi
     listReadFailClosed<Record<string, unknown>>('classified_listings', build),
     resolveSeedOwnerProfileId(),
   ])
-  return rows.map((r) => ({ ...(r as unknown as MarketListingWithAuthor), seededUnclaimed: computeSeededUnclaimed(r, seedOwnerId) }))
+  return rows.map((row) => readListing(row, seedOwnerId))
 }
 
 /** Live listings on the whole board, by kind. The board loads one page at a time, so it cannot count them itself. */
@@ -161,10 +178,9 @@ export async function listSavedClassifieds(profileId: string, limit = 100): Prom
       .limit(limit),
     resolveSeedOwnerProfileId(),
   ])
-  return ((data ?? []) as unknown as { listing: Record<string, unknown> }[]).map(({ listing }) => ({
-    ...(listing as unknown as MarketListingWithAuthor),
-    seededUnclaimed: computeSeededUnclaimed(listing, seedOwnerId),
-  }))
+  return ((data ?? []) as unknown as { listing: Record<string, unknown> }[]).map(({ listing }) =>
+    readListing(listing, seedOwnerId),
+  )
 }
 
 /** A single listing with its author. Null if not found. */
@@ -174,8 +190,7 @@ export async function getListing(id: string): Promise<MarketListingWithAuthor | 
     resolveSeedOwnerProfileId(),
   ])
   if (!data) return null
-  const r = data as Record<string, unknown>
-  return { ...(r as unknown as MarketListingWithAuthor), seededUnclaimed: computeSeededUnclaimed(r, seedOwnerId) }
+  return readListing(data as Record<string, unknown>, seedOwnerId)
 }
 
 export async function listingAuthorId(id: string): Promise<string | null> {

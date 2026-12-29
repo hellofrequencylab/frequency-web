@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1701",
+  "title": "Keep Classifieds detail and seller edit available for legacy listings",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/marketplace.ts",
+    "ref": "Frequency local experience review, December 28"
+  },
+  "detail": "Normalize malformed listing details without rewriting the source record. Cache coarse public area lookups for a day so a cold detail render works. Leave other location searches uncached.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1701.mjs",
+    "note": "Keep Classifieds detail and seller edit available for legacy listings"
+  },
+  "closed": "2026-12-28"
+}
