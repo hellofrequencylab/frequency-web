@@ -1,0 +1,19 @@
+{
+  "id": "PERF-058",
+  "title": "Scan exact dead-export identifiers without per-token allocations",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "scripts/maintenance/dead-exports.mjs",
+    "ref": "Frequency full sweep performance review, December 29"
+  },
+  "detail": "Reduce the CPU cost of the SCAN-502 report while retaining every consumer extension, exact ASCII identifier boundaries, duplicate declaration exclusions, walk guard and complete report output.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/PERF-058.mjs",
+    "note": "Exercise the actual report index with false prefix matches, Unicode delimiters, home references and exact external uses."
+  },
+  "closed": "2026-12-29"
+}
