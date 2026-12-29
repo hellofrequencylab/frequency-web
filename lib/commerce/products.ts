@@ -397,12 +397,21 @@ export async function deleteProduct(id: string): Promise<void> {
  *  authorized the owner. Copies raw image PATHS (never the resolved URLs), so the duplicate keeps
  *  pointing at the same stored photos. */
 export async function duplicateProduct(id: string): Promise<CommerceProduct | null> {
-  const { data: src } = await db().from('commerce_products').select(PRODUCT_COLS).eq('id', id).maybeSingle()
+  // LIVE-4982: read health_line in the SAME query, so a copy of a health-line product stays health-line
+  // and a failed read copies nothing (fail closed) rather than defaulting the copy to Stripe-eligible.
+  const { data: src, error: readError } = await db()
+    .from('commerce_products')
+    .select(`${PRODUCT_COLS}, health_line`)
+    .eq('id', id)
+    .maybeSingle()
+  if (readError) throw new Error(readError.message)
   if (!src) return null
   const r = src as Record<string, unknown>
+  const healthLine = r.health_line === true
   const { data, error } = await db()
     .from('commerce_products')
     .insert({
+      health_line: healthLine,
       owner_kind: r.owner_kind,
       owner_profile_id: r.owner_profile_id ?? null,
       owner_space_id: r.owner_space_id ?? null,
