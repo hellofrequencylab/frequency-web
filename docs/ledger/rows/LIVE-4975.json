@@ -6,10 +6,10 @@
   "size": "S",
   "status": "done",
   "source": {
-    "file": "lib/spaces/email-sent-history.ts",
+    "file": "lib/spaces/automation.ts",
     "ref": "Owner report 2026-12-29: Sent on the Daniel Tyack Space said Nothing here yet though he had sent email from it; check Toni and everyone else"
   },
-  "detail": "The Emails list read only the campaigns table, so Sent hid every email written to one person (a contact's Message box, a reply in a thread) and every sequence email. Prod 12-29: Daniel Tyack Space had 2 one-to-one emails and no sent campaigns (Sent empty); the root Frequency Space had ~90 one-to-one emails and ~800 founder outreach sequence sends missing; House of Fates' 2 sent campaigns already showed. lib/spaces/email-sent-history.ts reads both, pinned to space_id: outbound email messages in the Space's conversations that are not a sequence's own thread, and each step's send count and last send from the enrollments (sentSteps). The pure core drops the thread a one-person campaign opens (same subject within an hour), puts sequence emails that went out in Sent with 'sent to N people' and 'Last sent', and sorts newest first. A one-to-one row opens its conversation; without the inbox the old Conversations page opens on that thread.",
+  "detail": "The Emails list read only the campaigns table, so Sent hid every email written to one person (a contact's Message box, a reply in a thread) and every sequence email. Prod 12-29: Daniel Tyack Space had 2 one-to-one emails and no sent campaigns (Sent empty); the root Frequency Space had ~90 one-to-one emails and ~800 founder outreach sequence sends missing; House of Fates' 2 sent campaigns already showed. listSpaceSentHistory (lib/spaces/automation.ts, beside the other enrollment reads) reads both, pinned to space_id: outbound email messages in the Space's conversations that are not a sequence's own thread, and each step's send count and last send from the enrollments (sentSteps). The pure core drops the thread a one-person campaign opens (same subject within an hour), puts sequence emails that went out in Sent with 'sent to N people' and 'Last sent', and sorts newest first. A one-to-one row opens its conversation; without the inbox the old Conversations page opens on that thread.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/LIVE-4975.mjs"
