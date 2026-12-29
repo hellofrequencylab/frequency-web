@@ -1986,14 +1986,14 @@ async function sentHistoryDirect(spaceId: string, dripThreads: Set<string>): Pro
   for (let i = 0; i < ids.length; i += IN_CHUNK) {
     const msgs = await allRows(() =>
       table('comms_messages')
-        .select('id, conversation_id, occurred_at, created_at')
+        .select('id, conversation_id, occurred_at, created_at, is_internal')
         .in('conversation_id', ids.slice(i, i + IN_CHUNK))
         .eq('direction', 'outbound')
-        .eq('channel', 'email')
-        .eq('is_internal', false),
+        .eq('channel', 'email'),
     )
     if (!msgs) return []
     for (const m of msgs) {
+      if (m.is_internal === true) continue // a staff note, never sent
       const c = byId.get(String(m.conversation_id))
       const at = str(m.occurred_at) ?? str(m.created_at)
       if (!c || !at) continue
