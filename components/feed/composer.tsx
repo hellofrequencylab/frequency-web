@@ -21,6 +21,7 @@ import { Select } from '@/components/ui/select'
 import { DISPATCH_SCOPE_LABEL, POLL_LIMITS, type DispatchScope } from '@/lib/feed/compose-kinds'
 import { Button } from '@/components/ui/button'
 import { useEditBeforeUpload } from '@/components/image-edit/use-edit-before-upload'
+import { postPhotoUrl } from '@/lib/feed/post-photo-path'
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024 // 5 MB (post-prep; raw camera shots are converted + downscaled first)
 
@@ -286,8 +287,8 @@ export function Composer({
       return null
     }
 
-    const { data: { publicUrl } } = supabase.storage.from('posts').getPublicUrl(path)
-    return publicUrl
+    // SEC-083: the posts bucket is private; the post stores the gated app path, never a public URL.
+    return postPhotoUrl(path)
   }
 
   function submit() {
