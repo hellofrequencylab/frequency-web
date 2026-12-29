@@ -1,7 +1,6 @@
 // Engagement dashboard read-models (ADR-070 Phase B). Aggregates the event ledger
 // for the janitor dashboard via the engagement_* RPCs + the existing WAM read-model.
-// Server-only. The funnel math is pure + unit-tested. RPCs aren't in database.types
-// (cast, repo convention).
+// Server-only. The funnel math is pure + unit-tested.
 
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getPracticeMetrics, type PracticeMetrics } from './practice'
@@ -66,25 +65,49 @@ function mapProps(data: unknown): PropCount[] {
     .map((r) => ({ value: r.value as string, n: Number(r.n) }))
 }
 
-export async function getEngagementDashboard(windowDays = 30): Promise<EngagementDashboard> {
-  const db = createAdminClient()
-  const [practice, byTypeRes, pagesRes, featuresRes, draftsRes] = await Promise.all([
-    getPracticeMetrics(),
+// A missing PostgREST function is distinct from a successful read with no activity.
+// Keep access failures, query errors and unexpected exceptions on the error path.
+function available(error: { code: string } | null, metric: string): boolean {
+  if (!error) return true
+  if (error.code !== 'PGRST202') throw new Error('Engagement reading unavailable', { cause: error })
+  console.warn('[analytics] Engagement function unavailable', metric, error.code)
+  return false
+}
+
+// The staff home needs just these tiles, not another practice read and a scan of Space drafts.
+export async function getEngagementTraffic(windowDays: number, db = createAdminClient()) {
+  const [byTypeRes, pagesRes, featuresRes] = await Promise.all([
     db.rpc('engagement_event_counts', { _days: windowDays }),
     db.rpc('engagement_prop_counts', { _event: 'nav.page_view', _prop: 'path', _days: windowDays, _limit: 10 }),
     db.rpc('engagement_prop_counts', { _event: 'feature.used', _prop: 'feature', _days: windowDays, _limit: 10 }),
+  ])
+  const byType = available(byTypeRes.error, 'events')
+    ? (byTypeRes.data ?? []).map((r) => ({
+        eventType: r.event_type,
+        events: Number(r.events),
+        actors: Number(r.actors),
+      }))
+    : null
+  return {
+    byType,
+    topPages: available(pagesRes.error, 'pages') ? mapProps(pagesRes.data) : null,
+    topFeatures: available(featuresRes.error, 'features') ? mapProps(featuresRes.data) : null,
+  }
+}
+
+export async function getEngagementDashboard(windowDays = 30): Promise<EngagementDashboard> {
+  const db = createAdminClient()
+  const [practice, { byType, topPages, topFeatures }, draftsRes] = await Promise.all([
+    getPracticeMetrics(),
+    getEngagementTraffic(windowDays, db),
     // The handed-over drafts of the window: two timestamps, nothing a person typed (LIVE-1970).
     db.from('create_space_drafts').select('started_at, converted_at').not('converted_at', 'is', null).gte('converted_at', new Date(Date.now() - windowDays * 86_400_000).toISOString()).limit(5000),
   ])
 
-  if (byTypeRes.error || pagesRes.error || featuresRes.error || draftsRes.error) {
+  // Insights and recommendations still require a complete reading.
+  if (!byType || !topPages || !topFeatures || draftsRes.error) {
     throw new Error('Engagement reading unavailable')
   }
-  const byType = ((byTypeRes.data ?? []) as Array<{ event_type: string; events: number; actors: number }>).map((r) => ({
-    eventType: r.event_type,
-    events: Number(r.events),
-    actors: Number(r.actors),
-  }))
   const actorsFor = (et: string) => byType.find((b) => b.eventType === et)?.actors ?? 0
   const funnel = computeFunnel(FUNNEL.map((s) => ({ ...s, actors: actorsFor(s.eventType) })))
   const activationFunnel = computeFunnel(ACTIVATION_FUNNEL.map((s) => ({ ...s, actors: actorsFor(s.eventType) })))
@@ -93,8 +116,8 @@ export async function getEngagementDashboard(windowDays = 30): Promise<Engagemen
     windowDays,
     practice,
     byType,
-    topPages: mapProps(pagesRes.data),
-    topFeatures: mapProps(featuresRes.data),
+    topPages,
+    topFeatures,
     funnel,
     activationFunnel,
     createSpaceFunnel: createSpaceFunnel(byType),

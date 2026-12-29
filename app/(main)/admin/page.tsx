@@ -8,7 +8,7 @@ import { SERIES_COLUMNS, SERIES_WIDE_READ, countSeries, type SeriesRow } from '@
 import { getPracticeMetrics } from '@/lib/analytics/practice'
 import { getDensitySignal } from '@/lib/analytics/density'
 import { getEngagementRead } from '@/lib/analytics/engagement-read'
-import { getEngagementDashboard } from '@/lib/analytics/dashboard'
+import { getEngagementTraffic } from '@/lib/analytics/dashboard'
 import { requireAdminFloor } from '@/lib/admin/guard'
 import { aiEnabled } from '@/lib/ai'
 import { AdminPage, AdminSection } from '@/components/admin/admin-page'
@@ -262,8 +262,13 @@ function RingTile({ pct, label, sub }: { pct: number; label: string; sub?: strin
   )
 }
 
+function ActivityUnavailable() {
+  return <p className="col-span-full text-body-sm text-muted" role="status">Activity data is unavailable. Reload the page to try again.</p>
+}
+
 // A ranked value→count list (top pages / features) for a white graph tile.
-function RankList({ items }: { items: { value: string; n: number }[] }) {
+function RankList({ items }: { items: { value: string; n: number }[] | null }) {
+  if (items === null) return <ActivityUnavailable />
   if (items.length === 0) return <p className="text-meta text-subtle">No signal yet this week.</p>
   return (
     <ul className="space-y-1">
@@ -459,13 +464,13 @@ async function GrowthArea() {
   const [practice, density, dash, crmC, new7dC, outpostsC] = await Promise.all([
     getPracticeMetrics(),
     getDensitySignal(),
-    getEngagementDashboard(7),
+    getEngagementTraffic(7, admin),
     admin.from('crm_deals').select('id', { count: 'exact', head: true }),
     admin.from('profiles').select('id', { count: 'exact', head: true }).eq('is_system', false).gte('created_at', weekAgo),
     admin.from('outposts').select('id', { count: 'exact', head: true }),
   ])
-  const views = dash.byType.find((t) => t.eventType === 'nav.page_view')
-  const features = dash.byType.find((t) => t.eventType === 'feature.used')
+  const views = dash.byType?.find((t) => t.eventType === 'nav.page_view')
+  const features = dash.byType?.find((t) => t.eventType === 'feature.used')
   const topSignal = density.ready[0] ?? density.places[0]
   const g = area('growth')
   return (
@@ -485,9 +490,15 @@ async function GrowthArea() {
         />
         <Tile label="Traffic · 7d">
           <MiniGrid>
-            <MiniStat value={(views?.events ?? 0).toLocaleString()} label="Page views" />
-            <MiniStat value={(views?.actors ?? 0).toLocaleString()} label="Visitors" />
-            <MiniStat value={(features?.events ?? 0).toLocaleString()} label="Feature uses" />
+            {dash.byType === null ? (
+              <ActivityUnavailable />
+            ) : (
+              <>
+                <MiniStat value={(views?.events ?? 0).toLocaleString()} label="Page views" />
+                <MiniStat value={(views?.actors ?? 0).toLocaleString()} label="Visitors" />
+                <MiniStat value={(features?.events ?? 0).toLocaleString()} label="Feature uses" />
+              </>
+            )}
             <MiniStat value={(new7dC.count ?? 0).toLocaleString()} label="New · 7d" />
             <MiniStat value={(crmC.count ?? 0).toLocaleString()} label="CRM deals" href="/admin/crm/pipeline" />
           </MiniGrid>
@@ -506,10 +517,10 @@ async function GrowthArea() {
           </MiniGrid>
         </Tile>
         <Tile label="Top pages" caption="last 7 days">
-          <RankList items={dash.topPages.slice(0, 5)} />
+          <RankList items={dash.topPages?.slice(0, 5) ?? null} />
         </Tile>
         <Tile label="Top features" caption="last 7 days">
-          <RankList items={dash.topFeatures.slice(0, 5)} />
+          <RankList items={dash.topFeatures?.slice(0, 5) ?? null} />
         </Tile>
         {topSignal && (
           <Tile label="Strongest signal">
