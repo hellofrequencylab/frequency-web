@@ -11,7 +11,8 @@ import { getSpaceById } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { createSpaceEmailDraft, saveSpaceEmailDraft } from '@/lib/spaces/email-drafts'
 import { asEmailStart, emailStartDraft } from '@/lib/spaces/email-starts'
-import { listSpaceEventSnapshots, type EventCardSnapshot } from '@/lib/email-studio/data-blocks'
+import { listSpaceCircleSnapshots, listSpaceEventSnapshots, type EventCardSnapshot } from '@/lib/email-studio/data-blocks'
+import { listSpaceProductSnapshots } from '@/lib/email-studio/product-block'
 import { blocksFromText, editorDoc } from '@/lib/spaces/email-editor-core'
 import { sendSpaceEmailDraft, sendSpaceEmailDraftAsConversations, setSpaceEmailAudience } from '@/lib/spaces/email-drafts'
 import { cancelScheduledSpaceCampaign, scheduleSpaceCampaign } from '@/lib/spaces/campaigns-actions'
@@ -67,6 +68,29 @@ export async function listEditorEvents(spaceId: string): Promise<EditorEvent[]> 
   const space = await canWrite(spaceId)
   if (!space) return []
   return listSpaceEventSnapshots(space.id, 12)
+}
+
+/** EMAIL-238: one Circle or product the writer's live cards can show. `line` is the card's second line. */
+export interface EditorPick {
+  id: string
+  title: string
+  line: string
+  image: string
+  url: string
+}
+
+/** The Space's live Circles, for the Circle block's "Which Circle". Editor gated; empty when it cannot be read. */
+export async function listEditorCircles(spaceId: string): Promise<EditorPick[]> {
+  const space = await canWrite(spaceId)
+  if (!space) return []
+  return (await listSpaceCircleSnapshots(space.id, 12)).map((c) => ({ id: c.id, title: c.title, line: c.blurb, image: c.image, url: c.url }))
+}
+
+/** The Space's products on sale, for the Product block's "Which product". Editor gated; empty when it cannot be read. */
+export async function listEditorProducts(spaceId: string): Promise<EditorPick[]> {
+  const space = await canWrite(spaceId)
+  if (!space) return []
+  return (await listSpaceProductSnapshots(space.id, 12)).map((p) => ({ id: p.id, title: p.title, line: p.price, image: p.image, url: p.url }))
 }
 
 interface ReviewList {
