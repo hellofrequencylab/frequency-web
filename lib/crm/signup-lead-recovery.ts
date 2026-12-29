@@ -20,7 +20,10 @@
 //     PostgREST, skipping the bot check and the per-IP and per-mailbox throttles the app's doors run
 //     first. Only those doors record the fact (recordVerifiedLeadCapture, service role), so a row
 //     without it was not opened through a door we guard, and mailing it would let a stranger point
-//     our transactional sender at a third party's inbox. Such a row is skipped, never claimed.
+//     our transactional sender at a third party's inbox. Such a row is never mailed. It IS claimed
+//     (recovery_sent_at stamped, no note), the same claim-without-send an enqueue failure leaves, so
+//     it leaves the query for good: otherwise a pile of them, oldest first, would fill every run's
+//     budget and starve the real leads behind them.
 // The driving query asks the database the same five things, ordered oldest-first and limited to
 // the cron's budget, and the runner applies the pure rule again to what comes back. The second
 // pass costs nothing and is the one a test can prove.
@@ -117,7 +120,7 @@ export function recoveryResumeUrl(baseUrl: string, payload: Json): string {
 }
 
 /** The key recordVerifiedLeadCapture (lib/analytics/leads.ts) writes once per lead a guarded door opened. */
-export function leadCapturedKey(leadId: string): string {
+function leadCapturedKey(leadId: string): string {
   return `lead.captured:${leadId}`
 }
 
@@ -202,7 +205,16 @@ export async function runSignupLeadRecovery(opts: RecoveryRunOptions): Promise<R
     failed: 0,
     remaining: 0,
   }
-  if (result.unverified > 0) log.info('cron.signup_lead_recovery.unverified_skipped', { count: result.unverified })
+  const unguarded = ruled.filter((l) => !verified.has(l.id)).map((l) => l.id)
+  if (unguarded.length > 0) {
+    const { error: closeError } = await admin
+      .from('signup_leads')
+      .update({ recovery_sent_at: new Date(now()).toISOString() })
+      .in('id', unguarded)
+      .is('recovery_sent_at', null)
+    if (closeError) log.error('cron.signup_lead_recovery.unverified_close_failed', { count: unguarded.length, error: closeError.message })
+    else log.info('cron.signup_lead_recovery.unverified_closed', { count: unguarded.length })
+  }
 
   for (const [i, lead] of due.entries()) {
     if (exhausted()) {
