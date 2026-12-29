@@ -71,6 +71,7 @@ import {
 import { nextSiteHeroPreferences } from '@/lib/spaces/website'
 import { asFooterBadgeMode, badgeRemovalHeld, nextFooterBadgePreferences } from '@/lib/sites/site-badge'
 import { sandboxRefusal } from '@/lib/spaces/sandbox-guard'
+import { paymentHoldWebsiteRefusal } from '@/lib/spaces/payment-hold'
 
 // SPACE PAGE / LAYOUT actions (the operator-composed multi-page profile). An owner / admin / editor
 // manages their Space's public pages (cover size, brand accent, and the nav's pages) from
@@ -479,6 +480,9 @@ export async function setWebsitePublished(slug: string, published: boolean): Pro
   if (published) {
     const sandbox = await sandboxRefusal(auth.spaceId)
     if (sandbox) return fail(sandbox)
+    // LIVE-4962: a Space on a payment hold keeps its website off until it pays.
+    const held = paymentHoldWebsiteRefusal(auth.spaceId)
+    if (held) return fail(held)
   } else if (!(await cancelScheduledPublish(createAdminClient() as unknown as ScheduleClient, auth.spaceId))) {
     // LIVE-4649: a publish still waiting would put the website back online by itself.
     return fail('Your website is still live. It has a scheduled publish we could not cancel. Try again.')

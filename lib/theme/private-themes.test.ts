@@ -79,7 +79,8 @@ describe('private themes', () => {
     expect(themesForSpace('someone-else')).toEqual(SITE_THEMES)
     expect(themesForSpace(null)).toEqual(SITE_THEMES)
     expect(themesForSpace('the-group').map((t) => t.id)).toEqual(SITE_THEMES.map((t) => t.id))
-    expect(themesForSpace('royaltemple').map((t) => t.id)).toEqual(SITE_THEMES.map((t) => t.id))
+    // Royal Temple is barred from Temple Kit (owner 2026-12-29, LIVE-4962): every other public theme stays.
+    expect(themesForSpace('royaltemple').map((t) => t.id)).toEqual(SITE_THEMES.map((t) => t.id).filter((id) => id !== 'temple-kit'))
     expect(themesForSpace('danieltyack').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'daniel-tyack'])
     expect(themesForSpace('aidentyack').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'aiden-tyack'])
     expect(themesForSpace('danieltyack').map((t) => t.id)).toEqual([...SITE_THEMES.map((t) => t.id), 'daniel-tyack'])
