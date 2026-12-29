@@ -25,8 +25,7 @@ import { ServicesQuoteForm } from "@/components/sites/services-quote-lazy";
 // One registered block per section of the design's Home: hero (four looks), trust bar, story, services, steps, reviews, FAQ and the
 // closing band, then the function blocks the kit turns on (booking, events, shop, plans, posts, gallery, team, locations, contact,
 // newsletter). Server Components. Every look is the Services skin's (components/sites/services-css.ts), tokens only. A list block with
-// no rows says so in its own words and never draws an empty box. Not registered anywhere yet: the integration change (LIVE-2040)
-// adds it to the page editor with the rest of the theme.
+// no rows says so in its own words and never draws an empty box. Registered in the page editor by lib/page-editor/config.tsx.
 
 const ORB = {
   a: ["-10%", "30%", 480, ""],

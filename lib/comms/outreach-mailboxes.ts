@@ -212,6 +212,24 @@ export async function readOutreachMailboxHealth(address: string, sinceIso: strin
   }
 }
 
+/** EMAIL-223 (D9 "See the 6 addresses"): the addresses that bounced on one inbox since `sinceIso`, newest first,
+ *  at most 50. Staff-only panel (the caller is the staff-gated Settings read). Empty on a read fault. */
+export async function readOutreachMailboxBounces(address: string, sinceIso: string): Promise<string[]> {
+  try {
+    const { data, error } = await table('email_events')
+      .select('email, created_at')
+      .eq('event_type', OUTREACH_BOUNCE_EVENT)
+      .eq('payload->>outreach_mailbox', address.toLowerCase())
+      .gte('created_at', sinceIso)
+      .order('created_at', { ascending: false })
+      .limit(50)
+    if (error || !data) return []
+    return [...new Set((data as { email: string | null }[]).map((r) => (r.email ?? '').trim().toLowerCase()).filter(Boolean))]
+  } catch {
+    return []
+  }
+}
+
 /** EMAIL-109: stop an inbox sending (active = false). Turning it back on is a person's call, after a look at
  *  why it bounced. True when the row changed. */
 export async function pauseOutreachMailbox(id: string): Promise<boolean> {
@@ -230,9 +248,12 @@ export async function loadOutreachInboxPanel(now: Date = new Date()): Promise<Ou
   if (!rows) return null
   const today = pacificDate(now)
   const since = new Date(now.getTime() - OUTREACH_HEALTH_WINDOW_DAYS * 86_400_000).toISOString()
-  const health = await Promise.all(rows.map((r) => readOutreachMailboxHealth(r.address, since)))
-  return rows.map((r, i) =>
-    outreachInboxView(
+  const [health, bounced] = await Promise.all([
+    Promise.all(rows.map((r) => readOutreachMailboxHealth(r.address, since))),
+    Promise.all(rows.map((r) => (r.active ? Promise.resolve([] as string[]) : readOutreachMailboxBounces(r.address, since)))),
+  ])
+  return rows.map((r, i) => ({
+    ...outreachInboxView(
       {
         id: r.id,
         address: r.address,
@@ -244,7 +265,8 @@ export async function loadOutreachInboxPanel(now: Date = new Date()): Promise<Ou
       health[i],
       today,
     ),
-  )
+    ...(bounced[i].length ? { bounced: bounced[i] } : {}),
+  }))
 }
 
 /** EMAIL-112: turn a paused inbox back on (active = true). The caller checks who may. True when the row

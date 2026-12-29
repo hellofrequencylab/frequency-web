@@ -29,7 +29,9 @@ export async function submitToLibrary(type: 'practice' | 'journey', id: string):
     if (!(await canCreate('practice.create'))) return fail('Publishing to the library comes with Crew.')
     const { data: row } = await d.from('practices').select('created_by').eq('id', id).maybeSingle()
     if ((row as { created_by?: string } | null)?.created_by !== me) return fail('You can only submit practices you created.')
-    const { error } = await d.from('practices').update({ status: 'pending' }).eq('id', id)
+    // SEC-081: back under review means off the public library until a leader approves it again,
+    // since public readers filter on is_public alone.
+    const { error } = await d.from('practices').update({ status: 'pending', is_public: false }).eq('id', id)
     if (error) return fail('Could not submit this practice. Please try again.')
   } else {
     const { data: row } = await d.from('journey_plans').select('author_id').eq('id', id).maybeSingle()
@@ -66,7 +68,8 @@ export async function reviewContent(
   const review = { status: approved ? 'approved' : 'rejected', reviewed_by: caller.id, reviewed_at: new Date().toISOString() }
 
   if (type === 'practice') {
-    await d.from('practices').update({ ...review, ...(approved ? { is_public: true } : {}) }).eq('id', id)
+    // SEC-078: a rejection takes the practice down in the same write, so a rejected one is never left public.
+    await d.from('practices').update({ ...review, is_public: approved }).eq('id', id)
   } else {
     await d.from('journey_plans').update({ ...review, ...(approved ? { visibility: 'public' } : {}) }).eq('id', id)
   }

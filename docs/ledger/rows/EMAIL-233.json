@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-233",
+  "title": "Email Results: the click map shows the words readers saw, not a raw first name tag",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/email-result.ts",
+    "ref": "Live check 2026-12-28 after EMAIL-222: the Results click map on /spaces/frequency/email/results/<id> read 'Hi {{contact.first_name}}'"
+  },
+  "detail": "Premise re-tested (ADR-1082): true, seen live. clickMap compiled the sent email and marked its links, but the seam fills merge tags per reader (personalizeFor) after compile, so the map kept the raw tag. BUILT: clickMap fills tags with MERGE_TAG_DEFAULT_FALLBACKS (the words a reader with no name sees, e.g. 'there') before marking clicks; values are escaped by applyMergeTags. No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-233.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (no fill). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

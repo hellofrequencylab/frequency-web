@@ -15,6 +15,6 @@
     "cmd": "node scripts/probes/LIVE-4874.mjs",
     "note": "The four pages draw the breadcrumb, and none of them still uses the back link."
   },
-  "closed": "2026-12-27",
+  "closed": "2026-12-29",
   "wave": "W7"
 }

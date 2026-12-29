@@ -1014,7 +1014,16 @@ export async function setPracticeFlags(
   if (flags.is_template !== undefined) update.is_template = flags.is_template
   if (flags.is_public !== undefined) update.is_public = flags.is_public
   if (Object.keys(update).length === 0) return
-  await db().from('practices').update(update).eq('id', id)
+  // SEC-078: only an approved practice can be public, whichever action asks. The service owns the rule
+  // (not each caller), and the write is conditional on the row's status, so a practice rejected between a
+  // caller's check and this update stays private.
+  if (flags.is_public === true) {
+    const { data, error } = await db().from('practices').update(update).eq('id', id).eq('status', 'approved').select('id')
+    if (error) throw new Error(error.message)
+    if (!data || data.length === 0) throw new Error('Approve this practice before you make it public.')
+  } else {
+    await db().from('practices').update(update).eq('id', id)
+  }
 
   // Creation token (Rewards Economy v3, ADR-305): a practice going PUBLIC is published.
   // Pay the creator the small Gem token on FIRST publish only — idempotent per asset id
@@ -1463,7 +1472,8 @@ export async function createPractice(input: {
    *  ignores status), not library-approved, until the paid-Crew + review publish path. */
   status?: 'draft' | 'pending' | 'approved'
 }): Promise<Practice | null> {
-  const isPublic = input.isPublic ?? true
+  // SEC-078: a practice born draft or pending is never public, whatever the caller passed.
+  const isPublic = (input.isPublic ?? true) && (!input.status || input.status === 'approved')
   const insert: TablesInsert<'practices'> = {
     title: input.title,
     description: input.description ?? null,
@@ -1549,7 +1559,8 @@ export async function listPracticesForSpace(
  *  needed for own-space content); reaching the PUBLIC library still flips is_public through the
  *  paid-Crew + review flow. */
 export async function setPracticeStatus(practiceId: string, status: string): Promise<void> {
-  await db().from('practices').update({ status }).eq('id', practiceId)
+  // SEC-078: leaving 'approved' takes the practice out of the public library in the same write.
+  await db().from('practices').update(status === 'approved' ? { status } : { status, is_public: false }).eq('id', practiceId)
 }
 
 /**

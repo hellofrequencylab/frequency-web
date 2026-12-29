@@ -79,7 +79,7 @@
    "w": 587,
    "h": 230,
    "font": "Unbounded 700 230px",
-   "color": "rgb(234, 221, 202)",
+   "color": "rgb(211, 230, 247)",
    "text": "0117"
   },
   {
@@ -99,7 +99,7 @@
    "w": 420,
    "h": 126,
    "font": "\"Hanken Grotesk\" 700 60px",
-   "color": "rgb(52, 49, 46)",
+   "color": "rgb(12, 20, 36)",
    "text": "Your business name"
   },
   {
@@ -109,17 +109,17 @@
    "w": 420,
    "h": 38,
    "font": "\"Hanken Grotesk\" 500 32px",
-   "color": "rgb(77, 73, 69)",
+   "color": "rgb(62, 74, 92)",
    "text": "Owner or contact name"
   },
   {
    "layer": "edition",
-   "x": 755,
-   "y": 88,
+   "x": 715,
+   "y": 120,
    "w": 243,
    "h": 70,
    "font": "Unbounded 500 30px",
-   "color": "rgb(47, 127, 116)",
+   "color": "rgb(12, 20, 36)",
    "text": "Business"
   },
   {
@@ -129,25 +129,15 @@
    "w": 165,
    "h": 34,
    "font": "Unbounded 500 34px",
-   "color": "rgb(52, 49, 46)",
+   "color": "rgb(12, 20, 36)",
    "text": "No. 0117"
   },
   {
-   "layer": "icon",
-   "x": 818,
-   "y": 549,
-   "w": 72,
-   "h": 72,
-   "font": "\"Hanken Grotesk\" 400 16px",
-   "color": "rgb(52, 49, 46)",
-   "text": ""
-  },
-  {
    "layer": "tap",
-   "x": 918,
-   "y": 545,
-   "w": 80,
-   "h": 80,
+   "x": 876,
+   "y": 506,
+   "w": 84,
+   "h": 84,
    "font": "\"Hanken Grotesk\" 400 16px",
    "color": "rgb(52, 49, 46)",
    "text": ""
@@ -256,7 +246,7 @@
    "w": 517,
    "h": 120,
    "font": "\"Hanken Grotesk\" 600 50px",
-   "color": "rgb(52, 49, 46)",
+   "color": "rgb(12, 20, 36)",
    "text": "your business name"
   }
  ],

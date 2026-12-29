@@ -2072,6 +2072,42 @@ Unsubscribe from mention emails: ${unsubscribeUrl}
   }
 }
 
+// ── A reply in a thread you follow (EMAIL-191) ──────────────────────────────────
+// The email rung for item.comment, the twin of buildHubTagEmail: one email per thread per half hour,
+// only while the reply is still unread after twenty minutes, on the Comments category so the member's
+// own Comments email switch and its unsubscribe link govern it. Built by runHubLadder, never stored.
+
+export function buildThreadReplyEmail(params: HubTagEmailParams): EmailPayload {
+  const { to, recipientName, recipientProfileId, title, preview, path, replyTo } = params
+  const unsubscribeUrl = buildUnsubscribeUrl({ baseUrl: BASE_URL, profileId: recipientProfileId, category: 'comments' })
+  const threadUrl = `${BASE_URL}${path.startsWith('/') ? path : `/${path}`}`
+  const replyLine = replyTo ? 'Reply to this email and your words land in the thread.' : ''
+  return {
+    to,
+    subject: title,
+    headers: listUnsubscribeHeaders(unsubscribeUrl),
+    ...(replyTo ? { replyTo } : {}),
+    html: emailShell(`
+      ${emailKicker('Replies')}
+      <h1 data-fq="fq-h1" style="${h1Style}">${escapeHtml(title)}</h1>
+      <p data-fq="fq-p" style="${pStyle}">Hi ${escapeHtml(recipientName)}, here is the new reply:</p>
+      <p data-fq="fq-p" style="${pStyle}">&ldquo;${escapeHtml(preview)}&rdquo;</p>
+      ${replyLine ? `<p data-fq="fq-p" style="${pStyle}">${escapeHtml(replyLine)}</p>` : ''}
+      ${emailButton('Open the thread', threadUrl)}
+    `),
+    text: `${title}
+
+Hi ${recipientName}, here is the new reply:
+
+"${preview}"
+${replyLine ? `\n${replyLine}\n` : ''}
+Open the thread: ${threadUrl}
+
+Unsubscribe from reply emails: ${unsubscribeUrl}
+`,
+  }
+}
+
 // ── A Hunt finish (FH-031V) ────────────────────────────────────────────────────
 // Owner ruling 2026-11-30: finishers are told once, in app and by email. Words approved by the owner
 // on the same day (decision card "Approve as written"). Built, not sent: the Hunt outbox worker hands

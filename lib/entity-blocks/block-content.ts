@@ -43,6 +43,8 @@ export interface TextStyle {
   weight?: TextWeightStep
   color?: TextColorToken
   shadow?: TextShadowStep
+  /** The typeface (EMAIL-243): absent === the theme's own; `sans`, `serif` or `mono` pick an email-safe stack. */
+  font?: 'sans' | 'serif' | 'mono'
 }
 
 /** The distinct TEXT ELEMENTS a rich block exposes for PER-ELEMENT styling (item 4: "unique to each text
@@ -79,6 +81,15 @@ export interface BlockStyle {
    *  Eyebrow. Only the multi-element blocks (design blocks, Callout, Features) carry it; each role is
    *  sparse (absent === the block's own default). */
   textByRole?: Partial<Record<TextRole, TextStyle>>
+  /** How a Button reads (EMAIL-243): absent === filled in the accent; `dark` filled in the ink, `outline` a
+   *  ring in the accent, `link` underlined words. */
+  button?: 'dark' | 'outline' | 'link'
+  /** A Button that spans the email's width (EMAIL-243). Absent === it fits its words. */
+  full?: true
+  /** A photo narrower than the email (EMAIL-243): `wide` about four fifths, `half` half. Absent === full width. */
+  width?: 'wide' | 'half'
+  /** Corners on photos and the card (EMAIL-243): `square` or `round`. Absent === the theme's soft corner. */
+  corners?: 'square' | 'round'
 }
 
 const PAD_VALUES: ReadonlySet<string> = new Set(['none', 'sm', 'md', 'lg'])
@@ -109,6 +120,7 @@ export function sanitizeTextStyle(raw: unknown): TextStyle | undefined {
     out.color = o.color as TextColorToken
   if (typeof o.shadow === 'string' && TEXT_SHADOW_VALUES.has(o.shadow) && o.shadow !== 'none')
     out.shadow = o.shadow as TextShadowStep
+  if (o.font === 'sans' || o.font === 'serif' || o.font === 'mono') out.font = o.font
   return Object.keys(out).length ? out : undefined
 }
 
@@ -140,6 +152,11 @@ export function sanitizeBlockStyle(raw: unknown): BlockStyle | undefined {
     }
     if (Object.keys(byRole).length) out.textByRole = byRole
   }
+  // EMAIL-243: the button look, full width, photo width and corners. Fixed enums; anything else is dropped.
+  if (o.button === 'dark' || o.button === 'outline' || o.button === 'link') out.button = o.button
+  if (o.full === true) out.full = true
+  if (o.width === 'wide' || o.width === 'half') out.width = o.width
+  if (o.corners === 'square' || o.corners === 'round') out.corners = o.corners
   return Object.keys(out).length ? out : undefined
 }
 
@@ -449,6 +466,8 @@ const CONTENT_FIELDS: Readonly<Record<string, readonly FieldDef[]>> = {
     { key: 'src', label: 'Image', type: 'url', placeholder: 'https://', upload: true },
     { key: 'alt', label: 'Alt text', type: 'text', placeholder: 'Describe the image' },
     IMAGE_ASPECT_FIELD,
+    // EMAIL-243: a photo can open a page when tapped (email and website both honour it).
+    { key: 'href', label: 'Link when tapped', type: 'url', placeholder: 'https://' },
   ],
   // The image GALLERY: the photos plus a LAYOUT (three views) and a SPACING step. Both are declared enum
   // primitives, so the editor renders a segmented control and the sanitizer validates the stored value —
@@ -596,6 +615,11 @@ const CONTENT_FIELDS: Readonly<Record<string, readonly FieldDef[]>> = {
     { key: 'image', label: 'Image', type: 'url', placeholder: 'https://', upload: true },
     { key: 'url', label: 'Link', type: 'url', placeholder: 'https://' },
     { key: 'ctaLabel', label: 'Button label', type: 'text', placeholder: 'RSVP' },
+    // EMAIL-192 (canvas D4 "A live Event card with its settings"): what the card shows. Absent = shown.
+    { key: 'showImage', label: 'Photo', type: 'toggle', default: true },
+    { key: 'showWhen', label: 'Date and time', type: 'toggle', default: true },
+    { key: 'showWhere', label: 'Place', type: 'toggle', default: true },
+    { key: 'buttonOn', label: 'Button', type: 'toggle', default: true },
   ],
   circleCard: [
     { key: 'circle', label: 'Circle', type: 'circle' },
@@ -604,6 +628,22 @@ const CONTENT_FIELDS: Readonly<Record<string, readonly FieldDef[]>> = {
     { key: 'image', label: 'Image', type: 'url', placeholder: 'https://', upload: true },
     { key: 'url', label: 'Link', type: 'url', placeholder: 'https://' },
     { key: 'ctaLabel', label: 'Button label', type: 'text', placeholder: 'Join the circle' },
+  ],
+  // EMAIL-238: the email Gallery (registry `photoGrid`). The photos, one line that describes them (each photo's
+  // alt text), and how many sit in a row. Rendered as plain tables by lib/email-studio/render.ts.
+  photoGrid: [
+    { key: 'images', label: 'Photos', type: 'images', upload: true },
+    { key: 'alt', label: 'Photo description', type: 'text', placeholder: 'Describe the photos' },
+    {
+      key: 'columns',
+      label: 'Photos in a row',
+      type: 'segmented',
+      defaultValue: '3',
+      options: [
+        { value: '2', label: '2' },
+        { value: '3', label: '3' },
+      ],
+    },
   ],
   zigzag: [
     { key: 'eyebrow', label: 'Eyebrow', type: 'text', placeholder: 'Small text above the heading' },

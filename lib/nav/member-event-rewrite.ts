@@ -15,6 +15,13 @@
 
 const RESERVED = new Set(['new', 'calendar', 'drafts', 'scan', 'claim', 'mine'])
 
+/** Recognize only the two guest link shapes. The page still checks the token
+ *  and the event it belongs to before returning any seat or ticket data. */
+export function isGuestEventPath(pathname: string): boolean {
+  const match = /^\/events\/(-?[a-z0-9][a-z0-9_-]*)\/(?:seat|ticket)\/[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?$/.exec(pathname)
+  return !!match && !RESERVED.has(match[1]) && match[1] !== 'manage'
+}
+
 /**
  * Internal path for the member event page, or null when this request stays put.
  * `hasClaim` is whether the request carries a `?claim=` query (the organizer claim link).

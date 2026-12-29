@@ -245,9 +245,9 @@ export const METER_UPSELL_SURFACES: Record<string, MeterUpsellSurface> = {
     note: 'The CRM board itself, on the WORKING path (not only the locked state), against a head-only contact count.',
   },
   space_email: {
-    mount: 'app/(main)/spaces/[slug]/settings/email/email-body.tsx',
+    mount: 'components/frequency/email/meter.tsx',
     kind: 'in-context',
-    note: 'The composer, on the WORKING path, against this calendar month of sends (the window the meter names).',
+    note: 'Email Home in the Email app (EMAIL-206), on the WORKING path, against this calendar month of sends (the window the meter names).',
   },
   space_bookings: {
     mount: 'lib/pricing/member-pricing.ts',

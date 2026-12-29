@@ -15,6 +15,7 @@ import {
   createSpaceSequence as createSpaceSequenceImpl,
   updateSpaceSequenceSettings as updateSpaceSequenceSettingsImpl,
   instantiateAutomationTemplate as instantiateAutomationTemplateImpl,
+  createTriggeredSequence as createTriggeredSequenceImpl,
   addSequenceStep as addSequenceStepImpl,
   addSequenceCondition as addSequenceConditionImpl,
   setSequenceConditionSkip as setSequenceConditionSkipImpl,
@@ -46,6 +47,8 @@ import { type ActionResult } from '@/lib/action-result'
 // sequence lists reflect a create / toggle / delete.
 function revalidateAutomation(slug: string) {
   revalidatePath(`/spaces/${slug}/settings/automation`)
+  // EMAIL-194: the Email app's Sequences read the same rows.
+  revalidatePath(`/spaces/${slug}/email`, 'layout')
 }
 
 // ── Rules ─────────────────────────────────────────────────────────────────────────────────────
@@ -119,6 +122,13 @@ export async function instantiateAutomationTemplate(
   templateId: string,
 ): Promise<ActionResult<{ sequenceId: string }>> {
   const res = await instantiateAutomationTemplateImpl(spaceId, templateId)
+  if (!('error' in res)) revalidateAutomation(slug)
+  return res
+}
+
+/** A new sequence started by one moment, off and empty (EMAIL-194, D6 "Draft it"). Gated (see the implementation). */
+export async function createTriggeredSequence(spaceId: string, slug: string, trigger: string, name: string): Promise<ActionResult<{ sequenceId: string }>> {
+  const res = await createTriggeredSequenceImpl(spaceId, trigger, name)
   if (!('error' in res)) revalidateAutomation(slug)
   return res
 }

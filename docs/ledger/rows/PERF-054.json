@@ -1,0 +1,19 @@
+{
+  "id": "PERF-054",
+  "title": "Keep compiled test modules out of the deployment dependency cache",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "vitest.config.ts",
+    "ref": "Frequency local experience review, December 28"
+  },
+  "detail": "Preserve Vitest file system caching in a repository-local ignored directory outside node_modules. Keep every existing deployment limit and test assertion.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/PERF-054.mjs",
+    "note": "Keep compiled test modules out of the deployment dependency cache"
+  },
+  "closed": "2026-12-28"
+}

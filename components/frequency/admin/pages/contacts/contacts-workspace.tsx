@@ -8,6 +8,7 @@ import { applyQuery, type Facet, type MemberDetail, type MemberSummary, type Sor
 import { Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { Av } from '../shared'
+import { EmailWriterPopupHost } from '@/components/frequency/email/writer-popup-host'
 
 // THE CONTACTS WORKSPACE under Frequency (templates/admin/Contacts.html idiom: chips, one round search pill,
 // kit rows). The same roster and the same detail the DAWN master-detail shows, drawn in the console's own
@@ -138,116 +139,119 @@ export function ContactsWorkspace({
     ? null
     : (selected.detail ?? (loaded?.id === selected.id ? loaded.detail : null))
 
+  // EMAIL-244: Message Member on a contact's card opens the Email writer in a popup over this list.
   return (
-    <div className="adp-ws">
-      <div className="row wrap adp-filters">
-        <div className="chips" role="group" aria-label="Filter people">
-          {CHIPS.map((c) => (
-            <button
-              key={c.key || 'all'}
-              type="button"
-              className={chip === c.key ? 'chip on' : 'chip'}
-              aria-pressed={chip === c.key}
-              onClick={() => {
-                setChip(c.key)
-                setLimit(PAGE)
-              }}
-            >
-              {c.label} {(counts[c.key] ?? 0).toLocaleString('en-US')}
-            </button>
-          ))}
-        </div>
-        <details className="adp-ws-filters">
-          <summary className={activeFilters ? 'chip on' : 'chip'}>
-            <FqIcon name="filter" />
-            Filters{activeFilters ? ` ${activeFilters}` : ''}
-          </summary>
-          <div className="panel adp-ws-menu">
-            {facets.map((f) => (
-              <Select
-                key={f.key}
-                aria-label={f.label}
-                value={facetSel[f.key] ?? ''}
-                onChange={(e) => {
-                  setFacetSel((prev) => ({ ...prev, [f.key]: e.target.value }))
+    <EmailWriterPopupHost>
+      <div className="adp-ws">
+        <div className="row wrap adp-filters">
+          <div className="chips" role="group" aria-label="Filter people">
+            {CHIPS.map((c) => (
+              <button
+                key={c.key || 'all'}
+                type="button"
+                className={chip === c.key ? 'chip on' : 'chip'}
+                aria-pressed={chip === c.key}
+                onClick={() => {
+                  setChip(c.key)
                   setLimit(PAGE)
                 }}
-                tone={facetSel[f.key] ? 'active' : 'default'}
-                emptyLabel={f.label}
-                options={f.options}
-              />
+              >
+                {c.label} {(counts[c.key] ?? 0).toLocaleString('en-US')}
+              </button>
             ))}
-            {sortOptions.length > 1 ? (
-              <Select
-                aria-label="Sort"
-                value={sortKey}
-                onChange={(e) => setSortKey(e.target.value)}
-                options={sortOptions.map((o) => ({ value: o.key, label: `Sort: ${o.label}` }))}
-              />
+          </div>
+          <details className="adp-ws-filters">
+            <summary className={activeFilters ? 'chip on' : 'chip'}>
+              <FqIcon name="filter" />
+              Filters{activeFilters ? ` ${activeFilters}` : ''}
+            </summary>
+            <div className="panel adp-ws-menu">
+              {facets.map((f) => (
+                <Select
+                  key={f.key}
+                  aria-label={f.label}
+                  value={facetSel[f.key] ?? ''}
+                  onChange={(e) => {
+                    setFacetSel((prev) => ({ ...prev, [f.key]: e.target.value }))
+                    setLimit(PAGE)
+                  }}
+                  tone={facetSel[f.key] ? 'active' : 'default'}
+                  emptyLabel={f.label}
+                  options={f.options}
+                />
+              ))}
+              {sortOptions.length > 1 ? (
+                <Select
+                  aria-label="Sort"
+                  value={sortKey}
+                  onChange={(e) => setSortKey(e.target.value)}
+                  options={sortOptions.map((o) => ({ value: o.key, label: `Sort: ${o.label}` }))}
+                />
+              ) : null}
+            </div>
+          </details>
+          <span className="ap-sp" />
+          <Input
+            className="adp-search"
+            type="search"
+            placeholder="Search people"
+            aria-label="Search people"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value)
+              setLimit(PAGE)
+            }}
+          />
+        </div>
+
+        <div className="adp-ws-grid">
+          <div className="panel adp-ws-list" role="listbox" aria-label="People">
+            {shown.length === 0 ? (
+              <p className="t2 adp-ws-empty">{members.length === 0 ? 'No members or contacts yet.' : 'No one matches. Try another filter.'}</p>
+            ) : (
+              shown.slice(0, limit).map((m) => {
+                const tier = m.badges?.find((b) => b in TIER_TONE)
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="option"
+                    aria-selected={m.id === selectedId}
+                    className={m.id === selectedId ? 'adp-ws-row on' : 'adp-ws-row'}
+                    onClick={() => pick(m.id)}
+                  >
+                    <Av url={m.avatarUrl} name={m.displayName} />
+                    <span className="grow">
+                      <span className="t1 adp-block">{m.displayName}</span>
+                      <span className="t2">{m.headline ?? `@${m.handle}`}</span>
+                    </span>
+                    {tier ? <span className={`st ${TIER_TONE[tier]}`}>{TIER_LABEL[tier]}</span> : null}
+                  </button>
+                )
+              })
+            )}
+            {shown.length > limit ? (
+              <button type="button" className="btn sm adp-ws-more" onClick={() => setLimit((l) => l + PAGE)}>
+                Show more
+              </button>
             ) : null}
           </div>
-        </details>
-        <span className="ap-sp" />
-        <Input
-          className="adp-search"
-          type="search"
-          placeholder="Search people"
-          aria-label="Search people"
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value)
-            setLimit(PAGE)
-          }}
-        />
-      </div>
 
-      <div className="adp-ws-grid">
-        <div className="panel adp-ws-list" role="listbox" aria-label="People">
-          {shown.length === 0 ? (
-            <p className="t2 adp-ws-empty">{members.length === 0 ? 'No members or contacts yet.' : 'No one matches. Try another filter.'}</p>
-          ) : (
-            shown.slice(0, limit).map((m) => {
-              const tier = m.badges?.find((b) => b in TIER_TONE)
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  role="option"
-                  aria-selected={m.id === selectedId}
-                  className={m.id === selectedId ? 'adp-ws-row on' : 'adp-ws-row'}
-                  onClick={() => pick(m.id)}
-                >
-                  <Av url={m.avatarUrl} name={m.displayName} />
-                  <span className="grow">
-                    <span className="t1 adp-block">{m.displayName}</span>
-                    <span className="t2">{m.headline ?? `@${m.handle}`}</span>
-                  </span>
-                  {tier ? <span className={`st ${TIER_TONE[tier]}`}>{TIER_LABEL[tier]}</span> : null}
-                </button>
-              )
-            })
-          )}
-          {shown.length > limit ? (
-            <button type="button" className="btn sm adp-ws-more" onClick={() => setLimit((l) => l + PAGE)}>
-              Show more
-            </button>
-          ) : null}
-        </div>
-
-        <div className="panel adp-ws-pane" ref={paneRef} aria-live="polite">
-          {!selected ? (
-            <p className="t2 adp-ws-empty">Pick a person to see their card.</p>
-          ) : detail ? (
-            <CrmMemberDetailPane key={(detail as CrmMemberDetail).profileId ?? selected.id} detail={detail as CrmMemberDetail} messageScope={messageScope} />
-          ) : failed === selected.id ? (
-            <p className="t2 adp-ws-empty">
-              <FqIcon name="nudge" /> Could not load this person. Pick them again to retry.
-            </p>
-          ) : (
-            <p className="t2 adp-ws-empty">Loading their card</p>
-          )}
+          <div className="panel adp-ws-pane" ref={paneRef} aria-live="polite">
+            {!selected ? (
+              <p className="t2 adp-ws-empty">Pick a person to see their card.</p>
+            ) : detail ? (
+              <CrmMemberDetailPane key={(detail as CrmMemberDetail).profileId ?? selected.id} detail={detail as CrmMemberDetail} messageScope={messageScope} />
+            ) : failed === selected.id ? (
+              <p className="t2 adp-ws-empty">
+                <FqIcon name="nudge" /> Could not load this person. Pick them again to retry.
+              </p>
+            ) : (
+              <p className="t2 adp-ws-empty">Loading their card</p>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </EmailWriterPopupHost>
   )
 }

@@ -65,8 +65,8 @@ describe('Space email AUP: every number is the one the code enforces', () => {
   })
 
   it('states the complaint line the Email panel warns at', () => {
-    const m = /const COMPLAINT_CEILING = ([\d.]+)/.exec(
-      readFileSync('components/spaces/email/analytics-panel.tsx', 'utf8'),
+    const m = /export const COMPLAINT_CEILING = ([\d.]+)/.exec(
+      readFileSync('lib/spaces/email-health-core.ts', 'utf8'),
     )
     expect(m).not.toBeNull()
     const pct = `${Number(m![1]) * 100}%`

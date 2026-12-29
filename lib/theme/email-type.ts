@@ -92,3 +92,9 @@ export function pickStockHero(pick?: number): { path: string; width: number; hei
   const i = pick === undefined ? Math.floor(Math.random() * hero.paths.length) : Math.abs(Math.trunc(pick)) % hero.paths.length
   return { path: hero.paths[i], width: hero.width, height: hero.height }
 }
+
+/** EMAIL-225 (D9 "Heading font"): the first face of each stack, in words, for the Settings choice. PURE. */
+export function emailFaceNames(type: EmailType = emailType): { display: string; sans: string } {
+  const first = (stack: string) => (stack.split(',')[0] ?? '').replace(/['"]/g, '').trim() || 'System'
+  return { display: first(type.display), sans: first(type.sans) }
+}

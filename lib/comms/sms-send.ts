@@ -13,8 +13,10 @@
 //
 // Server-only: the auth token is read from the environment and never client-exposed.
 
+import { randomUUID } from 'node:crypto'
 import { enqueue } from '@/lib/queue/outbox'
-import { isSmsProvisioned } from '@/lib/comms/sms'
+import { isSmsProvisioned, smsProvider } from '@/lib/comms/sms'
+import { sendViaSent } from '@/lib/comms/sent'
 
 const MESSAGES_API_BASE = 'https://api.twilio.com/2010-04-01/Accounts'
 
@@ -23,6 +25,8 @@ interface RawSmsArgs {
   to: string
   /** The message body. Twilio segments/encodes it; we send it verbatim. */
   body: string
+  /** Stamped per outbox job; Sent dedupes on it (Twilio has no equivalent, so it is unused there). */
+  idempotencyKey?: string | null
 }
 
 /**
@@ -41,6 +45,13 @@ export async function sendRawSms(args: RawSmsArgs): Promise<string | null> {
   if (!isSmsProvisioned()) {
     console.warn('[sms] sendRawSms skipped — SMS is not provisioned (ADR-256); not sent.')
     return null
+  }
+
+  // SMS_SENT_ENABLED on routes the send through Sent (LIVE-4951) instead of Twilio.
+  if (smsProvider() === 'sent') {
+    const to = args.to.trim()
+    if (!to || !args.body) throw new Error('[sms] sendRawSms requires both `to` and `body`')
+    return sendViaSent({ to, body: args.body, idempotencyKey: args.idempotencyKey })
   }
 
   const accountSid = process.env.TWILIO_ACCOUNT_SID
@@ -103,5 +114,7 @@ export async function enqueueSms(args: EnqueueSmsArgs): Promise<void> {
     to: args.to,
     body: args.body,
     profileId: args.profileId ?? null,
+    // One key per job, kept across retries, so Sent never texts the same person twice.
+    idempotencyKey: randomUUID(),
   })
 }

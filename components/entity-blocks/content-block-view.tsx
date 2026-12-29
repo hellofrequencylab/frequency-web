@@ -528,7 +528,10 @@ export function ContentBlockView({
               ? 'aspect-square'
               : ''
       // eslint-disable-next-line @next/next/no-img-element -- operator-supplied arbitrary URL; next/image needs configured domains
-      return <img src={src} alt={s(props, 'alt')} className={`w-full rounded-card object-cover ${aspect}`.trim()} />
+      const pic = <img src={src} alt={s(props, 'alt')} className={`w-full rounded-card object-cover ${aspect}`.trim()} />
+      // EMAIL-243: a photo may open a page when tapped (safeUrl-checked, like every other block link).
+      const href = safeUrl(props.href)
+      return href ? <a href={href} className="block">{pic}</a> : pic
     }
     case 'gallery': {
       const images = Array.isArray(props.images)

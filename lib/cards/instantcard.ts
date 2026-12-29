@@ -1,7 +1,8 @@
 // INSTANTCARD, the printed member card vendor (LIVE-3084). InstantCard prints, chips and mails a card for
 // a member; this file is the read side of its REST API v2 (https://instantcard.net/api/), used by the
 // staff-only panel on /admin/cyberunicorn to show the account, balance, templates and shipping methods.
-// Ordering (cards, print jobs) is a later slice and is not here: nothing in this file spends money.
+// The order side (cards, print jobs) is ./instantcard-order.ts, which calls through instantCardCall below;
+// nothing in this file spends money.
 //
 // Sign-in is email + password (INSTANTCARD_EMAIL / INSTANTCARD_PASSWORD, server-only, Sensitive in
 // Vercel). The token lasts 8 hours and has no refresh call, so it is cached per server instance for 7.
@@ -21,7 +22,7 @@ export function instantCardConfigured(): boolean {
   return envStringOrNull('INSTANTCARD_EMAIL') !== null && envStringOrNull('INSTANTCARD_PASSWORD') !== null
 }
 
-function asRecord(v: unknown): Json | null {
+export function asRecord(v: unknown): Json | null {
   return v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : null
 }
 
@@ -59,16 +60,24 @@ async function signIn(): Promise<string> {
   throw new Error(`InstantCard sign-in was refused (HTTP ${status}). Check the login saved in Vercel.`)
 }
 
-async function get(path: string): Promise<unknown> {
+/** One signed-in call. A form body is sent as x-www-form-urlencoded (the API's documented shape).
+ *  Throws with the path (organization id masked) and the HTTP status; never with the token. */
+export async function instantCardCall(method: 'GET' | 'POST' | 'PATCH', path: string, form?: Record<string, string>): Promise<unknown> {
   const token = await signIn()
-  const res = await fetch(`${BASE}${path}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' }, cache: 'no-store' })
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}`, Accept: 'application/json' }
+  if (form) headers['Content-Type'] = 'application/x-www-form-urlencoded'
+  const res = await fetch(`${BASE}${path}`, { method, headers, body: form ? new URLSearchParams(form).toString() : undefined, cache: 'no-store' })
   if (res.status === 401) cached = null
-  if (!res.ok) throw new Error(`InstantCard ${path.replace(/\/organizations\/[^/]+/, '/organizations/…')} answered HTTP ${res.status}.`)
-  return res.json()
+  if (!res.ok) throw new Error(`InstantCard ${method} ${path.replace(/\/organizations\/[^/]+/, '/organizations/…')} answered HTTP ${res.status}.`)
+  return res.json().catch(() => null)
+}
+
+function get(path: string): Promise<unknown> {
+  return instantCardCall('GET', path)
 }
 
 /** The list inside a reply: the body itself, or its first array-valued field. */
-function readList(body: unknown): Json[] {
+export function readList(body: unknown): Json[] {
   if (Array.isArray(body)) return body.filter((x): x is Json => !!asRecord(x))
   const r = asRecord(body)
   if (!r) return []
@@ -83,7 +92,7 @@ function readList(body: unknown): Json[] {
   return []
 }
 
-function pick(r: Json | null, ...keys: string[]): string | null {
+export function pick(r: Json | null, ...keys: string[]): string | null {
   for (const k of keys) {
     const v = r?.[k]
     if (typeof v === 'string' || typeof v === 'number') return String(v)
@@ -92,6 +101,10 @@ function pick(r: Json | null, ...keys: string[]): string | null {
 }
 
 /** The organization id: INSTANTCARD_ORG_ID, else the first one the profile names. */
+export async function instantCardOrgId(): Promise<string | null> {
+  return envStringOrNull('INSTANTCARD_ORG_ID') ?? readOrgId(await get('/profile/me'))
+}
+
 function readOrgId(profile: unknown): string | null {
   const r = asRecord(profile)
   const roots = [r, asRecord(r?.data), asRecord(r?.user), asRecord(r?.profile)]

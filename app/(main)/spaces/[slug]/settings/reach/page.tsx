@@ -83,7 +83,7 @@ export default async function SpaceReachPage({
 
   return (
     <ConsoleFocusTemplate
-      back={consoleBack(slug, 'marketing')}
+      back={consoleBack(slug, 'reach')}
       eyebrow={brandName}
       title="Your reach"
       description="Your Space page activity and the signals behind your directory placement. Placement here is earned, never bought."

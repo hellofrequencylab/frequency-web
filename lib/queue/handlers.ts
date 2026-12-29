@@ -10,6 +10,7 @@ import { sendPushToProfile, type PushPayload } from '@/lib/push'
 import { sendRawEmail, type EmailAttachment } from '@/lib/email'
 import { readEmailDeliveryContext } from '@/lib/comms/email-delivery-contract'
 import { sendRawSms } from '@/lib/comms/sms-send'
+import { smsProvider } from '@/lib/comms/sms'
 import { recordContactInteraction } from '@/lib/crm/interactions'
 import type { SendCategory } from '@/lib/comms/send-gate'
 import { RESEARCH_JOB_KIND, researchHandler } from '@/lib/importer/queue'
@@ -112,7 +113,11 @@ export const queueHandlers: Record<string, JobHandler> = {
   sms: async (p) => {
     if (!p.to || !p.body) throw new Error('sms job missing to or body')
     const to = p.to as string
-    const sid = await sendRawSms({ to, body: p.body as string })
+    const sid = await sendRawSms({
+      to,
+      body: p.body as string,
+      idempotencyKey: typeof p.idempotencyKey === 'string' ? p.idempotencyKey : null,
+    })
     // Only log a touch when something was actually sent (sid present). When SMS is
     // gated, sid is null and there is nothing to record.
     if (sid) {
@@ -126,7 +131,7 @@ export const queueHandlers: Record<string, JobHandler> = {
           direction: 'outbound',
           summary: typeof p.body === 'string' ? p.body : null,
           source: 'engagement',
-          metadata: { provider: 'twilio', message_sid: sid, to },
+          metadata: { provider: smsProvider(), message_sid: sid, to },
         })
       }
     }

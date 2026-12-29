@@ -23,6 +23,7 @@ import type { EmailBrand } from '@/lib/email-studio/shell'
 import { emailSurface } from '@/lib/theme/surface'
 import { readMegaTheme } from '@/lib/theme/mega-theme'
 import type { ThemeSurface } from '@/lib/theme/surface-vars'
+import { contrastRatio } from '@/lib/spaces/accent'
 
 /** A 6-digit hex (`#rrggbb`). The only shape the brand color picker emits and the only shape this module
  *  derives from or stores, so the client, the server gate, and the renderer agree. */
@@ -199,7 +200,39 @@ export function spaceEmailColors(space: SpaceEmailColorInput | null | undefined)
  *  last tuned value. PURE. */
 export function spaceEmailColorDefaults(space: SpaceEmailColorInput | null | undefined): EmailColors {
   const base = basePalette(space?.preferences)
-  return { ...base.colors, ...brandEmailColors(space?.brandAccent, base.dark) }
+  return readableEmailColors({ ...base.colors, ...brandEmailColors(space?.brandAccent, base.dark) }, base.dark)
+}
+
+/** WCAG AA for body-size words. */
+const AA = 4.5
+
+/** `fg` nudged toward `toward` in tenths until it reads at `min` on `bg`; unchanged when it already does or when
+ *  either side is not a plain hex (a translucent theme line is left alone). Pure. */
+function readableOn(fg: string, bg: string, toward: [number, number, number], min = AA): string {
+  if (!HEX.test(fg) || !HEX.test(bg) || contrastRatio(fg, bg) >= min) return fg
+  for (let step = 1; step <= 10; step++) {
+    const next = mix(fg, toward, step / 10)
+    if (contrastRatio(next, bg) >= min) return next
+  }
+  return fg
+}
+
+/** EMAIL-238: every block reads on every theme. A theme's accent ink or its quietest grey can sit a shade under AA
+ *  on its own card (the accent links on Temple, Craftsman and Celestial, the footer grey on Shear and Boutique), and
+ *  a Space's picked accent can too. The defaults are nudged just far enough to read, toward the theme's own ink, so
+ *  the look stays the theme's, and a button label that would not read takes the readable ink. An owner's own Email-style colors are never changed. Pure. */
+function readableEmailColors(c: EmailColors, dark: boolean): EmailColors {
+  const ink = channels(c.text) ?? (dark ? WHITE : BLACK)
+  const deep = dark ? WHITE : BLACK
+  const onBoth = (fg: string) => readableOn(readableOn(fg, c.surface, ink), c.canvas, ink)
+  return {
+    ...c,
+    primaryStrong: readableOn(c.primaryStrong, c.surface, deep),
+    // A button label is large, bold UI text: 3:1 is its floor (New World's white on Tide sat at 2.9).
+    onPrimary: HEX.test(c.onPrimary) && HEX.test(c.primary) && contrastRatio(c.onPrimary, c.primary) < 3 ? readableTextOn(c.primary) : c.onPrimary,
+    muted: readableOn(c.muted, c.surface, ink),
+    subtle: onBoth(c.subtle),
+  }
 }
 
 interface SpaceEmailBrandInput extends SpaceEmailColorInput {
@@ -224,5 +257,69 @@ export function spaceEmailBrand(space: SpaceEmailBrandInput): EmailBrand {
     ...(readMegaTheme(space.preferences).theme === 'bold' ? { square: true } : {}),
     // Wildheart's email wears a serif wordmark and the petal corner (its design: one square corner among rounded ones).
     ...(readMegaTheme(space.preferences).theme === 'wildheart' ? { serif: true } : {}),
+    // EMAIL-225 (D9): the Space's heading face and sign-off, from Email settings.
+    ...emailVoiceBrand(readSpaceEmailVoice(space.preferences)),
   }
+}
+
+/** EMAIL-238: what the email writer paints its Theme look with, read off the same brand the send uses, so every
+ *  block on the page wears the Space's theme colors, corners and heading face. Pure. */
+export function emailEditorPaint(brand: EmailBrand) {
+  const c = brand.colors ?? DEFAULT_EMAIL_COLORS
+  return {
+    canvas: c.canvas,
+    surface: c.surface,
+    text: c.text,
+    heading: c.heading ?? c.text,
+    muted: c.muted,
+    border: c.border,
+    accent: c.primary,
+    onAccent: c.onPrimary,
+    accentInk: c.primaryStrong,
+    accentSoft: c.primaryBg,
+    ...(brand.square ? { square: true } : {}),
+    ...(brand.serif ? { serif: true } : {}),
+    ...(brand.headingFont === 'sans' ? { sansHeadings: true } : {}),
+  }
+}
+
+/** EMAIL-225 (D9 "Heading font" / "Sign-off"): how this Space's emails read, kept at spaces.preferences.emailVoice. */
+export interface SpaceEmailVoice {
+  headingFont: 'display' | 'sans'
+  signOff: string
+}
+
+export const MAX_SIGN_OFF = 200
+
+/** Read the Space's email voice from a raw preferences blob. Tolerant of any shape. PURE. */
+export function readSpaceEmailVoice(preferences: unknown): SpaceEmailVoice {
+  const node = preferences && typeof preferences === 'object' && !Array.isArray(preferences) ? (preferences as Record<string, unknown>).emailVoice : null
+  const raw = node && typeof node === 'object' && !Array.isArray(node) ? (node as Record<string, unknown>) : {}
+  return sanitizeSpaceEmailVoice(raw)
+}
+
+/** Sanitize a client-supplied voice (never trust the wire): a known heading face, a trimmed sign-off of at most two
+ *  lines and MAX_SIGN_OFF characters with no markup characters. PURE + total. */
+export function sanitizeSpaceEmailVoice(raw: unknown): SpaceEmailVoice {
+  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
+  const headingFont = r.headingFont === 'sans' ? 'sans' : 'display'
+  const signOff = typeof r.signOff === 'string'
+    ? r.signOff.replace(/[<>]/g, '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 2).join('\n').slice(0, MAX_SIGN_OFF)
+    : ''
+  return { headingFont, signOff }
+}
+
+/** The EmailBrand keys a voice sets; nothing for the defaults, so an unchanged Space renders exactly as before. PURE. */
+function emailVoiceBrand(v: SpaceEmailVoice): Pick<EmailBrand, 'headingFont' | 'signOff'> {
+  return { ...(v.headingFont === 'sans' ? { headingFont: 'sans' as const } : {}), ...(v.signOff ? { signOff: v.signOff } : {}) }
+}
+
+/** The next preferences blob for a voice change: only `emailVoice` is written; the defaults clear it. PURE. */
+export function nextEmailVoicePreferences(current: Record<string, unknown>, voice: SpaceEmailVoice): Record<string, unknown> {
+  if (voice.headingFont === 'display' && !voice.signOff) {
+    const { emailVoice: _drop, ...rest } = current
+    void _drop
+    return rest
+  }
+  return { ...current, emailVoice: voice }
 }

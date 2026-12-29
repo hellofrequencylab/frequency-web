@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-236",
+  "title": "An approval push carries Send and Review on the notification, and Send shows On its way with Undo",
+  "lane": "live",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "public/sw.js",
+    "ref": "Triple check 2026-12-28 vs canvas YCt22h6bfqobxkGmPeVz5r"
+  },
+  "detail": "Triple check 2026-12-28. Canvas S4 (Approve from the lock screen: Send and Review buttons on the notification) and S4a (after Send: \"On its way to N people. Goes out in 10 seconds.\" with Undo) were never built. EMAIL-217 built S4b (Look before sending) and S4c (approval expired); the approval push (lib/spaces/approval-notice.ts) opens /email/autopilot[/<enrollment>] but the notification itself has no actions. Send from a notification must use the same gated answerDripApproval path with the session, never a bare token. Built 2026-12-29: EMAIL-142 already carried Send and Review from lib/notifications/registry.ts; the gaps were the S4a words (\"Sending in 10 seconds\" before), a body that offered Skip with no Skip button, and no fallback when a payload had no buttons.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-236.mjs",
+    "checked": "2026-12-29",
+    "evidence": "Passes: public/sw.js gives an answerable push Send and Review (falls back to both when a payload leaves them off), Send answers through /api/spaces/approval with the owner's session (the gated answerDripApprovalAction) and shows \"On its way to 1 person / Goes out in 10 seconds.\" with Undo (S4a); the notice body reads \"Send it, or read it first.\" to match the buttons (S4)."
+  },
+  "wave": "W7",
+  "closed": "2026-12-29"
+}

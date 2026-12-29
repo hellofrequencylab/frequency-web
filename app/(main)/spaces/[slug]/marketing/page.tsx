@@ -1,28 +1,18 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { FocusTemplate } from '@/components/templates'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { resolveSpaceManageAccess, getSpaceCapabilities, spaceHasEntitlement } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccessLive } from '@/lib/spaces/function-access'
-import { spaceEmailColors } from '@/lib/spaces/email-colors'
-import { listSpaceEmailDrafts } from '@/lib/spaces/email-drafts'
 import { FeatureLockedNotice } from '@/components/spaces/feature-locked-notice'
-import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
-import { SpaceEmailWorkspace } from '@/components/spaces/marketing/space-email-workspace'
-import { SpaceEmailTabs } from '@/components/spaces/email/space-email-tabs'
-import { envFlag } from '@/lib/env/string'
-import { designerVersion } from '@/lib/email-studio/designer-flag'
 import { consoleBack } from '@/lib/spaces/console-back'
+import { emailAppTakesOver } from '@/lib/spaces/email-app'
+import { appAddressForOldEmail } from '@/lib/spaces/email-app-core'
 
-// SPACE MARKETING (Email in the Business CRM, P1 · deliverable 2). The full on-canvas email editor embedded in
-// the business-space CRM. A wide, no-right-rail workspace (registered in page-chrome.ts) that resolves the
-// Space, gates RENDER on canManage || staffViewing (404s otherwise so a non-editor cannot tell it exists), and
-// mounts the SHARED Email Studio workspace wired to this Space's own drafts and seeded from the Space brand
-// palette (spaceEmailColors). WRITE actions stay gated on canEditProfile server-side, so a staff janitor
-// previewing reads it but can never mutate.
-//
-// GATING mirrors the plain-text Email surface exactly: email is PLAN-gated (spaceFunctionAccessLive), so a free
-// Space sees the upgrade nudge, and only a paying Business / Non Profit reaches the editor.
+// THE OLD SPACE MARKETING (designer) PAGE (EMAIL-211). Email is the Email app at /spaces/<slug>/email, so every visit
+// here opens its new place there (appAddressForOldEmail keeps ?open=<draft> links working). The one thing left is
+// the lock: a Space whose plan or role keeps email shut reads the FeatureLockedNotice. Render gated on canManage or
+// a staff preview (404 otherwise, so the page does not leak that a Space exists).
 
 export const metadata = {
   title: 'Email',
@@ -36,9 +26,8 @@ export default async function SpaceMarketingPage({
   searchParams?: Promise<{ open?: string | string[] }>
 }) {
   const { slug } = await params
-  // EMAIL-174: the Emails list opens a designed draft here by id (?open=), not the newest one.
-  const openRaw = (await searchParams)?.open
-  const openId = typeof openRaw === 'string' && /^[0-9a-f-]{36}$/i.test(openRaw) ? openRaw : undefined
+  // EMAIL-199: with the Email app on, a designed draft opens in the one writer and the list is the app's Emails.
+  if (await emailAppTakesOver(slug)) redirect(appAddressForOldEmail(slug, 'marketing', { open: (await searchParams)?.open }))
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -78,35 +67,6 @@ export default async function SpaceMarketingPage({
     )
   }
 
-  // The editor renders for an authorized viewer. The initial draft list + the brand palette are resolved
-  // server-side; the client workspace binds the space-scoped actions and mounts the shared canvas editor.
-  const [colors, initialCampaigns] = await Promise.all([
-    Promise.resolve(spaceEmailColors(space)),
-    listSpaceEmailDrafts(space.id),
-  ])
-
-  return (
-    <FocusTemplate
-      back={consoleBack(slug, 'marketing')}
-      eyebrow={brandName}
-      title="Email"
-      description={designerVersion() ? undefined : 'Design a branded email on the canvas, block by block. It starts in your space colors.'}
-      width="full"
-    >
-      {/* EMAIL-182: a draft opened from the Emails list lights Emails; the bare designer page stays under Settings. */}
-      {openId && envFlag('EMAIL_HOME_V2_ENABLED') ? (
-        <SpaceEmailTabs slug={space.slug} view="emails" />
-      ) : (
-        <SpaceEmailTabs slug={space.slug} view={envFlag('EMAIL_HOME_V2_ENABLED') ? 'settings' : undefined} />
-      )}
-      {staffViewing && <StaffPreviewBanner spaceName={brandName} />}
-      <SpaceEmailWorkspace
-        spaceId={space.id}
-        initialCampaigns={initialCampaigns}
-        colors={colors}
-        initialId={openId}
-        backHref={envFlag('EMAIL_HOME_V2_ENABLED') ? `/spaces/${space.slug}/settings/email?view=emails` : undefined}
-      />
-    </FocusTemplate>
-  )
+  // Not locked: the Email app is the one place for email (EMAIL-211).
+  redirect(appAddressForOldEmail(slug, 'marketing', { open: (await searchParams)?.open }))
 }

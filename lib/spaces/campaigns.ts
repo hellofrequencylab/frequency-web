@@ -30,7 +30,7 @@ import { getSpaceById } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { isJanitor } from '@/lib/core/roles'
 import { type ActionResult, ok, fail, isError } from '@/lib/action-result'
-import { resolveAudiencePlan, type AudienceFilter } from '@/lib/spaces/audiences'
+import { normalizeFollowUp, resolveAudiencePlan, type AudienceFilter } from '@/lib/spaces/audiences'
 import { storedAudience } from '@/lib/spaces/stored-audience'
 import { sendSpaceCampaign as sendViaSeam, SPACE_UNSUBSCRIBE_PLACEHOLDER } from '@/lib/spaces/email'
 import { normalizeEmailTopic } from '@/lib/spaces/email-topics'
@@ -47,6 +47,7 @@ import { scheduleSpaceEvent } from '@/lib/spaces/space-events'
 // line. Re-exported for the event broadcast action, which rides this same render + send seam.
 export { renderCampaignHtml } from '@/lib/spaces/campaign-html'
 import { normalizeCampaignLook, type CampaignLook } from '@/lib/spaces/campaign-look'
+import { blockLayoutOf } from '@/lib/spaces/block-campaign'
 
 // ── Types ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -207,6 +208,16 @@ async function readCampaign(id: string, spaceId: string): Promise<CampaignRow | 
     return data
   } catch {
     return null
+  }
+}
+
+/** EMAIL-193: whether a campaign keeps its words in blocks (a designed email). Read on its own; fail-safe to false. */
+async function hasBlocks(id: string, spaceId: string): Promise<boolean> {
+  try {
+    const { data } = await campaignsTable().select('block_json').eq('id', id).eq('space_id', spaceId).maybeSingle()
+    return blockLayoutOf(data?.block_json) !== null
+  } catch {
+    return false
   }
 }
 
@@ -450,7 +461,9 @@ export async function scheduleSpaceCampaign(
   if (isLocked(toCampaignStatus(existing.status)))
     return fail(`${lockedMessage(toCampaignStatus(existing.status))} It cannot be scheduled.`)
   if (!normalizeSubject(existing.subject)) return fail('Give your campaign a subject before scheduling.')
-  if (!normalizeBody(existing.body ?? '').trim()) return fail('Write your campaign before scheduling.')
+  // EMAIL-193: a designed email keeps its words in blocks, so blocks count as written; the cron compiles them.
+  if (!normalizeBody(existing.body ?? '').trim() && !(await hasBlocks(id, spaceId)))
+    return fail('Write your campaign before scheduling.')
 
   const iso = parseScheduleTime(when)
   if (!iso) return fail('Pick a send time in the future.')
@@ -523,6 +536,50 @@ export async function duplicateSpaceCampaign(spaceId: string, id: string): Promi
     topic: normalizeEmailTopic(existing.topic),
     ...(plan ? { filter: storedAudience(plan.audience_filter) } : {}),
   })
+}
+
+/**
+ * A follow-up to a SENT email (EMAIL-221, canvas D8c "Email these 38 people", D8d / P8e "Send it again to people who
+ * did not click"). A new draft aimed at the first email's own people (the `followUp` audience facet, read from its
+ * ledger at send time). `copy` keeps the first email's words, design, look, preview line and topic under a fresh
+ * subject; otherwise the draft starts empty. Gated on canEditProfile and pinned to the Space; the source must have
+ * gone out. It only makes a draft: nothing sends until the writer reviews and sends it, through every usual gate.
+ */
+export async function followUpSpaceCampaign(
+  spaceId: string,
+  sourceId: string,
+  input: { who: 'quiet' | 'clicked' | 'almost'; link: string | null; subject: string; copy: boolean; body?: string },
+): Promise<ActionResult<{ id: string }>> {
+  const gate = await requireSpaceEditor(spaceId)
+  if ('error' in gate) return gate
+  const source = await readCampaign(sourceId, spaceId)
+  if (!source || (source.status !== 'sent' && source.status !== 'sending')) return fail('Only an email that went out can be followed up.')
+  const subject = normalizeSubject(input.subject)
+  if (!subject) return fail('Give it a subject.')
+  const followUp = normalizeFollowUp({ campaign: sourceId, who: input.who, link: input.link })
+  if (!followUp) return fail('Pick who it goes to.')
+  const created = await createSpaceCampaign(spaceId, {
+    subject,
+    // EMAIL-235: the nudge sheet hands its own short note in (never with copy: that keeps the first email's words).
+    body: input.copy ? source.body ?? '' : (input.body ?? '').slice(0, 2000),
+    preheader: input.copy ? source.preheader ?? '' : '',
+    topic: normalizeEmailTopic(source.topic),
+    filter: { followUp },
+  })
+  if (isError(created) || !input.copy) return created
+  try {
+    const { data } = await campaignsTable().select('block_json, look').eq('id', sourceId).eq('space_id', spaceId).maybeSingle()
+    if (data && (data.block_json != null || data.look)) {
+      await campaignsTable()
+        .update({ ...(data.block_json != null ? { block_json: data.block_json } : {}), ...(data.look ? { look: normalizeCampaignLook(data.look) } : {}) })
+        .eq('id', created.data.id)
+        .eq('space_id', spaceId)
+        .eq('status', 'draft')
+    }
+  } catch {
+    // The draft keeps the words; a design that did not copy is redrawn in the writer.
+  }
+  return created
 }
 
 /**
@@ -789,5 +846,91 @@ async function releaseCampaignClaim(
     if (error) log.error('spaces.campaign_send.release_failed', { id, spaceId, error: briefError(error) })
   } catch (err) {
     log.error('spaces.campaign_send.release_failed', { id, spaceId, error: briefError(err) })
+  }
+}
+
+/** EMAIL-200: the stored platform audience (`segment`) of one email on this Space. Callers gate first (the Email app
+ *  reads it only for the root Space, after its editor gate). Null when unreadable. */
+export async function readCampaignSegment(spaceId: string, id: string): Promise<string | null> {
+  const { data } = await createAdminClient().from('campaigns').select('segment').eq('id', id).eq('space_id', spaceId).maybeSingle()
+  return (data as { segment: string | null } | null)?.segment ?? null
+}
+
+/** EMAIL-200: store a platform audience on a draft of this Space. Callers gate first (writerGate) and check the key
+ *  is offered. Only a draft or failed email changes; anything scheduled or sent is left alone. */
+export async function setDraftCampaignSegment(spaceId: string, id: string, segment: string): Promise<ActionResult> {
+  const { data, error } = await createAdminClient()
+    .from('campaigns')
+    .update({ segment })
+    .eq('id', id)
+    .eq('space_id', spaceId)
+    .in('status', ['draft', 'failed'])
+    .select('id')
+  if (error) return fail('Could not change the list.')
+  if (!data || data.length === 0) return fail('Only a draft can change its list.')
+  return ok()
+}
+
+/** EMAIL-218 (D5d / P6d): hand a Frequency email (the root Space) to the people who approve. Draft to ready only;
+ *  ready never sends (lib/outbound/approvals isSendable), and an edit takes it back to draft (EMAIL-081). Callers
+ *  gate first (writerGate, the root Space). True when it is waiting now, including when it already was. */
+export async function markCampaignAwaitingApproval(spaceId: string, id: string): Promise<boolean> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from('campaigns')
+      .update({ approval_status: 'ready' })
+      .eq('id', id)
+      .eq('space_id', spaceId)
+      .eq('status', 'draft')
+      .in('approval_status', ['draft', 'ready'])
+      .select('id')
+    return !error && Array.isArray(data) && data.length > 0
+  } catch (err) {
+    log.error('spaces.campaign_approval.ask_failed', { id, spaceId, error: briefError(err) })
+    return false
+  }
+}
+
+/** EMAIL-218: one email's place on the approval spine ('draft', 'ready', ...). Callers gate first. Null if unreadable. */
+export async function readCampaignApproval(spaceId: string, id: string): Promise<string | null> {
+  try {
+    const { data } = await createAdminClient().from('campaigns').select('approval_status').eq('id', id).eq('space_id', spaceId).maybeSingle()
+    return data?.approval_status ?? null
+  } catch {
+    return null
+  }
+}
+
+/** EMAIL-218: the drafts on this Space someone asked to have approved, oldest first. Callers gate first (Home reads
+ *  it for the root Space's approvers only). FAIL-SAFE to []. */
+export async function listCampaignsAwaitingApproval(spaceId: string): Promise<{ id: string; subject: string }[]> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from('campaigns')
+      .select('id, subject')
+      .eq('space_id', spaceId)
+      .eq('status', 'draft')
+      .eq('approval_status', 'ready')
+      .order('created_at', { ascending: true })
+    if (error || !data) return []
+    return data.map((r) => ({ id: r.id, subject: r.subject ?? '' }))
+  } catch {
+    return []
+  }
+}
+
+/** EMAIL-218: who can approve Frequency's own emails (the approver gate: admin or janitor web role), first names
+ *  for "Ask Emily to approve". FAIL-SAFE to []. */
+export async function listEmailApprovers(): Promise<{ id: string; name: string }[]> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from('profiles')
+      .select('id, display_name, web_role')
+      .in('web_role', ['admin', 'janitor'])
+      .order('web_role', { ascending: true })
+    if (error || !data) return []
+    return data.map((r) => ({ id: r.id, name: String(r.display_name ?? '').trim().split(/\s+/)[0] || 'An admin' }))
+  } catch {
+    return []
   }
 }

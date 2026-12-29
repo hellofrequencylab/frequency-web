@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-239",
+  "title": "Email settings shows who left in numbers: unsubscribed, said no, bounced, spam and blocked, by list and by month",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/settings.tsx",
+    "ref": "Owner 2026-12-29: \"Give me more stats on that page. Please do a deep scan of all the emails, traffic and unsubs\""
+  },
+  "detail": "The owner read the People who left list as a wave of unsubscribes. The card labelled every flowweb_declined row (a cold lead who replied no) as Unsubscribed and every global row (hard bounce, repeat soft bounce, staff block, spam complaint) as Left every Space, and showed only the newest 20 with no counts. On the root Space that list held 33 unsubscribes, 8 replies that said no, 28 bounces, 20 blocks (14 of them one Dec 15 batch of bot sign-ups) and 1 complaint. The card now names each row by what happened, shows which list the person came from (contacts.source: imported, outreach leads, members and sign-ups), and draws counts by kind, by list and for the last six months, with this week's unsubscribes against last week's. It reads the whole list (the 200 cap) so the counts are true. The source read asks only about addresses the Space is already shown.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-239.mjs",
+    "checked": "2026-12-29",
+    "evidence": "Passes: settings.tsx draws leftSummary counts, Where they came from and By month; email-left-core.ts names flowweb_declined as Said no by reply; the route reads up to 200 rows. Fails on main (old labels, newest 20, no counts)."
+  },
+  "wave": "W7",
+  "closed": "2026-12-29"
+}

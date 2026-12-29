@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-219",
+  "title": "Messages and one-to-one replies open in the Email app",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/messages.tsx",
+    "ref": "Owner 2026-12-28 18:02Z \"Build out every element of the email system\"; audit 2026-12-28 gap S5 / P9 (one inbox still the old Conversations page)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. The one inbox (EMAIL-159) and Vera's drafted replies (EMAIL-160) lived on the old /crm/conversations page, and a row opened the full inbox, so Messages left the Email app. BUILT (canvas S5, S5a, S5b, S5c, S5d, S5e, P9, P9b, P9d): /spaces/<slug>/email/messages, a case in the app's one path route, lists every email reply, site chat, contact form and booking with the All / Waiting / Email / Chat / Bookings pills and the all caught up state; /email/messages/<id> is the conversation as bubbles (private notes left out), Ask Vera for a reply (Vera drafted a reply with Send it / Edit / Try again, or This one is yours), and a reply box. An email reply goes through sendSpaceConversationReplyAction and a site chat through sendSpaceLiveChatReplyAction, the inbox's own gated actions; a failed send says Not sent with Try again. The gate is the old page's (console Space, editor, inbox on). The rail's Conversations icon and a bare visit to the old page now open it (the old list stays for a Space whose app is locked; filters and ?id= keep the full inbox). No switch beyond MESSAGES_UNIFIED_ENABLED and MESSAGES_VERA_REPLY_ENABLED, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-219.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (no Messages in the app). Passes after; vitest messages-core."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

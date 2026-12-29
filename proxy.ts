@@ -37,7 +37,8 @@ import { SITE_CRAWLER_FILES, parseAppHosts, routeSiteHost, subdomainAttributionH
 import { lookupLiveSiteDomain } from '@/lib/sites/live-domain-lookup'
 import { SECURE_COOKIE } from '@/lib/http/cookie-secure'
 import { isAutomatedRequest } from '@/lib/http/bot-ua'
-import { refuseAdminActionWithoutAal2 } from '@/lib/auth/mfa-policy'
+import { actionNeedsStaffAal2Check, refuseAdminActionWithoutAal2 } from '@/lib/auth/mfa-policy'
+import { isStaffAuthUser } from '@/lib/auth/staff-by-uid'
 import { nonceCspFor, type NonceCsp } from '@/lib/security/csp-nonce'
 import { guardEventRequest } from '@/lib/security/event-scrape-guard'
 import { BUILD_FILE_ROUTE, GATED_BUILD_FILES } from '@/lib/build-access/files'
@@ -256,6 +257,20 @@ export async function proxy(request: NextRequest) {
     }) &&
     // Read only on the refusal path, so the flag costs nothing on every other request.
     (await staffMfaRequiredFlag())
+  ) {
+    return new NextResponse('Two-step code required', { status: 403 })
+  }
+
+  // SEC-077: the same rule for a staff ACCOUNT on any path. A server action runs by its id wherever it is
+  // posted, so an /admin action posted from /feed skipped the rule above and every action gated by a
+  // bespoke isJanitor / staffCan check ran on a one-factor session. Read only when a signed-in session
+  // without aal2 posts an action and the setting is on, so members and the setting-off default pay nothing.
+  const sub = (user as { sub?: unknown } | null)?.sub
+  if (
+    typeof sub === 'string' &&
+    actionNeedsStaffAal2Check({ method: request.method, isServerAction: request.headers.has('next-action'), aal: (user as { aal?: unknown } | null)?.aal }) &&
+    (await staffMfaRequiredFlag()) &&
+    (await isStaffAuthUser(sub))
   ) {
     return new NextResponse('Two-step code required', { status: 403 })
   }

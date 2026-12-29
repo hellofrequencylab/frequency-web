@@ -1,24 +1,26 @@
 ---
-title: People & Messages
-description: People & Messages is your Space's CRM. Track the people you work with, and bring them over from My Contacts.
+title: Contacts
+description: Contacts is your Space's CRM. Track the people you work with, and bring them over from My Contacts.
 category: spaces
 order: 12
 group: Run it day to day
 published: 2026-06-22
-updated: 2026-11-30
+updated: 2026-12-29
 audience: member
 featureKeys: [crm]
 keywords: [crm, contacts, pipeline, deals, stages, import contacts, leads, customer list]
 status: published
 ---
 
-Keeping track of people in your head, or in three different apps, stops working fast. People & Messages is your Space's CRM: a contact list, a pipeline of stages, and private notes on each person, all kept inside your Space. It builds on My Contacts, the private address book every member already has.
+Keeping track of people in your head, or in three different apps, stops working fast. Contacts is your Space's CRM: a contact list, a pipeline of stages, and private notes on each person, all kept inside your Space. It builds on My Contacts, the private address book every member already has.
 
 ## Find it
 
 1. Go to your Space and open **Manage**.
-2. Pick the **People & Messages** tab.
+2. Pick **Contacts** on the left, under **Your people**.
 3. Open the **CRM** card.
+
+The **Your people** group sits right under **Home** and holds three rows: **Email** (write, send and automate email), **Messages** (every reply, chat and form in one inbox) and **Contacts** (this page). On a phone, **Email** and **Contacts** are on the bottom bar. Until December 2026 this page was called People & Messages.
 
 Every Space has it, with an allowance that grows with your plan. Owners and admins can open it. If you are on the team but not an admin, you see a short note instead, so ask an owner or admin to bring you in.
 
@@ -58,9 +60,9 @@ The people are linked, so bringing the same person in twice will not make a dupl
 
 ## Answer messages in one place
 
-**Conversations** is your Space's shared inbox. Assign a thread to someone on your team, reply as your Space, and their reply comes back to the same thread.
+**Messages** (it used to be called **Conversations**) is your Space's shared inbox, and it has its own row under **Your people**. Assign a thread to someone on your team, reply as your Space, and their reply comes back to the same thread.
 
-**Messages** puts everything people send you in one list: email replies, site chat, contact form questions and, under **Bookings**, who is coming up. Each one wears a chip that says where it came from, and **Waiting** shows only the ones that still need an answer. Tap a message to read it and reply in the full inbox. When nothing is waiting, it says you are all caught up.
+**Messages** puts everything people send you in one list: email replies, site chat, contact form questions and, under **Bookings**, who is coming up. Each one wears a chip that says where it came from, and **Waiting** shows only the ones that still need an answer. Messages opens inside **Email** (the chat bubble on the left rail, or the **Messages** row in your Space menu). Tap a message to read the whole conversation and reply right there: an email reply goes out by email, a site chat answer lands in their Frequency inbox. When someone is waiting on you, **Ask Vera for a reply** writes one from your page, services and open times for you to send, change or try again, or tells you when the answer is yours to give. If a reply does not go through, it says Not sent and offers Try again. When nothing is waiting, it says you are all caught up.
 
 On an email that is waiting, tap **Write a reply** and Vera writes one from the message and what your Space already says: your about, your services and prices, and your real open times with book links. It shows as **Reply ready**. Read it, change anything, and tap **Send**. Nothing goes out until you do. When a message needs you, like a refund or something personal, Vera says **This one is yours** and why.
 
@@ -70,7 +72,7 @@ On an email that is waiting, tap **Write a reply** and Vera writes one from the 
 - **Capture links** make a link for a warm intro, an event, a free download or a card swap. Whoever fills it in lands in your contacts.
 - **Shared with team** holds the contact cards your members passed to the team.
 
-All three sit under **People & Messages** in **Manage**.
+All three sit on the **Contacts** page.
 
 ## Change your stages
 
@@ -78,7 +80,7 @@ Open **Pipeline** and select **Edit stages** to add, rename or reorder them. You
 
 ## Questions
 
-### Who can see my People & Messages?
+### Who can see my Contacts?
 
 By default, the owners and admins of your Space. The stages, the contacts, and the notes are scoped to your Space and never shared with another Space.
 

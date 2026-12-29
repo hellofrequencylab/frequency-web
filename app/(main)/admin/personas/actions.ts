@@ -69,12 +69,18 @@ export async function transitionPersona(
     if (verdict.bindAccountId) patch.stripe_account_id = verdict.bindAccountId
   }
 
-  const { error } = await admin
+  // Compare-and-set on the state we validated (SEC-066): two staff moving the same claim at once
+  // both pass the read above, so the write only lands while the row is STILL in `from`. The loser
+  // matches no row and stops here, before the audit, trust signal and notices run a second time.
+  const { data: moved, error } = await admin
     .from('profile_personas')
     .update(patch as Database['public']['Tables']['profile_personas']['Update'])
     .eq('profile_id', profileId)
     .eq('persona', persona)
+    .eq('state', from)
+    .select('state')
   if (error) return fail(error.message)
+  if (!moved || moved.length === 0) return fail('Someone else just changed this claim. Refresh and try again.')
 
   // Audit the verification decision (P8). Best-effort.
   await logAdminAction({ actorId: caller!.id, action: `persona.${to}`, targetType: 'profile', targetId: profileId, detail: { persona, from } })

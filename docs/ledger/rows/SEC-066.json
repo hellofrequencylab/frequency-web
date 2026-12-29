@@ -1,0 +1,20 @@
+{
+  "id": "SEC-066",
+  "title": "Two staff moving the same program claim at once cannot both land, and the loser sends nothing",
+  "lane": "hygiene",
+  "priority": "P3",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/personas/actions.ts",
+    "ref": "Aikido AI code audit 2026-12-28, split from SEC-061 (owner 2026-12-28: \"Fix everythign\")"
+  },
+  "detail": "BEFORE: transitionPersona read the claim's state, checked the move was allowed, then updated by (profile, persona) alone. Two staff acting at once both passed the check, both wrote, and the loser re-ran the audit entry, the verified trust signal and the listing take-down from a state the row was no longer in.\n\nFIX: the update is compare-and-set on the state that was validated (.eq('state', from)) and returns the rows it changed; when none changed the action returns 'Someone else just changed this claim' before any audit or side effect. actions.test.ts covers the lost race.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-066.mjs",
+    "note": "Fails while the persona update is not bound to the validated state, or a write that matched no row still reaches the audit and side effects. Fails on main before this change; passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

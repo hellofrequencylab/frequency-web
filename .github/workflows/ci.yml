@@ -118,16 +118,18 @@ jobs:
     # burned a 93-minute run on a job nobody was watching.
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6.0.9
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: pnpm
       # ESLint's own cache, keyed on CONTENT rather than the default metadata strategy: a
       # fresh checkout resets every mtime, so a metadata-keyed cache never hits in CI.
       - name: Restore ESLint cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .eslintcache
           key: eslint-${{ hashFiles('eslint.config.mjs', 'pnpm-lock.yaml') }}-${{ github.sha }}
@@ -153,9 +155,11 @@ jobs:
       matrix:
         part: [unit-1, unit-2, backlog]
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6.0.9
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: pnpm
@@ -211,16 +215,18 @@ jobs:
       actions: read
       checks: read
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6.0.9
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: pnpm
       # tsconfig sets `incremental: true`, so CI was paying to WRITE .tsbuildinfo every run
       # and never reading one back.
       - name: Restore tsbuildinfo
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: tsconfig.tsbuildinfo
           key: tsbuildinfo-${{ hashFiles('pnpm-lock.yaml', 'tsconfig.json') }}-${{ github.sha }}
@@ -323,7 +329,7 @@ jobs:
           NODE
       - name: Upload failed typecheck trace
         if: ${{ failure() && steps.typecheck.outcome == 'failure' && github.event_name == 'workflow_dispatch' && inputs.typecheck_trace == true }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: typecheck-trace-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/typecheck-trace-bounded/trace.json

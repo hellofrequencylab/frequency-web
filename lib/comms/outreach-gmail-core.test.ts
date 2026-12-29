@@ -257,10 +257,10 @@ describe('outreachInboxView', () => {
     const v = outreachInboxView(row, { sent: 40, bounced: 0 }, '2026-12-18')
     expect(v).toMatchObject({ domain: 'frequencylocals.com', warmupWeek: 2, warmupDay: 9, capToday: 10, sentToday: 3, bounces14d: 0, state: 'active', why: null })
   })
-  it('names the bounce guard when it paused the inbox', () => {
+  it('says the bounces paused the inbox, against the line, and what to do (EMAIL-223, canvas D9)', () => {
     const v = outreachInboxView({ ...row, active: false }, { sent: 40, bounced: 5 }, '2026-12-18')
     expect(v.state).toBe('paused')
-    expect(v.why).toMatch(/bounce guard: 5 bounces from 40 sends/)
+    expect(v.why).toBe('Paused. 5 of 40 emails bounced in 14 days, over the limit of 4 in 100. Clean the list, then turn it back on.')
   })
   it('says a person turned it off otherwise, and not started with no date', () => {
     expect(outreachInboxView({ ...row, active: false }, { sent: 40, bounced: 0 }, '2026-12-18').why).toBe('Turned off by a person.')

@@ -41,6 +41,7 @@ import { withImageOrder } from './media-order'
 import { buildSourceExcerpt } from './excerpt'
 import { addSpaceMember } from '@/lib/spaces/membership'
 import { isSpaceClaimed } from '@/lib/spaces/claim'
+import { acquireSeedLease, releaseSeedLease } from '@/lib/spaces/seed-lease'
 import { spaceBirthConfig, finishSpaceBirth } from '@/lib/spaces/provision-core'
 import { DEFAULT_SPACE_SKIN } from '@/lib/spaces/profile-config'
 import { normalizeWindow } from '@/lib/spaces/booking'
@@ -139,7 +140,11 @@ interface MaterializeResult {
 // ── Untyped admin handles (spaces / space_availability / space_faqs / events are not in the
 //    generated DB types yet — ADR-246 — so reach them through narrow untyped casts). ──────
 
-type UpdateChain = { eq: (c: string, v: string) => Promise<{ error: unknown }> }
+type UpdateChain = {
+  eq: (c: string, v: string) => Promise<{ error: unknown }> & {
+    is: (c: string, v: null) => { select: (cols: string) => Promise<{ data: unknown[] | null; error: unknown }> }
+  }
+}
 type InsertResult = Promise<{ error: unknown; data?: unknown }>
 type DeleteChain = { eq: (c: string, v: string) => Promise<{ error: unknown }> }
 
@@ -173,6 +178,26 @@ export async function materializeBusiness(
   profile: BusinessProfile,
   target: MaterializeTarget,
   options: MaterializeOptions = {},
+): Promise<MaterializeResult> {
+  if (target.kind === 'create') return materializeBusinessUnleased(profile, target, options)
+  // SEC-082: a re-apply holds the seed lease for all of its writes, so the owner cannot claim the
+  // Space halfway through and then have their hours, FAQs and profile rewritten.
+  const lease = await acquireSeedLease(target.spaceId)
+  if (lease === 'claimed') {
+    return { ok: false, error: 'This Space has been claimed by its owner, so it cannot be re-seeded. Ask them to edit it.' }
+  }
+  if (lease === 'unavailable') return { ok: false, error: 'Could not hold the Space for re-seeding. Try again.' }
+  try {
+    return await materializeBusinessUnleased(profile, target, options)
+  } finally {
+    await releaseSeedLease(target.spaceId)
+  }
+}
+
+async function materializeBusinessUnleased(
+  profile: BusinessProfile,
+  target: MaterializeTarget,
+  options: MaterializeOptions,
 ): Promise<MaterializeResult> {
   // FAIL-CLOSED: the commercial-fact gate. A ledger (P1) drives a per-field re-derivation; else the
   // coarse flag; else, when the caller gives NEITHER, withhold (a forgotten flag cannot leak, §4.3).
@@ -233,12 +258,26 @@ export async function materializeBusiness(
     const identityPatch = gateIdentityPatch(planIdentity, editedFields)
     seedMarker = { editedFields, appliedIdentity: nextAppliedIdentity(planIdentity, live, editedFields) }
 
-    // Re-apply the (un-edited) identity columns + demo posture on update.
-    await updateSpaceIdentity(spaceId, plan, identityPatch)
+    // Re-apply the (un-edited) identity columns + demo posture on update. The write is compare-and-set
+    // on claimed_at IS NULL (SEC-068): an owner who claims between the check above and this write keeps
+    // their Space, and nothing below runs.
+    if (!(await updateSpaceIdentity(spaceId, plan, identityPatch))) {
+      return { ok: false, error: 'This Space has been claimed by its owner, so it cannot be re-seeded. Ask them to edit it.' }
+    }
+  }
+
+  // SEC-068: a claim can land between any two steps of a re-apply. Before each step that replaces the
+  // Space's content, re-read the claim and stop, so a just-claimed Space is never rewritten further. A
+  // Space this call created was born unclaimed and is skipped.
+  const claimedSince = async (): Promise<boolean> => !createdSpace && (await isSpaceClaimed(spaceId))
+  const claimedError = {
+    ok: false as const,
+    error: 'This Space was claimed by its owner during the re-seed, so the rest was left as they have it.',
   }
 
   // Every step below binds to `spaceId`. Each is best-effort + idempotent; a single failure
   // does not abort the whole seed (the result reports counts so the caller/test can assert).
+  if (await claimedSince()) return claimedError
   const prefsWrite = await writeProfileDataAndLayout(
     spaceId,
     plan,
@@ -248,8 +287,11 @@ export async function materializeBusiness(
     seedMarker,
     options.lockLayout,
   )
+  if (await claimedSince()) return claimedError
   const availabilityWindows = await seedAvailability(spaceId, plan)
+  if (await claimedSince()) return claimedError
   const faqs = await seedFaqs(spaceId, plan)
+  if (await claimedSince()) return claimedError
   const events = await seedEvents(spaceId, plan, ownerProfileId)
 
   let spotlightDressed = false
@@ -386,7 +428,7 @@ async function updateSpaceIdentity(
   spaceId: string,
   plan: MaterializationPlan,
   identityPatch: IdentityValues,
-): Promise<void> {
+): Promise<boolean> {
   const patch: Record<string, unknown> = {
     type: plan.identity.type,
     about: plan.identity.about,
@@ -398,10 +440,13 @@ async function updateSpaceIdentity(
   if ('brandAccent' in identityPatch) patch.brand_accent = identityPatch.brandAccent
   if (plan.identity.brandLogoUrl) patch.brand_logo_url = plan.identity.brandLogoUrl
   if (plan.identity.coverImageUrl) patch.cover_image_url = plan.identity.coverImageUrl
+  // Compare-and-set (SEC-068): only an UNCLAIMED Space takes the write. False when it matched no row
+  // (claimed since the check) or the write failed, and the caller stops before any other step.
   try {
-    await adminFrom('spaces').update(patch).eq('id', spaceId)
+    const { data, error } = await adminFrom('spaces').update(patch).eq('id', spaceId).is('claimed_at', null).select('id')
+    return !error && Array.isArray(data) && data.length > 0
   } catch {
-    /* best-effort */
+    return false
   }
 }
 

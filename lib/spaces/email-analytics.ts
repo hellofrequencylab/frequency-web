@@ -92,6 +92,8 @@ interface SpaceSuppression {
    *  own opt-out. The list can label these so an owner understands a platform-wide opt-out. */
   isGlobal: boolean
   createdAt: string
+  /** EMAIL-239: contacts.source for this address in THIS Space (which list they came from); null when unknown. */
+  source: string | null
 }
 
 /** One recent send, for the owner's history list. */
@@ -207,7 +209,7 @@ type ContactEmailQuery = {
   eq: (col: string, val: string) => ContactEmailQuery
   or: (filter: string) => ContactEmailQuery
   then: (
-    resolve: (r: { data: { email: string | null }[] | null; error: unknown }) => unknown,
+    resolve: (r: { data: { email: string | null; source?: string | null }[] | null; error: unknown }) => unknown,
   ) => Promise<unknown>
 }
 
@@ -571,8 +573,9 @@ export async function listSpaceSuppressions(
       if (!error) for (const r of data ?? []) if (r.space_id === spaceId) visible.set(r.id, r)
     }
 
-    return [...visible.values()]
-      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+    const rows = [...visible.values()].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, max)
+    const sources = await contactSources(spaceId, rows.flatMap((r) => (r.email ? [normEmail(r.email)] : [])))
+    return rows
       .flatMap((r) => {
         const email = typeof r.email === 'string' ? r.email.trim() : ''
         if (!email) return []
@@ -583,13 +586,34 @@ export async function listSpaceSuppressions(
             reason: typeof r.reason === 'string' && r.reason.trim() ? r.reason.trim() : null,
             isGlobal: r.space_id == null,
             createdAt: r.created_at,
+            source: sources.get(normEmail(email)) ?? null,
           },
         ]
       })
-      .slice(0, max)
   } catch {
     return []
   }
+}
+
+/** EMAIL-239: which list each address came from (contacts.source in THIS Space only). Only addresses already
+ *  shown to this Space are asked about, so it reveals nothing new. Empty on any failure: the label is optional. */
+async function contactSources(spaceId: string, emails: string[]): Promise<Map<string, string | null>> {
+  const list = [...new Set(emails.filter((e) => /^[^\s@"\\]+@[^\s@"\\]+$/.test(e)))]
+  const out = new Map<string, string | null>()
+  try {
+    for (let i = 0; i < list.length; i += CONTACT_CHECK_BATCH) {
+      const batch = list.slice(i, i + CONTACT_CHECK_BATCH)
+      const { data, error } = await contactsTable()
+        .select('email, source')
+        .eq('space_id', spaceId)
+        .or(batch.map((e) => `email.ilike."${e}"`).join(','))
+      if (error || !data) return out
+      for (const c of data) if (c.email) out.set(normEmail(c.email), typeof c.source === 'string' ? c.source : null)
+    }
+  } catch {
+    // the list still draws, without where people came from
+  }
+  return out
 }
 
 /** Which of these normalized addresses are contacts of THIS Space. Null when it could not be read, so
@@ -696,4 +720,95 @@ async function withPlatformClicks(spaceId: string, ids: readonly string[], out: 
   const p = await platformFold(spaceId, missing)
   for (const [id, n] of p?.clicksByCampaign ?? []) if (!out.has(id)) out.set(id, n)
   return out
+}
+
+/** EMAIL-197 (D8 "Results of one email"): one sent email's two ledgers, the Space's own sends and events and the
+ *  platform's email_events (the house Space path), plus the names of the people on it. Gated on canReadSpaceEmail
+ *  and pinned to a campaign whose space_id is this Space. Bounded reads; fail-safe to null. */
+export async function oneCampaignLedger(spaceId: string, campaignId: string): Promise<{
+  sends: { email: string; status: string }[]
+  events: { email: string; kind: string; url: string | null }[]
+  names: Map<string, string>
+} | null> {
+  if (!spaceId || !campaignId || !(await canReadSpaceEmail(spaceId))) return null
+  return readCampaignLedger(spaceId, campaignId)
+}
+
+/** EMAIL-221: the people a follow-up reaches, from the first email's own ledger: who it reached and did not click
+ *  (bounces left out), or who clicked it (one link, when named). Read by the audience resolver on the send path,
+ *  which runs for a gated writer or the scheduled-send cron, so it carries no session gate of its own; it only
+ *  ever narrows this Space's own contacts, and the email must be this Space's. Null when it cannot be read. */
+export async function followUpAudienceEmails(spaceId: string, followUp: { campaign: string; who: 'quiet' | 'clicked' | 'almost'; link?: string | null }): Promise<Set<string> | null> {
+  if (!spaceId || !followUp?.campaign) return null
+  const ledger = await readCampaignLedger(spaceId, followUp.campaign)
+  if (!ledger) return null
+  const { almostEmails, followUpEmails } = await import('@/lib/spaces/email-result-core')
+  if (followUp.who !== 'almost') return followUpEmails(ledger.sends, ledger.events, followUp.who, followUp.link ?? null)
+  // EMAIL-235 (S6b): who clicked it, less who it is credited with a yes, booking, join or purchase for. When the
+  // outcomes cannot be read the nudge reaches nobody (never every clicker, who may have booked already).
+  const { campaignActedEmails } = await import('@/lib/spaces/email-outcomes')
+  const acted = await campaignActedEmails(spaceId, followUp.campaign)
+  if (!acted) return null
+  return almostEmails(followUpEmails(ledger.sends, ledger.events, 'clicked', null), acted)
+}
+
+/** EMAIL-222 (D8 / P8c "Where people clicked"): what one SENT email said, to draw it with its click counts. Gated
+ *  like the ledger read (canReadSpaceEmail) and pinned to the Space. Null when it cannot be read. */
+export async function sentCampaignContent(spaceId: string, campaignId: string): Promise<{ subject: string; body: string; preheader: string; blockJson: unknown; look: string | null } | null> {
+  if (!spaceId || !campaignId || !(await canReadSpaceEmail(spaceId))) return null
+  try {
+    const dbc = createAdminClient() as unknown as { from: (t: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
+    const { data } = (await dbc.from('campaigns').select('subject, body, preheader, block_json, look, status').eq('id', campaignId).eq('space_id', spaceId).maybeSingle()) as {
+      data: { subject: string | null; body: string | null; preheader: string | null; block_json: unknown; look: string | null; status: string } | null
+    }
+    if (!data || (data.status !== 'sent' && data.status !== 'sending')) return null
+    return { subject: data.subject ?? '', body: data.body ?? '', preheader: data.preheader ?? '', blockJson: data.block_json ?? null, look: data.look ?? null }
+  } catch {
+    return null
+  }
+}
+
+async function readCampaignLedger(spaceId: string, campaignId: string): Promise<{
+  sends: { email: string; status: string }[]
+  events: { email: string; kind: string; url: string | null }[]
+  names: Map<string, string>
+} | null> {
+  try {
+    const dbc = createAdminClient() as unknown as { from: (t: string) => any } // eslint-disable-line @typescript-eslint/no-explicit-any
+    const { data: own } = (await dbc.from('campaigns').select('id').eq('id', campaignId).eq('space_id', spaceId).maybeSingle()) as { data: { id: string } | null }
+    if (!own) return null
+    const { data: sendRows } = (await dbc.from('outreach_sends').select('id, email, status').eq('space_id', spaceId).eq('campaign_id', campaignId).limit(5000)) as {
+      data: { id: string; email: string | null; status: string }[] | null
+    }
+    const sends = (sendRows ?? []).filter((r) => r.email).map((r) => ({ email: r.email as string, status: r.status }))
+    const events: { email: string; kind: string; url: string | null }[] = []
+    const sendIds = (sendRows ?? []).map((r) => r.id)
+    for (let i = 0; i < sendIds.length; i += 500) {
+      const { data } = (await dbc.from('space_email_events').select('contact_email, kind, url').eq('space_id', spaceId).in('send_id', sendIds.slice(i, i + 500)).limit(5000)) as {
+        data: { contact_email: string | null; kind: string; url: string | null }[] | null
+      }
+      for (const e of data ?? []) if (e.contact_email) events.push({ email: e.contact_email, kind: e.kind, url: e.url })
+    }
+    for (let page = 0; page < 10; page++) {
+      const { data } = (await dbc
+        .from('email_events')
+        .select('email, event_type, link:payload->data->click->>link')
+        .eq('campaign_id', campaignId)
+        .order('id', { ascending: true })
+        .range(page * 1000, page * 1000 + 999)) as { data: { email: string | null; event_type: string; link: string | null }[] | null }
+      for (const e of data ?? []) if (e.email) events.push({ email: e.email, kind: e.event_type, url: e.link })
+      if (!data || data.length < 1000) break
+    }
+    const emails = [...new Set([...sends.map((s) => s.email), ...events.map((e) => e.email)].map((e) => e.trim().toLowerCase()))].slice(0, 400)
+    const names = new Map<string, string>()
+    for (let i = 0; i < emails.length; i += 200) {
+      const { data } = (await dbc.from('contacts').select('email, display_name').eq('space_id', spaceId).in('email', emails.slice(i, i + 200))) as {
+        data: { email: string | null; display_name: string | null }[] | null
+      }
+      for (const c of data ?? []) if (c.email && c.display_name?.trim()) names.set(c.email.trim().toLowerCase(), c.display_name.trim())
+    }
+    return { sends, events, names }
+  } catch {
+    return null
+  }
 }

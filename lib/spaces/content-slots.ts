@@ -139,6 +139,7 @@ export function bindSlots<T>(value: T, slots: SlotValues): T {
     let changed = false
     const next: Record<string, unknown> = {}
     for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      if (key === '__proto__') continue // prototype pollution (SEC-055)
       const bound = bindSlots(item, slots)
       if (bound !== item) changed = true
       next[key] = bound

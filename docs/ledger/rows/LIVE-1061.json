@@ -1,0 +1,15 @@
+{
+  "id": "LIVE-1061",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-214.mjs",
+      "evidence": "The old nurture step designer is deleted (EMAIL-214); the series are edited in the Email app writer. The nurture save still takes the shared layout write decision; EMAIL-214's probe checks it.",
+      "checked": "2026-12-28"
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-214): The old nurture step designer is deleted (EMAIL-214); the series are edited in the Email app writer. The nurture save still takes the shared layout write decision; EMAIL-214's probe checks it. The row now holds EMAIL-214's probe."
+  },
+  "wave": "W7"
+}

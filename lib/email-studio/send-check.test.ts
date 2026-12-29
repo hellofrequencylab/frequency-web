@@ -112,3 +112,15 @@ describe('reserved test addresses (LIVE-3782)', () => {
     expect(rules(outreach(GOOD, { to: 'kenna@duckfootbeer.com' }))).not.toContain('test_address')
   })
 })
+
+describe('the send seam unsubscribe token (EMAIL-231)', () => {
+  const body = 'Hello there,\n\nThe circle meets Sunday at 10. Come as you are.\n\nUnsubscribe: %%SPACE_UNSUBSCRIBE_URL%%'
+  it('is not read as an unfilled mailing-list merge tag', () => {
+    const res = checkOutgoingEmail({ kind: 'campaign', subject: 'Sunday circle', body, footerAddedLater: true })
+    expect(res.blocks.map((b) => b.detail).join(' | ')).not.toMatch(/merge tag/)
+  })
+  it('still blocks a real mailing-list merge tag', () => {
+    const res = checkOutgoingEmail({ kind: 'campaign', subject: 'Sunday circle', body: 'Hi *|FNAME|*,\n\nSee you Sunday.', footerAddedLater: true })
+    expect(res.blocks.map((b) => b.detail).join(' | ')).toMatch(/merge tag/)
+  })
+})

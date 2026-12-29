@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-215",
+  "title": "Delete the old Email Studio editor shell",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "modules/email-design/client.ts",
+    "ref": "Owner 2026-12-28 04:18Z \"No old screens\", 16:34Z \"Fix everything get it done\""
+  },
+  "detail": "Premise re-tested (ADR-1082): true. After EMAIL-207..214 every email door opens the Email app writer, and nothing drew the Email Studio workspace, its editor pane, the designer (and its Vera panel), the compose toolbar, the context bar or the preview. FIX: those seven files are deleted and the email-design client stops exporting EmailEditorPane, EmailStudioWorkspace and EmailPreview. The Loom photo popup, Space photos, send panel types and the campaign learning panel stay (the app and admin still use them), as do the Email Studio actions that send Frequency's own emails. The canvas editor and its pickers follow in EMAIL-216. Rows that pinned the deleted files (SCAN-627, EMAIL-042, LIVE-1059, EMAIL-173, EMAIL-184) now hold this probe; LIVE-2523, EMAIL-105, EMAIL-174 and EMAIL-187 keep their probes with a new source file. No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-215.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (the old editor shell files remain). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

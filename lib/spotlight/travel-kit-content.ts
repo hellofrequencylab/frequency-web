@@ -88,3 +88,51 @@ export function travelSpotlightDoors(switchedOn: (id: string) => boolean, has: (
     return [{ id, icon: fn.icon, label: fn.door, why: fn.why ?? '', href, photo: `/sites/travel/photos/${photo}.webp`, crop }]
   })
 }
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
+
+/** What a member's own Spotlight read gives the Travel layouts (lib/spotlight/data.ts SpotlightData): who they are and the
+ *  upcoming events they host. Nothing else of theirs is read. */
+export interface TravelMemberSource {
+  name: string
+  avatar: string | null
+  cover: string | null
+  bio: string | null
+  /** The member's upcoming hosted events, soonest first (public, published, not cancelled). */
+  hosted: readonly { id: string; slug: string; title: string; starts_at: string }[]
+  /** 'night' when the member's theme says so. */
+  mode?: 'day' | 'night'
+}
+
+/** A member's Travel Spotlight (LIVE-4911): the six layouts drawn from the member's own Spotlight. A trip is an event they host,
+ *  with no count the event does not carry, so no chip is invented. The only door is the trips door, and only while they host
+ *  an upcoming trip; it opens the next one. A member has no letter list, so no letter door and no sign-up is drawn. Hosts,
+ *  gift and shop are a Space's parts and stay empty. Nothing here is sample content. */
+export function travelMemberSpotlightContent(m: TravelMemberSource): TravelSpotlightContent {
+  const name = m.name.trim()
+  const bio = (m.bio ?? '').trim()
+  const line = bio.split(/\r?\n/)[0]?.trim() || null
+  const trips: TravelSpotlightTrip[] = m.hosted.flatMap((e) => {
+    const d = /^(\d{4})-(\d{2})-(\d{2})/.exec(e.starts_at)
+    const title = e.title.trim()
+    if (!d || !title || !e.slug) return []
+    return [{ id: e.id, title, mon: MONTHS[Number(d[2]) - 1] ?? '', day: d[3]!, status: 'open' as const, left: null, group: null, href: `/events/${e.slug}` }]
+  })
+  const doors = travelSpotlightDoors((id) => id === 'trips', () => false, (fn) => (fn.id === 'trips' && trips[0]?.href ? trips[0].href : null))
+  return {
+    name,
+    line,
+    initial: name.charAt(0).toUpperCase(),
+    logo: m.avatar,
+    cover: m.cover,
+    headline: line ?? TRAVEL_SPOTLIGHT_HEADLINE,
+    about: bio,
+    mode: m.mode ?? 'day',
+    doors,
+    trips,
+    hosts: [],
+    gift: null,
+    shop: [],
+    letterSlug: null,
+  }
+}

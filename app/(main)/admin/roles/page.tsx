@@ -6,7 +6,7 @@ import { FormSection } from '@/components/admin/form-section'
 import { ROLE_HIERARCHY, isJanitorOnly, type CommunityRole } from '@/lib/core/roles'
 import { RoleBadge } from '@/lib/community-roles'
 import { ROLE_META } from '@/lib/roles-meta'
-import { getAreaPermissions, getCapabilityOverrides } from '@/lib/permissions'
+import { getAreaPermissions, readCapabilityOverrides } from '@/lib/permissions'
 import { NAV_AREA_DEFAULTS } from '@/lib/nav-areas'
 import { RoleManager, type RoleMember } from './role-manager'
 import { PermissionGrid } from './permission-grid'
@@ -43,7 +43,7 @@ export default async function AdminRolesPage() {
     .limit(300)
 
   const permissions = await getAreaPermissions()
-  const capabilityOverrides = await getCapabilityOverrides()
+  const capabilityOverrides = await readCapabilityOverrides() // SEC-058: never edit a grid we could not read
   const staffMfaRequired = await staffMfaRequiredFlag()
 
   // The ADR-127 CAPS matrix as a dense role → domain → access map (the grid's defaults).

@@ -19,3 +19,15 @@ describe('email settings core (EMAIL-155)', () => {
     for (const r of EMAIL_SAFETY_RULES) expect(`${r.title} ${r.detail}`).not.toMatch(/\u2014|\u2013/)
   })
 })
+
+describe('Settings in the Email app (EMAIL-198)', () => {
+  it('changes only the button slots, or goes back to the brand', async () => {
+    const { styleWithButtonColor, inboxLine } = await import('./email-settings-core')
+    const saved = { canvas: '#ffffff', primary: '#111111', onPrimary: '#ffffff' }
+    expect(styleWithButtonColor(saved, null)).toEqual({ canvas: '#ffffff' })
+    expect(styleWithButtonColor(saved, { primary: '#17788a', primaryStrong: '#105663', primaryBg: '#e0eef0', onPrimary: '#ffffff' })).toEqual({ canvas: '#ffffff', primary: '#17788a', primaryStrong: '#105663', primaryBg: '#e0eef0', onPrimary: '#ffffff' })
+    expect(inboxLine({ state: 'active', warmupDay: 9, capToday: 25, why: null })).toBe('Warming up, week 2 of 4. Up to 25 a day')
+    expect(inboxLine({ state: 'active', warmupDay: 30, capToday: 80, why: null })).toBe('Up to 80 a day')
+    expect(inboxLine({ state: 'paused', warmupDay: 3, capToday: 0, why: 'Too many bounces.' })).toBe('Too many bounces.')
+  })
+})

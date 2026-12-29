@@ -27,4 +27,5 @@ export default {
   locations: 'card',
   business: 'list',
   cta: 'band',
+  recording: 'band',
 } satisfies PresentationDefaults

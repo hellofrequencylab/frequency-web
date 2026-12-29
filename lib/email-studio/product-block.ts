@@ -29,7 +29,7 @@ import 'server-only'
 // 2026-09-07 (LIVE-164): with no writer and no reader left, the email_templates table itself is dropped
 // by supabase/migrations/20270345002200. The paragraphs above describe a table that no longer exists.
 
-import { getProduct } from '@/lib/commerce/products'
+import { getProduct, listPublicSpaceCatalog } from '@/lib/commerce/products'
 import { formatPriceCents } from '@/lib/commerce/types'
 import { journeySlugsByPlanId } from '@/lib/journeys/paid'
 import { journeyPublicPath } from '@/lib/journeys/sales-path'
@@ -46,9 +46,28 @@ import { upgradeLayout } from '@/lib/entity-blocks/node-tree'
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') ?? 'https://frequencylocal.com'
 
 /** The public app link for a commerce product. A Journey uses its sales page, not `/market/<id>`. */
-export function productUrl(id: string, journeySlug?: string | null): string {
+function productUrl(id: string, journeySlug?: string | null): string {
   if (journeySlug) return `${SITE_URL}${journeyPublicPath(journeySlug)}`
   return `${SITE_URL}/market/${id}`
+}
+
+/** EMAIL-238: a Space's live products as pick-ready Product card snapshots (the email writer's "Which product"),
+ *  newest first. The send still refreshes the picked one from the live catalog; this is only the first look. */
+export async function listSpaceProductSnapshots(spaceId: string, limit = 12): Promise<Array<{ id: string; title: string; price: string; image: string; url: string }>> {
+  try {
+    const products = (await listPublicSpaceCatalog(spaceId)).slice(0, limit)
+    const planIds = products.filter((p) => p.productKind === 'journey' && p.journeyPlanId).map((p) => p.journeyPlanId as string)
+    const slugs = planIds.length ? await journeySlugsByPlanId(planIds) : new Map<string, string>()
+    return products.map((p) => ({
+      id: p.id,
+      title: p.title,
+      price: typeof p.priceCents === 'number' && Number.isFinite(p.priceCents) ? formatPriceCents(p.priceCents) : '',
+      image: p.images[0] ?? '',
+      url: productUrl(p.id, p.journeyPlanId ? slugs.get(p.journeyPlanId) ?? null : null),
+    }))
+  } catch {
+    return []
+  }
 }
 
 /**

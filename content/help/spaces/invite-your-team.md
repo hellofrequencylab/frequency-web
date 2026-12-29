@@ -65,6 +65,6 @@ Owners, Admins and Moderators. Only Owners and Admins can change roles or remove
 
 ## Related
 
-- [People & Messages](/help/spaces/community-resonance)
+- [Contacts](/help/spaces/community-resonance)
 - [Plans and pricing](/help/spaces/plans-and-pricing)
 - [Finish setting up your Space](/help/spaces/finish-setting-up-your-space)

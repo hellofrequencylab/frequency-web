@@ -123,6 +123,51 @@ export interface AudienceFilter {
    *  send paths call, so an operator picking a softer transactional topic in the composer cannot route
    *  around it. */
   memberSegment?: string | null
+  /** PICKED BY HAND (LIVE-4960): this Space's contact ids, for a message to chosen people (the CRM's Message
+   *  member door). When the key is present the audience is EXACTLY those contacts, never more: an empty or
+   *  malformed list narrows to nobody. Kept by definitionToFilter so a stored draft can never widen to the
+   *  Space's whole contact book. */
+  contacts?: string[] | null
+  /** FOLLOW-UP (EMAIL-221, canvas D8c / D8d / P8d / P8e): the people one of this Space's SENT emails reached who
+   *  did not click it (`quiet`), or who clicked it (`clicked`, one link when `link` is set). Read from that email's
+   *  own delivery ledger at send time, so it never reaches anyone the first email did not. When the key is present
+   *  and the email cannot be read, it narrows to nobody, never everybody. Consent and suppression still apply. */
+  followUp?: FollowUp | null
+}
+
+/** Who a follow-up email goes to (EMAIL-221). 'almost' (EMAIL-235, canvas S6b) = clicked it, then did not say yes,
+ *  book, join or buy. */
+export interface FollowUp {
+  campaign: string
+  who: 'quiet' | 'clicked' | 'almost'
+  /** One link, in words (linkLabel), for "Email these 38 people" under a link. */
+  link?: string | null
+}
+
+const FOLLOW_UP_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** A follow-up audience, or null when the value is not one. Pure. A follow-up with a bad email id still comes back
+ *  (narrowing to nobody), so a malformed stored filter can never widen to the Space's whole list. */
+export function normalizeFollowUp(raw: unknown): FollowUp | null {
+  if (!raw || typeof raw !== 'object') return null
+  const d = raw as Record<string, unknown>
+  const campaign = typeof d.campaign === 'string' && FOLLOW_UP_ID_RE.test(d.campaign.trim()) ? d.campaign.trim().toLowerCase() : 'invalid'
+  const who = d.who === 'clicked' ? 'clicked' : d.who === 'almost' ? 'almost' : 'quiet'
+  const link = who === 'clicked' && typeof d.link === 'string' && d.link.trim() ? d.link.trim().slice(0, 300) : null
+  return link ? { campaign, who, link } : { campaign, who }
+}
+
+/** The most people one hand-picked message may name. */
+export const MAX_PICKED_CONTACTS = 25
+
+const CONTACT_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** A hand-picked contact list, or null when the value is not a list at all. Pure. A list with nothing valid in
+ *  it comes back EMPTY (narrows to nobody), never null (which would mean everyone). */
+export function normalizeContactIds(raw: unknown): string[] | null {
+  if (!Array.isArray(raw)) return null
+  const ids = raw.filter((v): v is string => typeof v === 'string' && CONTACT_ID_RE.test(v.trim())).map((v) => v.trim().toLowerCase())
+  return [...new Set(ids)].slice(0, MAX_PICKED_CONTACTS)
 }
 
 /** The member_traits `trait_key` each advanced facet reads. The enum bands are stored in `value_text`
@@ -226,6 +271,14 @@ export function definitionToFilter(raw: unknown): AudienceFilter {
   // book. Widening a send is the one failure mode worse than refusing it.
   const memberSegment = normalizeMemberSegment(d.memberSegment ?? d.member_segment)
   if (memberSegment) filter.memberSegment = memberSegment
+  // Picked by hand (LIVE-4960): kept for the same reason. Dropping it would send a one-person message to everyone.
+  const contacts = normalizeContactIds(d.contacts)
+  if (contacts) filter.contacts = contacts
+  // Follow-up (EMAIL-221): kept for the same reason. Dropping it would send a "did you miss it" to everyone.
+  if (d.followUp != null) {
+    const followUp = normalizeFollowUp(d.followUp)
+    if (followUp) filter.followUp = followUp
+  }
   // Intentionally NO segmentId: a segment definition never nests another segment.
   return filter
 }
@@ -535,9 +588,27 @@ async function resolveCandidatesFromEffective(
   // Narrow to the tagged subset when a tag is given. A contact that isn't linked to a tagged
   // network_contact simply doesn't match (it only ever appears under "all contacts").
   let chosen = contacts
+  // PICKED BY HAND (LIVE-4960): exactly the named contacts of this Space; an empty list is nobody.
+  if (Array.isArray(effective.contacts)) {
+    const picked = new Set(normalizeContactIds(effective.contacts) ?? [])
+    chosen = chosen.filter((c) => picked.has(c.id.toLowerCase()))
+  }
   if (tag) {
     const tagged = await contactIdsWithTag(spaceId, tag, strict)
     chosen = contacts.filter((c) => tagged.has(c.id))
+  }
+  // FOLLOW-UP (EMAIL-221): only people the first email reached, read from its own ledger (dynamic import: this
+  // module is type-imported by client code). An email that cannot be read, or another Space's, is nobody.
+  if (effective.followUp != null) {
+    const followUp = normalizeFollowUp(effective.followUp)
+    if (!followUp) return []
+    const { followUpAudienceEmails } = await import('@/lib/spaces/email-analytics')
+    const emails = await followUpAudienceEmails(spaceId, followUp)
+    if (!emails) {
+      if (strict) throw new AudienceReadError('follow-up')
+      return []
+    }
+    chosen = chosen.filter((c) => typeof c.email === 'string' && emails.has(c.email.trim().toLowerCase()))
   }
 
   // CONSENT FACET (activated Phase 5): 'subscribed' narrows to contacts whose consent_state is

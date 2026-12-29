@@ -385,7 +385,15 @@ export async function getCancelRefundCount(id: string, scope: EventDeleteScope =
   if (scope === 'thisDate') return countTicketsToRefund([id])
   try {
     const plan = await loadSeriesCancelPlan(id)
-    return plan.truncated ? null : await countTicketsToRefund(plan.upcoming.filter((o) => !o.isCancelled).map((o) => o.id))
+    if (plan.truncated) return null
+    // SEC-062: count only the dates this viewer may cancel, the same per-date check cancelEventSeries
+    // runs, so the sentence never reveals ticket counts for dates that are not theirs.
+    const mine: string[] = []
+    for (const o of plan.upcoming) {
+      if (o.isCancelled) continue
+      if (o.id === id || (await getEventCapabilities(o.id)).has('event.editSettings')) mine.push(o.id)
+    }
+    return await countTicketsToRefund(mine)
   } catch {
     return null
   }
@@ -1312,9 +1320,9 @@ export async function addEventImageFromLoom(
       contentType = blob.type || contentType
     }
   }
-  if (!bytes) {
+  if (!bytes && isPublicHttpsUrl(asset.url)) {
     try {
-      const res = await fetch(asset.url)
+      const res = await fetch(asset.url, { redirect: 'error' })
       if (res.ok) {
         bytes = new Uint8Array(await res.arrayBuffer())
         contentType = res.headers.get('content-type') || contentType
@@ -1631,3 +1639,14 @@ export async function getEventCoreStats(slug: string): Promise<EventCoreStats | 
   return loadEventCoreStats(ev.id)
 }
 
+/** The URL fallback only fetches a public https host: never localhost, a bare IP, or an internal name (SSRF, SEC-055). */
+function isPublicHttpsUrl(raw: string | null | undefined): boolean {
+  if (!raw) return false
+  let u: URL
+  try { u = new URL(raw) } catch { return false }
+  if (u.protocol !== 'https:' || u.username || u.password) return false
+  const host = u.hostname.toLowerCase()
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.internal') || host.endsWith('.local')) return false
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(':') || host.startsWith('[')) return false
+  return host.includes('.')
+}

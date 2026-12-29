@@ -14,7 +14,7 @@ export async function claimSpaceAction(token: string): Promise<{ error: string }
   if (!profileId) return { error: 'Please sign in to claim this business.' }
 
   const res = await claimSpace(token, profileId)
-  if (!res) return { error: 'This business could not be claimed. The link may already have been used.' }
+  if (!res) return { error: 'This business could not be claimed. The link may already have been used, or the page is being updated right now. Try again in a minute.' }
 
   revalidatePath(`/spaces/${res.slug}`)
   redirect(`/spaces/${res.slug}?claimed=1`)

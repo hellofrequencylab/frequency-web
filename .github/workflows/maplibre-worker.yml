@@ -49,9 +49,7 @@ on:
       - '.github/workflows/maplibre-worker.yml'
 
 permissions:
-  contents: write
-  actions: write
-  pull-requests: read
+  contents: read
 
 concurrency:
   group: maplibre-worker-${{ github.event.pull_request.head.ref }}
@@ -59,6 +57,10 @@ concurrency:
 
 jobs:
   refresh:
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: read
     if: >
       github.actor == 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
@@ -66,10 +68,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.head_ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
+          # Not left in .git/config: the commit step hands the token to git itself.
+          persist-credentials: false
 
       - name: Did this bump touch maplibre-gl?
         id: bump
@@ -90,10 +94,10 @@ jobs:
             echo "maplibre-gl did not move; the committed pair is already the right one."
           fi
 
-      - uses: pnpm/action-setup@v6.0.9
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: steps.bump.outputs.hit == 'true'
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.bump.outputs.hit == 'true'
         with:
           node-version: '22'
@@ -112,6 +116,7 @@ jobs:
         if: steps.bump.outputs.hit == 'true'
         env:
           BRANCH: ${{ github.head_ref }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -124,6 +129,7 @@ jobs:
           fi
           VERSION=$(node -p "require('./node_modules/maplibre-gl/package.json').version")
           git commit -m "Refresh the self-hosted MapLibre worker for maplibre-gl ${VERSION}"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git pull --rebase origin "$BRANCH"
           git push origin "HEAD:${BRANCH}"
           echo "pushed=true" >> "$GITHUB_OUTPUT"

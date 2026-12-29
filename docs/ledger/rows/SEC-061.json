@@ -1,0 +1,17 @@
+{
+  "id": "SEC-061",
+  "patch": {
+    "status": "done",
+    "closed": "2026-12-28",
+    "verify": {
+      "kind": "cmd",
+      "cmd": "for p in 065 066 067 068 069 070 071 072 073; do node scripts/probes/SEC-$p.mjs || exit 1; done",
+      "checked": "2026-12-28",
+      "note": "Runs the nine probes of the rows this one was split into. Fails if any of the nine fixes regresses."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28: Split into nine rows, one PR each, all merged with no migrations: SEC-065 listing seeder owner-bound reads (#6907), SEC-066 persona transition compare-and-set (#6908), SEC-067 event claim loser runs no side effects (#6909), SEC-068 importer re-apply cannot overwrite a newly claimed Space (#6911), SEC-069 decision signers must be on the Team (#6912), SEC-070 autonomy tuning compare-and-set (#6914), SEC-071 dispute refund claims the dispute first and reads the payouts switch (#6915), SEC-072 rejectVerification only for tasks that need checking (#6916), SEC-073 staff and web role writes bound to the checked role (#6917)."
+  },
+  "wave": "W7"
+}

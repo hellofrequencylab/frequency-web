@@ -191,7 +191,7 @@ jobs:
       # consumes it — so a missing secret SKIPS this job rather than running it to a vacuous green.
       - name: Turnstile (wait for other pr-compare captures)
         id: turnstile
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           TURNSTILE_JOB: pr-compare
           # The lane: other pr-compare jobs, plus EVERY capture job of the maintainer workflow,
@@ -526,13 +526,15 @@ jobs:
             echo "\`${url}\`" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
         if: steps.preview.outputs.ready == 'true'
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         if: steps.preview.outputs.ready == 'true'
         with:
           version: 10.33.0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.preview.outputs.ready == 'true'
         with:
           node-version: '22'
@@ -779,7 +781,7 @@ jobs:
       # continue-on-error, so its diffs would be discarded unless its outcome is read.
       - name: Upload report + diffs
         if: ${{ (failure() || steps.advisory_visual.outcome == 'failure') && steps.preview.outputs.ready == 'true' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report-pr-compare
           path: |
@@ -827,7 +829,7 @@ jobs:
       # No gate step: `preflight` decides and this job's `if:` consumes it.
       - name: Turnstile (wait for other lighthouse captures)
         id: turnstile
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           TURNSTILE_JOB: lighthouse
           # The lane: other lighthouse jobs, plus EVERY capture job of the maintainer workflow,
@@ -1162,13 +1164,15 @@ jobs:
             echo "\`${url}\`" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
         if: steps.preview.outputs.ready == 'true'
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         if: steps.preview.outputs.ready == 'true'
         with:
           version: 10.33.0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.preview.outputs.ready == 'true'
         with:
           node-version: '22'
@@ -1188,6 +1192,10 @@ jobs:
         run: |
           set -euo pipefail
           [[ "${PREVIEW_URL}" =~ ^https://[^[:space:]]+$ ]] || { echo "::error title=No preview URL::PREVIEW_URL is not an https URL ('${PREVIEW_URL}'), so Lighthouse would audit nothing (HYG-151)."; exit 1; }
+          # SEC-056: the bypass secret below opens every protected preview, so it only goes to one of
+          # OUR preview hosts. Any other deployment URL is refused before a header is built. Keep in
+          # step with OUR_PREVIEW_HOST in playwright.config.ts.
+          [[ "${PREVIEW_URL}" =~ ^https://frequency[a-z0-9-]*-hellofrequencylab-5611s-projects\.vercel\.app/?$ ]] || { echo "::error title=Not our preview host::PREVIEW_URL ('${PREVIEW_URL}') is not a hellofrequencylab Vercel preview, so the bypass secret is not sent and Lighthouse does not run (SEC-056)."; exit 1; }
           # Deployment Protection would otherwise serve Lighthouse the auth interstitial and
           # we would be grading the login wall. Same bypass the Playwright steps use,
           # passed below as an extra request header.
@@ -1215,6 +1223,10 @@ jobs:
         run: |
           set -euo pipefail
           [[ "${PREVIEW_URL}" =~ ^https://[^[:space:]]+$ ]] || { echo "::error title=No preview URL::PREVIEW_URL is not an https URL ('${PREVIEW_URL}'), so Lighthouse would audit nothing (HYG-151)."; exit 1; }
+          # SEC-056: the bypass secret below opens every protected preview, so it only goes to one of
+          # OUR preview hosts. Any other deployment URL is refused before a header is built. Keep in
+          # step with OUR_PREVIEW_HOST in playwright.config.ts.
+          [[ "${PREVIEW_URL}" =~ ^https://frequency[a-z0-9-]*-hellofrequencylab-5611s-projects\.vercel\.app/?$ ]] || { echo "::error title=Not our preview host::PREVIEW_URL ('${PREVIEW_URL}') is not a hellofrequencylab Vercel preview, so the bypass secret is not sent and Lighthouse does not run (SEC-056)."; exit 1; }
           urls=""
           for path in "/" "/feed" "/create-a-space" "/themes/nocturne"; do
             urls="${urls} --collect.url=${PREVIEW_URL}${path}"
@@ -1351,7 +1363,7 @@ jobs:
       # the numbers in them are the only way to re-set the thresholds ADR-930 admits are guesses.
       - name: Upload Lighthouse report
         if: ${{ always() && steps.preview.outputs.ready == 'true' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lighthouse-pr-compare
           path: |

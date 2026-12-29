@@ -382,6 +382,9 @@ function FeatureGrid({
   )
 }
 
+/** Catalog rows the Space menu opens as rows of their own (space-console.tsx), so no Contacts card repeats them. */
+const ROW_OF_ITS_OWN = new Set(['space.conversations'])
+
 /** The hub tabs that render a grid of module cards, and so carry the open-access notice beneath it. */
 const CARD_SECTIONS: ReadonlySet<SpaceHubSection> = new Set<SpaceHubSection>([
   'resonance',
@@ -448,6 +451,9 @@ export function SpaceManageConsole({
   // The Profile & Settings tab renders the settings surface (identity · Team · Reviews · Plan & Billing ·
   // Danger); every other tab renders its flat feature cards, with the Resonance CRM roster atop Resonance.
   const inSection = modules.filter((m) => sectionForModule(m) === section)
+  // The inbox has a menu row of its own (Messages, owner 2026-12-29), so the Contacts tab does not list it again as
+  // a card. Automation stays: its rules page has no other door yet.
+  const contactTools = inSection.filter((m) => !ROW_OF_ITS_OWN.has(m.id))
 
   return (
     <div>
@@ -468,10 +474,10 @@ export function SpaceManageConsole({
           // give every CRM sub-function a visible entry point here.
           <div className="space-y-8">
             {crmEmbed}
-            {inSection.length > 0 && (
+            {contactTools.length > 0 && (
               <div>
                 <SectionHeader title="CRM tools" />
-                <FeatureGrid modules={inSection} slug={slug} emphasis={emphasis} />
+                <FeatureGrid modules={contactTools} slug={slug} emphasis={emphasis} />
               </div>
             )}
           </div>

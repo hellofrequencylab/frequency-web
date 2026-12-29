@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-213",
+  "title": "Delete the old Space marketing designer, send panels and compose popups",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/marketing/space-marketing.tsx",
+    "ref": "Owner 2026-12-28 04:18Z \"No old screens\"; coordinator list: delete the old composer and designer code"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. After EMAIL-211 the Marketing page and tab open the Email app, so the old designer page (SpaceEmailWorkspace), the Marketing dashboard and workspace, the Space compose popup, the Space send panel and send-to-people picker, and the admin CRM compose popup had no screen left. FIX: deleted. The Email app's Review is the send step everywhere; it turns Send off and says 'Pick a list with people on it' when nobody can get the email, and a saved draft still loads its audience. Rows that pinned the deleted files (LIVE-2316, LIVE-3054, SCAN-1221, LIVE-2608) now hold this probe. No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-213.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (the old designer and popup files remain). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

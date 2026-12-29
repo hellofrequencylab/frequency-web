@@ -21,7 +21,9 @@ describe('themedContactAck (LIVE-3295)', () => {
     expect(hello?.html).toContain('We start with you')
   })
   it('leaves every other Space, and a private theme on the wrong Space, to the platform receipt', () => {
-    expect(themedContactAck({ ...base, slug: 'someone', spaceName: 'S', preferences: { siteStyle: { theme: 'new-world' } } })).toBeNull()
+    // New World wears its own letter since the owner's card of 2026-12-28 (LIVE-4931); the platform default does not.
+    expect(themedContactAck({ ...base, slug: 'someone', spaceName: 'S', preferences: { siteStyle: { theme: 'frequency' } } })).toBeNull()
+    expect(themedContactAck({ ...base, slug: 'someone', spaceName: 'S', preferences: {} })).toBeNull()
     expect(themedContactAck({ ...base, slug: 'someone', spaceName: 'S', preferences: { siteStyle: { theme: 'copper-armory' } } })).toBeNull()
   })
 })

@@ -72,7 +72,7 @@ export function buildResultsRows(
       broughtLine: broughtLine(auto),
       clicked: null,
       replied: null,
-      href: `/spaces/${slug}/settings/automation`,
+      href: `/spaces/${slug}/email/autopilot`,
     })
   }
   return rows

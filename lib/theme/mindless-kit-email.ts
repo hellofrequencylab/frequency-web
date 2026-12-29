@@ -58,6 +58,8 @@ interface MindlessKitEmailFacts {
   ctaUrl?: string
   ctaLabel?: string
   quote?: string
+  /** The opening line under the headline, in the Space's own words. Absent: the type's default. */
+  lead?: string
 }
 
 interface Spec {
@@ -128,7 +130,7 @@ function spec(type: MindlessEmailType, b: MindlessKitEmailBrand, f: MindlessKitE
     case 'review':
       return { ...base, subject: 'How did we do?', title: 'How did we', em: 'do?', lead: `Thanks for booking with ${b.name}. A short review helps the next person find a circle and takes about a minute.`, ctaLabel: ctaOr('Leave a review'), kicker: 'Your visit', featureTitle: s.name, rows: [{ lead: 'When', title: when, sub: 'Completed' }, { lead: 'Next', title: 'Book again', sub: 'Open times are shown live' }], featureCtaLabel: 'Book again' }
     case 'receipt':
-      return { ...base, subject: 'Your receipt', title: 'Thank', em: 'you.', lead: `Here is your receipt for today's ${s.name.toLowerCase()}. Nothing else is due.`, ctaLabel: ctaOr('View receipt'), kicker: 'Receipt', featureTitle: s.name, rows: [{ lead: 'What', title: s.name, sub: s.meta }, { lead: 'Total', title: s.price, sub: 'Paid in full' }, { lead: 'Date', title: when, sub: 'Thank you for booking online' }], featureCtaLabel: 'Book again' }
+      return { ...base, subject: 'Your receipt', title: 'Thank', em: 'you.', lead: `Here is your receipt for today's ${s.name.toLowerCase()}. Nothing else is due.`, ctaLabel: ctaOr('View receipt'), kicker: 'Receipt', featureTitle: s.name, rows: [{ lead: 'What', title: s.name, sub: s.meta }, { lead: 'Total', title: s.price, sub: 'Paid in full' }, { lead: 'Date', title: when, sub: f.whenNote ?? 'Thank you for booking online' }], featureCtaLabel: ctaOr('Book again') }
     case 'post': {
       const [head, ...rest] = rows
       return { ...base, subject: head ? head.title : `New from ${b.name}`, title: 'Worth a', em: 'read.', lead: head ? `A new ${head.lead.toLowerCase()} from ${first}: ${head.title}.` : `Something new from ${first}.`, ctaLabel: ctaOr('Read it'), kicker: 'From the library', featureTitle: 'Also new', rows: rest.slice(0, 3), featureCtaLabel: 'All posts' }
@@ -148,7 +150,8 @@ function spec(type: MindlessEmailType, b: MindlessKitEmailBrand, f: MindlessKitE
 
 /** Build one of the eleven Mindless emails. Pure: same input, same bytes. */
 export function mindlessKitEmail(type: MindlessEmailType, brand: MindlessKitEmailBrand, facts: MindlessKitEmailFacts = {}): MindlessKitEmail {
-  const sp = spec(type, brand, facts)
+  const sp0 = spec(type, brand, facts)
+  const sp = facts.lead ? { ...sp0, lead: facts.lead } : sp0
   const first = brand.owner.split(' ')[0] || brand.owner
   const N = NIGHT
   const A = brand.accent.fill

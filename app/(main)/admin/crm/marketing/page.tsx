@@ -9,6 +9,9 @@
 // (admin floor OR the marketing capability). The approval spine still revalidates this route (LIVE-058).
 
 import { Send } from 'lucide-react'
+import { redirect } from 'next/navigation'
+import { rootEmailAppSlug } from '@/lib/spaces/email-app'
+import { emailWriteHref } from '@/lib/spaces/email-app-core'
 import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
 import { AdminTemplate } from '@/components/templates'
 import { requireAdmin } from '@/lib/admin/guard'
@@ -48,6 +51,12 @@ export default async function CrmMarketingPage({
 }) {
   await requireAdmin('admin', { staff: 'marketing' })
   const { open, view } = await searchParams
+  // EMAIL-201: with the Email app on for the root Space, Frequency's own emails are written, sent and read there
+  // (no old composer or lists). What is waiting on you (the approvals queue) and funnels stay on this page.
+  const appSlug = await rootEmailAppSlug()
+  if (view !== 'waiting' && view !== 'funnels') {
+    if (appSlug) redirect(open && /^[0-9a-f-]{36}$/i.test(open) ? emailWriteHref(appSlug, { edit: open }) : `/spaces/${appSlug}/email/emails`)
+  }
   const [{ campaigns, funnels }, segments, emailOverview, queue, held] = await Promise.all([
     getMessagingConsole(),
     listSegmentOptions(),
@@ -87,7 +96,7 @@ export default async function CrmMarketingPage({
           </>
         }
         initialView={initialView}
-        openCampaignId={open}
+        emailAppSlug={appSlug}
       />
 
       <details className="group rounded-card border border-border bg-surface">

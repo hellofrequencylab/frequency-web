@@ -1,0 +1,19 @@
+{
+  "id": "SCAN-1702",
+  "title": "Let guest seat and ticket links reach their token checks",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/nav/public-detail-routes.ts",
+    "ref": "Frequency local experience review, December 28"
+  },
+  "detail": "Accept only the two guest link shapes in the anonymous route guard. Keep reserved paths private, exclude token links from public indexing patterns and leave event ownership and token validation on the page.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1702.mjs",
+    "note": "Let guest seat and ticket links reach their token checks"
+  },
+  "closed": "2026-12-28"
+}

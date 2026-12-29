@@ -1,34 +1,21 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { emailAppTakesOver } from '@/lib/spaces/email-app'
 import { ArrowUpRight, Send } from 'lucide-react'
 import { PageHeading } from '@/components/templates'
 import { SITE_DESIGN } from '@/lib/theme/design'
 import { AdminPageFrame } from '@/components/frequency/admin/admin-page-frame'
 import { SectionHeader } from '@/components/ui/section-header'
-import { MarketingQuickStats } from '@/components/admin/crm/marketing-quick-stats'
-import { spaceEmailColors } from '@/lib/spaces/email-colors'
-import {
-  listSpaceEmailAudienceTags,
-  listSpaceEmailMessagingItems,
-} from '@/lib/spaces/email-drafts'
-import { getSpaceEmailStats, listSpaceSuppressions } from '@/lib/spaces/email-analytics'
-import { isSpaceEmailEnabled } from '@/lib/spaces/email'
-import { listSpaceSegments } from '@/lib/spaces/segments'
 import { spaceModuleById } from '@/lib/admin/modules/space-modules'
 import { panelHrefForModule } from '@/lib/spaces/surface-hrefs'
-import type { SpaceEmailStats } from '@/lib/spaces/email-analytics'
-import type { MarketingEmailOverview } from '@/lib/email-studio/analytics'
 import type { Space } from '@/lib/spaces/types'
-import { SpaceMarketingDashboard } from './space-marketing-dashboard'
 import { EmailBody } from '@/app/(main)/spaces/[slug]/settings/email/email-body'
 
-// THE SPACE MARKETING TAB (owner directive): the space Marketing hub reads as the SAME page as the admin CRM
-// Marketing page, scoped to the space. It leads with the SAME header grammar (PageHeading: eyebrow
-// "People & Messages" + the Send-iconed "Marketing" H1 + description + the pipeline quick stats on the
-// right), then the Marketing DASHBOARD as the main body (the SAME three-section body as the admin Marketing
-// page: Email performance + Everything you send + Best practices, reusing the admin components unchanged).
-// The OTHER marketing tools are link-box CARDS at the bottom, mirroring how the Community/Resonance tab
-// surfaces the rest of its CRM as cards (console.tsx, section === 'resonance'): the embed leads, then a
-// SectionHeader + a grid of link cards. No pill sub-nav.
+// THE SPACE MARKETING TAB. Email is the Email app (/spaces/<slug>/email): with the app open to this viewer the tab
+// opens it (EMAIL-199). Otherwise (a plan-locked Space) the tab reads the Email lock, the one thing the old Email
+// body still draws, with the other marketing tools as link-box CARDS below it (EMAIL-211: the old marketing
+// dashboard and its composer popup are gone). Header grammar: eyebrow "Your people" + the Send-iconed "Email" H1
+// (owner 2026-12-29: the menu row is Email, so the page is too). No pill sub-nav.
 //
 // This is a Server Component. Voice canon: no em dashes.
 
@@ -71,72 +58,22 @@ function MarketingToolCard({ id, href }: { id: string; href: string }) {
   )
 }
 
-/** Build the admin `MarketingEmailOverview` shape from a Space's own deliverability + engagement snapshot.
- *  Delivery (sent / delivered / bounced / complained / suppressed) comes from the Space email ledger
- *  (outreach_sends); opens + clicks come from the Space's self-hosted engagement events (space_email_events,
- *  via getSpaceEmailStats). Unsubscribes come from the Space's own opt-out suppressions. PURE. */
-function toOverview(stats: SpaceEmailStats, unsubscribed: number, campaignsSent: number): MarketingEmailOverview {
-  const { sent, delivered } = stats
-  return {
-    sent,
-    delivered,
-    opened: stats.opened,
-    clicked: stats.clicked,
-    bounced: stats.bounced,
-    complained: stats.complained,
-    unsubscribed,
-    openRate: stats.openRate,
-    clickRate: stats.clickRate,
-    bounceRate: stats.bounceRate,
-    complaintRate: stats.complaintRate,
-    unsubscribeRate: delivered > 0 ? unsubscribed / delivered : 0,
-    deliveryRate: sent > 0 ? delivered / sent : 0,
-    lastEventAt: null,
-    campaignsSent,
-  }
-}
-
 export async function SpaceMarketing({
   space,
   marketingModuleIds,
-  staffViewing,
 }: {
   space: Space
   /** The gated marketing module ids, in catalog order (from the console's resolved manifest). */
   marketingModuleIds: string[]
-  /** A staff janitor preview: compose / send / style edits render read-only. */
-  staffViewing: boolean
+  /** A staff janitor preview (kept for callers; the Email app and the lock decide what a preview sees). */
+  staffViewing?: boolean
 }) {
-  const spaceId = space.id
   const slug = space.slug
-  const readOnly = staffViewing
+  // EMAIL-199: with the Email app on, the Marketing tab is the app (one home for email, no old dashboard).
+  if (await emailAppTakesOver(slug)) redirect(`/spaces/${slug}/email`)
 
-  const colors = spaceEmailColors(space)
-
-  const [tags, segments, messagingItems, stats, suppressions, emailEnabled] = await Promise.all([
-    listSpaceEmailAudienceTags(spaceId),
-    listSpaceSegments(spaceId),
-    listSpaceEmailMessagingItems(spaceId),
-    getSpaceEmailStats(spaceId),
-    listSpaceSuppressions(spaceId, 200),
-    isSpaceEmailEnabled(spaceId),
-  ])
-  const segmentOptions = segments.map((s) => ({ id: s.id, name: s.name }))
-
-  // The pipeline quick stats (admin header) + the deliverability overview, from this Space's own data.
-  const counts = {
-    campaigns: messagingItems.length,
-    funnels: 0,
-    live: messagingItems.filter((c) => c.status === 'live').length,
-    scheduled: messagingItems.filter((c) => c.status === 'scheduled').length,
-    drafts: messagingItems.filter((c) => c.status === 'draft').length,
-  }
-  const campaignsSent = messagingItems.filter((c) => c.status === 'sent').length
-  const unsubscribed = suppressions.filter((s) => !s.isGlobal && (s.reason ?? '').toLowerCase().includes('unsub')).length
-  const overview = toOverview(stats, unsubscribed, campaignsSent)
-
-  // The other marketing tools become link-box cards below the dashboard, in catalog order, minus the Email
-  // dashboard (space.comms, that IS the body). Drop any id with no resolvable surface href (defensive).
+  // The other marketing tools become link-box cards below the Email lock, in catalog order, minus Email itself
+  // (space.comms, that IS the body). Drop any id with no resolvable surface href (defensive).
   const tools = marketingModuleIds
     .filter((id) => id !== 'space.comms' && id in TOOL_LABEL)
     .map((id) => {
@@ -146,13 +83,12 @@ export async function SpaceMarketing({
     })
     .filter((t): t is { id: string; href: string } => t !== null)
 
-  const description = 'Send branded email to your own contacts: everyone, a saved segment, or a tag. The composer always saves as a draft until you send.'
-  const quickStats = <MarketingQuickStats counts={counts} overview={overview} />
+  const description = 'Email for your own contacts. Your other reach tools are below.'
   // Under the Frequency design (SITE_DESIGN, build-time) the tab wears the admin shell's page frame: the
-  // same eyebrow, title, description and quick stats as the design's head, around the same body.
+  // same eyebrow, title and description as the design's head, around the same body.
   const frame = (body: React.ReactNode) =>
     SITE_DESIGN === 'frequency' ? (
-      <AdminPageFrame kicker="People & Messages" title="Marketing" meta={description} actions={quickStats}>
+      <AdminPageFrame kicker="Your people" title="Email" meta={description}>
         {body}
       </AdminPageFrame>
     ) : (
@@ -163,42 +99,24 @@ export async function SpaceMarketing({
     )
   const header = (
     <PageHeading
-      eyebrow="People & Messages"
+      eyebrow="Your people"
       title={
         <span className="inline-flex items-center gap-2">
           <Send className="h-5 w-5 shrink-0 text-primary-strong" aria-hidden />
-          Marketing
+          Email
         </span>
       }
       description={description}
-      actions={quickStats}
-      actionsAlign="center"
       adminBar={false}
     />
   )
 
-  // Fail-safe: if the Marketing (Email) dashboard is not gated through, fall back to the plain Email surface
-  // so the tab is never empty.
-  if (!marketingModuleIds.includes('space.comms')) {
-    return frame(<EmailBody slug={slug} />)
-  }
-
   return frame(
       <div className="space-y-8">
-        <SpaceMarketingDashboard
-          spaceId={spaceId}
-          slug={slug}
-          colors={colors}
-          tags={tags}
-          segments={segmentOptions}
-          campaigns={messagingItems}
-          overview={overview}
-          emailEnabled={emailEnabled}
-          readOnly={readOnly}
-        />
+        {marketingModuleIds.includes('space.comms') && <EmailBody slug={slug} />}
         {tools.length > 0 && (
           <div>
-            <SectionHeader title="Marketing tools" />
+            <SectionHeader title="Reach tools" />
             <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {tools.map((t) => (
                 <MarketingToolCard key={t.id} id={t.id} href={t.href} />

@@ -86,6 +86,7 @@ export function rateLimited<T>(fn: () => Promise<T>): Promise<T> {
 export async function nominatimSearch(
   params: Record<string, string>,
   signal?: AbortSignal,
+  purpose: 'lookup' | 'public-area' = 'lookup',
 ): Promise<unknown[] | null> {
   return rateLimited(async () => {
     // The slot may have been queued behind other calls; if the caller gave up while
@@ -111,8 +112,9 @@ export async function nominatimSearch(
           Accept: 'application/json',
         },
         signal: controller.signal,
-        // A geocode lookup is one-shot; never let Next cache it.
-        cache: 'no-store',
+        // Only the coarse, already public listing label participates in page caching.
+        // A no-store fetch here would abort the first ISR render of a classified.
+        ...(purpose === 'public-area' ? { next: { revalidate: 86400 } } : { cache: 'no-store' as const }),
       })
     } catch {
       // Network error, timeout, or abort → graceful miss.

@@ -38,22 +38,31 @@ vi.mock('@/lib/billing/connect', () => ({
 
 // The persona row the action reads, and every patch it writes.
 let current: { state: string } | null = { state: 'verified' }
+/** When set, the row's state by the time the update runs (a second staff move won the race). */
+let stateAtWrite: string | null = null
 const updates: Record<string, unknown>[] = []
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: () => {
       let patch: Record<string, unknown> | null = null
+      let stateFilter: string | null = null
       const api = {
         select: () => api,
         update: (p: Record<string, unknown>) => {
           patch = p
           return api
         },
-        eq: () => api,
+        eq: (col: string, v: string) => {
+          if (col === 'state') stateFilter = v
+          return api
+        },
         maybeSingle: async () => ({ data: current, error: null }),
         then: (resolve: (v: unknown) => unknown) => {
+          // The row as the WRITE sees it: another staff move may have landed since the read.
+          const live = stateAtWrite ?? current?.state ?? null
+          if (patch && stateFilter !== null && live !== stateFilter) return Promise.resolve(resolve({ data: [], error: null }))
           if (patch) updates.push(patch)
-          return Promise.resolve(resolve({ data: null, error: null }))
+          return Promise.resolve(resolve({ data: patch ? [{ state: patch.state }] : null, error: null }))
         },
       }
       return api
@@ -66,6 +75,7 @@ import { PERSONA_NEEDS_PAYOUT } from '@/lib/personas-core'
 
 beforeEach(() => {
   current = { state: 'verified' }
+  stateAtWrite = null
   connect.accountId = null
   connect.chargesEnabled = false
   updates.length = 0
@@ -135,5 +145,21 @@ describe('transitionPersona → active (LIVE-696)', () => {
     const r = await transitionPersona('member-1', 'practitioner', 'verified')
     expect(r).toEqual({ data: { state: 'verified' } })
     expect(connectReads).toEqual([])
+  })
+})
+
+describe('transitionPersona — two staff moving one claim at once (SEC-066)', () => {
+  it('the loser writes nothing and runs no side effects when the state moved after its read', async () => {
+    unpublish.lost = true
+    stateAtWrite = 'suspended' // another staff member suspended it between our read and our write
+    const r = await transitionPersona('member-1', 'business', 'suspended')
+    expect('error' in r).toBe(true)
+    expect(updates).toHaveLength(0)
+    expect(unpublish.hidden).toEqual([])
+  })
+
+  it('binds the write to the state it validated', async () => {
+    const r = await transitionPersona('member-1', 'business', 'suspended')
+    expect(r).toEqual({ data: { state: 'suspended' } })
   })
 })

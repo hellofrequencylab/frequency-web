@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-217",
+  "title": "Autopilot and emails waiting for your OK open in the Email app",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/autopilot.tsx",
+    "ref": "Owner 2026-12-28 18:02Z \"Build out every element of the email system\"; audit 2026-12-28 gap S2/S4 (approvals were a dead end in the app)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. Home's \"waiting for your OK\" row, Results' Automatic emails row, the approval push and the bell all opened the old /settings/automation page, so the one approval step left the Email app. BUILT (canvas S2, S2b, S2c, S4b, S4c): /spaces/<slug>/email/autopilot, a case in the app's one path route (no new page route), lists the emails waiting for your OK (Send, Skip this one, a 10 second Undo, Look first), then the Autopilot emails with one switch and a preview each, the receipts row, Turn on Autopilot / Add N more, and the Ask me first / Send on its own choice (asked once through the S2b sheet, only while SPACE_AUTOPILOT_SEND_OWN_ENABLED is on). /email/autopilot/<enrollment> is Look before sending: the held email as it reads, Send to the person, Change the words, Skip; an email already let go shows S4c. Every answer is the same gated action as before (answerDripApproval, undoDripApproval, setAutopilotRow, setAutopilotMode, addAutopilot). Home, Results, the push (the one email when a pass held one) and the bell now open it. EMAIL-141 now verifies through this probe. The old Automation page keeps its list until it retires. No switch beyond SPACE_AUTOPILOT_ENABLED, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-217.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (no Autopilot address; Home, Results, push and bell open the old page). Passes after."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

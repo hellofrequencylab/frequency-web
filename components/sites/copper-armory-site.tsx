@@ -11,6 +11,7 @@
 // asks for a card. The contact and newsletter forms post through the public contact door (submitContactForm), which
 // answers for real.
 import * as React from 'react'
+import { KitPage } from './kit-section'
 import { submitContactForm } from '@/app/(main)/spaces/[slug]/contact-form-actions'
 import {
   Accordion, Button, CartDrawer, CartLineItem, ChapterCard, Closer, ContactForm, EmptyState, EventRow, FeatureCard, Hero, LibraryCard,
@@ -215,8 +216,8 @@ export function CopperArmorySite(props: CopperArmorySiteProps) {
     </div>
   } else if (page === 'product') {
     screen = <div>
-      <section style={{ padding: '32px var(--ca-page-inset) var(--ca-sp-section)' }}>
-        <div style={{ marginBottom: 24 }}><TextLink href={href('home', 'armory')}>Back to the Armory</TextLink></div>
+      <section data-theme-section="kit-product-panel" data-el-root style={{ padding: '32px var(--ca-page-inset) var(--ca-sp-section)' }}>
+        <div data-el="back" style={{ marginBottom: 24 }}><TextLink href={href('home', 'armory')}>Back to the Armory</TextLink></div>
         {product ? <ProductPanel key={product.id} p={product} add={add} contactHref={href('contact', 'contact')} letter={letter} /> : <EmptyState action={<TextLink href={href('join')}>Join the list</TextLink>}>Nothing in the Armory right now. The next batch is on the anvil.</EmptyState>}
       </section>
       {product && products.length > 1 ? <Section tone="sunken" label="More from the shop" aside={<TextLink href={href('home', 'armory')}>See the shop</TextLink>}><div style={grid(270)}>{products.filter((x) => x.id !== product.id).slice(0, 3).map(card)}</div></Section> : null}
@@ -303,7 +304,7 @@ export function CopperArmorySite(props: CopperArmorySiteProps) {
   const logo = A + 'brand/logo-mark.webp'
   return <div data-house-theme="copper-armory" data-ca-mode={props.mode} data-ca-corners={props.corners} data-ca-spacing={props.spacing} data-screen-label={COPPER_ARMORY_LABEL[page]}>
     <SiteHeader collapseAt={920} logo={logo} links={LINKS.map((p) => COPPER_ARMORY_LABEL[p])} active={active} hrefFor={hrefFor} homeHref={href('home')} cta={cta?.label} ctaHref={cta?.href} variant={props.header} cartCount={cart.reduce((s, i) => s + i.qty, 0)} onCart={() => setOpen(true)} />
-    <main style={{ flex: 1 }}>{screen}</main>
+    <main style={{ flex: 1 }}><KitPage page={page}>{screen}</KitPage></main>
     <SiteFooter logo={logo} variant={props.footer} tagline={`Hand-coiled, hand-hammered bare copper. Made to order in small batches in ${contact.place}.`} columns={[{ title: 'The Armory', links: PAGES.map((p) => COPPER_ARMORY_LABEL[p]).concat([COPPER_ARMORY_LABEL.join]) }]} hrefFor={hrefFor} note="Lifetime exchange, polish and repair on every piece.">
       <NewsletterSignup blurb="Small batches drop on Fridays. The list hears first." onSubmit={letter} />
     </SiteFooter>
@@ -324,7 +325,7 @@ function ProductPanel({ p, add, contactHref, letter }: { p: CcaProduct; add: (p:
       <div><div style={{ ...caps, fontSize: 'var(--ca-fs-label)', color: 'var(--ca-cream-300)', marginBottom: 6 }}>Quantity</div><div style={{ display: 'inline-flex', alignItems: 'center', background: 'var(--ca-surface-inset)', border: '1px solid var(--ca-border-input)', borderRadius: 'var(--ca-radius-sm)', boxShadow: 'var(--ca-shadow-inset)' }}><button type="button" aria-label="One fewer" onClick={() => setQty(Math.max(1, qty - 1))} style={stepBtn}>−</button><span aria-live="polite" style={{ minWidth: 28, textAlign: 'center', fontWeight: 700, color: 'var(--ca-text-heading)' }}>{qty}</span><button type="button" aria-label="One more" disabled={qty >= max} onClick={() => setQty(Math.min(max, qty + 1))} style={stepBtn}>+</button></div></div>
       <Button block sublabel="(DM for custom sizing)" onClick={() => add(p, qty)}>Claim Yours</Button>
     </React.Fragment>
-  return <div style={{ ...cardBox, padding: 'var(--ca-card-pad-lg)' }}><div style={split}>
+  return <div data-el="panel" style={{ ...cardBox, padding: 'var(--ca-card-pad-lg)' }}><div style={split}>
     <ProductGallery alt={p.name} dimmed={sold} images={p.images.length ? p.images : [A + 'brand/logo-mark.webp']}>{s.badge ? <StockBadge tone={s.status} sublabel={s.sub}>{s.badge}</StockBadge> : null}</ProductGallery>
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
       <div>

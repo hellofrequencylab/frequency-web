@@ -16,6 +16,10 @@ import { RoleBgVideo } from './role-video'
 import { RoleShopGrid, type RoleShopItem } from './role-shop'
 import { readSiteJournalRows } from '@/lib/sites/site-journal'
 import { readNewWorldLive } from '@/lib/sites/new-world-live'
+import { readSiteRecording } from '@/lib/sites/site-recordings'
+import { recordingPickerField } from '@/lib/page-editor/recording-picker-field'
+import { AirwavesPlayer } from '@/components/airwaves/player/airwaves-player'
+import { RecordingBlockEmbed } from '@/components/airwaves/recording-block-embed'
 
 // ── The seventeen role blocks (docs/THEME-COHESION.md section 2, ADR-1923, LIVE-1858 and LIVE-1859) ─────────────────────────────────
 // Hero, Steps, Offerings, Gatherings, Membership, Proof, FAQ and CTA (LIVE-1858), then Statement, Letter, Contact, Stats,
@@ -1062,6 +1066,88 @@ function BusinessBlock({ p, metadata }: Ctx) {
   )
 }
 
+// ── Give (LIVE-4896) ─────────────────────────────────────────────────────────────────────────
+
+/** "25, 50, 100" as whole-dollar amounts: positive, at most six, no repeats. */
+function giveAmounts(v: unknown): number[] {
+  const seen = new Set<number>()
+  for (const part of str(v).split(/[,\s]+/)) {
+    const n = Math.round(Number(part.replace(/^\$/, '')))
+    if (Number.isFinite(n) && n > 0 && n <= 1_000_000) seen.add(n)
+    if (seen.size >= 6) break
+  }
+  return [...seen]
+}
+
+/** The Theme Kit feature map's Give role (Donations): the owner's words, a few amounts and one button, each opening the
+ *  website's own Give page (LIVE-4895), with the amount picked when a chip is pressed. On a live website it draws only
+ *  while the Space has an open fund that can take a gift (the link map's giveHref), or a page of its own named give;
+ *  on the Space page it draws nothing, because the Space page has its own Donate tab. On the editor canvas it draws. */
+function GiveBlock({ p, metadata }: Ctx) {
+  const variant = roleVariant('give', p.variant, metadata)
+  const links = metadata?.links as SiteLinkMap | undefined
+  const target = links ? links.giveHref ?? (links.pages.includes('give') ? `${links.siteBase}/give` : null) : isLiveRender(metadata) ? null : '/give'
+  if (!target) return null
+  const amounts = giveAmounts(p.amounts)
+  const label = str(p.primaryLabel) || 'Give'
+  const chipHref = (dollars: number) => (links?.giveHref ? `${links.giveHref}?amount=${dollars * 100}` : target)
+  return (
+    <Frame role="give" p={p} variant={variant}>
+      <div data-part="copy" data-el-group>
+        {str(p.eyebrow) && <p data-part="eyebrow" data-el="eyebrow">{str(p.eyebrow)}</p>}
+        {str(p.title) && <h2 data-part="title" data-el="title"><InlineText text={str(p.title)} /></h2>}
+        {str(p.lead) && <p data-part="lead" data-el="lead">{str(p.lead)}</p>}
+      </div>
+      <div data-part="actions" data-el-group>
+        {amounts.length > 0 && (
+          <ul data-part="amounts" data-el="amounts">
+            {amounts.map((d) => <li key={d}><a data-part="amount" href={chipHref(d)}>{`$${d.toLocaleString('en-US')}`}</a></li>)}
+          </ul>
+        )}
+        <a data-part="cta" data-el="primaryLabel" href={target}>{label}</a>
+      </div>
+    </Frame>
+  )
+}
+
+// ── Recording (LIVE-4933) ────────────────────────────────────────────────────────────────────
+
+/** The Theme Kit handoff's Recording player role: the owner's words and one Airwaves recording, played on the website.
+ *  On a live website the site render resolved the recording as a stranger (lib/sites/site-recordings-load.ts): a
+ *  public one plays from the media door on Frequency's origin, a Members or paid one shows its title and a locked note,
+ *  and one that is gone or not picked draws nothing. Where the render attached nothing (the editor canvas, a preview),
+ *  the gated player island asks the route itself, so the owner hears what they picked. */
+function RecordingBlock({ p, metadata }: Ctx) {
+  const variant = roleVariant('recording', p.variant, metadata)
+  const id = str(p.recordingId)
+  const live = isLiveRender(metadata)
+  const transcript = p.transcript !== false
+  const resolved = id ? readSiteRecording(spaceOf(metadata), id) : null
+  if (live && (!id || resolved === null)) return null
+  let player: ReactNode
+  if (!id) player = <p data-part="notice">Pick a recording to play it here.</p>
+  else if (resolved === undefined || resolved === null) player = <RecordingBlockEmbed recordingId={id} showTranscript={transcript} />
+  else if (resolved.status === 'locked') {
+    player = (
+      <div data-part="notice">
+        <strong>{resolved.title}</strong>
+        <span>{resolved.reason === 'access' ? 'This recording needs access you do not have right now.' : resolved.mediaKind === 'video' ? 'Join this space to watch.' : 'Join this space to listen.'}</span>
+      </div>
+    )
+  } else {
+    const origin = (metadata?.links as SiteLinkMap | undefined)?.origin ?? ''
+    const r = resolved.recording
+    const src = r.src.startsWith('/') ? `${origin}${r.src}` : r.src
+    player = <AirwavesPlayer {...r} src={src} transcript={transcript ? r.transcript : undefined} />
+  }
+  return (
+    <Frame role="recording" p={p} variant={variant}>
+      <Heading p={p} />
+      <div data-part="player" data-el="recordingId">{player}</div>
+    </Frame>
+  )
+}
+
 function StoryBlock({ p, metadata }: Ctx) {
   const variant = roleVariant('story', p.variant, metadata)
   const src = img(p.image)
@@ -1250,6 +1336,16 @@ export const rolesComponents: Record<string, ComponentConfig> = {
     ...head,
     items: { type: 'array', label: 'Tools', arrayFields: { name: text('Name'), body: area('Line under the name') } },
   }, BusinessBlock),
+  [ROLES.give.type]: role('give', {
+    ...head,
+    amounts: text('Amounts to suggest', 'Whole dollars, separated by commas, like 25, 50, 100.'),
+    primaryLabel: text('Button', 'Opens your Give page. Leave empty for Give.'),
+  }, GiveBlock),
+  [ROLES.recording.type]: role('recording', {
+    recordingId: { ...recordingPickerField, label: 'Recording' },
+    ...head,
+    transcript: yesNo('Show the words of the recording under the player, when it has them'),
+  }, RecordingBlock, { recordingId: '', transcript: true }),
   [ROLES.story.type]: role('story', {
     ...head,
     items: { type: 'array', label: 'Lines of the story', arrayFields: { text: area('Words') } },

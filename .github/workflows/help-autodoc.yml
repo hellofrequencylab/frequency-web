@@ -26,7 +26,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
+  pull-requests: read
 
 # Burns Anthropic tokens and can post PR comments: two in-flight runs means duplicate
 # comments and double spend.
@@ -36,17 +36,21 @@ concurrency:
 
 jobs:
   autodoc:
+    permissions:
+      contents: read
+      pull-requests: write
     # Optional on pull requests (owner ruling 2026-10-06, HYG-163): runs only when the PR
     # carries the `full-ci` label, so the PR list shows required checks only.
     if: contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
-      - uses: pnpm/action-setup@v6.0.9
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: 'pnpm'

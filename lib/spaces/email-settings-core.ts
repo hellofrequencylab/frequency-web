@@ -26,3 +26,38 @@ export function emailOffLine(sequences: number): string {
   if (sequences <= 0) return 'Nothing goes out. People keep their place.'
   return `Nothing goes out, and ${plural(sequences, 'sequence is', 'sequences are')} waiting where they are. People keep their place.`
 }
+
+/** The button and link colors Settings offers (EMAIL-198, canvas D9 Look), after the Space's own brand. These are
+ *  the Frequency Design System's ink and three accents, stored as email hex because an email needs a real color. */
+export const EMAIL_BUTTON_SWATCHES: readonly { label: string; hex: string }[] = [
+  { label: 'Ink', hex: '#1E1B18' }, // token-ok: email needs a real color; DS ink and accents
+  { label: 'Aqua', hex: '#17788A' }, // token-ok: email needs a real color; DS ink and accents
+  { label: 'Magenta', hex: '#B0287F' }, // token-ok: email needs a real color; DS ink and accents
+  { label: 'Sun', hex: '#9A6200' }, // token-ok: email needs a real color; DS ink and accents
+]
+
+const PRIMARY_KEYS = ['primary', 'primaryStrong', 'primaryBg', 'onPrimary'] as const
+
+/** The saved style with the button color changed: the four primary slots from one accent, or none of them (the
+ *  brand's own) when `accent` is null. Other saved colors stay. Pure. */
+export function styleWithButtonColor(
+  current: Partial<Record<string, string>>,
+  fromAccent: Partial<Record<string, string>> | null,
+): Partial<Record<string, string>> {
+  const next: Partial<Record<string, string>> = { ...current }
+  for (const k of PRIMARY_KEYS) delete next[k]
+  if (fromAccent) for (const k of PRIMARY_KEYS) if (fromAccent[k]) next[k] = fromAccent[k]
+  return next
+}
+
+/** The warm-up's length in weeks: the ramp's steps (5, 10, 20, then 30 a day from week 4). */
+const WARMUP_WEEKS = 4
+
+/** "Warming up, week 2 of 4. Up to 25 a day" / the paused reason (EMAIL-198, D9 Sending inboxes). Pure. */
+export function inboxLine(i: { state: 'active' | 'paused' | 'not_started'; warmupDay: number; capToday: number; why: string | null }): string {
+  if (i.state !== 'active') return i.why ?? (i.state === 'paused' ? 'Paused.' : 'Not started yet.')
+  const cap = `Up to ${i.capToday.toLocaleString('en-US')} a day`
+  // EMAIL-223 (D9 "Warming up, week 3 of 5"): the ramp climbs by the week, so the line counts weeks.
+  const week = i.warmupDay >= 1 ? Math.floor((i.warmupDay - 1) / 7) + 1 : 0
+  return week >= 1 && week <= WARMUP_WEEKS ? `Warming up, week ${week} of ${WARMUP_WEEKS}. ${cap}` : cap
+}

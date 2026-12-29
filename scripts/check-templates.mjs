@@ -275,11 +275,12 @@ export function ancestorComposes(pagePath, read = (f) => readFileSync(f, 'utf8')
  *  layout above it, that renders a body from components/frequency/members/** composes that frame:
  *  those files ARE the design export's page anatomy (MembersBody, FqFocusPage, FqCircleShell and the
  *  per-page bodies). The console's per-page bodies (components/frequency/admin/pages/**) are the same
- *  thing for the admin pages. Verified against the import resolving to a real file in that tree, never assumed
+ *  thing for the admin pages, and the Email app's screens (components/frequency/email/**, EMAIL-190) are the
+ *  handoff canvas's own page anatomy for /spaces/<slug>/email. Verified against the import resolving to a real file in that tree, never assumed
  *  from a name. */
 export function composesMemberFrame(src, exists = existsSync) {
   const code = stripComments(src)
-  for (const m of code.matchAll(/from\s+'@\/(components\/frequency\/(?:members|admin\/pages)\/[^']+)'/g)) {
+  for (const m of code.matchAll(/from\s+'@\/(components\/frequency\/(?:members|admin\/pages|email)\/[^']+)'/g)) {
     if (['.tsx', '/index.tsx'].some((x) => exists(m[1] + x))) return true
   }
   return false

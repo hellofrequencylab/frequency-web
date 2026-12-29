@@ -78,14 +78,22 @@ export function openableItems(lib: BuildLibrary, grants: BuildGrant[], isStaff: 
   return open
 }
 
+/** Constant-time token compare, so response time does not leak how much of a guess matched (SEC-055). */
+function sameToken(a: string, b: string): boolean {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
+}
+
 /** What an invite token names, and where opening it should land. */
 export function resolveToken(lib: BuildLibrary, token: string): { scope: BuildScope; target: string; landing: string } | null {
   if (!/^[a-f0-9]{16,64}$/.test(token)) return null
-  const role = lib.roles.find((r) => r.invite_token === token)
+  const role = lib.roles.find((r) => sameToken(r.invite_token, token))
   if (role && canInvite(lib, 'role', role.slug)) return { scope: 'role', target: role.slug, landing: '/build' }
-  const cat = lib.categories.find((c) => c.invite_token === token)
+  const cat = lib.categories.find((c) => sameToken(c.invite_token, token))
   if (cat && canInvite(lib, 'category', cat.slug)) return { scope: 'category', target: cat.slug, landing: `/build#${cat.slug}` }
-  const item = lib.items.find((i) => i.invite_token === token)
+  const item = lib.items.find((i) => sameToken(i.invite_token, token))
   if (item && canInvite(lib, 'item', item.slug)) return { scope: 'item', target: item.slug, landing: item.href }
   return null
 }

@@ -5,6 +5,8 @@ export default {
   hero: 'center',
   stats: 'band',
   cta: 'band',
+  recording: 'band',
+  give: 'band',
   offerings: 'cards',
   statement: 'band',
   proof: 'stats',

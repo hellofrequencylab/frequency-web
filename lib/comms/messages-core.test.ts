@@ -44,3 +44,10 @@ describe('one inbox (EMAIL-159)', () => {
     expect(threadKind({ channel: 'email', source: 'concierge' })).toBe('question')
   })
 })
+
+describe('Messages in the Email app (EMAIL-219)', () => {
+  it('opens a thread in the app when asked', () => {
+    const rows = buildMessageRows('/x', '/y', [t('a')], [], (id) => `/spaces/cedar/email/messages/${id}`)
+    expect(rows[0].href).toBe('/spaces/cedar/email/messages/a')
+  })
+})

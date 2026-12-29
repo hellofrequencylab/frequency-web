@@ -90,3 +90,4 @@ load-soak-*.json
 
 # Built static website theme CSS pilot
 /public/_site-theme-assets/
+/.vitest-cache/

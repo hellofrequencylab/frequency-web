@@ -24,6 +24,8 @@ import {
   sanitizeSpaceEmailStyle,
   nextEmailStylePreferences,
   type SpaceEmailStyle,
+  nextEmailVoicePreferences,
+  sanitizeSpaceEmailVoice,
 } from '@/lib/spaces/email-colors'
 
 type SpacesPrefsClient = {
@@ -67,5 +69,24 @@ export async function setSpaceEmailStyle(slug: string, raw: unknown): Promise<Ac
   // Refresh the Space surfaces that read the palette so a later render reflects the change.
   revalidatePath(`/spaces/${slug}/settings/email-style`)
   revalidatePath(`/spaces/${slug}/marketing`)
+  return ok()
+}
+
+/** EMAIL-225 (D9 "Heading font" / "Sign-off"): save how this Space's emails read, at spaces.preferences.emailVoice.
+ *  Same gate as the palette: a signed-in editor of the Space (canEditProfile). Sanitized on the server. */
+export async function setSpaceEmailVoice(slug: string, raw: unknown): Promise<ActionResult> {
+  const profileId = await getMyProfileId()
+  if (!profileId) return fail('Sign in to change your emails.')
+  const space = await getVisibleSpaceBySlug(slug, profileId)
+  if (!space) return fail('Space not found.')
+  const caps = await getSpaceCapabilities(space, profileId)
+  if (!caps.canEditProfile) return fail('You do not have permission to edit this space.')
+  const voice = sanitizeSpaceEmailVoice(raw)
+  const admin = createAdminClient() as unknown as SpacesPrefsClient
+  const { data } = await admin.from('spaces').select('preferences').eq('id', space.id).maybeSingle()
+  const current = data?.preferences && typeof data.preferences === 'object' && !Array.isArray(data.preferences) ? { ...(data.preferences as Record<string, unknown>) } : {}
+  const patch = preferencesPatch(current, nextEmailVoicePreferences(current, voice))
+  if (Object.keys(patch).length > 0 && !(await patchSpacePreferences(space.id, patch))) return fail('Could not save that. Try again.')
+  revalidatePath(`/spaces/${slug}/email`, 'layout')
   return ok()
 }

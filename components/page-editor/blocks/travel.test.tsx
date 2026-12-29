@@ -211,6 +211,89 @@ describe('the Travel blocks read the Space rows', () => {
   })
 })
 
+describe('the Travel Trips page filters by month and place (LIVE-4950)', () => {
+  const three = (o: Partial<TravelLiveTrip>[] = []) => ({
+    travel: {
+      ...BAG,
+      trips: [
+        trip('coast', '2027-03-14T15:00:00', { location: 'Pacific coast', ...o[0] }),
+        trip('desert', '2027-05-02T15:00:00', { location: 'High desert', ...o[1] }),
+        trip('cove', '2027-05-20T15:00:00', { location: 'Pacific coast', ...o[2] }),
+      ],
+    },
+  })
+
+  it('offers month and place chips over three trips, with no script, on every list layout but the rail', () => {
+    for (const variant of ['timeline', 'cards', 'agenda', 'list']) {
+      const html = draw('TravelTrips', { variant }, three())
+      expect(html, variant).toContain('<legend>When</legend>')
+      expect(html, variant).toContain('<legend>Where</legend>')
+      expect(html, variant).toContain('Mar 2027')
+      expect(html, variant).toContain('May 2027')
+      expect(html, variant).toContain('High desert')
+      expect(html, variant).toContain('type="radio"')
+      expect(html, variant).toContain(':has(')
+      expect(html, variant).not.toContain('<script')
+      expect(html, variant).not.toContain('\u2014')
+    }
+    expect(draw('TravelTrips', { variant: 'rail' }, three())).not.toContain('<legend>')
+  })
+
+  it('tags every trip with its month, its place and the pair', () => {
+    const html = draw('TravelTrips', { variant: 'cards' }, three())
+    expect(html).toContain('data-fk="m-mar-2027 p-pacific-coast mp-mar-2027--pacific-coast"')
+    expect(html).toContain('data-fk="m-may-2027 p-high-desert mp-may-2027--high-desert"')
+    expect(html.match(/class="tv-fitem"/g)?.length).toBe(3)
+  })
+
+  it('offers no filter under three trips, for one value, or under the featured trip', () => {
+    expect(draw('TravelTrips', { variant: 'cards' }, FULL)).not.toContain('<legend>')
+    const oneMonth = draw('TravelTrips', { variant: 'cards' }, three([{ startsAt: '2027-05-01T15:00:00' }, {}, {}]))
+    expect(oneMonth).not.toContain('<legend>When</legend>')
+    expect(oneMonth).toContain('<legend>Where</legend>')
+    expect(draw('TravelTrips', { variant: 'cards', afterFeatured: true }, three())).not.toContain('<legend>')
+  })
+
+  it('shows the empty note only for a month and place no trip shares', () => {
+    const html = draw('TravelTrips', { variant: 'timeline' }, three())
+    expect(html).toContain('No trips match both.')
+    // Mar 2027 (month 1) has no High desert (place 1, A to Z) trip, so that pair alone turns the note on.
+    expect(html).toMatch(/-m-1:checked\):has\(#[a-zA-Z0-9]+-p-1:checked\) \.tv-fempty\{display:block\}/)
+    expect(html).not.toMatch(/-m-2:checked\):has\(#[a-zA-Z0-9]+-p-1:checked\) \.tv-fempty/)
+  })
+})
+
+// LIVE-4910: a trip's own page. On a Travel site with the kit's trip page, a trip card opens the site's own `/events/<slug>`,
+// and that page (the bag's `focus`) leads every "the trip" block with the trip in the address.
+describe('one page per trip', () => {
+  const withTrip = { ...links, pages: [...links.pages, 'trip'] }
+  const drawOn = (type: string, props: Record<string, unknown>, space: Record<string, unknown>, l: typeof links) => {
+    const c = cfg(type)
+    return renderToStaticMarkup(<>{c.render({ ...c.defaultProps, id: 'x', ...props, puck: { metadata: { links: l, space } } })}</>)
+  }
+
+  it('links an upcoming trip card to the site trip page only when the site has one', () => {
+    expect(drawOn('TravelTrips', { variant: 'cards' }, FULL, withTrip)).toContain('href="/events/coast"')
+    expect(drawOn('TravelTrips', { variant: 'cards' }, FULL, links)).toContain('href="https://frequency.example/events/coast"')
+    // Off the site's host (the /sites path) item pages are not served, so the card keeps Frequency's event page.
+    expect(drawOn('TravelTrips', { variant: 'cards' }, FULL, { ...withTrip, siteBase: '/sites/slowcoast' })).toContain('href="https://frequency.example/events/coast"')
+  })
+
+  it('keeps a past trip on the plain event page', () => {
+    expect(drawOn('TravelPastTrips', {}, FULL, withTrip)).not.toContain('href="/events/coast26"')
+  })
+
+  it('leads with the trip in the address on its own page, and with the next trip anywhere else', () => {
+    const focused = { ...FULL, travel: { ...BAG, focus: 'desert' } }
+    const hero = drawOn('TravelHero', { variant: 'trip' }, focused, withTrip)
+    expect(hero).toContain('Trip desert')
+    expect(hero).not.toContain('Trip coast')
+    expect(drawOn('TravelHero', { variant: 'trip' }, FULL, withTrip)).toContain('Trip coast')
+    // A focus that is not an upcoming trip changes nothing.
+    expect(drawOn('TravelHero', { variant: 'trip' }, { ...FULL, travel: { ...BAG, focus: 'nope' } }, withTrip)).toContain('Trip coast')
+  })
+})
+
 describe('the Travel kit sheet', () => {
   it('loads after the tokens, under the theme marker on a site and the editor marker on the canvas', () => {
     expect(TRAVEL_CSS.endsWith(TRAVEL_KIT_CSS)).toBe(true)

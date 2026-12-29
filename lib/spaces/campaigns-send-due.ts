@@ -39,6 +39,7 @@ import { campaignCarriesFrequencyFooter } from '@/lib/spaces/campaign-footer'
 import { spaceEmailBrand } from '@/lib/spaces/email-colors'
 import { renderCampaignHtml, type CampaignHtmlOptions } from '@/lib/spaces/campaign-html'
 import { notReachedNote } from './send-limit-note'
+import { compileBlockCampaign } from '@/lib/spaces/block-campaign'
 
 /** What one scheduled-send pass reports. */
 interface SendDueResult {
@@ -58,6 +59,8 @@ interface DueCampaignRow {
   space_id: string | null
   subject: string
   body: string | null
+  /** EMAIL-193: a designed email's blocks (its plain body is empty). */
+  block_json?: unknown
   audience_filter: unknown
   topic: string | null
   /** 'scheduled' (a fresh claim) or 'sending' (a stale lease being re-claimed, scan2 L6-10). */
@@ -120,7 +123,7 @@ export async function sendDueCampaigns(
   // before the column existed) is never matched by `lt`, so a pre-lease stranded row is left alone.
   const { data: dueRows, error: dueErr } = await db
     .from('campaigns')
-    .select('id, space_id, subject, body, audience_filter, topic, status, preheader')
+    .select('id, space_id, subject, body, audience_filter, topic, status, preheader, block_json')
     .or(`status.eq.scheduled,and(status.eq.sending,sending_started_at.lt.${staleBefore})`)
     .lte('scheduled_for', nowIso)
     .order('scheduled_for', { ascending: true })
@@ -265,16 +268,25 @@ export async function sendDueCampaigns(
           continue
         }
       }
+      // EMAIL-193: a designed email (blocks, empty plain body) compiles its blocks; an older plain one renders its
+      // words as before. Both go through the same system seam with every gate.
+      const brand = await spaceSendBrand(row.space_id)
+      const { look } = { look: await campaignLook(db, row.id) }
+      const designed = !(row.body ?? '').trim() && row.block_json
+        ? await compileBlockCampaign({ blockJson: row.block_json, subject: row.subject, preheader: row.preheader ?? '', brand: brand.brand, sentWithFrequency: brand.sentWithFrequency, look })
+        : null
+      if (!(row.body ?? '').trim() && !designed) {
+        await stampStatus(db, row.id, lease, 'failed', 'This email has nothing in it to send.')
+        failed++
+        continue
+      }
       const res = await sendSpaceCampaignSystem(row.space_id, {
         campaignId: row.id,
-        subject: row.subject,
-        html: renderCampaignHtml(row.body ?? '', {
-          ...(await spaceSendBrand(row.space_id)),
-          preheader: row.preheader ?? '',
-          look: await campaignLook(db, row.id),
-        }),
+        subject: designed?.subject ?? row.subject,
+        html: designed?.html ?? renderCampaignHtml(row.body ?? '', { ...brand, preheader: row.preheader ?? '', look }),
         topic: plan.topic,
         recipients,
+        ...(designed ? { mergeTags: true } : {}),
       })
       if (isError(res)) {
         await stampStatus(db, row.id, lease, 'failed', res.error)

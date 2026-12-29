@@ -11,11 +11,13 @@ import type { Config, Data, Metadata } from '@/lib/page-editor/types'
 import { addBlock, buildOutline, derivePickerGroups, findBlockDeep, moveBlockTo, nudgeBlock, removeBlockDeep, updateBlockPropsDeep, type OutlineNode } from '@/components/page-editor/mobile/data-ops'
 import { websiteCoachingQuestions, type WebsiteCoachingPromptId } from '@/lib/sites/editor/coaching'
 import { inlineFieldValue } from '@/lib/sites/editor/inline-edit'
-import { flattenLayers, layerColumnTarget, layerTabStop, planLayerKey, LAYER_KEYSHORTCUTS } from '@/lib/sites/editor/layer-focus'
+import { flattenLayers, layerColumnTarget, layerSectionTarget, layerTabStop, planLayerKey, LAYER_KEYSHORTCUTS } from '@/lib/sites/editor/layer-focus'
 import { layerDropAttrs, type LayerDropTarget } from '@/lib/sites/editor/layer-touch'
+import type { SiteHasRows } from '@/lib/sites/site-functions'
 import { useLayerTouchDrag } from '@/lib/builder/use-layer-touch-drag'
 import { resetDocumentPlacements, sectionDeviceLayout } from '@/lib/sites/editor/layout'
 import { pendingChangeLabels, publishChecks } from '@/lib/sites/editor/publish-checks'
+import { packChangeLine, swapPackItems, type PackChange } from '@/lib/theme-packs/packs'
 import { websiteThemeVars, WEBSITE_TOKEN_CSS } from '@/lib/sites/editor/theme'
 import { WEBSITE_PAGE_TEMPLATES, websiteTemplateSections } from '@/lib/sites/editor/templates'
 import { KitLibrary, starterKits } from './kit-library'
@@ -29,7 +31,8 @@ import { ThemeDraftsPanel } from './theme-drafts-panel'
 import { THEME_DRAFT_NAME, activeThemeDraftId, addThemeDraft, draftDials, draftLook, liveThemeDraftId, removeThemeDraft, renameThemeDraft, switchThemeDraft, themeDrafts } from '@/lib/sites/editor/theme-drafts'
 import type { KitChanges } from '@/lib/sites/kits/apply'
 import type { KitApplyMode, KitNiche } from '@/lib/sites/kits/types'
-import { editorBlockMeta, editorPickerGroups, VERA_SUGGESTIONS } from '@/lib/sites/editor/block-meta'
+import { editorBlockMeta, VERA_SUGGESTIONS } from '@/lib/sites/editor/block-meta'
+import { addablePresets, addPanelTabs, infographicRow, type AddTab } from '@/lib/sites/editor/add-panel'
 import { slotPanelModel } from '@/lib/sites/editor/slot-panel'
 import { readSlots } from '@/lib/spaces/content-slots'
 import { SlotsPanel } from './slots-panel'
@@ -57,6 +60,8 @@ const OwnThisThemeButton = dynamic(() => import('@/components/themes/own-this-th
 import type { FieldFocus } from '@/lib/sites/editor/field-sync'
 import type { BlockCoaching } from '@/lib/ai/vera/block-coach'
 import { WebsiteInspector, WebsiteChromeInspector } from './inspector'
+import { KitSectionInspector } from './kit-section-inspector'
+import { isKitSectionKey, kitSectionLabel } from '@/lib/sites/theme-sections'
 import { SiteMenuEditor } from '@/components/spaces/site-menu-editor'
 import { VeraDock, VeraLayoutProposal } from './vera-dock'
 import { websiteVeraFacts, type WebsiteVeraFacts } from '@/lib/sites/editor/vera-guide'
@@ -123,6 +128,8 @@ export interface WebsiteEditorShellProps {
   /** Vera's questions-only block coach for the selected section (LIVE-4636, PROG-E8). Present only while EDITOR_CANVAS
    *  is on; absent, the inspector draws no coach at all. The server reads the block's fields from its type. */
   onCoach?: (input: { trigger: 'block-created' | 'asked'; blockType: string; values: Readonly<Partial<Record<string, string | boolean>>> }) => Promise<BlockCoaching | null>
+  /** Vera lays out pasted notes as one infographic (LIVE-4947, ADR-2049); present only when SITE_VERA_INFOGRAPHIC_ENABLED is on. */
+  onDraftInfographic?: (notes: string) => Promise<{ type: string; props: Record<string, unknown>; cleared: number } | { error: string }>
 }
 /** What the shortcut handler reads: a React key event (DAWN's root onKeyDown) or the document's (Frequency). */
 type KeyLike = Pick<globalThis.KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'target' | 'preventDefault'>
@@ -191,7 +198,7 @@ function Icon({ label, hint, children, className = '', ...props }: { label: stri
   return <button type="button" className={k(`we-icon ${className}`)} aria-label={label} title={hint ?? label} {...props}>{children}</button>
 }
 
-export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author, initial, config, metadata, live, links, origin, onSave, onPropose, onLayout, onPresence, siteStyle, defaultAccent, onStyle, fontClass, domain, firstOpen = false, onTokenRequest, spaceSlug, claimedThemes, spaceId, onCoach }: WebsiteEditorShellProps) {
+export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author, initial, config, metadata, live, links, origin, onSave, onPropose, onLayout, onPresence, siteStyle, defaultAccent, onStyle, fontClass, domain, firstOpen = false, onTokenRequest, spaceSlug, claimedThemes, spaceId, onCoach, onDraftInfographic }: WebsiteEditorShellProps) {
   // PRIVATE THEMES: the shared catalog's public themes, plus this Space's own private ones (lib/theme/site-style.ts). Named as
   // the catalog list it stands in for, so every picker below still reads the one shared list.
   const SITE_THEMES = themesForSpace(spaceSlug, claimedThemes)
@@ -266,6 +273,9 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const [pageMenu, setPageMenu] = useState(false)
   const [modal, setModal] = useState<'publish' | 'templates' | 'insert' | 'delete-page' | 'menu' | 'theme' | 'layouts' | null>(null)
   const [filter, setFilter] = useState('')
+  const [addTab, setAddTab] = useState<AddTab>('Sections')
+  const [igNotes, setIgNotes] = useState('')
+  const [igBusy, setIgBusy] = useState(false)
   // PICK YOUR LOOK (LIVE-2043): a website that has never been saved or published (the page says so: `firstOpen`) opens on the first-pick sheet. A skip
   // or an open marks it seen on this browser, and any pick saves the draft, so it does not come back.
   const firstPickKey = `fq-first-pick:${host}`
@@ -398,6 +408,9 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const accentValue = String(canvasVars['--th-accent' as keyof React.CSSProperties])
   const colorInputValue = /^#[0-9a-f]{3}$/i.test(accentValue) ? `#${accentValue.slice(1).split('').map((part) => part + part).join('')}` : accentValue
   const selected = selectedId ? findBlockDeep(page.doc, config, selectedId) : null
+  /** The home page's document: placements on a private theme kit's sections live there (LIVE-4638). */
+  const kitDoc = (draft.pages.find((p) => p.slug === 'home') ?? page).doc
+  const kitSelected = isKitSectionKey(selectedId) ? selectedId : null
   const activeEl = pickedEl && pickedEl.blockId === selectedId ? pickedEl.name : null
   const railEls = layerEls && layerEls.blockId === selectedId ? layerEls.list : []
   // Canvas → rail (LIVE-2678): the row of what was picked, the element or else its section, scrolls into view in Layers.
@@ -413,6 +426,11 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const [layerFocus, setLayerFocus] = useState<string | null>(null)
   const layerStop = layerFocus && layerRows.some((row) => row.id === layerFocus) ? layerFocus : layerTabStop(layerRows, selectedId)
   const groups = useMemo(() => derivePickerGroups(config, page.doc, 'website', canvasTheme), [page.doc, config, canvasTheme])
+  // The Add panel's tabs (ADR-1739 L2): the same palette, sorted by what the owner wants to add, plus the theme's
+  // ready-made infographic sets. Presets read the site theme id (the pack keys), the one being tried on first.
+  const addTabs = useMemo(() => addPanelTabs(config, groups), [config, groups])
+  const addPresets = useMemo(() => addablePresets(tryId ?? lookStyle.theme, addTabs), [tryId, lookStyle.theme, addTabs])
+  const shownAddTab = addTabs.some((t) => t.tab === addTab) ? addTab : addTabs[0]?.tab
   const activeComments = page.comments.filter((c) => !c.resolved)
   const changedPages = draft.pages.filter((p) => {
     const published = persisted.published?.pages.find((b) => b.slug === p.slug)
@@ -451,11 +469,13 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     document.addEventListener('focusout', end)
     return () => document.removeEventListener('focusout', end)
   }, [])
+  /** A block type's defaults and field keys, for a theme switch that swaps a theme-only piece to its fallback. */
+  const packDefaults = (type: string) => { const c = config.components[type]; return c ? { props: { ...(c.defaultProps ?? {}) }, keys: Object.keys(c.fields ?? {}) } : null }
   const blockName = (id: string | null | undefined, doc = page.doc) => { const type = id ? findBlockDeep(doc, config, id)?.type : undefined; return type ? config.components[type]?.label ?? type : 'Section' }
   /** The snapshot with this page's document replaced: stale layout positions and comments on removed blocks drop out. */
   function withPageDoc(snapshot: WebsiteSnapshot, doc: Data): WebsiteSnapshot {
     const layout = doc.root.props?.websiteLayout
-    if (layout && typeof layout === 'object') doc = { ...doc, root: { ...doc.root, props: { ...doc.root.props, websiteLayout: Object.fromEntries(Object.entries(layout).filter(([id]) => !!findBlockDeep(doc, config, id))) } } }
+    if (layout && typeof layout === 'object') doc = { ...doc, root: { ...doc.root, props: { ...doc.root.props, websiteLayout: Object.fromEntries(Object.entries(layout).filter(([id]) => isKitSectionKey(id) || !!findBlockDeep(doc, config, id))) } } }
     return { ...snapshot, pages: snapshot.pages.map((p) => p.slug === page.slug ? { ...p, doc, comments: p.comments.filter((comment) => !!findBlockDeep(doc, config, comment.blockId)) } : p) }
   }
   function updateDoc(doc: Data, meta?: { label?: string; burst?: string }) { commit(withPageDoc(latest.current, doc), meta) }
@@ -465,6 +485,11 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     const type = target ? findBlockDeep(target.doc, config, id)?.type : undefined
     commit({ ...current, pages: current.pages.map((p) => p.slug === page.slug ? { ...p, doc: updateSectionDisplay(p.doc, id, device, value) } : p) }, { label: `Styled ${type ? config.components[type]?.label ?? type : 'section'}`, burst: typing ? `display:${id}` : undefined })
   }, [page.slug, device, commit, config])
+  /** A private theme kit's section (LIVE-4638): its per-device layout lives on the home page, whichever page is open. */
+  const updateKitDisplay = useCallback((key: string, value: SectionDisplay | null) => {
+    const current = latest.current
+    commit({ ...current, pages: current.pages.map((p) => p.slug === 'home' ? { ...p, doc: updateSectionDisplay(p.doc, key, device, value) } : p) }, { label: `Moved ${kitSectionLabel(key)}` })
+  }, [device, commit])
   /** Frequency: write a section's per-device visibility, or its all-device tone / width / anchor. */
   function updateSection(id: string, change: (doc: Data) => Data, label: string) {
     commit({ ...latest.current, pages: latest.current.pages.map((p) => p.slug === page.slug ? { ...p, doc: change(p.doc) } : p) }, { label })
@@ -547,6 +572,41 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     const doc = at === null ? added.data : moveBlockTo(added.data, config, added.id, { parentId: null, slotKey: null, index: at })
     updateDoc(doc, { label: `Added ${config.components[type]?.label ?? type}` }); select(added.id); setCreatedId(added.id); setModal(null); setInsertAt(null); if (FQ_EDITOR) { setTab('Layers'); say(`${config.components[type]?.label ?? type} added`) }
   }
+  /** A ready-made set (a theme pack preset): its blocks go in together, in order, at the insert point, as one undo step. */
+  /** Vera's infographic draft (LIVE-4947): a new section with her layout of the owner's notes, one undo step. Numbers she
+   *  could not find in the notes arrive empty, so the figure shows "needs a number" and Publish waits for them. */
+  async function draftInfographic() {
+    if (!onDraftInfographic || igBusy) return
+    setIgBusy(true)
+    const result = await onDraftInfographic(igNotes).catch(() => ({ error: 'Vera could not lay that out just now.' }))
+    setIgBusy(false)
+    if ('error' in result) { say(result.error); return }
+    const added = addBlock(page.doc, config, result.type)
+    if (!added.id) { say('That kind is at its limit on this page.'); return }
+    const filled = { ...added.data, content: added.data.content.map((block) => (block.props.id === added.id ? { ...block, props: { ...block.props, ...result.props, id: added.id } } : block)) }
+    const selectedIndex = selectedId ? page.doc.content.findIndex((block) => block.props.id === selectedId) : -1
+    const at = insertAt ?? (FQ_EDITOR && selectedIndex >= 0 ? selectedIndex + 1 : null)
+    const doc = at === null ? filled : moveBlockTo(filled, config, added.id, { parentId: null, slotKey: null, index: at })
+    updateDoc(doc, { label: 'Added Vera\'s infographic' }); select(added.id); setCreatedId(added.id); setInsertAt(null); setIgNotes('')
+    if (FQ_EDITOR) setTab('Layers')
+    say(result.cleared ? `Vera laid it out. ${result.cleared} ${result.cleared === 1 ? 'number was' : 'numbers were'} not in your notes, so ${result.cleared === 1 ? 'it is' : 'they are'} left for you to fill.` : 'Vera laid it out from your words. Check it over before you publish.')
+  }
+  function pickPreset(preset: { label: string; types: string[] }) {
+    const selectedIndex = selectedId ? page.doc.content.findIndex((block) => block.props.id === selectedId) : -1
+    let at = insertAt ?? (FQ_EDITOR && selectedIndex >= 0 ? selectedIndex + 1 : null)
+    let doc = page.doc
+    const ids: string[] = []
+    for (const type of preset.types) {
+      const added = addBlock(doc, config, type)
+      if (!added.id) continue
+      doc = at === null ? added.data : moveBlockTo(added.data, config, added.id, { parentId: null, slotKey: null, index: at })
+      if (at !== null) at += 1
+      ids.push(added.id)
+    }
+    if (!ids.length) return
+    updateDoc(doc, { label: `Added ${preset.label}` }); select(ids[0]); setCreatedId(ids[0]); setModal(null); setInsertAt(null)
+    if (FQ_EDITOR) { setTab('Layers'); say(`${preset.label} added: ${ids.length} ${ids.length === 1 ? 'section' : 'sections'}. Fill in the numbers before you publish.`) }
+  }
   function action(id: string, kind: 'up' | 'down' | 'copy' | 'comment' | 'delete' | 'hide') {
     if (kind === 'comment') { setSelectedId(id); setPanel('comments'); openRight(); return }
     if (kind === 'hide') { const display = sectionDeviceLayout(page.doc, id, device); updateDisplay(id, { ...display, hidden: !display.hidden }); return }
@@ -608,9 +668,17 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   function pickTheme(t: (typeof SITE_THEME_DEFS)[number]) {
     const theme = EDITOR_THEME[t.id]
     if (theme === draft.theme) return
-    // DRAFT ONLY: the live site keeps its theme until this draft is published.
-    commit({ ...draft, theme, look: undefined, pages: draft.pages.map((item) => ({ ...item, doc: resetDocumentPlacements(item.doc) })) }, { label: 'Theme' })
-    say('Theme changed in this draft')
+    // DRAFT ONLY: the live site keeps its theme until this draft is published. Theme-only pieces of another theme's
+    // element pack swap to their fallbacks in the same undo step, and the message lists them (ADR-1739 rule 4).
+    const changes: PackChange[] = []
+    const pages = draft.pages.map((item) => {
+      const swapped = swapPackItems(item.doc, t.id, packDefaults)
+      changes.push(...swapped.changes)
+      return { ...item, doc: resetDocumentPlacements(swapped.doc) }
+    })
+    commit({ ...draft, theme, look: undefined, pages }, { label: 'Theme' })
+    const line = packChangeLine(changes, (type) => config.components[type]?.label ?? type)
+    say(line ? `Theme changed in this draft. ${line}` : 'Theme changed in this draft')
   }
   /** One global style on the ACTIVE draft. It is saved with the draft and goes live when the draft is published. */
   function setLook(key: SiteLookKey, value: string | null) {
@@ -655,7 +723,8 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     const [{ loadKit }, { applyKit }] = await Promise.all([import('@/lib/sites/kits/registry'), import('@/lib/sites/kits/apply')])
     const kit = await loadKit(id)
     if (!kit) return 'That kit could not be loaded. Try again.'
-    const result = applyKit(latest.current, kit, mode, (type) => config.components[type]?.defaultProps as Record<string, unknown> | undefined)
+    // The Space's features (LIVE-4934): a kit leaves out the sections for rows the Space does not have yet.
+    const result = applyKit(latest.current, kit, mode, (type) => config.components[type]?.defaultProps as Record<string, unknown> | undefined, metadata?.siteHas as SiteHasRows | undefined)
     if (!result.ok) return result.error
     const themeChanged = kit.theme !== latest.current.theme
     commit(themeChanged ? { ...result.snapshot, look: undefined, pages: result.snapshot.pages.map((item) => ({ ...item, doc: resetDocumentPlacements(item.doc) })) } : result.snapshot, { label: `Applied the ${kit.label} kit` })
@@ -842,7 +911,12 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     const plan = planLayerKey(layerRows, id, Number(row.dataset.layerDepth) || 0, event)
     if (!plan) return
     event.preventDefault()
-    if (plan.kind === 'move') updateDoc(nudgeBlock(page.doc, config, id, plan.direction), { label: 'Reordered sections' })
+    if (plan.kind === 'move') {
+      // Past the first or last place of its column, a block crosses into the next section with columns (LIVE-4930).
+      const across = layerSectionTarget(outline, id, plan.direction)
+      if (across) { updateDoc(moveBlockTo(page.doc, config, id, across), { label: 'Moved to another section' }); requestAnimationFrame(() => focusLayer(row, id)) }
+      else updateDoc(nudgeBlock(page.doc, config, id, plan.direction), { label: 'Reordered sections' })
+    }
     else if (plan.kind === 'column') { const target = layerColumnTarget(outline, id, plan.direction); if (target) { updateDoc(moveBlockTo(page.doc, config, id, target), { label: 'Moved to another column' }); requestAnimationFrame(() => focusLayer(row, id)) } }
     else if (plan.kind === 'focus') focusLayer(row, plan.id)
     else { action(id, plan.shortcut); const next = plan.refocus; if (next) { setLayerFocus(next); requestAnimationFrame(() => focusLayer(row, next)) } }
@@ -867,10 +941,21 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
       {node.slots.map((slot) => { const dropKey = `${node.id}:${slot.key}`; return <div key={slot.key}><span {...layerDropAttrs(dropKey, { parentId: node.id, slotKey: slot.key, index: slot.children.length })} className={`${k('we-layer-slot')}${dropId === dropKey ? ' we-layer-drop' : ''}`} style={{ paddingLeft: 24 + depth * 14 }} onDragOver={(event) => { event.preventDefault(); event.stopPropagation(); if (dropId !== dropKey) setDropId(dropKey) }} onDragLeave={() => setDropId(null)} onDrop={(event) => dropIntoSlot(event, node.id, slot.key, slot.children.length)}>{slot.label}{slot.children.length === 0 && <small className="we-layer-empty"> · Empty. Drag a block here.</small>}</span>{renderLayers(slot.children, node.id, slot.key, depth + 1)}</div> })}
     </div>)
   }
+  const blockTile = (c: (typeof groups)[number]['items'][number]) => {
+    const ig = infographicRow(c.type)
+    return ig
+      ? <button key={c.type} type="button" className="row" disabled={c.disabled} title={c.disabled ? c.reason : undefined} onClick={() => pickBlock(c.type)}><span className="ic"><FqIcon name={ig.icon} /></span><span className="t">{ig.label}<small>{ig.line}</small></span></button>
+      : <button key={c.type} type="button" className="blk" disabled={c.disabled} title={c.disabled ? c.reason : undefined} onClick={() => pickBlock(c.type)}><span className="th" aria-hidden><i className="a s" /><i className="w" /><i /></span>{c.label.replace(' (all themes)', '')}<small>{editorBlockMeta(config, c.type).live ? 'From your Space' : 'Editable'}</small></button>
+  }
   const palette = FQ_EDITOR ? <>
     <label className="search"><FqIcon name="search" /><span className="sr-only">Search blocks</span><Input placeholder="Search blocks" value={filter} onChange={(e) => setFilter(e.target.value)} /></label>
     {insertAt !== null && <div className="note">Adding at position <b>{insertAt + 1}</b>. Pick a block.</div>}
-    {editorPickerGroups(config, groups).map((group) => { const items = group.items.filter((c) => c.label.toLowerCase().includes(filter.toLowerCase())); return items.length ? <div key={group.key}><div className="cap">{group.title}</div><div className="blocks">{items.map((c) => <button key={c.type} type="button" className="blk" disabled={c.disabled} title={c.disabled ? c.reason : undefined} onClick={() => pickBlock(c.type)}><span className="th" aria-hidden><i className="a s" /><i className="w" /><i /></span>{c.label.replace(' (all themes)', '')}<small>{editorBlockMeta(config, c.type).live ? 'From your Space' : 'Editable'}</small></button>)}</div></div> : null })}
+    {!filter && addTabs.length > 1 && <div className="seg wrap" role="tablist" aria-label="What to add">{addTabs.map(({ tab: t }) => <button type="button" role="tab" key={t} aria-selected={shownAddTab === t} className={on(shownAddTab === t).trim() || undefined} onClick={() => setAddTab(t)}>{t}</button>)}</div>}
+    {addTabs.filter((t) => filter || t.tab === shownAddTab).map((t) => <div key={t.tab} role={filter ? undefined : 'tabpanel'} aria-label={filter ? undefined : t.tab}>
+      {!filter && t.tab === 'Infographics' && onDraftInfographic && <div className="note"><b>Draft one from your words</b><p>Paste your notes and numbers. Vera picks a chart and lays them out. Any number not in your notes is left for you to fill.</p><Textarea aria-label="Your notes for Vera" rows={4} maxLength={4000} value={igNotes} onChange={(e) => setIgNotes(e.target.value)} placeholder={'We held 48 gatherings this year\n312 people came\n9 Circles meet every week'} /><button type="button" className="row" disabled={igBusy || igNotes.trim().length < 12} onClick={() => void draftInfographic()}><span className="ic"><FqIcon name="vera" /></span><span className="t">{igBusy ? 'Vera is laying it out' : 'Lay it out'}</span></button></div>}
+      {!filter && t.tab === 'Infographics' && addPresets.length > 0 && <div><div className="cap">Ready-made sets</div>{addPresets.map((p) => <button key={p.id} type="button" className="row" onClick={() => pickPreset(p)}><span className="ic"><FqIcon name="layers" /></span><span className="t">{p.label}<small>{p.types.map((type) => infographicRow(type)?.label ?? type).join(', ')}</small></span></button>)}</div>}
+      {t.groups.map((group) => { const items = group.items.filter((c) => c.label.toLowerCase().includes(filter.toLowerCase())); return items.length ? <div key={group.key}><div className="cap">{group.title}</div>{items.some((c) => infographicRow(c.type)) ? items.map(blockTile) : <div className="blocks">{items.map(blockTile)}</div>}</div> : null })}
+    </div>)}
   </> : <>
     <label className="we-field"><span className="sr-only">Filter sections</span><Input variant="seamless" className="we-search" placeholder="Type to filter sections" value={filter} onChange={(e) => setFilter(e.target.value)} /></label>
     {groups.map((group) => <div key={group.key}><div className="we-caption">{group.title}</div>{group.items.filter((c) => c.label.toLowerCase().includes(filter.toLowerCase())).map((c) => <button key={c.type} type="button" className="we-row" disabled={c.disabled} onClick={() => pickBlock(c.type)}><span>{/^(Space|Live)/.test(c.type) ? <Radio size={16} /> : <Plus size={16} />}</span><span>{c.label}</span></button>)}</div>)}
@@ -1025,7 +1110,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const shownTab: InspectorTab = panel === 'comments' ? 'notes' : inspectorTab === 'notes' ? 'content' : inspectorTab
   const inspectorBody = <>
     {!!error && <div className={k('we-error')} role="alert">{error}{status === 'error' && <button type="button" className={k('we-row')} onClick={() => void save()}>Retry save</button>}{status === 'conflict' && <button type="button" className={k('we-row')} onClick={() => window.location.reload()}>Reload newer draft</button>}</div>}
-    {panel === 'inspect' && (selected ? <WebsiteInspector key={`${page.slug}:${selectedId}`} part={FQ_EDITOR ? (shownTab === 'notes' ? 'content' : shownTab) : undefined} tab={FQ_EDITOR ? undefined : inspTab} metadata={metadata} sourceSettingsHref={`${origin}/spaces/${links.slug}/settings/${selected.type === 'SpaceOfferings' || selected.props.source === 'offerings' ? 'offerings' : /Events/.test(selected.type) || selected.props.source === 'events' ? 'calendar' : selected.props.source === 'memberships' ? 'memberships' : selected.props.source === 'tickets' ? 'tickets' : ''}`} config={config} block={selected} doc={page.doc} device={device} element={activeEl ? { name: activeEl, label: railEls.find((el) => el.name === activeEl)?.label ?? activeEl } : null} focus={textSelection && textSelection.blockId === selectedId ? { field: textSelection.field, path: textSelection.path } : activeEl ? elementFocus(activeEl) : null} onFieldFocus={(focus) => setFieldFocus(focus && selectedId ? { blockId: selectedId, ...focus } : null)} onChange={(props) => editProps(selectedId!, props, true)} onDisplay={(value) => updateDisplay(selectedId!, value, true)} coach={onCoach && selectedId ? <VeraBlockCoach key={selectedId} title={config.components[selected.type]?.label ?? selected.type} values={coachValues(selected.props)} fresh={selectedId === createdId} ask={({ trigger, values }) => onCoach({ trigger, blockType: selected.type, values })} /> : undefined} {...(FQ_EDITOR ? { live: editorBlockMeta(config, selected.type).live, visibility: sectionVisibility(page.doc, selectedId!), onVisibility: (target: Device, visible: boolean) => setVisible(selectedId!, target, visible), onBase: (patch: Pick<SectionDisplay, 'tone' | 'width' | 'anchor'>) => updateSection(selectedId!, (doc) => patchSectionBase(doc, selectedId!, patch), `Styled ${blockName(selectedId)}`) } : {})} />  : <div className="we-empty"><span className="we-orb lg" aria-hidden /><strong>Nothing selected</strong><span>Click any section on the page, or pick one in Layers. Double-click text to edit it, and press / to add a section.</span></div>)}
+    {kitSelected && panel === 'inspect' ? <KitSectionInspector key={`${kitSelected}:${device}`} sectionKey={kitSelected} doc={kitDoc} device={device} elements={railEls} element={activeEl} onPick={(name) => pickLayerElement(kitSelected, name)} onDisplay={(value) => updateKitDisplay(kitSelected, value)} /> : <>{panel === 'inspect' && (selected ? <WebsiteInspector key={`${page.slug}:${selectedId}`} part={FQ_EDITOR ? (shownTab === 'notes' ? 'content' : shownTab) : undefined} tab={FQ_EDITOR ? undefined : inspTab} metadata={metadata} sourceSettingsHref={`${origin}/spaces/${links.slug}/settings/${selected.type === 'SpaceOfferings' || selected.props.source === 'offerings' ? 'offerings' : /Events/.test(selected.type) || selected.props.source === 'events' ? 'calendar' : selected.props.source === 'memberships' ? 'memberships' : selected.props.source === 'tickets' ? 'tickets' : ''}`} config={config} block={selected} doc={page.doc} device={device} element={activeEl ? { name: activeEl, label: railEls.find((el) => el.name === activeEl)?.label ?? activeEl } : null} focus={textSelection && textSelection.blockId === selectedId ? { field: textSelection.field, path: textSelection.path } : activeEl ? elementFocus(activeEl) : null} onFieldFocus={(focus) => setFieldFocus(focus && selectedId ? { blockId: selectedId, ...focus } : null)} onChange={(props) => editProps(selectedId!, props, true)} onDisplay={(value) => updateDisplay(selectedId!, value, true)} coach={onCoach && selectedId ? <VeraBlockCoach key={selectedId} title={config.components[selected.type]?.label ?? selected.type} values={coachValues(selected.props)} fresh={selectedId === createdId} ask={({ trigger, values }) => onCoach({ trigger, blockType: selected.type, values })} /> : undefined} {...(FQ_EDITOR ? { live: editorBlockMeta(config, selected.type).live, visibility: sectionVisibility(page.doc, selectedId!), onVisibility: (target: Device, visible: boolean) => setVisible(selectedId!, target, visible), onBase: (patch: Pick<SectionDisplay, 'tone' | 'width' | 'anchor'>) => updateSection(selectedId!, (doc) => patchSectionBase(doc, selectedId!, patch), `Styled ${blockName(selectedId)}`) } : {})} />  : <div className="we-empty"><span className="we-orb lg" aria-hidden /><strong>Nothing selected</strong><span>Click any section on the page, or pick one in Layers. Double-click text to edit it, and press / to add a section.</span></div>)}</>}
     {(panel === 'header' || panel === 'footer') && <WebsiteChromeInspector area={panel} chrome={draft.chrome} defaults={chromeDefaults} sourceSettingsHref={`${origin}/spaces/${links.slug}/settings`} onChange={(chrome) => commit({ ...draft, chrome }, { label: panel === 'header' ? 'Edited header' : 'Edited footer' })} onTheme={() => { setTab('Theme'); setLeft(true) }} onPages={() => { setTab('Pages'); setLeft(true) }} onMenu={() => setModal('menu')} />}
     {panel === 'page' && <><label className={k('we-field')}>Page name<Input variant="seamless" key={`${page.slug}:${page.label}`} defaultValue={page.label} maxLength={80} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); if (event.key === 'Escape') { event.currentTarget.value = page.label; event.currentTarget.blur() } }} onBlur={(event) => { if (event.target.value.trim()) commit({ ...draft, pages: draft.pages.map((item) => item.slug === page.slug ? { ...item, label: event.target.value } : item) }, { label: 'Renamed page' }) }} /></label><p className={k('we-note')}>Changing the name updates navigation. The page address stays the same.</p>
       {/* A THEME PER PAGE (LIVE-699): the shared site style's per-page override, live at once like the theme. */}
@@ -1111,7 +1196,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
         </aside>
         <main className="stage" data-device={device} aria-label="Website editor canvas" style={{ ['--pe-zoom' as string]: preview ? 1 : zoom / 100 }}>
           {ghostBanner}
-          <div className="scroller"><WebsiteCanvas key={page.slug} pageSlug={page.slug} people={people} onCursor={(value) => { cursor.current = value }} doc={ghost?.doc ?? page.doc} theme={canvasTheme} danielTyackPreview={spaceSlug === 'danieltyack'} copperArmoryPreview={spaceSlug === 'consciouscopperarmory'} alloyPreview={persisted.published?.theme === 'Alloy'} trySkin={trySheet} register={siteDials(pageLookStyle).register === 'day' ? 'day' : 'night'} dials={servicesDials(siteDials(pageLookStyle, themeEditor(pageLookStyle.theme).own))} device={device} config={config} metadata={metadata} live={live} nav={draft.pages} links={{ ...links, pages: draft.pages.map((p) => p.slug) }} origin={origin} title={page.label} brandName={brandName} logo={activeLogo} brandAccent={activeAccent} themeVars={canvasVars} spaceTheme={render.fonts} selectedId={selectedId} selectedEl={activeEl} revealEl={revealEl} onElementSelect={selectElement} onElements={reportElements} preview={preview || !!ghost} comments={page.comments} onSelect={select} onTextSelect={(selection) => { setTextSelection(selection); setFieldFocus(null) }} focusField={fieldFocus} onChromeSelect={openChrome} chrome={draft.chrome} onEdit={(id, field, value) => editProps(id, { [field]: value })} onAction={action} onCommentPin={(id, position) => { setSelectedId(id); setPinPosition({ blockId: id, ...position }); setPanel('comments'); openRight() }} onReorder={reorderSections} onInsert={insert} onDisplay={updateDisplay} onVisibility={(id, visible) => setVisible(id, device, visible)} look={siteLookOverrides(pageLookStyle)} fullFooter={siteLook(pageLookStyle).footer === 'full'} /></div>
+          <div className="scroller"><WebsiteCanvas key={page.slug} pageSlug={page.slug} people={people} onCursor={(value) => { cursor.current = value }} doc={ghost?.doc ?? page.doc} theme={canvasTheme} danielTyackPreview={spaceSlug === 'danieltyack'} copperArmoryPreview={spaceSlug === 'consciouscopperarmory'} alloyPreview={persisted.published?.theme === 'Alloy'} kitDoc={kitDoc} onKitDisplay={updateKitDisplay} trySkin={trySheet} register={siteDials(pageLookStyle).register === 'day' ? 'day' : 'night'} dials={servicesDials(siteDials(pageLookStyle, themeEditor(pageLookStyle.theme).own))} device={device} config={config} metadata={metadata} live={live} nav={draft.pages} links={{ ...links, pages: draft.pages.map((p) => p.slug) }} origin={origin} title={page.label} brandName={brandName} logo={activeLogo} brandAccent={activeAccent} themeVars={canvasVars} spaceTheme={render.fonts} selectedId={selectedId} selectedEl={activeEl} revealEl={revealEl} onElementSelect={selectElement} onElements={reportElements} preview={preview || !!ghost} comments={page.comments} onSelect={select} onTextSelect={(selection) => { setTextSelection(selection); setFieldFocus(null) }} focusField={fieldFocus} onChromeSelect={openChrome} chrome={draft.chrome} onEdit={(id, field, value) => editProps(id, { [field]: value })} onAction={action} onCommentPin={(id, position) => { setSelectedId(id); setPinPosition({ blockId: id, ...position }); setPanel('comments'); openRight() }} onReorder={reorderSections} onInsert={insert} onDisplay={updateDisplay} onVisibility={(id, visible) => setVisible(id, device, visible)} look={siteLookOverrides(pageLookStyle)} fullFooter={siteLook(pageLookStyle).footer === 'full'} /></div>
           {!preview && <div className="zoom" role="group" aria-label="Zoom"><Icon label="Zoom out" disabled={zoom <= 50} onClick={() => setZoom((z) => Math.max(50, z - 10))}><FqIcon name="minus" /></Icon><span aria-live="polite">{zoom}%</span><Icon label="Zoom in" disabled={zoom >= 100} onClick={() => setZoom((z) => Math.min(100, z + 10))}><FqIcon name="plus" /></Icon></div>}
           {!preview && veraHidden && <button type="button" className="vera-orb vera-tab" aria-label="Show Vera" aria-expanded={false} aria-keyshortcuts="Meta+K Control+K Meta+Backslash Control+Backslash" title="Show Vera (⌘K)" onClick={() => putVeraAway(false, true)}><span className="orb" aria-hidden /><span>Vera</span></button>}
           {!preview && !veraHidden && <section className={`vera${shotOver ? ' drop' : ''}`} aria-label="Vera" onDragOver={(e) => { if (onLayout && Array.from(e.dataTransfer.types).includes('Files')) { e.preventDefault(); setShotOver(true) } }} onDragLeave={() => setShotOver(false)} onDrop={(e) => { const file = veraImageFrom(e.dataTransfer); setShotOver(false); if (onLayout && file) { e.preventDefault(); void takeShot(file) } }}>
@@ -1207,7 +1292,7 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
     <main className="we-stage" data-device={device} aria-label="Website editor canvas">
       {themeBar}
       {ghostBanner}
-      <div className="we-frame-scroller"><div className="we-frame-card"><WebsiteCanvas zoom={zoom} key={page.slug} pageSlug={page.slug} people={people} onCursor={(value) => { cursor.current = value }} doc={ghost?.doc ?? page.doc} theme={canvasTheme} danielTyackPreview={spaceSlug === 'danieltyack'} copperArmoryPreview={spaceSlug === 'consciouscopperarmory'} alloyPreview={persisted.published?.theme === 'Alloy'} trySkin={trySheet} register={siteDials(pageLookStyle).register === 'day' ? 'day' : 'night'} dials={servicesDials(siteDials(pageLookStyle, themeEditor(pageLookStyle.theme).own))} device={device} config={config} metadata={metadata} live={live} nav={draft.pages} links={{ ...links, pages: draft.pages.map((p) => p.slug) }} origin={origin} title={page.label} brandName={brandName} logo={activeLogo} brandAccent={activeAccent} themeVars={canvasVars} spaceTheme={render.fonts} selectedId={selectedId} selectedEl={activeEl} revealEl={revealEl} onElementSelect={selectElement} onElements={reportElements} preview={preview || !!ghost} comments={page.comments} onSelect={select} onTextSelect={(selection) => { setTextSelection(selection); setFieldFocus(null) }} focusField={fieldFocus} onChromeSelect={openChrome} chrome={draft.chrome} onEdit={(id, field, value) => editProps(id, { [field]: value })} onAction={action} onCommentPin={(id, position) => { setSelectedId(id); setPinPosition({ blockId: id, ...position }); setPanel('comments'); openRight() }} onReorder={reorderSections} onInsert={insert} onDisplay={updateDisplay} look={siteLookOverrides(pageLookStyle)} fullFooter={siteLook(pageLookStyle).footer === 'full'} /></div></div>
+      <div className="we-frame-scroller"><div className="we-frame-card"><WebsiteCanvas zoom={zoom} key={page.slug} pageSlug={page.slug} people={people} onCursor={(value) => { cursor.current = value }} doc={ghost?.doc ?? page.doc} theme={canvasTheme} danielTyackPreview={spaceSlug === 'danieltyack'} copperArmoryPreview={spaceSlug === 'consciouscopperarmory'} alloyPreview={persisted.published?.theme === 'Alloy'} kitDoc={kitDoc} onKitDisplay={updateKitDisplay} trySkin={trySheet} register={siteDials(pageLookStyle).register === 'day' ? 'day' : 'night'} dials={servicesDials(siteDials(pageLookStyle, themeEditor(pageLookStyle.theme).own))} device={device} config={config} metadata={metadata} live={live} nav={draft.pages} links={{ ...links, pages: draft.pages.map((p) => p.slug) }} origin={origin} title={page.label} brandName={brandName} logo={activeLogo} brandAccent={activeAccent} themeVars={canvasVars} spaceTheme={render.fonts} selectedId={selectedId} selectedEl={activeEl} revealEl={revealEl} onElementSelect={selectElement} onElements={reportElements} preview={preview || !!ghost} comments={page.comments} onSelect={select} onTextSelect={(selection) => { setTextSelection(selection); setFieldFocus(null) }} focusField={fieldFocus} onChromeSelect={openChrome} chrome={draft.chrome} onEdit={(id, field, value) => editProps(id, { [field]: value })} onAction={action} onCommentPin={(id, position) => { setSelectedId(id); setPinPosition({ blockId: id, ...position }); setPanel('comments'); openRight() }} onReorder={reorderSections} onInsert={insert} onDisplay={updateDisplay} look={siteLookOverrides(pageLookStyle)} fullFooter={siteLook(pageLookStyle).footer === 'full'} /></div></div>
       {!preview && <div className="we-zoom"><Icon label="Zoom out" disabled={zoom <= 50} onClick={() => setZoom((z) => Math.max(50, z - 10))}><Minus size={15} aria-hidden /></Icon><span>{zoom}%</span><Icon label="Zoom in" disabled={zoom >= 100} onClick={() => setZoom((z) => Math.min(100, z + 10))}><Plus size={15} aria-hidden /></Icon></div>}
       {!preview && <VeraDock>
         {(asking || veraStatus || coachingQuestions.length > 0 || !!layoutLines) && <div className="we-thread">

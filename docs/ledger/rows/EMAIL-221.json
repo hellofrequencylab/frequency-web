@@ -1,0 +1,21 @@
+{
+  "id": "EMAIL-221",
+  "title": "One email's Results: Replied tab, people per link, Message, and Resend to people who did not click",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/results.tsx",
+    "ref": "Owner 2026-12-28 18:02Z \"Build out every element of the email system\"; audit 2026-12-28 gaps D8c, D8d, P8d, P8e (Results extras)"
+  },
+  "detail": "Premise re-tested (ADR-1082): true. One email's Results (EMAIL-197) had Clicked / Did not click / Bounced and nothing to do with them. BUILT (canvas D8, D8c, D8d, P8d, P8e): a Replied tab (campaignRepliers: this campaign's scoped conversations, Message opens the thread in /email/messages); link rows are buttons, a picked link narrows Clicked to its people (\"Showing 38 people who clicked X\", Show all) with \"Email these N people\"; Message beside each person opens a kit sheet that starts a one-to-one conversation through startSpaceConversationAction (its consent, mute and sender gates); Resend (desktop dialog, phone sheet) makes a copy of the email (words, design, look, preview line, topic) under a fresh subject for the people who did not click. The audience is a new AudienceFilter facet followUp {campaign, who: quiet|clicked, link?}, resolved at send time from the first email's own ledger (followUpAudienceEmails, whole list, bounces out), kept by definitionToFilter, and an unreadable or foreign email narrows to nobody. Review names it (\"Everyone who did not click the first time\"). Frequency's own emails (root Space) refuse a follow-up: they send to platform lists. Only drafts are made; every send gate is unchanged. No switch, no migration.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/EMAIL-221.mjs",
+    "checked": "2026-12-28",
+    "evidence": "Fails on main (7 reasons). Passes after; vitest email-result-core + picked-audience cover the follow-up audience."
+  },
+  "closed": "2026-12-28",
+  "wave": "W7"
+}

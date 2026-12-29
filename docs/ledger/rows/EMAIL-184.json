@@ -1,0 +1,19 @@
+{
+  "id": "EMAIL-184",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node scripts/probes/EMAIL-215.mjs",
+      "checked": "2026-12-28",
+      "evidence": "The Email Studio workspace is deleted; the Email app writer draws an opened draft's subject once per layout."
+    },
+    "source": {
+      "file": "components/frequency/email/editor.tsx",
+      "ref": "Live check 2026-12-28 of EMAIL-183 against screen D3 Was components/admin/email-studio/workspace.tsx, deleted 2026-12-28 (EMAIL-215)."
+    }
+  },
+  "append": {
+    "detail": "\n\n2026-12-28 (EMAIL-215): The Email Studio workspace is deleted; the Email app writer draws an opened draft's subject once per layout. The row now holds EMAIL-215's probe."
+  },
+  "wave": "W7"
+}

@@ -10,7 +10,8 @@ import {
 import { readImpersonation } from '@/lib/impersonation'
 import { listAudienceTags } from '@/lib/spaces/audiences'
 import { listSpaceSegments } from '@/lib/spaces/segments'
-import { listPlatformFlows, listSequencePositions, listSpaceRules, listSpaceSequences, loadFunnelScorecard, type PlatformFlow } from '@/lib/spaces/automation'
+import { listPlatformFlows, listSequencePositions,
+  listSequenceStepStats, listSpaceRules, listSpaceSequences, loadFunnelScorecard, type PlatformFlow } from '@/lib/spaces/automation'
 import { automationWallSentence, resolveAutomationWall, spaceAutomationAllowed } from '@/lib/spaces/automation-access'
 import { SectionHeader } from '@/components/ui/section-header'
 import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
@@ -43,7 +44,7 @@ import { buildSequenceFlow, sequencePeople } from '@/lib/spaces/sequence-flow'
 // STAFF PREVIEW (a janitor viewing a Space they don't manage): a Staff preview banner shows and the
 // editors render read-only. Every WRITE action stays gated on canEditProfile server-side.
 
-export async function AutomationBody({ slug, sequence: openSequence }: { slug: string; sequence?: string }) {
+export async function AutomationBody({ slug, sequence: openSequence, inApp = false }: { slug: string; sequence?: string; inApp?: boolean }) {
   const caller = await getCallerProfile()
   const viewerProfileId = caller?.id ?? null
 
@@ -105,7 +106,12 @@ export async function AutomationBody({ slug, sequence: openSequence }: { slug: s
   const builderOn = envFlag('SEQUENCES_BUILDER_ENABLED')
   const opened = builderOn && openSequence ? sequences.find((s) => s.id === openSequence) ?? null : null
   if (opened) {
-    const [rules, positions] = await Promise.all([listSpaceRules(space.id), listSequencePositions(space.id, opened.id)])
+    const [rules, positions, stepStats] = await Promise.all([
+      listSpaceRules(space.id),
+      listSequencePositions(space.id, opened.id),
+      // EMAIL-188 (D6c): each email with what it did, behind its own switch.
+      envFlag('SEQUENCE_STEP_STATS_ENABLED') ? listSequenceStepStats(space.id, opened).catch(() => null) : null,
+    ])
     return (
       <SequenceBuilder spaceId={space.id}
         slug={space.slug}
@@ -113,6 +119,7 @@ export async function AutomationBody({ slug, sequence: openSequence }: { slug: s
         flow={buildSequenceFlow(opened, rules)}
         readOnly={staffViewing}
         people={positions ? sequencePeople(opened.steps, positions) : undefined}
+        stats={stepStats ?? undefined}
       />
     )
   }
@@ -149,7 +156,29 @@ export async function AutomationBody({ slug, sequence: openSequence }: { slug: s
 
         {/* OUTREACH INBOXES (EMAIL-112): the Gmail inboxes founder outreach sends from, their warm-up, today's
             sends, 14-day bounces and paused state. Same staff-on-root gate; only a Janitor or Admin may resume. */}
-        {outreachInboxes && (
+        {/* EMAIL-224: with the Email app on, sequences, Autopilot, the emails waiting for an OK and the sending inboxes
+            live in Email, not here. This page keeps only what Email does not draw. */}
+        {inApp && (
+          <section aria-labelledby="automation-in-email">
+            <SectionHeader title="Your emails moved to Email" id="automation-in-email" />
+            <p className="mb-3 text-body-sm text-muted">
+              Sequences, Autopilot, the emails waiting for your OK{outreachInboxes ? ' and the sending inboxes' : ''} are in the Email app now.
+            </p>
+            <ul className="flex flex-wrap gap-2">
+              {[
+                { href: `/spaces/${space.slug}/email/sequences`, label: 'Sequences' },
+                ...(space.type !== 'root' ? [{ href: `/spaces/${space.slug}/email/autopilot`, label: 'Autopilot' }] : []),
+                ...(outreachInboxes ? [{ href: `/spaces/${space.slug}/email/settings`, label: 'Sending inboxes' }] : []),
+              ].map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className="inline-flex min-h-11 items-center rounded-control border border-border bg-surface px-3 text-body-sm text-text hover:bg-canvas">{l.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {outreachInboxes && !inApp && (
           <section>
             <SectionHeader title="Outreach inboxes" />
             <p className="mb-3 text-body-sm text-muted">
@@ -172,7 +201,7 @@ export async function AutomationBody({ slug, sequence: openSequence }: { slug: s
           </section>
         )}
 
-        {autopilot && (
+        {autopilot && !inApp && (
           <section id="autopilot">
             <SectionHeader title="Autopilot" />
             <AutopilotPanel spaceId={space.id}
@@ -192,6 +221,7 @@ export async function AutomationBody({ slug, sequence: openSequence }: { slug: s
             automation is the named adoption killer). These ready-made sequences are the on-ramp: add one,
             review its steps, turn it on. A triggered template also wires the rule that auto-enrolls the
             right member on join, so a new member gets a welcome without the operator touching a builder. */}
+        {!inApp && (<>
         <section>
           <SectionHeader title="Start from a template" />
           <p className="mb-3 text-body-sm text-muted">
@@ -232,19 +262,20 @@ export async function AutomationBody({ slug, sequence: openSequence }: { slug: s
             readOnly={staffViewing}
           />
         </section>
+        </>)}
 
         {/* ASK ME FIRST (EMAIL-132): emails an ask-first sequence is holding for the owner's OK. Shown only when one
             is waiting. */}
         {/* EMAIL-143 (screen S4): emails nobody answered in 48 hours were let go; say so, kindly, for a week. The
             one-time phone card follows the owner's first yes. */}
-        {letGo > 0 && !staffViewing && (
+        {letGo > 0 && !staffViewing && !inApp && (
           <p className="rounded-card border border-border bg-surface p-4 text-body-sm text-text" role="status">
             {letGo === 1 ? '1 email was' : `${letGo} emails were`} let go this week because no one answered within 48
             hours. Nothing was sent. Turn on notifications to hear about the next one.
           </p>
         )}
-        {!staffViewing && <ApprovalNudge />}
-        {awaiting.length > 0 && (
+        {!staffViewing && !inApp && <ApprovalNudge />}
+        {awaiting.length > 0 && !inApp && (
           <section id="waiting" className="scroll-mt-24">
             <SectionHeader title={`Waiting for your OK (${awaiting.length})`} />
             <p className="mb-3 text-body-sm text-muted">
@@ -256,7 +287,8 @@ export async function AutomationBody({ slug, sequence: openSequence }: { slug: s
 
         {/* HELD BY THE EMAIL CHECK (LIVE-3052): steps the runner refused to send, each fixable inline. Shown only
             when something is held. */}
-        {held.length > 0 && (
+        {/* EMAIL-228: with the Email app on, held emails are fixed on its Autopilot screen. */}
+        {held.length > 0 && !inApp && (
           <section>
             <SectionHeader title={`Held by the email check (${held.length})`} />
             <p className="mb-3 text-body-sm text-muted">

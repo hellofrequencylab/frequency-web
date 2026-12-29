@@ -19,7 +19,11 @@ import { SiteProduct, readSiteProduct } from '@/components/sites/site-product'
 import { SiteJournal } from '@/components/sites/site-journal'
 import { SITE_JOURNAL_PATH, docHasLibraryRole, siteJournalRows } from '@/lib/sites/site-journal'
 import { loadSiteJournal, readSiteJournalEntry } from '@/lib/sites/site-journal-load'
+import { docRecordingIds } from '@/lib/sites/site-recordings'
+import { loadSiteRecordings } from '@/lib/sites/site-recordings-load'
 import { SiteJoin, readSiteJoinTier } from '@/components/sites/site-join'
+import { SiteGive } from '@/components/sites/site-give'
+import { SITE_GIVE_SLUG, readSiteGive } from '@/lib/sites/site-give'
 import { bookingDepositsLive } from '@/lib/spaces/booking'
 import { buildHouseContact, buildHouseHome, HouseHome } from '@/components/sites/house-home'
 import { HouseBlock } from '@/components/sites/house-sections'
@@ -134,8 +138,9 @@ import { loadNewWorldLive } from '@/lib/sites/new-world-live-load'
 import { travelChromeOf } from '@/lib/sites/travel-chrome'
 import { docHasTravelBlocks } from '@/lib/sites/travel-live-from'
 import { loadTravelLive } from '@/lib/sites/travel-live-load'
+import { TRAVEL_TRIP_PAGE, travelTripFocus } from '@/lib/sites/travel-trip-page'
 import { websiteThemeVars, WEBSITE_TOKEN_CSS } from '@/lib/sites/editor/theme'
-import { getSpaceContentData, getSpaceSeriesRows } from '@/lib/spaces/content-data'
+import { getSpaceContentData, getSpaceSeriesRows, getSpaceUpcomingEvents } from '@/lib/spaces/content-data'
 import { ShearCollectiveMap } from '@/components/sites/shear-collective-map'
 import { CollectiveAppointments } from '@/components/sites/collective-appointments'
 import { practitioners } from '@/lib/sites/collective-week'
@@ -297,6 +302,7 @@ export async function siteMetadata(slug: string, pageSlug: string = HOME_SLUG): 
     readProfilePages(space.preferences).find((p) => p.slug === pageSlug) ??
     (pageSlug === SITE_CONTACT_SLUG && siteServesContactPage(space.preferences) ? { slug: SITE_CONTACT_SLUG, label: 'Contact' } : null) ??
     (pageSlug === SITE_BOOK_SLUG && (await readSiteBooking(space.id)).takesBookings ? { slug: SITE_BOOK_SLUG, label: 'Book' } : null) ??
+    (pageSlug === SITE_GIVE_SLUG && (await readSiteGive(space.id)) ? { slug: SITE_GIVE_SLUG, label: 'Give' } : null) ??
     (pageSlug === SITE_ACCOUNT_SLUG && readSitePageStyle(space.preferences, pageSlug).theme === 'temple' ? { slug: SITE_ACCOUNT_SLUG, label: 'Your house' } : null)
   if (!page) return { title: { absolute: brandName }, robots: { index: false } }
   // The account page is the reader's own: never indexed.
@@ -328,9 +334,9 @@ export async function siteMetadata(slug: string, pageSlug: string = HOME_SLUG): 
 
 export async function SitePage({
   slug,
-  pageSlug = HOME_SLUG,
+  pageSlug: askedPage = HOME_SLUG,
   base,
-  eventSlug,
+  eventSlug: askedEvent,
   productId,
   journalSlug,
   joinTierId,
@@ -360,6 +366,13 @@ export async function SitePage({
   // over them, resolved once (lib/sites/site-brand.ts) for the header, the title and the share card.
   const websiteBrand = resolveSiteHeaderBrand(space, website)
   const brandName = websiteBrand.name
+  // ONE PAGE PER TRIP (LIVE-4910): on a Travel site with the kit's trip page, `/events/<slug>` of one of the Space's upcoming trips
+  // IS that trip page, about this trip (lib/sites/travel-trip-page.ts). Any other event keeps the plain event page below.
+  const tripFocus = askedEvent && readSitePageStyle(space.preferences, TRAVEL_TRIP_PAGE).theme === 'travel' && website?.pages.some((p) => p.slug === TRAVEL_TRIP_PAGE)
+    ? travelTripFocus({ theme: 'travel', pages: website.pages, eventSlug: askedEvent, upcoming: await getSpaceUpcomingEvents(space.id) })
+    : null
+  const pageSlug = tripFocus ? TRAVEL_TRIP_PAGE : askedPage
+  const eventSlug = tripFocus ? undefined : askedEvent
   const savedWebsitePage = eventSlug || journalSlug || joinTierId || productId ? null : website?.pages.find((p) => p.slug === pageSlug) ?? null
   const shearCollective = isShearCollectiveSite(space.slug, website)
   const roster = shearCollective && (pageSlug === HOME_SLUG || pageSlug === 'rooms' || pageSlug === 'practitioners')
@@ -524,7 +537,7 @@ export async function SitePage({
   // The private Daniel Tyack kit (LIVE-3162): its seven pages are a self-styled kit with live events and working
   // forms; any other address falls through to the normal render below.
   const danielPage = danielTyackPageOf(siteStyle.theme, space.slug, pageSlug)
-  if (danielPage) return <DanielTyackPublicPage spaceId={space.id} slug={space.slug} page={danielPage} siteBase={siteBase} />
+  if (danielPage) return <DanielTyackPublicPage spaceId={space.id} slug={space.slug} page={danielPage} siteBase={siteBase} preferences={space.preferences} />
 
   // The private Conscious Copper Armory kit (LIVE-3171): its pages draw from the live shop, events and contact door. A
   // feature page whose feature is off answers null, and the normal render below takes the address.
@@ -582,7 +595,7 @@ export async function SitePage({
     if (alloy) return alloy
   }
 
-  const { origin, hasContact, contactInMenu, booking, pages, homeHref, siteLinks, cta, pageLinks, tagline } = await siteChromeBasics(space, siteBase)
+  const { origin, hasContact, contactInMenu, booking, give, pages, homeHref, siteLinks, cta, pageLinks, tagline } = await siteChromeBasics(space, siteBase)
   const websiteChrome = resolveWebsiteChrome(website, { name: brandName, tagline, cta })
   // The reader's own membership in THIS Space, asked for after the cached page is up (LIVE-699).
   const memberBadge = <SiteMemberBadge endpoint={`${origin}/api/sites/${space.slug}/membership`} href={templeSite ? siteHref(siteBase, SITE_ACCOUNT_SLUG) : `${origin}/spaces/${space.slug}/memberships`} pill={wildSite || templeSite} label={templeSite ? 'Your house' : undefined} showName={templeSite} />
@@ -598,7 +611,8 @@ export async function SitePage({
   const journalPage = !!journalSlug
   const joinPage = !!joinTierId
   const productPage = !!productId
-  if (!journalPage && !eventPage && !joinPage && !productPage && !contactPage && !bookPage && !accountPage && !websitePage && !hasPage(space.preferences, pageSlug)) notFound()
+  const givePage = pageSlug === SITE_GIVE_SLUG && !!give && !websitePage
+  if (!givePage && !journalPage && !eventPage && !joinPage && !productPage && !contactPage && !bookPage && !accountPage && !websitePage && !hasPage(space.preferences, pageSlug)) notFound()
 
   // Stamp the tenant so any block that resolves its rows from the active Space reads THIS one, the same
   // line the public page carries.
@@ -660,7 +674,8 @@ export async function SitePage({
   const mwPlan = mwBlocks ? planMensworkPage(mwBlocks) : null
   // The live rows, the bound domain, the editor content and its feature data are independent reads, so
   // they run together: a cache miss after every owner save pays for the slowest one, not the sum.
-  const [mwLive, boundDomain, websiteContent, websiteFeatures, newWorldLive, siteJournal] = await Promise.all([
+  const recordingIds = websitePage ? docRecordingIds(websitePage.doc) : []
+  const [mwLive, boundDomain, websiteContent, websiteFeatures, newWorldLive, siteJournal, siteRecordings] = await Promise.all([
     skin || websitePage || mwPlan
       ? loadMensworkLive(space.id, {
           events: true,
@@ -676,7 +691,7 @@ export async function SitePage({
           const withSeries = drawsSeries && content ? { ...content, series: await getSpaceSeriesRows(space.id) } : content
           // The Travel blocks read the trips' rooms, the deposit, gift amounts, plans, the shop and field notes off the travel bag
           // (LIVE-3234); read only when the page draws one, from the events this bag already holds.
-          return withSeries && docHasTravelBlocks(websitePage.doc) ? { ...withSeries, travel: await loadTravelLive(space.id, space.slug, withSeries.events) } : withSeries
+          return withSeries && docHasTravelBlocks(websitePage.doc) ? { ...withSeries, travel: await loadTravelLive(space.id, space.slug, withSeries.events, tripFocus) } : withSeries
         })
       : null,
     websitePage ? loadWebsiteFeatures(space.id, [websitePage.doc]) : {},
@@ -685,9 +700,12 @@ export async function SitePage({
     websitePage ? (docHasLivePlanRoles(websitePage.doc) || docHasLiveShopRoles(websitePage.doc) || docHasNewWorldBlocks(websitePage.doc) ? loadNewWorldLive(space.id, space.slug, docHasNewWorldWall(websitePage.doc)) : null) : null,
     // The Library role block draws the Space's own posts, Journeys and Practices (LIVE-3883); read only when the page draws one.
     websitePage && docHasLibraryRole(websitePage.doc) ? loadSiteJournal(space.id) : null,
+    // The Recording role block plays the Airwaves recordings it picked (LIVE-4933), resolved here as a stranger; read only when the page draws one.
+    recordingIds.length ? loadSiteRecordings(recordingIds) : null,
   ])
   const withNewWorld = websiteContent ? (newWorldLive ? { ...websiteContent, newWorld: newWorldLive } : websiteContent) : undefined
-  const websiteSpace = withNewWorld && siteJournal ? { ...withNewWorld, journal: { rows: siteJournalRows(siteJournal) } } : withNewWorld
+  const withJournal = withNewWorld && siteJournal ? { ...withNewWorld, journal: { rows: siteJournalRows(siteJournal) } } : withNewWorld
+  const websiteSpace = withJournal && siteRecordings ? { ...withJournal, recordings: siteRecordings } : withJournal
   // Bold's season bar names the module now and the next Circle Night; Wildheart's date line names the sky
   // and the Space's next event, whatever it is called.
   const seasonNow = boldSite
@@ -806,6 +824,8 @@ export async function SitePage({
             siteBase={siteBase}
             backHref={pages.some((p) => p.slug === SITE_JOURNAL_PATH) ? siteHref(siteBase, SITE_JOURNAL_PATH) : homeHref}
           />
+        ) : givePage ? (
+          <SiteGive spaceId={space.id} spaceSlug={space.slug} brandName={brandName} />
         ) : joinPage && joinTierId ? (
           <SiteJoin spaceId={space.id} spaceSlug={space.slug} tierId={joinTierId} brandName={brandName} />
         ) : eventPage && eventSlug ? (
@@ -974,7 +994,12 @@ export async function siteChromeBasics(space: Space, siteBase: string) {
   // /contact link would put a second Contact beside it. /contact is still served for the links that open it.
   const contactInMenu = hasContact && !pages.some((p) => p.slug !== HOME_SLUG && p.label.trim().toLowerCase() === 'contact')
   if (contactInMenu) pageLinks.push({ href: siteHref(siteBase, SITE_CONTACT_SLUG), label: 'Contact' })
+  // LIVE-4895: the Give page is served, and named in the menu, while the Space has an open fund that can take a gift
+  // (siteLinkMapFor sets giveHref). A page of the owner's own named `give` (or labelled Give) stands instead.
+  const give = !!siteLinks.giveHref
+  if (give) pageLinks.push({ href: siteHref(siteBase, SITE_GIVE_SLUG), label: 'Give' })
   return {
+    give,
     origin,
     hasContact,
     contactInMenu,

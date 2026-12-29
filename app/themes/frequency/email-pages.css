@@ -1,0 +1,809 @@
+/* THE EMAIL APP PAGES (Frequency, EMAIL-190, ADR-1740). Hand-kept, --fq-* only.
+
+   The screens under components/frequency/email/** reproduce the handoff canvas "Email system redesign"
+   (project/D*.dc.html, P*.dc.html) with the kit class names verbatim; kit-email.css is that canvas's
+   email.css through the installer. What the canvas writes as inline style lives here instead, as named
+   `em-` modifiers, scoped the same way as the kit. Sizes are the canvas's own px values (the kit has no
+   spacing scale of its own), so a literal step here is the design's value, not debt (token-ok). */
+
+@layer components {
+/* The app fills the page under the member shell, which steps aside on /email (lib/nav/console-route.ts). */
+[data-design="frequency"] [data-kit="email"].em-root{min-height:100vh;background:var(--fq-bg-canvas)}
+[data-design="frequency"] [data-kit="email"] .em.app{overflow:visible}
+[data-design="frequency"] [data-kit="email"] .rail .logo{border-radius:50%}
+[data-design="frequency"] [data-kit="email"] .rail .em-logo{margin-bottom:12px}
+[data-design="frequency"] [data-kit="email"] .nav{position:sticky;top:0;align-self:flex-start;min-height:100vh}
+[data-design="frequency"] [data-kit="email"] .nav .space .t1{display:block;font-size:15.5px}
+[data-design="frequency"] [data-kit="email"] .nav .space .t2{display:block}
+[data-design="frequency"] [data-kit="email"] .av.em-me{background:var(--fq-ink);color:var(--fq-surface-card)}
+[data-design="frequency"] [data-kit="email"] .av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+/* The app sits inside the member room, whose near-white card shadow and photo tint (LIVE-4961, unlayered in
+   frequency.css) out-rank this layer, and its page head rules match here too. An open card stays bare and the phone keeps its canvas, as drawn (EMAIL-230). */
+[data-design="frequency"] [data-kit="email"] .card.open{box-shadow:none!important}
+[data-design="frequency"] [data-kit="email"] .ph:not(.gr){background-color:var(--fq-bg-canvas)!important}
+/* The member kit's page head stacks its action row and adds 32px under the head; the canvas keeps the
+   actions side by side and lets .main's 40px gap do the spacing. */
+[data-design="frequency"] [data-kit="email"] .main .head{margin-bottom:0}
+[data-design="frequency"] [data-kit="email"] .head>.f{flex-direction:row;gap:16px}
+
+/* The Space switcher: the nav foot opens a short menu above itself (C02 frame). */
+[data-design="frequency"] [data-kit="email"] .em-switch{position:relative;margin-top:auto}
+[data-design="frequency"] [data-kit="email"] .em-switch>summary{list-style:none}
+[data-design="frequency"] [data-kit="email"] .em-switch>summary::-webkit-details-marker{display:none}
+[data-design="frequency"] [data-kit="email"] .em-switch .space{margin-top:0;cursor:pointer}
+[data-design="frequency"] [data-kit="email"] .em-switch .menu{position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:20}
+[data-design="frequency"] [data-kit="email"] .menu a{width:100%;min-height:48px;display:flex;align-items:center;gap:14px;padding:0 16px;border-radius:10px;font:500 16px/1.3 var(--fq-font-sans);color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .menu a:hover,[data-design="frequency"] [data-kit="email"] .menu a[aria-current]{background:var(--fq-bg-sunken)}
+
+/* Home, desktop (D1). */
+[data-design="frequency"] [data-kit="email"] .head .em-hv{gap:12px}
+[data-design="frequency"] [data-kit="email"] .vera.em-vera{padding:40px;display:flex;flex-direction:column;gap:32px}
+[data-design="frequency"] [data-kit="email"] .em-vera .em-vrow{gap:24px}
+[data-design="frequency"] [data-kit="email"] .em-vera .em-vlab{gap:4px}
+[data-design="frequency"] [data-kit="email"] .em-vera .lab,[data-design="frequency"] [data-kit="email"] .em-pvera .lab{color:var(--fq-ink-3)}
+[data-design="frequency"] [data-kit="email"] .em-vin{border:0;background:none;padding:4px 0;font-size:30px;line-height:1.4;color:var(--fq-text-strong);width:100%;border-radius:6px}
+[data-design="frequency"] [data-kit="email"] .em-vin::placeholder{color:var(--fq-text-muted)}
+[data-design="frequency"] [data-kit="email"] .em-starts{gap:12px;padding-left:56px}
+[data-design="frequency"] [data-kit="email"] .em-starts .t2{margin-right:4px}
+[data-design="frequency"] [data-kit="email"] .em-vnote{padding-left:56px}
+[data-design="frequency"] [data-kit="email"] .em-vnote.dng{color:var(--fq-danger)}
+[data-design="frequency"] [data-kit="email"] .em-col{gap:56px}
+[data-design="frequency"] [data-kit="email"] .em-col.em-side{padding-top:32px}
+[data-design="frequency"] [data-kit="email"] .em-ch{padding:24px 32px 16px}
+[data-design="frequency"] [data-kit="email"] .rows.em-rs{padding:0 32px 12px}
+[data-design="frequency"] [data-kit="email"] .rows.em-rs.em-sk-rows{padding-bottom:16px}
+[data-design="frequency"] [data-kit="email"] .em-rs>li,[data-design="frequency"] [data-kit="email"] .em-rs>.em-r{padding:20px 0;gap:20px}
+[data-design="frequency"] [data-kit="email"] .em-rs>li.em-tall{padding:24px 0;gap:24px}
+[data-design="frequency"] [data-kit="email"] .em-rs>li.em-top{align-items:flex-start}
+[data-design="frequency"] [data-kit="email"] .em-rs .t1{display:block}
+[data-design="frequency"] [data-kit="email"] .em-mo{gap:4px}
+[data-design="frequency"] [data-kit="email"] .em-mo-acts{gap:12px;margin-top:16px}
+[data-design="frequency"] [data-kit="email"] .em-clear{padding:8px 32px 32px;gap:20px}
+/* LIVE-4958: the title and its line stack, as on canvas D1 (they ran together on one line). */
+[data-design="frequency"] [data-kit="email"] .em-clear .g{display:flex;flex-direction:column;gap:2px}
+[data-design="frequency"] [data-kit="email"] .card.open.em-last{gap:24px}
+[data-design="frequency"] [data-kit="email"] .em-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-stats>div{gap:8px;flex-direction:column-reverse;justify-content:flex-end}
+[data-design="frequency"] [data-kit="email"] .note.em-mid{align-items:center}
+[data-design="frequency"] [data-kit="email"] .card.em-fail{box-shadow:inset 0 0 0 1.5px var(--fq-danger)}
+[data-design="frequency"] [data-kit="email"] .em-fail>.f{gap:20px;align-items:flex-start}
+[data-design="frequency"] [data-kit="email"] .em-fail .v{gap:8px}
+[data-design="frequency"] [data-kit="email"] .em-err{align-items:center;text-align:center;gap:16px;padding:56px 32px}
+[data-design="frequency"] [data-kit="email"] .em-err .ic{width:56px;height:56px;border-radius:16px}
+[data-design="frequency"] [data-kit="email"] .em-err .h2{margin-top:8px}
+[data-design="frequency"] [data-kit="email"] .em-err p{max-width:420px}
+[data-design="frequency"] [data-kit="email"] .em-err .f{justify-content:center;margin-top:12px}
+
+[data-design="frequency"] [data-kit="email"] .em-ch .t2{white-space:nowrap}
+[data-design="frequency"] [data-kit="email"] .head .btn.ink .i{margin-left:-4px}
+
+/* Emails, desktop (D2). */
+[data-design="frequency"] [data-kit="email"] .em-tabs{gap:12px}
+[data-design="frequency"] [data-kit="email"] .in.search.em-search{width:320px}
+[data-design="frequency"] [data-kit="email"] .in.search:focus-within{box-shadow:0 0 0 2px var(--fq-ink)}
+[data-design="frequency"] [data-kit="email"] .em-sin{border:0;background:none;width:100%;outline:0;color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .tbl .em-c46{width:46%}
+[data-design="frequency"] [data-kit="email"] .tbl .em-c17{width:17%}
+[data-design="frequency"] [data-kit="email"] .tbl .em-c16{width:16%}
+[data-design="frequency"] [data-kit="email"] .tbl .em-c9{width:9%}
+[data-design="frequency"] [data-kit="email"] .tbl .em-c8{width:8%}
+[data-design="frequency"] [data-kit="email"] .tbl .em-c4{width:4%}
+[data-design="frequency"] [data-kit="email"] .em-blk{display:block}
+[data-design="frequency"] [data-kit="email"] .em-blk .t1{display:block}
+[data-design="frequency"] [data-kit="email"] .em-mwrap{position:relative;display:inline-block}
+[data-design="frequency"] [data-kit="email"] .menu.em-rmenu{position:absolute;right:0;top:calc(100% + 6px);width:344px;z-index:6;text-align:left}
+[data-design="frequency"] [data-kit="email"] .menu button.dng,[data-design="frequency"] [data-kit="email"] .row.dng,[data-design="frequency"] [data-kit="email"] .row.dng .t1{color:var(--fq-danger)}
+[data-design="frequency"] [data-kit="email"] .card.em-skcard{padding:12px 0}
+
+/* Home, first visit (D1 "First visit, no emails yet"): one centred ask. */
+[data-design="frequency"] [data-kit="email"] .main.em-first{justify-content:center;align-items:center;padding-bottom:96px}
+[data-design="frequency"] [data-kit="email"] .em-first>.v{width:880px;max-width:100%;gap:32px}
+[data-design="frequency"] [data-kit="email"] .em-first .em-fhead{gap:14px;text-align:center;align-items:center}
+[data-design="frequency"] [data-kit="email"] .em-first .em-fhead .orb{width:64px;height:64px}
+[data-design="frequency"] [data-kit="email"] .em-first .em-fhead .h1{margin-top:16px}
+[data-design="frequency"] [data-kit="email"] .em-first .em-fhead p{font-size:18px}
+[data-design="frequency"] [data-kit="email"] .em-facts{gap:36px;justify-content:center}
+[data-design="frequency"] [data-kit="email"] .em-facts>li{gap:12px}
+[data-design="frequency"] [data-kit="email"] .em-facts .i{color:var(--fq-presence)}
+
+/* Skeletons (D1 / P1 "Loading"): the canvas's bar widths as steps. */
+[data-design="frequency"] [data-kit="email"] .sk.em-sq{width:40px;height:40px}
+[data-design="frequency"] [data-kit="email"] .sk.em-pill{width:84px;height:36px;border-radius:999px}
+[data-design="frequency"] [data-kit="email"] .sk.em-l1{height:12px}
+[data-design="frequency"] [data-kit="email"] .sk.em-l2{height:10px}
+[data-design="frequency"] [data-kit="email"] .sk.em-num{width:72px;height:40px}
+[data-design="frequency"] [data-kit="email"] .sk.em-w34{width:34%}
+[data-design="frequency"] [data-kit="email"] .sk.em-w41{width:41%}
+[data-design="frequency"] [data-kit="email"] .sk.em-w48{width:48%}
+[data-design="frequency"] [data-kit="email"] .sk.em-w52{width:52%}
+[data-design="frequency"] [data-kit="email"] .sk.em-w61{width:61%}
+[data-design="frequency"] [data-kit="email"] .sk.em-w70{width:70%}
+[data-design="frequency"] [data-kit="email"] .em-skv{gap:12px}
+
+/* THE EDITOR (EMAIL-192, canvas D3 / D4). The page is the screen's height so the email and the panel scroll on
+   their own under a fixed header, as drawn. */
+[data-design="frequency"] [data-kit="email"] .em-ed{display:flex;flex-direction:column;position:relative;flex:1;min-width:0;height:100vh}
+[data-design="frequency"] [data-kit="email"] .em-edt{margin:0;font-size:17px}
+[data-design="frequency"] [data-kit="email"] .em-saved{gap:8px}
+[data-design="frequency"] [data-kit="email"] .em-edrow{flex:1;min-height:0;align-items:stretch;gap:0;flex-wrap:nowrap}
+[data-design="frequency"] [data-kit="email"] .stage.em-stage{align-self:stretch;min-width:320px}
+[data-design="frequency"] [data-kit="email"] .stage.em-stagec{align-items:center}
+[data-design="frequency"] [data-kit="email"] .em-envin{flex:1;min-width:0;border:0;background:none;padding:0;font:inherit;color:inherit;outline-offset:6px}
+[data-design="frequency"] [data-kit="email"] .em-envin::placeholder{color:var(--fq-text-muted)}
+[data-design="frequency"] [data-kit="email"] .em-subj{font-weight:600}
+[data-design="frequency"] [data-kit="email"] .em-prev{color:var(--fq-text-body)}
+[data-design="frequency"] [data-kit="email"] .em-wm{width:148px;height:auto;display:block}
+[data-design="frequency"] [data-kit="email"] .em-wmt{font-size:20px}
+[data-design="frequency"] [data-kit="email"] .em-blkw{position:relative;display:flex;flex-direction:column;gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-blk{position:relative}
+[data-design="frequency"] [data-kit="email"] .em-rich{min-height:1.4em;cursor:text}
+[data-design="frequency"] [data-kit="email"] .em-rich:empty::before{content:attr(data-placeholder);color:var(--fq-text-muted)}
+[data-design="frequency"] [data-kit="email"] .tip.em-btip{right:0;top:-84px}
+[data-design="frequency"] [data-kit="email"] .tip.em-ftip{left:0;top:-72px}
+[data-design="frequency"] [data-kit="email"] .tip button{font:600 14.5px/1 var(--fq-font-sans)}
+[data-design="frequency"] [data-kit="email"] .tip button .i{flex:none}
+[data-design="frequency"] [data-kit="email"] .tip button[disabled]{opacity:.4}
+[data-design="frequency"] [data-kit="email"] .em-tipname{padding:0 12px;font-size:14.5px;font-weight:600}
+[data-design="frequency"] [data-kit="email"] .em-linkin{width:240px;height:40px;border:0;border-radius:10px;padding:0 12px;font:500 15.5px/1 var(--fq-font-sans)}
+[data-design="frequency"] [data-kit="email"] .ib.em-grip{position:absolute;left:-34px;top:0;width:24px;height:32px;color:var(--fq-ink-3)}
+[data-design="frequency"] [data-kit="email"] .menu.em-slash{position:absolute;left:0;top:calc(100% + 8px);width:420px;max-width:100%;z-index:6}
+[data-design="frequency"] [data-kit="email"] .menu .em-sopt{min-height:76px;text-align:left}
+[data-design="frequency"] [data-kit="email"] .menu .em-sopt.on{background:var(--fq-bg-sunken)}
+[data-design="frequency"] [data-kit="email"] .ic.em-sic{background:var(--fq-surface-card);box-shadow:inset 0 0 0 1px var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="email"] .em-blk2{display:block}
+[data-design="frequency"] [data-kit="email"] .em-shelp{padding:12px 16px 8px;border-top:1px solid var(--fq-border-hair);margin-top:8px}
+[data-design="frequency"] [data-kit="email"] .em-snone{padding:12px 16px}
+[data-design="frequency"] [data-kit="email"] .prop.em-prop{gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-proph{gap:14px}
+[data-design="frequency"] [data-kit="email"] .mp.em-propt{color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .em-propb{gap:6px}
+[data-design="frequency"] [data-kit="email"] .em-thk{gap:14px}
+[data-design="frequency"] [data-kit="email"] .sk.em-w100{width:100%;height:16px}
+[data-design="frequency"] [data-kit="email"] .sk.em-w92{width:92%;height:16px}
+[data-design="frequency"] [data-kit="email"] .sk.em-w48{height:16px}
+[data-design="frequency"] [data-kit="email"] .prop.em-perr{gap:16px;align-items:center}
+[data-design="frequency"] [data-kit="email"] .em-sidep{padding:32px;display:flex;flex-direction:column;overflow:auto;flex:1;min-height:0}
+[data-design="frequency"] [data-kit="email"] .rows.em-chks{margin-top:12px}
+[data-design="frequency"] [data-kit="email"] .sand.em-tsand{padding:20px;margin-top:16px}
+[data-design="frequency"] [data-kit="email"] .em-tsp{font-size:15.5px}
+[data-design="frequency"] [data-kit="email"] .lnk.em-tsl{margin-top:4px;font-size:15.5px}
+[data-design="frequency"] [data-kit="email"] .em-tst{margin-top:32px}
+[data-design="frequency"] [data-kit="email"] .em-vfor{padding:4px 0 16px}
+[data-design="frequency"] [data-kit="email"] .em-vpills{gap:12px}
+[data-design="frequency"] [data-kit="email"] .em-vask{gap:12px;margin-top:24px}
+[data-design="frequency"] [data-kit="email"] .in.em-vta{height:auto;padding:16px 20px;line-height:1.45;resize:none}
+[data-design="frequency"] [data-kit="email"] .em-vgo{margin-top:16px}
+[data-design="frequency"] [data-kit="email"] .em-vnote{margin-top:24px}
+[data-design="frequency"] [data-kit="email"] .em-des{gap:24px;padding-top:4px}
+[data-design="frequency"] [data-kit="email"] .em-g12{gap:12px}
+[data-design="frequency"] [data-kit="email"] .in.em-inbtn{display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer}
+[data-design="frequency"] [data-kit="email"] .rows.em-shows{margin-top:4px}
+[data-design="frequency"] [data-kit="email"] .em-show{min-height:48px;padding:8px 0}
+[data-design="frequency"] [data-kit="email"] .em-showl{font-weight:500;color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .em-evp{gap:14px}
+[data-design="frequency"] [data-kit="email"] .radio.em-evr{padding:12px;align-items:center}
+[data-design="frequency"] [data-kit="email"] .em-evth{width:64px;height:64px;border-radius:10px;object-fit:cover}
+[data-design="frequency"] [data-kit="email"] .em-evimg{width:100%;height:168px;object-fit:cover;display:block}
+[data-design="frequency"] [data-kit="email"] .em-evt{display:block;font-size:18px}
+[data-design="frequency"] [data-kit="email"] .em-evl{display:block;font-size:15.5px}
+[data-design="frequency"] [data-kit="email"] .mbtn.em-evbtn{min-height:40px;padding:0 24px;font-size:15.5px;flex:none}
+[data-design="frequency"] [data-kit="email"] .em-plink{text-decoration:underline;color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .em-btnrow{display:flex}
+[data-design="frequency"] [data-kit="email"] .em-al-center{justify-content:center}
+[data-design="frequency"] [data-kit="email"] .em-al-end{justify-content:flex-end}
+[data-design="frequency"] [data-kit="email"] .em-hr{border:0;border-top:1px solid var(--fq-border-hair);margin:0}
+[data-design="frequency"] [data-kit="email"] .em-mimg{width:100%;height:auto;border-radius:16px;display:block}
+[data-design="frequency"] [data-kit="email"] .em-ph-empty{height:160px;border:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-weight:600;color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .em-gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+[data-design="frequency"] [data-kit="email"] .em-gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+[data-design="frequency"] [data-kit="email"] .em-other{display:flex;gap:14px;align-items:center;padding:20px;border:0;width:100%;text-align:left}
+[data-design="frequency"] [data-kit="email"] .em-other .t1,[data-design="frequency"] [data-kit="email"] .em-other .t2{display:block}
+[data-design="frequency"] [data-kit="email"] .em-quote{margin:0;padding-left:20px;border-left:3px solid var(--fq-border-strong);display:flex;flex-direction:column;gap:8px}
+[data-design="frequency"] [data-kit="email"] .em-u{text-decoration:underline}
+[data-design="frequency"] [data-kit="email"] .toast.em-toast{bottom:28px}
+[data-design="frequency"] [data-kit="email"] .em-skt{width:240px;height:14px}
+[data-design="frequency"] [data-kit="email"] .em-sks{width:160px;height:14px}
+[data-design="frequency"] [data-kit="email"] .em-skwm{width:148px;height:28px}
+[data-design="frequency"] [data-kit="email"] .em-skh{width:80%;height:30px}
+[data-design="frequency"] [data-kit="email"] .sk.em-w94{width:94%;height:14px}
+[data-design="frequency"] [data-kit="email"] .sk.em-w60{width:60%;height:14px}
+[data-design="frequency"] [data-kit="email"] .sk.em-w90{width:90%;height:14px}
+[data-design="frequency"] [data-kit="email"] .sk.em-w80{width:80%;height:14px}
+[data-design="frequency"] [data-kit="email"] .sk.em-w85{width:85%;height:14px}
+[data-design="frequency"] [data-kit="email"] .sk.em-w64{width:64%;height:14px}
+[data-design="frequency"] [data-kit="email"] .sk.em-w72{width:72%;height:14px}
+[data-design="frequency"] [data-kit="email"] .sk.em-w84{width:84%}
+[data-design="frequency"] [data-kit="email"] .sk.em-w50{width:50%;height:14px}
+[data-design="frequency"] [data-kit="email"] .em-skimg{width:100%;height:220px;border-radius:16px}
+[data-design="frequency"] [data-kit="email"] .side.em-skside{padding:32px 24px;gap:24px}
+[data-design="frequency"] [data-kit="email"] .card.em-failc{width:560px;max-width:100%}
+[data-design="frequency"] [data-kit="email"] .em-fail{align-items:center;text-align:center;gap:16px;padding:56px 32px}
+[data-design="frequency"] [data-kit="email"] .ic.em-failic{width:56px;height:56px;border-radius:16px}
+[data-design="frequency"] [data-kit="email"] .em-mt8{margin-top:8px}
+[data-design="frequency"] [data-kit="email"] .em-mw420{max-width:420px}
+[data-design="frequency"] [data-kit="email"] .em-failb{justify-content:center;margin-top:12px}
+[data-design="frequency"] [data-kit="email"] .em-m0{margin:0}
+[data-design="frequency"] [data-kit="email"] .em-ph{display:none}
+
+/* The phone parts are drawn on every page and shown only on a phone. */
+[data-design="frequency"] [data-kit="email"] .em-phead,[data-design="frequency"] [data-kit="email"] .em-ponly,[data-design="frequency"] [data-kit="email"] .bot.tabb.em-tabb{display:none}
+
+/* PHONE (P1): the rail and the nav give way to the phone header and five tabs along the bottom. */
+@media (max-width:767px){
+[data-design="frequency"] [data-kit="email"].em-root{background:var(--fq-bg-sunken)}
+[data-design="frequency"] [data-kit="email"] .em.app{background:var(--fq-bg-sunken);display:block;min-height:100vh}
+[data-design="frequency"] [data-kit="email"] .em.app>.nav,[data-design="frequency"] [data-kit="email"] .em-donly{display:none}
+[data-design="frequency"] [data-kit="email"] .main{padding:0 0 120px;gap:0}
+[data-design="frequency"] [data-kit="email"] .main.em-first{justify-content:flex-start;padding:0 0 120px}
+[data-design="frequency"] [data-kit="email"] .em-phead{display:flex;padding:24px 20px 8px;background:inherit}
+[data-design="frequency"] [data-kit="email"] .em-phead>.f:first-child{gap:0}
+[data-design="frequency"] [data-kit="email"] .em-phead>.f:last-child{gap:6px}
+[data-design="frequency"] [data-kit="email"] .em-phead .h1{font-size:34px}
+[data-design="frequency"] [data-kit="email"] .em-phead .em-swb{margin-left:-4px;margin-right:8px}
+[data-design="frequency"] [data-kit="email"] .em-phead .av{width:36px;height:36px}
+[data-design="frequency"] [data-kit="email"] .ib.t.em-new{background:var(--fq-ink);color:var(--fq-surface-card);border-radius:50%;margin-left:8px}
+[data-design="frequency"] [data-kit="email"] .em-pbody{padding:20px;display:flex;flex-direction:column;gap:20px}
+[data-design="frequency"] [data-kit="email"] .vera.em-pvera{padding:20px 16px 16px 24px;gap:6px}
+[data-design="frequency"] [data-kit="email"] .em-pvera>.f:first-child{gap:14px}
+[data-design="frequency"] [data-kit="email"] .em-pvera>.f+.f{gap:12px}
+[data-design="frequency"] [data-kit="email"] .em-pvera .em-vin{height:48px;font-size:17px;min-width:0;padding:0}
+[data-design="frequency"] [data-kit="email"] .em-pbody .em-ch{padding:20px 20px 8px}
+[data-design="frequency"] [data-kit="email"] .em-pbody .h2{font-size:18px}
+[data-design="frequency"] [data-kit="email"] .em-pbody .rows.em-rs{padding:0}
+[data-design="frequency"] [data-kit="email"] .em-pbody .rows.em-rs.em-plain{padding:0 20px 8px}
+[data-design="frequency"] [data-kit="email"] .em-pbody .row .t1,[data-design="frequency"] [data-kit="email"] .em-pbody .row .t2{display:block}
+[data-design="frequency"] [data-kit="email"] .em-pbody .row>.i{color:var(--fq-ink-3)}
+[data-design="frequency"] [data-kit="email"] .em-pline{min-height:60px;gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-pline .g{font-weight:600;color:var(--fq-text-strong);font-size:17px}
+[data-design="frequency"] [data-kit="email"] .em-pbody .em-stats{padding:20px 20px 24px;gap:0}
+[data-design="frequency"] [data-kit="email"] .em-pbody .em-stats>div{flex-direction:column}
+[data-design="frequency"] [data-kit="email"] .em-pbody .em-stats .num{font-size:34px}
+[data-design="frequency"] [data-kit="email"] .em-pbody .em-stats dt{margin-top:8px}
+[data-design="frequency"] [data-kit="email"] .em-pvera .em-vnote,[data-design="frequency"] [data-kit="email"] .em-pfvera .em-vnote{padding-left:0}
+[data-design="frequency"] [data-kit="email"] .em-pfirst{justify-content:center;gap:28px;padding-bottom:60px;min-height:calc(100vh - 220px)}
+[data-design="frequency"] [data-kit="email"] .em-pfirst .em-fhead{align-items:center;text-align:center;gap:14px}
+[data-design="frequency"] [data-kit="email"] .em-pfirst .em-fhead .orb{width:60px;height:60px}
+[data-design="frequency"] [data-kit="email"] .em-pfirst .em-fhead .h1{font-size:30px;margin-top:12px}
+[data-design="frequency"] [data-kit="email"] .vera.em-pfvera{padding:20px;gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-pfvera>.f{gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-pfvera .g.v{gap:0}
+[data-design="frequency"] [data-kit="email"] .em-pfvera .em-vin.em-pfin{height:44px;font-size:17px;padding:0}
+[data-design="frequency"] [data-kit="email"] .em-pstarts{justify-content:center;gap:12px}
+[data-design="frequency"] [data-kit="email"] .em-pfail{padding:20px;gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-pfail>.f{align-items:flex-start}
+[data-design="frequency"] [data-kit="email"] .em-pbody .em-err{padding:40px 24px}
+[data-design="frequency"] [data-kit="email"] .main.em-ponly{display:block}
+[data-design="frequency"] [data-kit="email"] .em-ptabs{gap:12px;padding:4px 20px 8px;overflow-x:auto;flex:none;scrollbar-width:none}
+[data-design="frequency"] [data-kit="email"] .em-pbody.em-plist{gap:14px}
+[data-design="frequency"] [data-kit="email"] .card.f.em-pcard{gap:0;padding-right:12px}
+[data-design="frequency"] [data-kit="email"] .em-pcard>a.g.v{padding:24px 0 24px 24px;gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-pcard .f{gap:12px}
+[data-design="frequency"] [data-kit="email"] .em-pcard.em-pad{padding:24px}
+[data-design="frequency"] [data-kit="email"] .em-psearch{padding:16px 12px 8px 20px;gap:6px}
+[data-design="frequency"] [data-kit="email"] .em-psearch .in.search{background:var(--fq-surface-card);box-shadow:0 0 0 2px var(--fq-ink)}
+[data-design="frequency"] [data-kit="email"] .em-psearch .em-sin{height:44px;font-size:17px}
+[data-design="frequency"] [data-kit="email"] .em-sacts{padding:0 12px}
+[data-design="frequency"] [data-kit="email"] .em-sacts .row{min-height:56px}
+[data-design="frequency"] [data-kit="email"] .em-err.em-perr{padding:40px 24px}
+
+[data-design="frequency"] [data-kit="email"] .bot.tabb.em-tabb{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;padding-bottom:max(26px,env(safe-area-inset-bottom))}
+[data-design="frequency"] [data-kit="email"] .em-sheet .scrim{position:fixed;z-index:40}
+[data-design="frequency"] [data-kit="email"] .em-sheet .sheet{position:fixed;z-index:41}
+[data-design="frequency"] [data-kit="email"] .em-sheet header{padding:4px 12px 8px 24px}
+[data-design="frequency"] [data-kit="email"] .em-sheet .em-gap{height:22px;flex:none}
+/* THE EDITOR ON A PHONE (EMAIL-192, canvas P3 / P4 / P5): the bar, the email, the bottom bar and the sheets. The
+   five tabs step aside while writing. */
+[data-design="frequency"] [data-kit="email"] .ph.em-ph.em-ponly{display:flex;width:auto;height:100dvh;min-height:0}
+[data-design="frequency"] [data-kit="email"] .em-pedt{margin:0;font-size:18px;font-weight:700}
+[data-design="frequency"] [data-kit="email"] .em-psaved{display:block;font-size:14.5px}
+[data-design="frequency"] [data-kit="email"] .em-g8{gap:8px}
+[data-design="frequency"] [data-kit="email"] .body.em-pbody2{padding:0;gap:0;background:var(--fq-sand-50)}
+[data-design="frequency"] [data-kit="email"] .env.em-penv{width:100%;display:block;border:0;border-bottom:1px solid var(--fq-border-hair);background:var(--fq-surface-card);text-align:left}
+[data-design="frequency"] [data-kit="email"] .em-b6{font-weight:600}
+[data-design="frequency"] [data-kit="email"] .ph .em-wm{width:116px}
+[data-design="frequency"] [data-kit="email"] .ph .sel{outline-offset:6px!important}
+[data-design="frequency"] [data-kit="email"] .em-ptag{position:absolute;right:-8px;top:-28px;background:var(--fq-ink);color:var(--fq-surface-card);border-radius:6px 6px 0 0;padding:4px 12px;font:600 13px/1.3 var(--fq-font-sans)}
+[data-design="frequency"] [data-kit="email"] .bot.em-pbot0{gap:0}
+[data-design="frequency"] [data-kit="email"] .act.em-pact{flex:none;width:60px}
+[data-design="frequency"] [data-kit="email"] .em-rel{position:relative}
+[data-design="frequency"] [data-kit="email"] .em-dot{position:absolute;top:4px;right:12px;width:9px;height:9px;border-radius:50%;background:var(--fq-reward)}
+[data-design="frequency"] [data-kit="email"] .em-dot.em-dotbad{background:var(--fq-danger)}
+[data-design="frequency"] [data-kit="email"] .em-pfmt{flex:none;gap:0;padding:12px 8px;background:var(--fq-surface-card);border-top:1px solid var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="email"] .btn.em-pfbtn{padding:0 8px}
+[data-design="frequency"] [data-kit="email"] .btn.em-pfdone{padding:0 20px}
+[data-design="frequency"] [data-kit="email"] .ph .toast.em-toast{bottom:124px}
+[data-design="frequency"] [data-kit="email"] .em-sheet .sheet{max-height:88dvh}
+[data-design="frequency"] [data-kit="email"] .em-addv{padding:0 20px;gap:20px;overflow:auto;flex:1}
+[data-design="frequency"] [data-kit="email"] .in.search.em-adds{flex:none}
+[data-design="frequency"] [data-kit="email"] .em-adds input{border:0;background:none;width:100%;height:44px;font-size:17px;outline:0}
+[data-design="frequency"] [data-kit="email"] .rows.em-addrows{margin:0 -16px}
+[data-design="frequency"] [data-kit="email"] .vera.em-addvera{padding:20px;min-height:64px;width:100%;text-align:left}
+[data-design="frequency"] [data-kit="email"] .vera.em-addno{padding:20px;gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-addg{gap:12px}
+[data-design="frequency"] [data-kit="email"] .em-add3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+[data-design="frequency"] [data-kit="email"] .sand.em-addt{border:0;width:100%;height:104px;gap:16px;align-items:center;justify-content:center;font-weight:600;font-size:16px;color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .em-look2{padding:8px 20px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+[data-design="frequency"] [data-kit="email"] .radio.em-lookb{flex-direction:column;border:0;gap:14px;text-align:left}
+[data-design="frequency"] [data-kit="email"] .em-lkp,[data-design="frequency"] [data-kit="email"] .em-lkt{width:100%;height:84px;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px}
+[data-design="frequency"] [data-kit="email"] .em-lkp{background:var(--fq-bg-sunken)}
+[data-design="frequency"] [data-kit="email"] .em-lkt{background:var(--fq-sand-50)}
+[data-design="frequency"] [data-kit="email"] .em-lk1,[data-design="frequency"] [data-kit="email"] .em-lk2,[data-design="frequency"] [data-kit="email"] .em-lk3,[data-design="frequency"] [data-kit="email"] .em-lk4{height:6px;border-radius:3px;background:var(--fq-sand-300)}
+[data-design="frequency"] [data-kit="email"] .em-lk1{width:40%}
+[data-design="frequency"] [data-kit="email"] .em-lk3{width:92%}
+[data-design="frequency"] [data-kit="email"] .em-lk4{width:60%}
+[data-design="frequency"] [data-kit="email"] .em-lt1{height:9px;width:50%;border-radius:3px;background:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .em-lt2{height:22px;border-radius:4px;background:var(--fq-sand-300)}
+[data-design="frequency"] [data-kit="email"] .em-lt3{height:9px;width:34%;border-radius:5px;background:var(--fq-ink)}
+[data-design="frequency"] [data-kit="email"] .em-looknote{padding:20px 24px 4px}
+[data-design="frequency"] [data-kit="email"] .em-chkp{padding:4px 20px 0;overflow:auto}
+[data-design="frequency"] [data-kit="email"] .chk.em-pchk{font-size:17px;align-items:center}
+[data-design="frequency"] [data-kit="email"] .btn.em-pfix{height:44px}
+[data-design="frequency"] [data-kit="email"] .em-pvera2{padding:0 20px;gap:20px;overflow:auto}
+[data-design="frequency"] [data-kit="email"] .em-pvfor{margin-top:-8px;padding-left:4px}
+[data-design="frequency"] [data-kit="email"] .in.em-pvin{display:flex;align-items:center;padding-right:4px}
+[data-design="frequency"] [data-kit="email"] .em-pvin input{border:0;background:none;width:100%;height:44px;font-size:17px;min-width:0}
+[data-design="frequency"] [data-kit="email"] .ib.em-pvgo{background:var(--fq-pa);border-radius:999px;width:44px;height:44px}
+[data-design="frequency"] [data-kit="email"] .btn.em-g1{flex:1}
+[data-design="frequency"] [data-kit="email"] .em-envs{padding:4px 20px 0;gap:20px}
+[data-design="frequency"] [data-kit="email"] .body.em-pskel{padding:24px 20px;gap:20px}
+[data-design="frequency"] [data-kit="email"] .em-sk14{height:14px}
+[data-design="frequency"] [data-kit="email"] .em-h12{height:12px}
+[data-design="frequency"] [data-kit="email"] .em-skpwm{width:116px;height:24px}
+[data-design="frequency"] [data-kit="email"] .sk.em-skph{height:26px}
+[data-design="frequency"] [data-kit="email"] .em-skpimg{width:100%;height:190px;border-radius:16px}
+[data-design="frequency"] [data-kit="email"] .body.em-pfailb{justify-content:center}
+[data-design="frequency"] [data-kit="email"] .em-fail.em-pfailp{padding:40px 24px}
+}
+}
+/* REVIEW AND SEND (EMAIL-193, canvas D5 / P6): a drawer over the editor on a desktop, its own screen on a phone, and
+   the 10 second undo toast that keeps counting across Email pages. */
+[data-design="frequency"] [data-kit="email"] .scrim.em-rscrim{position:fixed;z-index:50}
+[data-design="frequency"] [data-kit="email"] .drawer.em-rdrawer{position:fixed;z-index:51;max-width:100vw}
+[data-design="frequency"] [data-kit="email"] .em-rhead{padding:24px 24px 20px 40px}
+[data-design="frequency"] [data-kit="email"] .em-rbody{padding:4px 40px 24px;gap:28px;overflow:auto}
+[data-design="frequency"] [data-kit="email"] .em-rfoot{padding:20px 40px 28px;gap:14px;border-top:1px solid var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="email"] .em-rlab{display:block;padding-bottom:12px}
+[data-design="frequency"] [data-kit="email"] .em-rleg{padding:0 0 12px}
+[data-design="frequency"] [data-kit="email"] .sand.em-rsand{padding:20px}
+[data-design="frequency"] [data-kit="email"] .em-rskel{display:flex;flex-direction:column;gap:10px}
+[data-design="frequency"] [data-kit="email"] .em-rskel .sk{height:16px;width:60%}
+[data-design="frequency"] [data-kit="email"] .em-rskel .em-sk2{width:40%}
+[data-design="frequency"] [data-kit="email"] .em-r155{font-size:15.5px}
+[data-design="frequency"] [data-kit="email"] .em-rleft{margin-top:12px;padding-top:12px;border-top:1px solid var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="email"] .em-rlists{margin-top:12px;display:flex;flex-direction:column;gap:8px;max-height:280px;overflow:auto;list-style:none;padding:0}
+[data-design="frequency"] [data-kit="email"] .radio.em-rlist{width:100%;min-height:48px;padding:12px 20px;align-items:center;border:0;text-align:left;font:inherit;color:inherit}
+[data-design="frequency"] [data-kit="email"] .em-rwhen{gap:12px;border:0;padding:0;margin:0}
+[data-design="frequency"] [data-kit="email"] .radio.em-rradio{align-items:center;min-height:48px;padding:12px 20px}
+[data-design="frequency"] [data-kit="email"] .em-rr{text-align:right}
+[data-design="frequency"] [data-kit="email"] .em-rpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-top:4px}
+[data-design="frequency"] [data-kit="email"] .em-rpf{gap:8px}
+[data-design="frequency"] [data-kit="email"] .em-rlooks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-rlook{gap:12px;border:0;background:none;padding:0;align-items:stretch;cursor:pointer;font:inherit;color:inherit}
+[data-design="frequency"] [data-kit="email"] .em-rth{height:136px;border-radius:16px;background:var(--fq-surface-card);box-shadow:inset 0 0 0 1px var(--fq-border-strong);padding:12px;overflow:hidden;display:flex;flex-direction:column;gap:8px;color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .em-rth.em-rthd{background:var(--fq-ink);color:var(--fq-sand-50)}
+[data-design="frequency"] [data-kit="email"] .em-rth1{gap:8px}
+[data-design="frequency"] [data-kit="email"] .em-rav{width:18px;height:18px;flex:none;display:inline-grid;place-items:center;border-radius:999px;background:var(--fq-sand-300);color:var(--fq-ink);font:700 13px/1 var(--fq-font-sans)}
+[data-design="frequency"] [data-kit="email"] .em-rthn{font:700 13px/1.2 var(--fq-font-sans)}
+[data-design="frequency"] [data-kit="email"] .em-rths{font:600 13px/1.2 var(--fq-font-sans)}
+[data-design="frequency"] [data-kit="email"] .em-rthp{font:400 13px/1.2 var(--fq-font-sans);opacity:.75}
+[data-design="frequency"] [data-kit="email"] .em-rthl{height:1px;background:currentColor;opacity:.12;margin:4px 0}
+[data-design="frequency"] [data-kit="email"] .em-rthb{height:6px;border-radius:3px;background:currentColor;opacity:.12}
+[data-design="frequency"] [data-kit="email"] .em-w60{width:60%}
+[data-design="frequency"] [data-kit="email"] .em-w85{width:85%}
+[data-design="frequency"] [data-kit="email"] .em-rdesk{height:136px;border-radius:16px;background:var(--fq-sand-50);box-shadow:inset 0 0 0 1px var(--fq-border-strong);padding:12px 24px 0;overflow:hidden}
+[data-design="frequency"] [data-kit="email"] .em-rpeek{background:var(--fq-surface-card);height:150px;padding:12px;border-radius:6px 6px 0 0;display:flex;flex-direction:column;gap:8px}
+[data-design="frequency"] [data-kit="email"] .em-rpk1{font:700 13px/1 var(--fq-font-sans);color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .em-rpk2{height:7px;width:80%;border-radius:3px;background:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .em-rpk3{height:34px;width:100%;border-radius:4px;background:var(--fq-sand-300)}
+[data-design="frequency"] [data-kit="email"] .em-rpk4{height:9px;width:34px;border-radius:5px;background:var(--fq-ink)}
+[data-design="frequency"] [data-kit="email"] .em-rcap{text-align:center;color:var(--fq-text-body)}
+[data-design="frequency"] [data-kit="email"] .btn.em-rtest{margin-left:-12px}
+[data-design="frequency"] [data-kit="email"] .em-rerr{color:var(--fq-danger)}
+[data-design="frequency"] [data-kit="email"] .em-rphone{display:none}
+[data-design="frequency"] [data-kit="email"] .toast.em-qtoast{position:fixed;bottom:28px;z-index:60}
+[data-design="frequency"] [data-kit="email"] .em-qbtn{display:inline-flex;align-items:center;height:44px;padding:0 20px;border-radius:999px;background:var(--fq-surface-card);color:var(--fq-ink);font:600 15px/1 var(--fq-font-sans);text-decoration:none;white-space:nowrap}
+@media (max-width:767px){
+[data-design="frequency"] [data-kit="email"] .ph.em-ph.em-ponly.em-rphone{display:flex;position:fixed;inset:0;z-index:50;background:var(--fq-surface-card)}
+[data-design="frequency"] [data-kit="email"] .em-rpt{margin:0;font-size:18px;font-weight:700}
+[data-design="frequency"] [data-kit="email"] .body.em-rpbody{gap:20px}
+[data-design="frequency"] [data-kit="email"] .sand.row.em-rprow{width:100%;padding:16px 20px;border:0;text-align:left;font:inherit;color:inherit;display:flex;align-items:center;gap:12px}
+[data-design="frequency"] [data-kit="email"] .bot.em-rpbot{flex-direction:column;align-items:stretch;gap:8px;padding:16px 20px 28px}
+[data-design="frequency"] [data-kit="email"] .note .lnk.em-rfix{min-height:44px;margin:-10px 0}
+[data-design="frequency"] [data-kit="email"] .toast.em-qtoast{bottom:96px}
+}
+/* SEQUENCES (EMAIL-194, canvas D6 / P7): the table, the new-sequence moments, and one sequence as a column of cards
+   joined by a line, with the picked email beside it. */
+[data-design="frequency"] [data-kit="email"] .em-c44{width:44%}
+[data-design="frequency"] [data-kit="email"] .em-c14{width:14%}
+[data-design="frequency"] [data-kit="email"] .em-c13{width:13%}
+[data-design="frequency"] [data-kit="email"] .em-c11{width:11%}
+[data-design="frequency"] [data-kit="email"] .em-sqt{margin:0;font-size:17px}
+[data-design="frequency"] [data-kit="email"] .stage.em-sqstage{align-self:stretch;min-width:320px;padding-top:32px;overflow:auto}
+[data-design="frequency"] [data-kit="email"] .em-sqflow{gap:0;align-items:center}
+[data-design="frequency"] [data-kit="email"] .card.em-sqcard{width:520px;max-width:100%;padding:24px;border:0;gap:20px;text-align:left;font:inherit;color:inherit}
+[data-design="frequency"] [data-kit="email"] button.card.em-sqcard{cursor:pointer}
+[data-design="frequency"] [data-kit="email"] .card.em-sqcard.em-sqpick{box-shadow:inset 0 0 0 2px var(--fq-ink)}
+[data-design="frequency"] [data-kit="email"] .em-sqjoint{height:52px;display:flex;flex-direction:column;align-items:center;position:relative}
+[data-design="frequency"] [data-kit="email"] .em-sqline{position:absolute;top:0;bottom:0;width:2px;background:var(--fq-sand-300)}
+[data-design="frequency"] [data-kit="email"] .ib.em-sqadd{width:32px;height:32px;margin-top:12px;border-radius:50%;background:var(--fq-surface-card);box-shadow:inset 0 0 0 1px var(--fq-border-strong);position:relative}
+[data-design="frequency"] [data-kit="email"] .menu.em-sqmenu{position:static;width:520px;max-width:100%}
+[data-design="frequency"] [data-kit="email"] .em-g20{gap:20px}
+[data-design="frequency"] [data-kit="email"] .em-g6{gap:6px}
+[data-design="frequency"] [data-kit="email"] .em-g14{gap:14px}
+[data-design="frequency"] [data-kit="email"] .em-g16{gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-sqyn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+[data-design="frequency"] [data-kit="email"] .sand.em-sqway{display:flex;flex-direction:column;gap:4px;padding:12px 20px;border-radius:10px}
+[data-design="frequency"] [data-kit="email"] .em-sqsel{font:inherit;font-size:15px;color:var(--fq-text-body);background:transparent;border:0;padding:0;min-height:32px}
+[data-design="frequency"] [data-kit="email"] .em-sqside{padding:28px 24px;gap:28px}
+[data-design="frequency"] [data-kit="email"] .em-sqbody{min-height:200px;resize:vertical;font:inherit}
+[data-design="frequency"] [data-kit="email"] .em-sqdays{max-width:120px}
+[data-design="frequency"] [data-kit="email"] .seg.em-flex{display:flex}
+[data-design="frequency"] [data-kit="email"] .seg.em-flex button{flex:1}
+[data-design="frequency"] [data-kit="email"] .em-sqhow{padding-top:24px;border-top:1px solid var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="email"] .em-sqdl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0}
+[data-design="frequency"] [data-kit="email"] .em-sqdl dd{margin:0}
+[data-design="frequency"] [data-kit="email"] .num.em-n30{font-size:30px}
+[data-design="frequency"] [data-kit="email"] .em-mt8{margin-top:8px}
+[data-design="frequency"] [data-kit="email"] .note.em-sqpaused{width:520px;max-width:100%;margin:0 auto 20px}
+[data-design="frequency"] [data-kit="email"] .em-sqflash{width:520px;max-width:100%;margin:0 auto 16px}
+[data-design="frequency"] [data-kit="email"] .em-sqnew{gap:16px;border:0;padding:0;margin:0 auto;width:640px;max-width:100%}
+[data-design="frequency"] [data-kit="email"] .em-sqgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+[data-design="frequency"] [data-kit="email"] .radio.em-sqc{align-items:center}
+@media (max-width:767px){
+[data-design="frequency"] [data-kit="email"] .body.em-sqpbody{gap:0;padding-bottom:40px}
+[data-design="frequency"] [data-kit="email"] .em-sqgrid{grid-template-columns:1fr}
+[data-design="frequency"] [data-kit="email"] .em-sqside{padding:28px 0 0}
+}
+/* EMAIL-195 Audiences (canvas D7 / P10) */
+[data-design="frequency"] [data-kit="email"] .cols.em-aucols{grid-template-columns:minmax(0,1fr) minmax(0,2.2fr)}
+[data-design="frequency"] [data-kit="email"] .em-aunav{display:flex;flex-direction:column;gap:6px;margin:0 0 0 -20px}
+[data-design="frequency"] [data-kit="email"] .em-auitem{border-radius:16px;padding:16px 20px;color:inherit;text-decoration:none}
+[data-design="frequency"] [data-kit="email"] .em-auitem:hover{background:var(--fq-bg-sunken)}
+[data-design="frequency"] [data-kit="email"] .em-auitem[aria-current="true"]{background:var(--fq-bg-sunken)}
+[data-design="frequency"] [data-kit="email"] .em-auitem .t1{display:block}
+[data-design="frequency"] [data-kit="email"] .em-aun{font-variant-numeric:tabular-nums;color:var(--fq-text-strong);font-weight:600}
+[data-design="frequency"] [data-kit="email"] .em-g28{gap:28px}
+[data-design="frequency"] [data-kit="email"] .em-base{align-items:baseline}
+[data-design="frequency"] [data-kit="email"] .sk.em-ausk{width:52px;height:28px}
+[data-design="frequency"] [data-kit="email"] .sk.em-aulsk{height:56px;width:100%;border-radius:16px}
+[data-design="frequency"] [data-kit="email"] .em-auname{display:block}
+[data-design="frequency"] [data-kit="email"] .em-auname input{width:100%;border:0;border-bottom:1px solid var(--fq-border-strong);background:transparent;padding:4px 0 8px;color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .em-auname input::placeholder{color:var(--fq-text-muted)}
+[data-design="frequency"] [data-kit="email"] .rows.em-aurules{border-top:1px solid var(--fq-border-hair);border-bottom:1px solid var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="email"] .em-aurule{gap:14px;padding:20px 0}
+[data-design="frequency"] [data-kit="email"] .em-aurule+.em-aurule{border-top:1px solid var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="email"] .em-aulead{font-size:18px;color:var(--fq-text-body)}
+[data-design="frequency"] [data-kit="email"] .em-aulead.em-strong{color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .em-auchip{position:relative;display:inline-flex}
+[data-design="frequency"] [data-kit="email"] .chip.em-chip{min-height:40px;font-size:17px;padding:0 16px 0 20px}
+[data-design="frequency"] [data-kit="email"] .menu.em-aumenu{position:absolute;top:calc(100% + 6px);left:0;z-index:20;min-width:280px;max-height:320px;overflow:auto}
+[data-design="frequency"] [data-kit="email"] .em-aupeople{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px;margin:0;padding:0;list-style:none}
+[data-design="frequency"] [data-kit="email"] .em-aupeople li{padding:12px 0}
+[data-design="frequency"] [data-kit="email"] .em-min0{min-width:0}
+[data-design="frequency"] [data-kit="email"] .em-tnum{font-variant-numeric:tabular-nums}
+[data-design="frequency"] [data-kit="email"] .bot.em-aubot{display:none}
+@media (max-width:767px){
+[data-design="frequency"] [data-kit="email"] .body.em-aupbody{gap:20px;padding-bottom:120px}
+[data-design="frequency"] [data-kit="email"] .em-aurule{padding:12px 0;gap:8px 12px}
+[data-design="frequency"] [data-kit="email"] .em-aulead{font-size:17px;flex-basis:100%}
+[data-design="frequency"] [data-kit="email"] .em-aupeople{grid-template-columns:1fr}
+[data-design="frequency"] [data-kit="email"] .bot.em-aubot{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30}
+[data-design="frequency"] [data-kit="email"] .menu.em-aumenu{min-width:240px}
+}
+/* EMAIL-197 Results (canvas D8 / P8) */
+[data-design="frequency"] [data-kit="email"] .em-c12{width:12%}
+[data-design="frequency"] [data-kit="email"] .em-g40{gap:40px}
+[data-design="frequency"] [data-kit="email"] .em-self{align-self:flex-start}
+[data-design="frequency"] [data-kit="email"] .card.em-rtot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:28px 0;margin:0 0 24px}
+[data-design="frequency"] [data-kit="email"] .em-rtot>div{padding:0 32px}
+[data-design="frequency"] [data-kit="email"] .em-rtot>div+div{border-left:1px solid var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="email"] .em-rtot dd,[data-design="frequency"] [data-kit="email"] .em-rbig dd,[data-design="frequency"] [data-kit="email"] .em-rsmall dd,[data-design="frequency"] [data-kit="email"] .em-rptot dd{margin:0}
+[data-design="frequency"] [data-kit="email"] .card.em-rbrought{padding:40px;margin:0 0 40px}
+[data-design="frequency"] [data-kit="email"] .em-rbig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin:40px 0}
+[data-design="frequency"] [data-kit="email"] .em-rbig>div{gap:20px}
+[data-design="frequency"] [data-kit="email"] .em-rbig .num{font-size:64px}
+[data-design="frequency"] [data-kit="email"] .em-rbig dt{font-size:17px}
+[data-design="frequency"] [data-kit="email"] .em-rsmall{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:28px;padding-top:32px;border-top:1px solid var(--fq-border-hair);margin:0}
+[data-design="frequency"] [data-kit="email"] .em-rsmall>div{gap:4px}
+[data-design="frequency"] [data-kit="email"] .em-rsmall dd{font-size:23px;font-variant-numeric:tabular-nums}
+[data-design="frequency"] [data-kit="email"] .cols.em-rcols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+[data-design="frequency"] [data-kit="email"] .em-rch{padding:24px 32px 16px}
+[data-design="frequency"] [data-kit="email"] .rows.em-rlist{padding:0 32px 12px;margin:0;list-style:none}
+[data-design="frequency"] [data-kit="email"] .em-rlist li{padding:12px 0;gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-rbadge{min-width:34px;height:30px;padding:0 12px;border-radius:999px;background:var(--fq-ink);color:var(--fq-surface-card);font-weight:600;font-size:14px;line-height:30px;text-align:center;font-variant-numeric:tabular-nums}
+[data-design="frequency"] [data-kit="email"] .em-rpills{padding:24px 32px 20px}
+[data-design="frequency"] [data-kit="email"] .em-rnone{padding:0 32px 24px}
+[data-design="frequency"] [data-kit="email"] .em-err.em-rnoclick{padding:32px}
+/* EMAIL-235 (canvas S6 / S6a / S6b / S6c): what it brought, too early, did not bring much, and the nudge. */
+[data-design="frequency"] [data-kit="email"] .card.em-rbrought>.em-rsmall:only-child{border-top:0;padding-top:0}
+[data-design="frequency"] [data-kit="email"] .card.em-rbrought>.t2{margin:24px 0 0}
+[data-design="frequency"] [data-kit="email"] .card.em-rearly{margin:0 0 24px}
+[data-design="frequency"] [data-kit="email"] .card.em-rearly .em-err{padding:40px 24px}
+[data-design="frequency"] [data-kit="email"] .card.em-rquiet{padding:32px 40px;gap:14px;margin:0 0 24px}
+[data-design="frequency"] [data-kit="email"] .em-rquiet .btn.full{align-self:flex-start}
+[data-design="frequency"] [data-kit="email"] .em-rnudgesub{margin:-6px 0 0;padding-left:4px}
+[data-design="frequency"] [data-kit="email"] .em .mp.em-rnote{margin:0;color:var(--fq-text-strong);font-size:17px}
+@media (max-width:767px){
+[data-design="frequency"] [data-kit="email"] .body.em-rpbody{gap:20px;padding-bottom:120px}
+[data-design="frequency"] [data-kit="email"] .card.em-rquiet{padding:24px 20px;margin:0}
+[data-design="frequency"] [data-kit="email"] .em-rquiet .btn.full{align-self:stretch}
+[data-design="frequency"] [data-kit="email"] .card.em-rearly{margin:0}
+[data-design="frequency"] [data-kit="email"] .card.em-rpbrought{padding:24px 20px;gap:28px}
+[data-design="frequency"] [data-kit="email"] .em-rbig{gap:16px;margin:0}
+[data-design="frequency"] [data-kit="email"] .em-rbig>div{gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-rbig .num{font-size:40px}
+[data-design="frequency"] [data-kit="email"] .em-rbig dt{font-size:15px;color:var(--fq-text-body)}
+[data-design="frequency"] [data-kit="email"] .rows.em-rpsmall{padding:8px 24px;margin:0}
+[data-design="frequency"] [data-kit="email"] .em-rpsmall>div{min-height:56px}
+[data-design="frequency"] [data-kit="email"] .em-rpsmall dd{margin:0;font-size:18px}
+[data-design="frequency"] [data-kit="email"] .card.em-rptot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:20px;margin:0}
+[data-design="frequency"] [data-kit="email"] .em-rptot .num{font-size:34px}
+[data-design="frequency"] [data-kit="email"] .em-rptot dt{margin-top:8px}
+[data-design="frequency"] [data-kit="email"] .card.row.em-rprow{min-height:96px}
+[data-design="frequency"] [data-kit="email"] .em-rch,[data-design="frequency"] [data-kit="email"] .em-rpills{padding:20px 20px 12px}
+[data-design="frequency"] [data-kit="email"] .rows.em-rlist,[data-design="frequency"] [data-kit="email"] .em-rnone{padding-left:20px;padding-right:20px}
+}
+/* EMAIL-198 Settings (canvas D9 / P11) */
+[data-design="frequency"] [data-kit="email"] .cols.em-scols{grid-template-columns:repeat(2,minmax(0,1fr));gap:64px 72px}
+[data-design="frequency"] [data-kit="email"] .em-sch{padding:24px 32px 16px}
+[data-design="frequency"] [data-kit="email"] .em-spad{padding:0 32px 28px}
+[data-design="frequency"] [data-kit="email"] .em-slook{padding:0 32px 28px;gap:36px;align-items:flex-start}
+[data-design="frequency"] [data-kit="email"] .em-swatch{width:44px;height:44px;border-radius:50%;border:0;padding:0}
+[data-design="frequency"] [data-kit="email"] .em-swatch.on{box-shadow:0 0 0 3px var(--fq-surface-card),0 0 0 5px var(--fq-ink)}
+[data-design="frequency"] [data-kit="email"] .em-smail{width:168px;flex:none;border-radius:16px;padding:16px}
+[data-design="frequency"] [data-kit="email"] .em-smailin{border-radius:10px;padding:16px}
+[data-design="frequency"] [data-kit="email"] .em-smh{display:block;height:10px;width:75%;border-radius:999px}
+[data-design="frequency"] [data-kit="email"] .em-sml{display:block;height:6px;width:100%;border-radius:999px}
+[data-design="frequency"] [data-kit="email"] .em-w80{width:80%}
+[data-design="frequency"] [data-kit="email"] .em-smb{display:block;align-self:flex-start;height:26px;width:88px;border-radius:999px}
+[data-design="frequency"] [data-kit="email"] .rows.em-srows{padding:0 32px 12px;margin:0;list-style:none}
+[data-design="frequency"] [data-kit="email"] .em-sinbox{padding:20px 0;gap:20px;align-items:flex-start}
+[data-design="frequency"] [data-kit="email"] .lnk.em-sres{font-size:15.5px;display:block;margin-top:8px;background:none;border:0;padding:0}
+[data-design="frequency"] [data-kit="email"] .em-srule{min-height:48px;padding:8px 0;gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-srule .t2{display:block}
+[data-design="frequency"] [data-kit="email"] .em-sk{display:block;font-weight:500;color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .note.em-soff{margin:0 0 32px}
+[data-design="frequency"] [data-kit="email"] .em-ston{max-width:640px}
+[data-design="frequency"] [data-kit="email"] .in.em-sro{display:flex;align-items:center}
+[data-design="frequency"] [data-kit="email"] .sand.em-scode{display:block;padding:12px 16px;border-radius:10px;word-break:break-all;font-size:14px}
+@media (max-width:767px){
+[data-design="frequency"] [data-kit="email"] .cols.em-scols{grid-template-columns:1fr;gap:20px}
+[data-design="frequency"] [data-kit="email"] .em-sch{padding:20px 20px 12px}
+[data-design="frequency"] [data-kit="email"] .em-spad,[data-design="frequency"] [data-kit="email"] .em-slook{padding:0 20px 24px}
+[data-design="frequency"] [data-kit="email"] .em-slook{flex-direction:column}
+[data-design="frequency"] [data-kit="email"] .rows.em-srows{padding:0 20px 12px}
+
+/* Autopilot (EMAIL-217, canvas S2 / S2a to S2d, S4b / S4c). Rows are the canvas's 88px rows with a 16px title. */
+[data-design="frequency"] [data-kit="email"] .em-g4{gap:4px}
+[data-design="frequency"] [data-kit="email"] .em-apdesk{gap:16px;max-width:760px}
+[data-design="frequency"] [data-kit="email"] .em-apbody{gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-apintro{padding:0 4px}
+[data-design="frequency"] [data-kit="email"] .rows.em-aprows{gap:0}
+/* EMAIL-228: an email held by the email check, fixable in place. */
+[data-design="frequency"] [data-kit="email"] .em-held{padding:16px 0;align-items:stretch}
+[data-design="frequency"] [data-kit="email"] .em-held + .em-held{border-top:1px solid var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="email"] .em-held .in{width:100%}
+[data-design="frequency"] [data-kit="email"] .em-ok{display:flex;align-items:center;gap:6px;color:var(--fq-success)}
+[data-design="frequency"] [data-kit="email"] .em-apw{gap:10px;padding:16px 0;border-top:1px solid var(--fq-border-subtle)}
+[data-design="frequency"] [data-kit="email"] .em-apw:first-child{border-top:0}
+[data-design="frequency"] [data-kit="email"] .em-apact{gap:12px;align-items:center}
+[data-design="frequency"] [data-kit="email"] .em-aplook{min-height:44px;display:inline-flex;align-items:center}
+[data-design="frequency"] [data-kit="email"] .em-aprow{padding:12px 12px 12px 20px;gap:14px;min-height:88px}
+[data-design="frequency"] [data-kit="email"] .em-apopen{border:0;background:none;padding:0;width:100%;min-height:48px;text-align:left;cursor:pointer}
+[data-design="frequency"] [data-kit="email"] .em-ap16{font-size:16px}
+[data-design="frequency"] [data-kit="email"] .em-ap17{font-size:17px}
+[data-design="frequency"] [data-kit="email"] .em-aprec{min-height:60px}
+/* EMAIL-237: Autopilot S2e (Vera is writing them) and S2f (not enough to go on yet). */
+[data-design="frequency"] [data-kit="email"] .card.f.em-apwrite{padding:20px;align-items:center;gap:14px}
+[data-design="frequency"] [data-kit="email"] .em-apwrite .t1{font-weight:700}
+[data-design="frequency"] [data-kit="email"] .g.v.em-apsk{gap:12px;flex:1}
+[data-design="frequency"] [data-kit="email"] .sk.em-apsk1{height:12px}
+[data-design="frequency"] [data-kit="email"] .sk.em-apsk2{height:10px;width:48%}
+[data-design="frequency"] [data-kit="email"] .card.em-apthin .em-err{padding:40px 24px}
+[data-design="frequency"] [data-kit="email"] .em-apmode{gap:12px}
+[data-design="frequency"] [data-kit="email"] .seg.em-apseg{display:flex}
+[data-design="frequency"] [data-kit="email"] .seg.em-apseg>button{flex:1}
+[data-design="frequency"] [data-kit="email"] .em-apc{text-align:center}
+[data-design="frequency"] [data-kit="email"] .bot.em-apbot{flex-direction:column;align-items:stretch;gap:12px;padding:16px 20px 28px}
+[data-design="frequency"] [data-kit="email"] .em-apsheet{padding:0 20px;gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-apsheet .mail{width:100%}
+[data-design="frequency"] [data-kit="email"] .em-apbtns{gap:12px}
+[data-design="frequency"] [data-kit="email"] .em-apbtns>.btn{flex:1}
+[data-design="frequency"] [data-kit="email"] .em-apsubj{margin:0 0 8px}
+[data-design="frequency"] [data-kit="email"] .em-pre{white-space:pre-line}
+[data-design="frequency"] [data-kit="email"] .em-ul{text-decoration:underline}
+[data-design="frequency"] [data-kit="email"] .em-aplook1{gap:16px;width:100%;max-width:640px;margin:0 auto}
+[data-design="frequency"] [data-kit="email"] .em-apfoot{gap:12px}
+[data-design="frequency"] [data-kit="email"] .body.em-apmail{padding:0;gap:0;background:var(--fq-bg-sunken)}
+[data-design="frequency"] [data-kit="email"] .body.em-apmail>.note{margin:20px 20px 14px}
+
+/* Messages (EMAIL-219, canvas S5 / S5a-S5e / P9). */
+[data-design="frequency"] [data-kit="email"] .em-mpills{gap:12px;padding:12px 20px 8px;overflow-x:auto;flex:none}
+[data-design="frequency"] [data-kit="email"] .em-mdesk .em-mpills{padding:0 0 4px}
+[data-design="frequency"] [data-kit="email"] .em-mdesk{gap:16px;max-width:760px}
+[data-design="frequency"] [data-kit="email"] .body.em-mbody{padding-top:8px}
+[data-design="frequency"] [data-kit="email"] .row.em-mrow{align-items:flex-start;padding:20px}
+[data-design="frequency"] [data-kit="email"] .em-mkick{gap:8px;font-weight:500}
+[data-design="frequency"] [data-kit="email"] .em-mline{font-size:16px}
+[data-design="frequency"] [data-kit="email"] .em-mwait{color:var(--fq-text-strong);font-weight:600}
+[data-design="frequency"] [data-kit="email"] .em-mready{gap:8px;font:600 13px/1.3 var(--fq-font-sans);color:var(--fq-text-strong);margin-top:4px}
+[data-design="frequency"] [data-kit="email"] .orb.em-morb{width:16px;height:16px}
+[data-design="frequency"] [data-kit="email"] .em-mthem{gap:6px;align-items:flex-start}
+[data-design="frequency"] [data-kit="email"] .em-mme{gap:6px;align-items:flex-end}
+[data-design="frequency"] [data-kit="email"] .em-mat{font-size:14.5px;padding:0 8px}
+[data-design="frequency"] [data-kit="email"] .em-mprop{gap:16px}
+[data-design="frequency"] [data-kit="email"] .em-mstrong{color:var(--fq-text-strong)}
+[data-design="frequency"] [data-kit="email"] .em-mask{gap:12px;align-items:center;flex-wrap:wrap}
+[data-design="frequency"] [data-kit="email"] .em-mform{gap:8px;align-items:flex-end;width:100%}
+[data-design="frequency"] [data-kit="email"] .in.em-min{border-radius:24px;min-height:48px;height:auto;padding:0 20px}
+[data-design="frequency"] [data-kit="email"] .in.em-min input{border:0;background:none;width:100%;height:46px;font-size:17px}
+[data-design="frequency"] [data-kit="email"] .ib.em-msend{background:var(--fq-bg-sunken);color:var(--fq-text-muted);border-radius:50%;margin-bottom:4px}
+[data-design="frequency"] [data-kit="email"] .body.em-mpbody{justify-content:flex-end;gap:16px}
+[data-design="frequency"] [data-kit="email"] .bot.em-mbot{align-items:flex-end;gap:8px}
+[data-design="frequency"] [data-kit="email"] .av.em-mbav{margin-right:12px}
+[data-design="frequency"] [data-kit="email"] .h1.em-mh1{font-size:28px}
+[data-design="frequency"] [data-kit="email"] .card.em-mthread{gap:16px;padding:24px;max-width:760px}
+[data-design="frequency"] [data-kit="email"] .card.em-mdbot{padding:12px 16px;max-width:760px}
+[data-design="frequency"] [data-kit="email"] .toast.em-mtoast{bottom:36px;position:fixed}
+
+/* Tell your people (EMAIL-220, canvas S3 / S3a-S3e), drawn on the event and shop item pages outside the app frame. */
+[data-design="frequency"] [data-kit="email"].em-tell{display:contents;background:none}
+[data-design="frequency"] [data-kit="email"] .btn.em-tellbtn{height:44px}
+[data-design="frequency"] [data-kit="email"] .em-tellh{padding:4px 12px 8px 24px;align-items:flex-start}
+[data-design="frequency"] [data-kit="email"] .h2.em-tellh2{padding-top:12px}
+[data-design="frequency"] [data-kit="email"] .em-tellb{padding:0 20px 28px;gap:20px;overflow:auto}
+[data-design="frequency"] [data-kit="email"] .sand.em-tellnote{width:100%;border:0;padding:16px;gap:16px;align-items:flex-start;text-align:left;cursor:pointer}
+[data-design="frequency"] [data-kit="email"] .em-tellclip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+[data-design="frequency"] [data-kit="email"] .lnk.em-telledit{font-size:15.5px}
+[data-design="frequency"] [data-kit="email"] .em-tellrow{padding:16px 0;min-height:68px;gap:14px}
+[data-design="frequency"] [data-kit="email"] .in.em-telltext{height:auto;padding:12px 16px;font:400 16px/1.5 var(--fq-font-sans);resize:vertical}
+[data-design="frequency"] [data-kit="email"] .toast.em-telltoast{position:fixed;bottom:36px;z-index:45}
+[data-design="frequency"] [data-kit="email"] .em.em-tellsheet{position:static;overflow:visible;background:none}
+
+}
+/* EMAIL-221: Results extras (canvas D8c people per link, D8d / P8e send it again, P8d message someone). */
+[data-design="frequency"] [data-kit="email"] .em-rlinkrow{width:100%;min-height:48px;padding:12px 0;gap:16px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+[data-design="frequency"] [data-kit="email"] .em-rlinkrow.on .t1{text-decoration:underline;text-underline-offset:3px}
+[data-design="frequency"] [data-kit="email"] .em-rlinkrow.on .em-rbadge{background:var(--fq-ink);color:var(--fq-sand-50)}
+[data-design="frequency"] [data-kit="email"] .em-rlinknote{padding:0 0 12px}
+[data-design="frequency"] [data-kit="email"] .em-rlinknote .note{flex:1}
+[data-design="frequency"] [data-kit="email"] .scrim.em-rcenter{display:flex;align-items:center;justify-content:center}
+[data-design="frequency"] [data-kit="email"] .em-rdialog{width:520px;max-width:calc(100vw - 32px);background:var(--fq-surface-card);border-radius:24px;padding:40px;display:flex;flex-direction:column;gap:20px;box-shadow:var(--fq-shadow-float)}
+[data-design="frequency"] [data-kit="email"] .h2.em-rdh{font-size:26px}
+[data-design="frequency"] [data-kit="email"] .em-rsend{justify-content:flex-end;gap:12px;margin-top:4px}
+[data-design="frequency"] [data-kit="email"] .em-rsheet{padding:0 24px}
+[data-design="frequency"] [data-kit="email"] .em-rmsgbody{min-height:132px;resize:vertical}
+[data-design="frequency"] [data-kit="email"] .toast.em-rtoast{bottom:36px;position:fixed;white-space:normal;max-width:calc(100vw - 32px)}
+/* EMAIL-222: Where people clicked, drawn as the email with a count beside each link (canvas D8 / P8c). */
+[data-design="frequency"] [data-kit="email"] .sand.em-rmap{padding:24px;display:flex;justify-content:center;margin:0 0 16px}
+[data-design="frequency"] [data-kit="email"] .em-rmapf{width:100%;max-width:600px;height:560px;border:0;border-radius:16px;background:var(--fq-surface-card)}
+@media (max-width:767px){[data-design="frequency"] [data-kit="email"] .sand.em-rmap{padding:12px}[data-design="frequency"] [data-kit="email"] .em-rmapf{height:480px}}
+[data-design="frequency"] [data-kit="email"] .row.em-aualt{min-height:56px}
+/* EMAIL-223: swipe a row left on a phone (canvas P2f). */
+[data-design="frequency"] [data-kit="email"] .em-swipe{position:relative;border-radius:24px;background:var(--fq-bg-sunken);touch-action:pan-y}
+[data-design="frequency"] [data-kit="email"] .em-swacts{position:absolute;right:0;top:0;bottom:0;gap:0}
+[data-design="frequency"] [data-kit="email"] .em-swacts .act{width:84px;height:100%;border:0;background:var(--fq-surface-card);color:var(--fq-text-strong);font:600 14px/1.2 var(--fq-font-sans)}
+[data-design="frequency"] [data-kit="email"] .em-swacts .act.em-swdel{background:var(--fq-danger);color:var(--fq-text-on-danger,var(--fq-surface-card));border-radius:0 24px 24px 0}
+[data-design="frequency"] [data-kit="email"] .em-swcard{position:relative;transition:transform .18s ease}
+@media (prefers-reduced-motion:reduce){[data-design="frequency"] [data-kit="email"] .em-swcard{transition:none}}
+[data-design="frequency"] [data-kit="email"] .em-sbounced{list-style:none;margin:4px 0 0;padding:12px 16px;border-radius:12px;background:var(--fq-bg-sunken);display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+
+/* People who left, in numbers (EMAIL-239): the card spans both Settings columns once it has rows. */
+[data-design="frequency"] [data-kit="email"] .card.em-sleft{grid-column:1/-1}
+[data-design="frequency"] [data-kit="email"] .em-sltot{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:8px 0 20px}
+[data-design="frequency"] [data-kit="email"] .em-sltot>div{padding:0 32px}
+[data-design="frequency"] [data-kit="email"] .em-sltot>div+div{border-left:1px solid var(--fq-border-hair)}
+[data-design="frequency"] [data-kit="email"] .em-sltot dd{margin:0}
+[data-design="frequency"] [data-kit="email"] .cols.em-slcols{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;padding:0 32px 24px}
+[data-design="frequency"] [data-kit="email"] .rows.em-slmon{margin:0;padding:0;list-style:none}
+[data-design="frequency"] [data-kit="email"] .em-slmon li{min-height:36px;align-items:center}
+[data-design="frequency"] [data-kit="email"] .em-slm{width:36px;flex:none}
+[data-design="frequency"] [data-kit="email"] .em-slbar{height:10px;border-radius:999px;background:var(--fq-border-hair);overflow:hidden}
+[data-design="frequency"] [data-kit="email"] .em-slfill{display:block;height:100%;border-radius:999px;background:var(--fq-ink)}
+[data-design="frequency"] [data-kit="email"] .em-sln{width:168px;flex:none;text-align:right}
+[data-design="frequency"] [data-kit="email"] .em-spills{padding:0 32px 12px}
+[data-design="frequency"] [data-kit="email"] .em-slr{align-items:flex-end;flex:none;text-align:right}
+@media (max-width:767px){
+[data-design="frequency"] [data-kit="email"] .em-sltot{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 0}
+[data-design="frequency"] [data-kit="email"] .em-sltot>div{padding:0 20px}
+[data-design="frequency"] [data-kit="email"] .em-sltot>div+div{border-left:0}
+[data-design="frequency"] [data-kit="email"] .cols.em-slcols{grid-template-columns:1fr;gap:24px;padding:0 20px 20px}
+[data-design="frequency"] [data-kit="email"] .em-spills{padding:0 20px 12px}
+[data-design="frequency"] [data-kit="email"] .em-sln{width:auto}
+}
+
+/* EMAIL-238: the writer wears the Space's email theme. The editor sets --em-* on the email (the literal colors the
+   send paints with, lib/spaces/email-colors.ts emailEditorPaint), so on every theme the Theme look on the page is
+   the email people get: card, ink, headings, links, buttons, lines and footer. Plain keeps the note look. */
+@layer components {
+[data-design="frequency"] [data-kit="email"] .mail[data-paint]{background:var(--em-surface);color:var(--em-text)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .env{border-bottom-color:var(--em-border)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .env>div{color:var(--em-text);border-top-color:var(--em-border)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .env .l{color:var(--em-muted)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .env input{color:var(--em-text);background:transparent}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .env input::placeholder{color:var(--em-muted)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .mh,[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-wmt,[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-evt{color:var(--em-heading)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .mp,[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-evl,[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-quote .t2{color:var(--em-muted)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-quote .mp{color:var(--em-heading)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .mp a,[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-plink{color:var(--em-accent-ink)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .mbtn{background:var(--em-accent);color:var(--em-on-accent)!important}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .ev{background:var(--em-surface);box-shadow:inset 0 0 0 1px var(--em-border)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-hr{border-top-color:var(--em-border)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-quote{border-left-color:var(--em-accent)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .tok{background:var(--em-accent-soft);color:var(--em-accent-ink)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .mfoot{border-top-color:var(--em-border);color:var(--em-muted)}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .sel{outline-color:var(--em-text)!important}
+[data-design="frequency"] [data-kit="email"] .mail[data-paint] .em-rich:empty::before{color:var(--em-muted)}
+/* Bold's email is square; Wildheart's wordmark is the serif hand; "Same as the words" sets headings in the body face. */
+[data-design="frequency"] [data-kit="email"] .mail[data-square]{border-radius:0}
+[data-design="frequency"] [data-kit="email"] .mail[data-serif] .em-wmt{font-family:var(--fq-font-serif);font-weight:400}
+[data-design="frequency"] [data-kit="email"] .mail[data-sansh] .mh{font-family:var(--fq-font-sans);letter-spacing:-.01em}
+/* The email Gallery: two or three to a row, as the send lays them out. */
+[data-design="frequency"] [data-kit="email"] .em-gal.em-gal2{grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-design="frequency"] [data-kit="email"] .em-galed{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+[data-design="frequency"] [data-kit="email"] .em-galit{display:flex;flex-direction:column;gap:4px}
+[data-design="frequency"] [data-kit="email"] .em-galit img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+[data-design="frequency"] [data-kit="email"] .em-galbar{gap:0;justify-content:space-between}
+}
+
+/* EMAIL-243: the block Style steps, drawn on the writer canvas the way the sent email draws them. */
+@layer components {
+[data-design="frequency"] [data-kit="email"] .em-blk[data-sz="sm"] .mh{font-size:28px}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-sz="sm"] .mp{font-size:16px}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-sz="lg"] .mh{font-size:42px}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-sz="lg"] .mp{font-size:22px}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-sz="xl"] .mh{font-size:51px}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-sz="xl"] .mp{font-size:27px}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-wt="normal"] .mh,[data-design="frequency"] [data-kit="email"] .em-blk[data-wt="normal"] .mp,[data-design="frequency"] [data-kit="email"] .em-blk[data-wt="normal"] .em-evt{font-weight:400}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-wt="medium"] .mh,[data-design="frequency"] [data-kit="email"] .em-blk[data-wt="medium"] .mp,[data-design="frequency"] [data-kit="email"] .em-blk[data-wt="medium"] .em-evt{font-weight:500}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-wt="semibold"] .mh,[data-design="frequency"] [data-kit="email"] .em-blk[data-wt="semibold"] .mp,[data-design="frequency"] [data-kit="email"] .em-blk[data-wt="semibold"] .em-evt{font-weight:600}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-wt="bold"] .mh,[data-design="frequency"] [data-kit="email"] .em-blk[data-wt="bold"] .mp,[data-design="frequency"] [data-kit="email"] .em-blk[data-wt="bold"] .em-evt{font-weight:700}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-ink="muted"] .mh,[data-design="frequency"] [data-kit="email"] .em-blk[data-ink="muted"] .mp,[data-design="frequency"] [data-kit="email"] .em-blk[data-ink="muted"] .em-evt{color:var(--em-muted,var(--fq-text-muted))!important}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-ink="subtle"] .mh,[data-design="frequency"] [data-kit="email"] .em-blk[data-ink="subtle"] .mp{color:var(--em-muted,var(--fq-text-faint))!important}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-ink="accent"] .mh,[data-design="frequency"] [data-kit="email"] .em-blk[data-ink="accent"] .mp,[data-design="frequency"] [data-kit="email"] .em-blk[data-ink="accent"] .em-evt{color:var(--em-accent-ink,var(--fq-ink))!important}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-font="sans"] .mh,[data-design="frequency"] [data-kit="email"] .em-blk[data-font="sans"] .mp,[data-design="frequency"] [data-kit="email"] .em-blk[data-font="sans"] .em-evt{font-family:var(--fq-font-sans)}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-font="serif"] .mh,[data-design="frequency"] [data-kit="email"] .em-blk[data-font="serif"] .mp,[data-design="frequency"] [data-kit="email"] .em-blk[data-font="serif"] .em-evt{font-family:var(--fq-font-serif)}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-font="mono"] .mh,[data-design="frequency"] [data-kit="email"] .em-blk[data-font="mono"] .mp,[data-design="frequency"] [data-kit="email"] .em-blk[data-font="mono"] .em-evt{font-family:var(--design-font-mono);letter-spacing:0}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-al="center"] .mh,[data-design="frequency"] [data-kit="email"] .em-blk[data-al="center"] .mp,[data-design="frequency"] [data-kit="email"] .em-blk[data-al="center"] .em-evb{text-align:center}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-al="end"] .mh,[data-design="frequency"] [data-kit="email"] .em-blk[data-al="end"] .mp,[data-design="frequency"] [data-kit="email"] .em-blk[data-al="end"] .em-evb{text-align:right}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-card]{background:var(--em-surface,var(--fq-surface-card));border:1px solid var(--em-border,var(--fq-border-hair));border-radius:24px;padding:20px}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-card][data-cn="square"]{border-radius:0}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-card][data-cn="round"]{border-radius:32px}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-mt="none"]{margin-top:0}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-mt="sm"]{margin-top:16px}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-mt="lg"]{margin-top:48px}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-mt="xl"]{margin-top:80px}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-mb="none"]{margin-bottom:-16px}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-mb="sm"]{margin-bottom:-8px}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-mb="lg"]{margin-bottom:24px}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-mb="xl"]{margin-bottom:56px}
+[data-design="frequency"] [data-kit="email"] .mail .em-blk[data-btn="dark"] .mbtn{background:var(--em-heading,var(--fq-text-strong))!important;color:var(--em-surface,var(--fq-surface-card))!important}
+[data-design="frequency"] [data-kit="email"] .mail .em-blk[data-btn="outline"] .mbtn{background:transparent!important;color:var(--em-accent-ink,var(--fq-ink))!important;box-shadow:inset 0 0 0 2px var(--em-accent-ink,var(--fq-ink))}
+[data-design="frequency"] [data-kit="email"] .mail .em-blk[data-btn="link"] .mbtn{background:transparent!important;color:var(--em-accent-ink,var(--fq-ink))!important;min-height:0;padding:0;text-decoration:underline;box-shadow:none}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-full] .em-btnrow .mbtn{display:flex;width:100%}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-w="wide"] .em-mimg{width:80%;margin-inline:auto}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-w="half"] .em-mimg{width:50%;margin-inline:auto}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-w][data-al="end"] .em-mimg{margin-inline:auto 0}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-cn="square"] .em-mimg,[data-design="frequency"] [data-kit="email"] .em-blk[data-cn="square"] .em-gal img{border-radius:0}
+[data-design="frequency"] [data-kit="email"] .em-blk[data-cn="round"] .em-mimg,[data-design="frequency"] [data-kit="email"] .em-blk[data-cn="round"] .em-gal img{border-radius:28px}
+[data-design="frequency"] [data-kit="email"] .em-look{border-top:1px solid var(--fq-border-hair);padding-top:16px;margin-top:16px}
+[data-design="frequency"] [data-kit="email"] .em-looktitle{display:block}
+[data-design="frequency"] [data-kit="email"] .em-lookseg{flex-wrap:wrap}
+[data-design="frequency"] [data-kit="email"] .em-lookedit{align-self:flex-start}
+}
+
+/* EMAIL-244: the contact panel's email popup. The Email app's writer over People and Messages > Contacts: a sheet
+   with the page dimmed behind it on a computer, the whole screen on a phone. The writer inside is drawn as on its
+   own page; only its height follows the sheet instead of the window. */
+@layer components {
+[data-design="frequency"] [data-kit="email"].em-pophost{background:none}
+[data-design="frequency"] [data-kit="email"] .em-pop{position:fixed;inset:0;z-index:80;display:flex;padding:24px;background:color-mix(in srgb,var(--fq-ink) 32%,transparent)}
+[data-design="frequency"] [data-kit="email"] .em-pop>.em.app.em-popapp{flex:1;min-width:0;min-height:0;height:100%;overflow:hidden;border-radius:20px;background:var(--fq-bg-canvas);box-shadow:var(--fq-shadow-float)}
+[data-design="frequency"] [data-kit="email"] .em-pop .em-popapp>.em-ed{height:100%}
+[data-design="frequency"] [data-kit="email"] .em-popfailbody{flex:1;align-items:center;justify-content:center;text-align:center;gap:8px;padding:48px 24px}
+[data-design="frequency"] [data-kit="email"] .em-pophost>.toast.em-qtoast{z-index:90}
+@media (max-width:767px){
+[data-design="frequency"] [data-kit="email"] .em-pop{padding:0;background:var(--fq-bg-sunken)}
+[data-design="frequency"] [data-kit="email"] .em-pop>.em.app.em-popapp{border-radius:0;box-shadow:none;height:100dvh;overflow:visible}
+}
+}

@@ -101,5 +101,26 @@ export function layerColumnTarget(nodes: readonly LayerNode[], id: string, direc
   return null
 }
 
+/** Where a block goes when Alt and Up or Down would push it past the first or last place of its column (PROG-E6,
+ *  LIVE-4930, the website twin of the Space page builder rail's LIVE-4630): into the nearest section above, at the end of
+ *  the same column, or below, at its start, the column clamped to what that section has. Only a block sitting directly in
+ *  a top-level section's column crosses; anything else, or a block with room left in its column, gets null and moves as
+ *  before. Sections with no columns are passed over. */
+export function layerSectionTarget(nodes: readonly LayerNode[], id: string, direction: -1 | 1): { parentId: string; slotKey: string; index: number } | null {
+  const at = nodes.findIndex((node) => node.slots.some((slot) => slot.children.some((child) => child.id === id)))
+  if (at < 0) return null
+  const slotAt = nodes[at].slots.findIndex((slot) => slot.children.some((child) => child.id === id))
+  const column = nodes[at].slots[slotAt].children
+  const place = column.findIndex((child) => child.id === id)
+  if (direction === -1 ? place > 0 : place < column.length - 1) return null
+  for (let next = at + direction; next >= 0 && next < nodes.length; next += direction) {
+    const slots = nodes[next].slots
+    if (!slots.length) continue
+    const slot = slots[Math.min(slotAt, slots.length - 1)]
+    return { parentId: nodes[next].id, slotKey: slot.key, index: direction === -1 ? slot.children.length : 0 }
+  }
+  return null
+}
+
 /** What the row announces as its keys (aria-keyshortcuts), the move keys first. */
 export const LAYER_KEYSHORTCUTS = 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight Delete Control+D Meta+D Control+Shift+H Meta+Shift+H Shift+C'
