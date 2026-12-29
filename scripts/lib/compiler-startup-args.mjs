@@ -1,5 +1,6 @@
 // Pure scheduling hint. Refuse unknown flags, shell syntax, scoped loaders and any
 // script that can observe or propagate the added Node argument.
+import { supportsCompilerStartup } from './compiler-startup-node.mjs'
 import { createRequire } from 'node:module'
 import { readFileSync, statSync } from 'node:fs'
 import { directNodeArgs } from './direct-node.mjs'
@@ -20,7 +21,7 @@ export function compilerArgs(args, source) {
 }
 
 function selectCompiler(args, source) {
-  if (process.versions.node !== '22.23.4' || !Array.isArray(args) ||
+  if (!supportsCompilerStartup() || !Array.isArray(args) ||
       typeof args[0] !== 'string' || !/^scripts\/(?:[\w-]+\/)*[\w.-]+\.mjs$/.test(args[0]) ||
       !args.slice(1).every(arg => typeof arg === 'string' && /^[\w./=-]+$/.test(arg)) ||
       typeof source !== 'string' || !/['"](?:typescript|jsdom)['"]/.test(source) ||
@@ -70,7 +71,7 @@ function selectCompiler(args, source) {
 export function planCommand(cmd) {
   const args = directNodeArgs(cmd)
   const file = args?.find(arg => /^scripts\/(?:[\w-]+\/)*[\w.-]+\.mjs$/.test(arg))
-  if (file && !args.includes('-e') && process.versions.node === '22.23.4') {
+  if (file && !args.includes('-e') && supportsCompilerStartup()) {
     try {
       if (statSync(file).isFile()) {
         const source = readFileSync(file, 'utf8')

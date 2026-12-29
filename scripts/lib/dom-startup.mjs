@@ -2,6 +2,7 @@
 // the DOM does not itself use fonts. Run the original discovery code on the
 // first canvas API access, before the caller can observe any export.
 // No substitutions for canvas, glyphs, system fonts or the drawing backend.
+import { supportsCompilerStartup } from './compiler-startup-node.mjs'
 import { registerHooks } from 'node:module'
 import { createHash } from 'node:crypto'
 
@@ -31,7 +32,7 @@ module.exports = new Proxy(module.exports, __traps)
 }
 
 if (process.platform === 'darwin' && process.arch === 'x64' &&
-    process.versions.node === '22.23.4' && !process.env.DISABLE_SYSTEM_FONTS_LOAD) {
+    supportsCompilerStartup() && !process.env.DISABLE_SYSTEM_FONTS_LOAD) {
   let target
   const hook = registerHooks({
     resolve(specifier, context, next) {

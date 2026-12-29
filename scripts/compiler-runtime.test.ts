@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { supportsCompilerStartup } from './lib/compiler-startup-node.mjs'
 import { compilerArgs, compilerQueues, planCommand } from './lib/compiler-startup-args.mjs'
 
 const source = "import ts from 'typescript'"
@@ -6,7 +7,7 @@ const prefix = ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', '--experimenta
 const script = ['scripts/graph.mjs', '--complete']
 it('keeps strip-types and the warning filter intact before the real compiler preload', () => {
   const args = [...prefix, ...script]
-  const supported = process.versions.node === '22.23.4' &&
+  const supported = ['22.23.4', '22.24.0'].includes(process.versions.node) &&
     !/--(?:import|(?:experimental-)?loader|preserve-symlinks)\b/.test(process.env.NODE_OPTIONS ?? '')
   if (supported) expect(compilerArgs(args, source)).toEqual([...prefix, '--import', './scripts/lib/compiler-startup.mjs', ...script])
   else expect(compilerArgs(args, source)).toBe(args)
@@ -40,4 +41,12 @@ it('leaves pipelines and nonexistent scripts to normal shell or child diagnostic
   expect(planCommand('node scripts/nonexistent-render.mjs')).toEqual({
     args: process.platform === 'win32' ? null : ['scripts/nonexistent-render.mjs'], renderBytes: 0,
   })
+})
+
+it('keeps the compiler bridge pinned to the two verified Node runtimes', () => {
+  expect(supportsCompilerStartup('22.23.4')).toBe(true)
+  expect(supportsCompilerStartup('22.24.0')).toBe(true)
+  for (const unknown of ['22.23.3', '22.23.5', '22.24.0-rc.0', '22.24.1', '22.25.0', '24.0.0']) {
+    expect(supportsCompilerStartup(unknown), unknown).toBe(false)
+  }
 })

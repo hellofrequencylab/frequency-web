@@ -10,7 +10,7 @@ const flags = ['--import', './scripts/lib/compiler-startup.mjs']
 
 it('selects only a standalone default import on a supported runtime', () => {
   const args = ['scripts/probes/graph.mjs', 'case-3']
-  const supported = process.versions.node === '22.23.4' &&
+  const supported = ['22.23.4', '22.24.0'].includes(process.versions.node) &&
     !/--(?:import|(?:experimental-)?loader|preserve-symlinks)\b/.test(process.env.NODE_OPTIONS ?? '')
   expect(compilerArgs(args, source)).toEqual(supported ? [...flags, ...args] : args)
   for (const invalid of [null, [], ['scripts/../file.mjs'], ['-e', source], ['--import', ...args], ['scripts/file.mjs', '$value']]) {

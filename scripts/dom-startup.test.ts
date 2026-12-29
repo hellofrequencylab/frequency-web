@@ -6,7 +6,7 @@ const script = ['scripts/probes/markup.mjs']
 const imports = "import ts from 'typescript'; import { JSDOM } from 'jsdom';"
 const flags = ['--max-optimized-bytecode-size=192', '--single-threaded-gc', '--import', './scripts/lib/compiler-startup.mjs',
   '--import', './scripts/lib/dom-startup.mjs']
-const supported = process.platform === 'darwin' && process.arch === 'x64' && process.versions.node === '22.23.4'
+const supported = process.platform === 'darwin' && process.arch === 'x64' && ['22.23.4', '22.24.0'].includes(process.versions.node)
 
 it('limits DOM startup tuning to eligible compiler jobs', () => {
   const eligible = supported && !/--(?:import|(?:experimental-)?loader|preserve-symlinks)\b/.test(process.env.NODE_OPTIONS ?? '')

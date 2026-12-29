@@ -3,12 +3,13 @@ import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, sy
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { expect, it } from 'vitest'
+import { compilerArgs } from './lib/compiler-startup-args.mjs'
 
 it('shares only exact clean editor transforms, re-evaluates modules and rejects damaged artifacts', () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'editor-transform-')))
   const dir = join(root, 'artifacts')
   const loader = resolve('scripts/lib/compiler-startup.mjs')
-  const supported = process.versions.node === '22.23.4' && !!process.getuid
+  const supported = ['22.23.4', '22.24.0'].includes(process.versions.node) && !!process.getuid
   try {
     mkdirSync(dir, { mode: 0o700 })
     symlinkSync(resolve('node_modules'), join(root, 'node_modules'), 'junction')
@@ -77,3 +78,51 @@ it('shares only exact clean editor transforms, re-evaluates modules and rejects 
     }
   } finally { rmSync(root, { force: true, recursive: true }) }
 }, 60_000)
+
+it('preserves the real CommonJS compiler and invalidates unnamed transforms on input changes', () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'transform-require-')))
+  const script = 'scripts/probes/builder/sample.mjs'
+  const content = `
+    import {createRequire} from 'node:module'
+    const require = createRequire(import.meta.url)
+    const ts = require('typescript')
+    const options = { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }
+    const result = ts.transpileModule('export const n: number = ' + process.argv[2], options)
+    console.log(JSON.stringify(result))
+  `
+  const args = compilerArgs([script], content)
+  const supported = ['22.23.4', '22.24.0'].includes(process.versions.node) &&
+    !/--(?:import|(?:experimental-)?loader|preserve-symlinks)\b/.test(process.env.NODE_OPTIONS ?? '')
+  expect(args).toEqual(supported ? ['--import', './scripts/lib/compiler-startup.mjs', script] : [script])
+  for (const suffix of ['; process.execArgv', '; require.cache', '; import "node:child_process"']) {
+    expect(compilerArgs([script], content + suffix)).toEqual([script])
+  }
+  try {
+    const dir = join(root, 'artifacts')
+    mkdirSync(dir, { mode: 0o700 })
+    mkdirSync(join(root, 'scripts/probes/builder'), { recursive: true })
+    symlinkSync(resolve('node_modules'), join(root, 'node_modules'), 'junction')
+    writeFileSync(join(root, script), content)
+    function run(value: string, fast = true) {
+      const argv = fast ? args.map((arg: string) => arg.startsWith('./') ? resolve(arg) : arg) : [script]
+      const result = spawnSync(process.execPath, [...argv, value], {
+        cwd: root, env: { ...process.env, BACKLOG_TRANSFORM_DIR: dir }, encoding: 'utf8', timeout: 15_000,
+      })
+      expect(result.status, result.stderr).toBe(0)
+      return result.stdout
+    }
+    const native = run('5', false)
+    expect(run('5')).toBe(native)
+    const ids = () => readdirSync(dir, { withFileTypes: true }).map(entry => {
+      expect(entry.isFile()).toBe(true)
+      return statSync(join(dir, entry.name)).ino
+    })
+    const first = ids()
+    const enabled = supported && !!process.getuid
+    expect(first.length).toBe(enabled ? 1 : 0)
+    expect(run('5')).toBe(native)
+    expect(ids()).toEqual(first)
+    expect(run('42')).toBe(run('42', false))
+    expect(ids().length).toBe(enabled ? 2 : 0)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+}, 65_000)

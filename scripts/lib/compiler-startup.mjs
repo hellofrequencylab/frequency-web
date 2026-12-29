@@ -3,6 +3,7 @@
 // that table only for the byte-identical, independently verified build,
 // and import the actual compiler at the usual point in evaluation order.
 // The ESM URL, default export, named snapshots and CommonJS cache stay shared.
+import { supportsCompilerStartup } from './compiler-startup-node.mjs'
 import { createHash } from 'node:crypto'
 import { registerHooks } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -31,7 +32,7 @@ export const { ${names} } = __ts`
 }
 
 function install() {
-  if (process.versions.node !== '22.23.4' || !process.argv[1]) return
+  if (!supportsCompilerStartup() || !process.argv[1]) return
   let entry, compiler
   try {
     entry = pathToFileURL(realpathSync(process.argv[1])).href
