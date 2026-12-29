@@ -39,10 +39,14 @@ interface HealthOrderRow {
   buyer_profile_id: string | null
   currency: string
   status: string
+  paid_at: string | null
   metadata: Record<string, unknown> | null
 }
 
-const COLS = 'id, owner_kind, owner_profile_id, owner_space_id, entity_id, amount_cents, platform_fee_cents, buyer_profile_id, currency, status, metadata'
+/** A replay resumes an unfinished settle only once the first call has had this long to finish. */
+const RESUME_AFTER_MS = 2 * 60_000
+
+const COLS = 'id, owner_kind, owner_profile_id, owner_space_id, entity_id, amount_cents, platform_fee_cents, buyer_profile_id, currency, status, paid_at, metadata'
 
 /** True when the order is (now) paid and settled. Throws on a database error, so the webhook retries. */
 export async function settleHealthLineOrder(input: {
@@ -62,7 +66,7 @@ export async function settleHealthLineOrder(input: {
     .eq('amount_cents', input.paidCents)
     .select(COLS)
   if (flipError) throw new Error(`[health-line] paid flip failed (order=${input.orderId}): ${flipError.message}`)
-  let row = ((flipped ?? []) as HealthOrderRow[])[0] ?? null
+  let row: HealthOrderRow | null = ((flipped ?? []) as HealthOrderRow[])[0] ?? null
   const firstTime = !!row
   if (!row) {
     // A redelivery: resume only for the same verified payment.
@@ -77,6 +81,14 @@ export async function settleHealthLineOrder(input: {
       .maybeSingle()
     if (error) throw new Error(`[health-line] settlement replay read failed: ${error.message}`)
     row = (data as HealthOrderRow | null) ?? null
+  }
+  if (row && !firstTime) {
+    // FENCE (no settlement lease on this path): a redelivery that lands while the first settle is still
+    // delivering would issue a second set of gift card codes. So a replay does nothing once the settle
+    // finished, and resumes an unfinished one only after the first call has surely ended or died.
+    if (row.metadata?.health_settled === true) return true
+    const paidAt = row.paid_at ? Date.parse(row.paid_at) : 0
+    if (Date.now() - paidAt < RESUME_AFTER_MS) throw new Error('[health-line] settlement still in progress; retry later')
   }
   if (!row) {
     console.error('[health-line] a paid charge matches no pending order', { orderId: input.orderId, provider: input.provider, paidCents: input.paidCents })
@@ -135,6 +147,10 @@ export async function settleHealthLineOrder(input: {
     buyerEmail: input.buyerEmail ?? null,
     ...(deliveries.length ? { deliveries } : {}),
   }, { strict: true })
+  // Re-read first: delivery and the stock step write their own markers onto metadata.
+  const { data: now } = await db().from('commerce_orders').select('metadata').eq('id', row.id).maybeSingle()
+  const fresh = ((now as { metadata?: Record<string, unknown> | null } | null)?.metadata ?? row.metadata ?? {}) as Record<string, unknown>
+  await db().from('commerce_orders').update({ metadata: { ...fresh, health_settled: true } }).eq('id', row.id)
   return true
 }
 

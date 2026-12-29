@@ -68,7 +68,12 @@ export async function loadHealthPayOrder(orderId: string, buyerId: string): Prom
       db().from('spaces').select('name').eq('id', order.owner_space_id ?? '').maybeSingle(),
       liveHealthLineProviders(order.owner_space_id),
     ])
-    const rows = (items ?? []) as { title: string; qty: number; subtotal_cents: number; product: { product_kind: string } | null }[]
+    // The product join is one row, but the client types it as a list; read either shape.
+    type Kind = { product_kind: string | null }
+    const rows = ((items ?? []) as unknown as { title: string; qty: number; subtotal_cents: number; product: Kind | Kind[] | null }[]).map((r) => ({
+      ...r,
+      product: Array.isArray(r.product) ? (r.product[0] ?? null) : r.product,
+    }))
     return {
       id: order.id,
       status: order.status,

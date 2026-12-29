@@ -62,6 +62,7 @@ import { takePaidOutOfStoredCart } from './cart-store'
 import { huntsAfterOrderReturn } from '@/lib/hunts/merch-hooks'
 import { routeCart } from './providers'
 import { liveHealthLineProviders } from './providers/accounts'
+import { envFlag } from '@/lib/env/string'
 
 /** Health-line gateways whose checkout is built. NMI joins with LIVE-4984. */
 const HEALTH_LINE_BUILT: readonly ('nmi' | 'opennode')[] = ['opennode']
@@ -292,7 +293,8 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
   // on /orders/pay/<id> (LIVE-4985). Only gateways whose checkout is built are offered: OpenNode
   // (Bitcoin) today; NMI (card) joins with LIVE-4984. No live gateway = the cart refuses, never Stripe.
   const healthSpaceId = products.find((p) => p.health_line === true)?.owner_space_id ?? null
-  const liveHealth = healthSpaceId
+  // Off switch first: with HEALTH_LINE_PAYMENTS_ENABLED off, no gateway is live and a health cart refuses.
+  const liveHealth = healthSpaceId && envFlag('HEALTH_LINE_PAYMENTS_ENABLED')
     ? (await liveHealthLineProviders(healthSpaceId)).filter((p) => HEALTH_LINE_BUILT.includes(p))
     : []
   const route = routeCart(products, liveHealth)

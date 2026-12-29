@@ -17,7 +17,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { openHealthLineKeys } from '@/lib/commerce/providers/accounts'
-import { fetchCharge, hashedOrderOk } from '@/lib/commerce/providers/opennode'
+import { fetchCharge, verifyOpenNodeSignature } from '@/lib/commerce/providers/opennode'
 import { cancelHealthLineOrder, settleHealthLineOrder } from '@/lib/commerce/health-settle'
 
 export const runtime = 'nodejs'
@@ -55,7 +55,7 @@ export async function POST(req: Request) {
 
   const keys = await openHealthLineKeys(order.owner_space_id, 'opennode')
   const apiKey = keys?.apiKey ?? ''
-  if (!apiKey || !hashedOrderOk(apiKey, chargeId, hashed)) return ack('bad_signature', 401)
+  if (!apiKey || !verifyOpenNodeSignature(apiKey, chargeId, hashed)) return ack('bad_signature', 401)
 
   const charge = await fetchCharge(apiKey, chargeId)
   if (!charge || charge.id !== chargeId) return ack('charge_unreadable', 500)

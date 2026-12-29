@@ -4,7 +4,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 // account's API key (accounts.ts opens it, sealed at rest):
 //   createCharge   POST /v1/charges    a dollar-priced invoice; the buyer pays on OpenNode's hosted page
 //   fetchCharge    GET  /v1/charge/:id the gateway's own word on a charge, re-read before anything settles
-//   hashedOrderOk  the webhook signature: HMAC-SHA256(key = API key, message = charge id), hex
+//   verifyOpenNodeSignature  the webhook signature: HMAC-SHA256(key = API key, message = charge id), hex
 // https://developers.opennode.com/docs/creating-a-charge and /docs/charges-webhooks.
 //
 // No SDK: three fetches are smaller than the package and keep the key in one place.
@@ -89,7 +89,7 @@ export async function fetchCharge(apiKey: string, chargeId: string): Promise<Ope
 }
 
 /** PURE. True only when `hashed` is HMAC-SHA256(apiKey, chargeId) in hex, compared in constant time. */
-export function hashedOrderOk(apiKey: string, chargeId: string, hashed: string): boolean {
+export function verifyOpenNodeSignature(apiKey: string, chargeId: string, hashed: string): boolean {
   if (!apiKey || !chargeId || !/^[a-f0-9]{64}$/i.test(hashed)) return false
   const expected = createHmac('sha256', apiKey).update(chargeId).digest()
   const given = Buffer.from(hashed, 'hex')

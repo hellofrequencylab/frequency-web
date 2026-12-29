@@ -110,3 +110,19 @@ export async function removeHealthLineAccount(spaceId: string, provider: HealthL
     return false
   }
 }
+
+/** Pending orders that already carry a payment on this gateway. Null when unreadable (callers refuse). */
+export async function pendingHealthLineOrderCount(spaceId: string, provider: HealthLineProvider): Promise<number | null> {
+  try {
+    const { count, error } = await createAdminClient()
+      .from('commerce_orders')
+      .select('id', { count: 'exact', head: true })
+      .eq('owner_space_id', spaceId)
+      .eq('payment_provider', provider)
+      .eq('status', 'pending')
+      .not('provider_txn_id', 'is', null)
+    return error ? null : (count ?? 0)
+  } catch {
+    return null
+  }
+}

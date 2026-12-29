@@ -20,7 +20,7 @@ import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { readSpaceMembershipFresh } from '@/lib/spaces/membership'
 import { envFlag } from '@/lib/env/string'
-import { removeHealthLineAccount, saveHealthLineAccount, type HealthLineProvider } from './accounts'
+import { pendingHealthLineOrderCount, removeHealthLineAccount, saveHealthLineAccount, type HealthLineProvider } from './accounts'
 
 export interface ConnectResult {
   ok: boolean
@@ -144,6 +144,12 @@ export async function disconnectHealthLineAccount(slug: string, provider: Health
   const who = await authorise(slug)
   if (!who) return { ok: false, message: 'Only the owner or an admin of this Space can disconnect a payment account.' }
   if (provider !== 'nmi' && provider !== 'opennode') return { ok: false, message: 'Unknown payment account.' }
+  // A payment in flight is confirmed with these keys; deleting them would strand a buyer who paid.
+  const inFlight = await pendingHealthLineOrderCount(who.spaceId, provider)
+  if (inFlight === null) return { ok: false, message: 'Could not disconnect. Try again.' }
+  if (inFlight > 0) {
+    return { ok: false, message: `${inFlight === 1 ? 'An order is' : `${inFlight} orders are`} still being paid on this account. Try again once ${inFlight === 1 ? 'it is' : 'they are'} paid or expired.` }
+  }
   const removed = await removeHealthLineAccount(who.spaceId, provider)
   if (!removed) return { ok: false, message: 'Could not disconnect. Try again.' }
   revalidatePath(`/spaces/${slug}/settings/payments`)
