@@ -1,5 +1,6 @@
-import { describe, it, expect, afterEach } from 'vitest'
-import { nominatimContact, nominatimUserAgent, nominatimMinIntervalMs } from './nominatim'
+import { approxCoordsForArea } from '@/lib/marketplace/area-geocode'
+import { describe, it, expect, afterEach, vi } from 'vitest'
+import { nominatimSearch, nominatimContact, nominatimUserAgent, nominatimMinIntervalMs } from './nominatim'
 
 // scan2 L3-02 (2026-09-05). `.env.example` ships GEOCODER_CONTACT_EMAIL= and NOMINATIM_MIN_INTERVAL_MS=
 // blank. Before the fix the User-Agent read `Frequency/1.0 ()` (the usage policy the module comment
@@ -57,4 +58,23 @@ describe('nominatimMinIntervalMs', () => {
     setEnv({ NOMINATIM_MIN_INTERVAL_MS: '250' })
     expect(nominatimMinIntervalMs()).toBe(250)
   })
+})
+
+it('keeps classified area maps compatible with ISR without caching private lookups', async () => {
+  setEnv({ NOMINATIM_MIN_INTERVAL_MS: '0' })
+  const request = vi.fn(async (_url: URL, _options: RequestInit) =>
+    Response.json([{ lat: '33', lon: '-117' }]))
+  vi.stubGlobal('fetch', request)
+  try {
+    expect(await approxCoordsForArea('Sample district')).toEqual({ lat: 33, lng: -117 })
+    await nominatimSearch({ q: 'Example address' })
+    expect(request).toHaveBeenCalledTimes(2)
+    const [area, address] = request.mock.calls.map(([, options]) => options)
+    expect(area).toMatchObject({ next: { revalidate: 86400 } })
+    expect(area).not.toHaveProperty('cache', 'no-store')
+    expect(address).toMatchObject({ cache: 'no-store' })
+    expect(address).not.toHaveProperty('next')
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
