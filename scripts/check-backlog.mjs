@@ -70,6 +70,7 @@
 //   node scripts/check-backlog.mjs --lane owner   # filter the report to one lane
 
 import { readFileSync, existsSync, statSync, readdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { applyWorkerCosts, createProbeLanes, readProgram, sameNodeRuntime } from './lib/probe-lanes.mjs'
 import { parseShellCommands } from './lib/shell-parse.mjs'
 import { spawn } from 'node:child_process'
 import { availableParallelism, tmpdir } from 'node:os'
@@ -506,7 +507,7 @@ function spawnProbe(cmd) {
 
 /** Run one probe. Resolves { result, cpuMs }: result true (DONE), false (NOT DONE), or null
  *  (cannot tell); cpuMs the probe's self-reported cost, or null for an in-process kind. */
-async function runProbe(p) {
+async function runProbe(p, i, status) {
   if (p.kind === 'manual') return { result: null, cpuMs: null }
 
   if (p.kind === 'cmd') {
@@ -524,7 +525,9 @@ async function runProbe(p) {
     //
     // So only a real exit code is a real answer. Death by signal, timeout, spawn failure and 127
     // are all "cannot tell", which the caller counts as unprovable and never converts to a verdict.
-    const r = await spawnProbe(p.cmd)
+    const program = lanes && status === 'done' && readProgram(p.cmd)
+    if (program) pending.add(i)
+    const r = program ? await lanes.run(i, program.args, program.source) : await spawnProbe(p.cmd)
     const cpuMs = r.cpuMs ?? null
     if (r.error || r.signal !== null || r.status === null) return { result: null, cpuMs } // killed, timed out, unspawnable
     if (r.status === 127) return { result: null, cpuMs } // the shell could not find the command — not an answer
@@ -797,16 +800,28 @@ for (const e of entries) {
   toProbe.push(e)
 }
 const outcomes = new Array(toProbe.length)
-await runPool(
-  toProbe.map((e, i) => async () => {
-    outcomes[i] = await runProbe(e.verify)
-    if (i % REFERENCE_EVERY === REFERENCE_EVERY >> 1) {
-      const ref = await spawnProbe(REFERENCE_CMD)
-      if (typeof ref.cpuMs === 'number' && ref.status === 0) referenceCosts.push(ref.cpuMs)
-    }
-  }),
-  PROBE_PARALLELISM,
-)
+// Only synchronous literal file checks can share a Node startup. Every
+// program runs in a fresh realm and sees current files. Keep open rows,
+// custom preload environments and all other commands on the ordinary path.
+const lanes = !ONLY_STATIC && toProbe.length > PROBE_PARALLELISM && sameNodeRuntime()
+  ? createProbeLanes(probeEnv()) : null
+const pending = new Set()
+try {
+  await runPool(
+    toProbe.map((e, i) => async () => {
+      outcomes[i] = await runProbe(e.verify, i, e.status)
+      if (i % REFERENCE_EVERY === REFERENCE_EVERY >> 1) {
+        const ref = await spawnProbe(REFERENCE_CMD)
+        if (typeof ref.cpuMs === 'number' && ref.status === 0) referenceCosts.push(ref.cpuMs)
+      }
+    }),
+    PROBE_PARALLELISM,
+  )
+  if (lanes) applyWorkerCosts(outcomes, pending, await lanes.close())
+} catch (error) {
+  lanes?.stop()
+  throw error
+}
 
 for (const [i, e] of toProbe.entries()) {
   const p = e.verify

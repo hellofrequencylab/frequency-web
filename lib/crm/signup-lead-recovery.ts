@@ -14,6 +14,16 @@
 //   - updated_at is at least RECOVERY_QUIET_HOURS old (still mid-funnel an hour ago is not cold)
 //   - source is not one of RECOVERY_EXCLUDED_SOURCES (see the constant: some doors are not a
 //     half-finished signup at all, so this note would be wrong for them)
+// and then one more, which needs the database (SEC-084):
+//   - the lead has a `lead.captured:<id>` fact in engagement_events. capture_signup_lead is granted
+//     to anon (ADR-959), so anyone with the public key can open a row for ANY address straight over
+//     PostgREST, skipping the bot check and the per-IP and per-mailbox throttles the app's doors run
+//     first. Only those doors record the fact (recordVerifiedLeadCapture, service role), so a row
+//     without it was not opened through a door we guard, and mailing it would let a stranger point
+//     our transactional sender at a third party's inbox. Such a row is never mailed. It IS claimed
+//     (recovery_sent_at stamped, no note), the same claim-without-send an enqueue failure leaves, so
+//     it leaves the query for good: otherwise a pile of them, oldest first, would fill every run's
+//     budget and starve the real leads behind them.
 // The driving query asks the database the same five things, ordered oldest-first and limited to
 // the cron's budget, and the runner applies the pure rule again to what comes back. The second
 // pass costs nothing and is the one a test can prove.
@@ -109,11 +119,34 @@ export function recoveryResumeUrl(baseUrl: string, payload: Json): string {
   return /^[a-z0-9][a-z0-9-]{0,63}$/.test(seq) ? `${root}/join?seq=${seq}` : `${root}/join`
 }
 
+/** The key recordVerifiedLeadCapture (lib/analytics/leads.ts) writes once per lead a guarded door opened. */
+function leadCapturedKey(leadId: string): string {
+  return `lead.captured:${leadId}`
+}
+
+/**
+ * The subset of `ids` that a guarded door opened (SEC-084, header). Throws on a read error: failing
+ * closed here would silently stop every note, failing open would mail unguarded rows, so the run
+ * stops loudly instead and the cron heartbeat sees it.
+ */
+async function verifiedLeadIds(admin: ReturnType<typeof createAdminClient>, ids: readonly string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set()
+  const { data, error } = await admin
+    .from('engagement_events')
+    .select('idempotency_key')
+    .in('idempotency_key', ids.map(leadCapturedKey))
+  if (error) throw new Error(`[signup-lead-recovery] verified-capture read failed: ${error.message}`)
+  const keys = new Set(((data ?? []) as { idempotency_key: string }[]).map((r) => r.idempotency_key))
+  return new Set(ids.filter((id) => keys.has(leadCapturedKey(id))))
+}
+
 interface RecoveryRunResult {
   /** Rows the driving query returned. */
   scanned: number
-  /** Rows the pure rule kept (the query and the rule agree unless the clock moved between them). */
+  /** Rows the pure rule kept that a guarded door opened (the query and the rule agree unless the clock moved). */
   due: number
+  /** Rows the rule kept but no guarded door recorded (opened straight over the API): never mailed. */
+  unverified: number
   /** Leads this run claimed and enqueued a note for. */
   sent: number
   /** Leads another run claimed first. */
@@ -160,8 +193,28 @@ export async function runSignupLeadRecovery(opts: RecoveryRunOptions): Promise<R
   if (error) throw new Error(`[signup-lead-recovery] read failed: ${error.message}`)
 
   const rows = (data ?? []) as RecoveryLeadRow[]
-  const due = selectRecoveryLeads(rows, now())
-  const result: RecoveryRunResult = { scanned: rows.length, due: due.length, sent: 0, lost: 0, failed: 0, remaining: 0 }
+  const ruled = selectRecoveryLeads(rows, now())
+  const verified = await verifiedLeadIds(admin, ruled.map((l) => l.id))
+  const due = ruled.filter((l) => verified.has(l.id))
+  const result: RecoveryRunResult = {
+    scanned: rows.length,
+    due: due.length,
+    unverified: ruled.length - due.length,
+    sent: 0,
+    lost: 0,
+    failed: 0,
+    remaining: 0,
+  }
+  const unguarded = ruled.filter((l) => !verified.has(l.id)).map((l) => l.id)
+  if (unguarded.length > 0) {
+    const { error: closeError } = await admin
+      .from('signup_leads')
+      .update({ recovery_sent_at: new Date(now()).toISOString() })
+      .in('id', unguarded)
+      .is('recovery_sent_at', null)
+    if (closeError) log.error('cron.signup_lead_recovery.unverified_close_failed', { count: unguarded.length, error: closeError.message })
+    else log.info('cron.signup_lead_recovery.unverified_closed', { count: unguarded.length })
+  }
 
   for (const [i, lead] of due.entries()) {
     if (exhausted()) {
