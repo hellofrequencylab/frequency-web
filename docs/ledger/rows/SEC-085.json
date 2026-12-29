@@ -1,0 +1,15 @@
+{
+  "id": "SEC-085",
+  "title": "A crafted email can no longer stall the inbound email reader",
+  "status": "done",
+  "priority": "P2",
+  "lane": "hygiene",
+  "size": "S",
+  "detail": "GitHub code scanning alert 529 (js/polynomial-redos), triaged 2026-12-29 by the FlowWeb web department as the one real finding among the high alerts. lib/comms/inbound-html.ts looked for a client's quoted trail with patterns that had open-ended [^>]* runs before class= and id=, so an html body of many unclosed <div tags (anyone can email us) took about 5 seconds per pattern. The runs are now bounded at 2,000 characters and the quote search reads only the first 200,000 characters of the body; the crafted body now takes about 0.1 seconds. Gmail and Outlook quote trails are still cut.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-085.mjs"
+  },
+  "closed": "2026-12-29",
+  "wave": "W7"
+}

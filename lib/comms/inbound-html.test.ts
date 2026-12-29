@@ -52,3 +52,17 @@ describe('inboundBodyText', () => {
     expect(parsed!.text).not.toMatch(/<html|<style|<meta/)
   })
 })
+
+describe('inboundHtmlToText on a crafted body (SEC-085)', () => {
+  it('reads a body of thousands of unclosed div tags quickly', () => {
+    const body = '<div class="x '.repeat(20_000) + 'hello'
+    const t = performance.now()
+    inboundHtmlToText(body)
+    expect(performance.now() - t).toBeLessThan(1_500)
+  })
+
+  it('still cuts the Gmail and Outlook quote trails', () => {
+    expect(inboundHtmlToText('<div>Yes please</div><div dir="ltr" class="gmail_quote gmail_quote_container">On Mon, Dan wrote: old</div>')).toBe('Yes please')
+    expect(inboundHtmlToText('<p>Sounds good</p><div id="divRplyFwdMsg">From: Dan</div>')).toBe('Sounds good')
+  })
+})
