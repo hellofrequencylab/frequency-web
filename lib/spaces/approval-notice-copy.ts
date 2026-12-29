@@ -23,9 +23,9 @@ export function approvalNoticeCopy(spaceName: string, waiting: readonly WaitingE
   if (waiting.length === 1) {
     // The lock screen shows the subject, never the address: a phone face is not private.
     const subject = cleanSubject(waiting[0].subject)
-    return { title: `${name}: one email to OK`, body: `${subject ? `"${subject}"` : 'An email'} is ready. Send it, or skip it.` }
+    return { title: `${name}: one email to OK`, body: `${subject ? `"${subject}"` : 'An email'} is ready. Send it, or read it first.` }
   }
-  return { title: `${name}: ${waiting.length} emails to OK`, body: `${waiting.length} emails are ready. Send them, or skip any you do not want.` }
+  return { title: `${name}: ${waiting.length} emails to OK`, body: `${waiting.length} emails are ready. Open them to send or skip each one.` }
 }
 
 /** The bell sentence for the same news. Pure. */
