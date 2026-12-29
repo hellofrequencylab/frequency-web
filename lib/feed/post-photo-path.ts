@@ -3,7 +3,7 @@
 // hands out a short-lived signed URL to someone who can read a post carrying the photo
 // (or to its uploader, before the post exists). Client-safe: no server imports.
 
-export const POST_PHOTO_PREFIX = '/api/post-photo/'
+const POST_PHOTO_PREFIX = '/api/post-photo/'
 
 const LEGACY_PUBLIC = /^https:\/\/(?:api\.frequencylocal\.com|azsqfeonabsbmemvddqd\.supabase\.co)\/storage\/v1\/object\/public\/posts\//
 
@@ -33,8 +33,4 @@ export function objectPathFromSegments(segments: readonly string[]): string | nu
 export function storedFormsFor(path: string): string[] {
   return [postPhotoUrl(path), `https://api.frequencylocal.com/storage/v1/object/public/posts/${path}`,
     `https://azsqfeonabsbmemvddqd.supabase.co/storage/v1/object/public/posts/${path}`]
-}
-
-export function isLegacyPublicPostPhoto(src: string): boolean {
-  return LEGACY_PUBLIC.test(src)
 }
