@@ -52,6 +52,11 @@ type View = 'images' | 'icons' | 'elements' | 'tags' | 'recordings'
 
 // The library_assets `kind`s each browse view pulls. Purpose-scoping intersects a caller's `kinds`
 // with these, so a photo picker never surfaces icons/audio and a logo picker can offer both.
+// The display guard also covers local upload previews and custom asset providers.
+function gridOptions(view: View) {
+  return { generatedOnly: view === 'elements', includeSiteIcons: view === 'icons' }
+}
+
 const KINDS_FOR_VIEW: Record<'images' | 'icons' | 'elements', string[]> = {
   images: ['image'],
   icons: ['icon'],
@@ -189,6 +194,9 @@ export function LoomPicker({
   // one. Derived (not stored), so a narrowed purpose never needs a setState-in-effect to correct it.
   const activeView: View = availableViews.includes(view) ? view : (availableViews[0] ?? 'images')
 
+  const grid = gridOptions(activeView)
+  const visibleAssets = grid.generatedOnly ? assets.filter((asset) => asset.generated) : assets
+
   // The grid's tiles, normalized across sources. The Icons view appends the house SITE icons (SVG data
   // URLs) after any uploaded icons; every other view is just its assets. `contain` = pad + object-contain
   // (glyphs), else object-cover (photos). Value is what gets picked/stored (a URL or a data URL).
@@ -199,8 +207,8 @@ export function LoomPicker({
     // rendition, so a 3-across grid of tiles stops pulling multi-megabyte originals (PROG-D3).
     // A PROTECTED row arrives with a signed proof as its url (LIVE-580): it is shown, `locked`, and
     // never picked, so no page ever stores a protected asset or a URL that expires.
-    ...assets.map((a) => ({ key: a.id, value: a.url, label: a.title, src: renditionUrl(a.url, 'grid'), contain: a.kind === 'icon', generated: a.generated, shared: a.ownedByViewer === false, assetId: a.id, alt: a.alt, locked: a.isProtected })),
-    ...(activeView === 'icons'
+    ...visibleAssets.map((a) => ({ key: a.id, value: a.url, label: a.title, src: renditionUrl(a.url, 'grid'), contain: a.kind === 'icon', generated: a.generated, shared: a.ownedByViewer === false, assetId: a.id, alt: a.alt, locked: a.isProtected })),
+    ...(grid.includeSiteIcons
       ? siteIcons.map((s) => ({ key: `site:${s.name}`, value: s.dataUrl, label: s.label, src: s.dataUrl, contain: true, generated: false }))
       : []),
   ]
@@ -223,7 +231,8 @@ export function LoomPicker({
       && prev.tag === request.tag && prev.query !== request.query
     let live = true
     async function load() {
-      const { scope, view, tag, query, imagesAction } = request
+      const opts = request
+      const { scope, view, tag, query, imagesAction } = opts
       const viewKinds = view === 'icons' ? KINDS_FOR_VIEW.icons
         : view === 'elements' ? KINDS_FOR_VIEW.elements
         : KINDS_FOR_VIEW.images
@@ -233,7 +242,7 @@ export function LoomPicker({
           q: query || undefined,
           tag: tag || undefined,
           kinds: viewKinds,
-          generatedOnly: view === 'elements',
+          generatedOnly: opts.view === 'elements',
           shared: 'with',
         }),
         view === 'icons' ? fetchSiteIcons(query, 60) : Promise.resolve([] as SiteIcon[]),

@@ -238,3 +238,14 @@ describe('LoomPicker search lifecycle', () => {
     expect(document.querySelector('button[title="Sunrise element"]')).toBeTruthy()
   })
 })
+
+it('keeps ordinary photos from a mixed provider out of Elements while preserving Images', async () => {
+  const photo = { ...element, id: 'photo', title: 'Ordinary photograph', generated: false, tags: [] }
+  loomImages.mockResolvedValue({ assets: [element, photo], tags: [] })
+  await mount()
+  expect(document.querySelector('button[title="Ordinary photograph"]')).toBeTruthy()
+  await act(async () => { button('Elements').click() })
+  await flush()
+  expect(document.querySelector('button[title="Ordinary photograph"]')).toBeNull()
+  expect(document.querySelector('button[title="Sunrise element"]')).toBeTruthy()
+})
