@@ -12,13 +12,13 @@ import { htmlToText } from '@/lib/ai/web'
 const MAX_BODY_CHARS = 20_000
 
 // Where a client's quoted history starts inside an html body. String-level, no DOM. Every run inside a
-// tag is bounded (SEC-085): an open-ended [^>]* before class= let a crafted body of many unclosed <div
+// tag is bounded and stops at the next < (SEC-085): an open-ended [^>]* before class= let a crafted body of many unclosed <div
 // tags cost quadratic time, and the html comes from anyone who can email us.
 const MAX_ATTRS = 2_000
 const HTML_QUOTE_START: RegExp[] = [
-  new RegExp(`<div[^>]{0,${MAX_ATTRS}}?class="[^"]{0,${MAX_ATTRS}}?\\bgmail_quote(?:_container)?\\b`, 'i'),
+  new RegExp(`<div[^<>]{0,${MAX_ATTRS}}?class="[^"<>]{0,${MAX_ATTRS}}?\\bgmail_quote(?:_container)?\\b`, 'i'),
   /<blockquote[\s>]/i,
-  new RegExp(`<div[^>]{0,${MAX_ATTRS}}?id="(?:divRplyFwdMsg|appendonsend)"`, 'i'),
+  new RegExp(`<div[^<>]{0,${MAX_ATTRS}}?id="(?:divRplyFwdMsg|appendonsend)"`, 'i'),
 ]
 /** Quote markers are looked for in this much of the body; a quote starting later is kept as text. */
 const QUOTE_SCAN_CHARS = 200_000
