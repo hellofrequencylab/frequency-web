@@ -12,6 +12,8 @@ const state = vi.hoisted(() => ({
   claimFails: new Set<string>(),
   /** lead ids whose enqueue throws. */
   sendFails: new Set<string>(),
+  /** lead ids no guarded door recorded (no lead.captured fact): opened straight over the API. */
+  unverified: new Set<string>(),
   claims: [] as { id: string; patch: Record<string, unknown>; guard: [string, unknown] }[],
   sent: [] as { to: string; firstName: string | null; resumeUrl: string }[],
   errors: [] as string[],
@@ -21,6 +23,16 @@ const state = vi.hoisted(() => ({
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
     from: (table: string) => {
+      if (table === 'engagement_events') {
+        return {
+          select: () => ({
+            in: (_col: string, keys: string[]) => Promise.resolve({
+              data: keys.filter((k) => !state.unverified.has(k.replace('lead.captured:', ''))).map((k) => ({ idempotency_key: k })),
+              error: null,
+            }),
+          }),
+        }
+      }
       if (table !== 'signup_leads') throw new Error(`unexpected table ${table}`)
       const read = {
         is: (col: string, v: unknown) => { state.query.filters.push(`${col} is ${String(v)}`); return read },
@@ -188,6 +200,7 @@ describe('runSignupLeadRecovery (claim, then send)', () => {
     state.claimLost.clear()
     state.claimFails.clear()
     state.sendFails.clear()
+    state.unverified.clear()
     state.claims = []
     state.sent = []
     state.errors = []
@@ -245,6 +258,15 @@ describe('runSignupLeadRecovery (claim, then send)', () => {
     state.rows = [row({ id: 'guest', source: 'event_rsvp' }), row({ id: 'joiner', source: 'beta_induction' })]
     const r = await runSignupLeadRecovery({ limit: 200, now: () => NOW })
     expect(r).toMatchObject({ scanned: 2, due: 1, sent: 1, failed: 0 })
+    expect(state.claims.map((c) => c.id)).toEqual(['joiner'])
+    expect(state.sent.map((s) => s.to)).toEqual(['joiner@example.com'])
+  })
+
+  it('never claims or mails a lead no guarded door recorded (opened straight over the API), and still mails the rest', async () => {
+    state.rows = [row({ id: 'direct' }), row({ id: 'joiner' })]
+    state.unverified.add('direct')
+    const r = await runSignupLeadRecovery({ limit: 200, now: () => NOW })
+    expect(r).toMatchObject({ scanned: 2, due: 1, unverified: 1, sent: 1, failed: 0 })
     expect(state.claims.map((c) => c.id)).toEqual(['joiner'])
     expect(state.sent.map((s) => s.to)).toEqual(['joiner@example.com'])
   })

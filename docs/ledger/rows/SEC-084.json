@@ -1,0 +1,15 @@
+{
+  "id": "SEC-084",
+  "title": "Private calendar links stop for people who leave, and recovery mail goes only to real sign-ups",
+  "status": "done",
+  "priority": "P2",
+  "lane": "hygiene",
+  "size": "S",
+  "detail": "Aikido AI database review (2026-12-29), Daniel's card 'Fix 2, ignore 4 with reasons'. (1) Issue 1593464832: any Space content writer can read the private calendar feed token, and a writer who was removed, suspended or moved down kept a working bearer link. Migration 20270406120000 adds triggers on space_members (writer role or active status lost, or row deleted) and spaces.owner_profile_id (hand-over) that revoke the Space's live feeds; the team gets a fresh link next time Calendar settings opens. pgTAP guard supabase/tests/private_calendar_feed_revoke_on_leave.test.sql. (2) Issue 1593465356: capture_signup_lead and update_signup_lead are anon by design (ADR-959), so a stranger could open leads for any address straight over PostgREST, skipping the bot check and throttles, and the daily recovery cron would mail them. The cron now mails only leads that carry a lead.captured fact in engagement_events, which only the guarded server doors write (recordVerifiedLeadCapture). Every lead since mid-November has one.\n\nLeaving writers lose the private calendar link; recovery mail goes only to leads a guarded door opened.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-084.mjs"
+  },
+  "closed": "2026-12-29",
+  "wave": "W7"
+}
