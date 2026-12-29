@@ -103,8 +103,8 @@ insert into _deny_matrix (tbl, denied) values
 
 -- ── 0. Non-vacuity. A matrix that failed to load asserts nothing, loudly and greenly. ──────────
 select is(
-  (select count(*) from _deny_matrix), 67::bigint,
-  'the deny matrix loaded all 67 money / trust / Vera tables'
+  (select count(*) from _deny_matrix), 68::bigint,
+  'the deny matrix loaded all 68 money / trust / Vera tables'
 );
 
 -- ── 1. Every table in the matrix is a real, live table. ────────────────────────────────────────
