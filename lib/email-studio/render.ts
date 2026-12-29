@@ -208,6 +208,28 @@ const FONT_STACK = emailType.sans
 /** Display face for the heading family, the eyebrow label and numerals. */
 const DISPLAY_STACK = emailType.display
 
+/** EMAIL-239: a monospace stack every mail client has. */
+const MONO_STACK = `ui-monospace,SFMono-Regular,Menlo,Consolas,monospace`
+
+/** EMAIL-239: the typeface a block's Font step picks, or the element's own when it picks none. */
+function fontOf(style: BlockStyle | undefined, own: string): string {
+  switch (style?.text?.font) {
+    case 'sans':
+      return FONT_STACK
+    case 'serif':
+      return emailType.serif
+    case 'mono':
+      return MONO_STACK
+    default:
+      return own
+  }
+}
+
+/** EMAIL-239: a photo's corner radius from the Corners step, or the block's own. */
+function cornerPx(style: BlockStyle | undefined, own: number): number {
+  return style?.corners === 'square' ? 0 : style?.corners === 'round' ? 28 : own
+}
+
 /** Join non-empty inline-style fragments into a single `style="..."` value (no trailing semicolons fuss). */
 function styleAttr(parts: Array<string | false | undefined>): string {
   const css = parts.filter(Boolean).join(';')
@@ -236,7 +258,7 @@ function frameBlock(inner: string, { style, colors, defaultGap = DEFAULT_GAP_PX 
     pad > 0 && `padding:${pad}px`,
     card && `background:${colors.surface}`,
     card && `border:1px solid ${colors.border}`,
-    card && `border-radius:24px`,
+    card && `border-radius:${cornerPx(style, 24)}px`,
     card && emailType.cardShadow && `box-shadow:${emailType.cardShadow}`,
     `text-align:${align}`,
   ])
@@ -273,7 +295,7 @@ function heading(
   const w = weightOf(style?.text) ?? baseWeight
   const color = style?.text?.color ? textColorHex(style.text.color, colors) : (colors.heading ?? colors.text)
   const body = rich ? renderInlineRich(text) : escapeHtml(text)
-  return `<h2 data-fq="fq-strong"${styleAttr([`margin:0`, `font-family:${DISPLAY_STACK}`, `font-size:${px}px`, `line-height:1.1`, `letter-spacing:${px >= 28 ? emailType.displayTracking : '-0.025em'}`, `font-weight:${w}`, `color:${color}`])}>${body}</h2>`
+  return `<h2 data-fq="fq-strong"${styleAttr([`margin:0`, `font-family:${fontOf(style, DISPLAY_STACK)}`, `font-size:${px}px`, `line-height:1.1`, `letter-spacing:${px >= 28 ? emailType.displayTracking : '-0.025em'}`, `font-weight:${w}`, `color:${color}`])}>${body}</h2>`
 }
 
 /** A paragraph fragment. Every paragraph on an email block is a rich `textarea` field, so it emits sanitized
@@ -284,7 +306,7 @@ function paragraph(text: string, style: BlockStyle | undefined, colors: EmailCol
   const parts = textStyleParts(style, colors, colors.muted)
   // renderInlineRich escapes non-allowlisted content, keeps <b>/<i>/<a href>, and turns newlines into <br>.
   const body = renderInlineRich(text)
-  return `<p data-fq="fq-p"${styleAttr([`margin:0`, `font-family:${FONT_STACK}`, `font-size:${px}px`, `line-height:1.55`, ...parts])}>${body}</p>`
+  return `<p data-fq="fq-p"${styleAttr([`margin:0`, `font-family:${fontOf(style, FONT_STACK)}`, `font-size:${px}px`, `line-height:1.55`, ...parts])}>${body}</p>`
 }
 
 /** A plain-text body (blank lines between paragraphs) as Studio-styled paragraphs: every character escaped,
@@ -312,9 +334,22 @@ function eyebrow(text: string, colors: EmailColors): string {
 }
 
 /** A CTA button rendered as a bulletproof inline-block link inside an alignment wrapper. */
-function ctaButton(label: string, url: string, align: 'left' | 'center' | 'right', colors: EmailColors): string {
+function ctaButton(label: string, url: string, align: 'left' | 'center' | 'right', colors: EmailColors, look?: BlockStyle): string {
   if (!label) return ''
   const href = safeUrl(url) || '#'
+  // EMAIL-239: a Button may read as words, a ring, a dark fill, or span the width. Absent, it is the pill below.
+  if (look?.button === 'link')
+    return `<p${styleAttr([`margin:0`, `text-align:${align}`])}><a href="${escapeHtml(href)}" data-fq="fq-link"${styleAttr([`color:${colors.primaryStrong}`, `font-family:${FONT_STACK}`, `font-size:16px`, `font-weight:600`, `line-height:1.4`, `text-decoration:underline`])}>${escapeHtml(label)}</a></p>`
+  if (look?.button || look?.full) {
+    const outline = look.button === 'outline'
+    const fillHex = look.button === 'dark' ? (colors.heading ?? colors.text) : colors.primary
+    const ink = outline ? colors.primaryStrong : look.button === 'dark' ? colors.surface : colors.onPrimary
+    const a = `<a href="${escapeHtml(href)}"${outline ? ' data-fq="fq-link"' : ''}${styleAttr([`display:${look.full ? 'block' : 'inline-block'}`, look.full && `text-align:center`, `color:${ink}`, `font-family:${FONT_STACK}`, `font-size:15px`, `font-weight:600`, `line-height:1`, `text-decoration:none`, `padding:${outline ? '14px 22px' : '16px 24px'}`, `border-radius:999px`])}>${escapeHtml(label)}</a>`
+    const cell = outline
+      ? `<td${styleAttr([`border:2px solid ${colors.primaryStrong}`, `border-radius:999px`])}>${a}</td>`
+      : `<td data-fq="fq-btn" bgcolor="${fillHex}"${styleAttr([`background:${fillHex}`, `border-radius:999px`])}>${a}</td>`
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;"><tr><td align="${align}"><table role="presentation"${look.full ? ' width="100%"' : ''} cellpadding="0" cellspacing="0" border="0" style="${look.full ? 'width:100%;' : ''}border-collapse:separate;"><tr>${cell}</tr></table></td></tr></table>`
+  }
   const anchor = `<a href="${escapeHtml(href)}"${styleAttr([`display:inline-block`, `color:${colors.onPrimary}`, `font-family:${FONT_STACK}`, `font-size:15px`, `font-weight:600`, `line-height:1`, `text-decoration:none`, `padding:16px 24px`, `border-radius:999px`])}>${escapeHtml(label)}</a>`
   // The platform action is the pastel --pa pill (lib/theme/email-type.ts) over its solid lavender fallback;
   // a Space that set its own accent gets a solid pill in that accent. The cell carries the fill and radius
@@ -649,12 +684,12 @@ function photoHero(props: Record<string, unknown>, style: BlockStyle | undefined
  *  width, in the same fluid-hybrid columns as Features (side by side on a wide screen, stacked on a phone, an MSO
  *  ghost table for Outlook). Every photo carries the block's one description as its alt text. Fail-safe: no safe
  *  photo renders nothing. */
-function photoGrid(props: Record<string, unknown>): Rendered {
+function photoGrid(props: Record<string, unknown>, style: BlockStyle | undefined): Rendered {
   const imgs = Array.isArray(props.images) ? props.images.map((v) => safeImageUrl(v)).filter(Boolean).slice(0, 12) : []
   if (!imgs.length) return { html: '', text: '' }
   const cols = props.columns === '2' ? 2 : 3
   const alt = s(props, 'alt')
-  const cells = imgs.map((src) => `<div style="padding:0 0 8px 0;">${image(src, alt, 10)}</div>`)
+  const cells = imgs.map((src) => `<div style="padding:0 0 8px 0;">${image(src, alt, cornerPx(style, 10))}</div>`)
   return { html: featureColumns(cells, Math.min(cols, imgs.length) || 1), text: `[${imgs.length} ${imgs.length === 1 ? 'photo' : 'photos'}]` }
 }
 
@@ -692,21 +727,31 @@ function renderBlockInner(id: string, props: Record<string, unknown>, style: Blo
     case 'button': {
       const label = s(props, 'label')
       if (!label) return { html: '', text: '' }
+      // EMAIL-239: the Button's own Alignment field is honoured when the block style sets none.
+      const own = props.align === 'center' ? 'center' : props.align === 'end' ? 'right' : null
       return {
-        html: ctaButton(label, s(props, 'url'), alignOf(style), colors),
+        html: ctaButton(label, s(props, 'url'), style?.align ? alignOf(style) : (own ?? 'left'), colors, style),
         text: `${label}: ${safeUrl(s(props, 'url'))}`,
       }
     }
     case 'image': {
-      const html = image(safeImageUrl(props.src), s(props, 'alt'))
-      return { html, text: html ? `[image]` : '' }
+      const src = safeImageUrl(props.src)
+      // EMAIL-239: corners, a narrower width and a tap-through link, each only when set.
+      let html = image(src, s(props, 'alt'), cornerPx(style, 16))
+      const href = safeUrl(props.href)
+      if (html && href) html = `<a href="${escapeHtml(href)}" style="text-decoration:none;">${html}</a>`
+      if (html && style?.width) {
+        const pct = style.width === 'half' ? 50 : 80
+        html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;"><tr><td align="${style.align ? alignOf(style) : 'center'}"><table role="presentation" width="${pct}%" cellpadding="0" cellspacing="0" border="0" style="width:${pct}%;border-collapse:collapse;"><tr><td>${html}</td></tr></table></td></tr></table>`
+      }
+      return { html, text: html ? (href ? `[image]: ${href}` : `[image]`) : '' }
     }
     case 'quote': {
       const text = s(props, 'text')
       if (!text) return { html: '', text: '' }
       const by = s(props, 'by')
       // The quote body is a rich `textarea` field; the attribution is a plain `text` field.
-      const q = `<blockquote data-fq="fq-strong"${styleAttr([`margin:0`, `padding:0 0 0 18px`, `border-left:2px solid ${colors.primary}`, `font-family:${emailType.serif}`, `font-size:24px`, `font-style:italic`, `letter-spacing:-0.01em`, `color:${colors.heading ?? colors.text}`, `line-height:1.3`])}>${renderInlineRich(text)}</blockquote>`
+      const q = `<blockquote data-fq="fq-strong"${styleAttr([`margin:0`, `padding:0 0 0 18px`, `border-left:2px solid ${colors.primary}`, `font-family:${fontOf(style, emailType.serif)}`, `font-size:24px`, `font-style:italic`, `letter-spacing:-0.01em`, `color:${colors.heading ?? colors.text}`, `line-height:1.3`])}>${renderInlineRich(text)}</blockquote>`
       const cite = by ? `<p data-fq="fq-muted"${styleAttr([`margin:8px 0 0 0`, `font-family:${FONT_STACK}`, `font-size:14px`, `color:${colors.muted}`])}>${escapeHtml(by)}</p>` : ''
       const plain = richToText(text)
       return { html: `${q}${cite}`, text: by ? `"${plain}" - ${by}` : `"${plain}"` }
@@ -733,7 +778,7 @@ function renderBlockInner(id: string, props: Record<string, unknown>, style: Blo
     case 'editorial':
       return editorial(props, style, colors)
     case 'photoGrid':
-      return photoGrid(props)
+      return photoGrid(props, style)
     default:
       // Any id outside the email palette (a data block, embed, gallery, ...) renders nothing.
       return { html: '', text: '' }

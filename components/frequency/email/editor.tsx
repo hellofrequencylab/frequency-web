@@ -27,6 +27,7 @@ import { LoomImagePopup, SpaceEmailImages } from '@/modules/email-design/client'
 import { useEmailEditor, type EditorInput, type EmailEditor } from './use-email-editor'
 import { BlockBody, BlockTip, FormatTip, SlashMenu, choiceGlyph, slashCount, slashPick } from './editor-blocks'
 import { Icon } from './icons'
+import { BlockLook, lookData } from './block-look'
 import { EmailReviewPanel } from './review'
 import { KitInput } from './kit-field'
 import { useDialogFocusTrap } from '@/components/ui/use-dialog-focus-trap'
@@ -372,6 +373,7 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
         return (
           <div key={b.nid} className="em-blkw">
             <div
+              {...lookData(b.style)}
               className={on && !writing ? 'sel em-blk' : 'em-blk'}
               onClick={() => !preview && ed.setSelected(b.nid)}
               onKeyDown={(e) => { if (!wordy && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ed.setSelected(b.nid) } }}
@@ -452,6 +454,7 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
   )
 
   const design = picked ? (
+    <>
     <BlockDesign
       block={picked}
       events={events}
@@ -464,6 +467,8 @@ function EditorInner({ brand, audience, backHref, veraOn, ...input }: EditorInpu
       onChange={(content) => ed.setBlock(picked.nid, content)}
       onPhoto={() => setPhotoFor(picked.nid)}
     />
+    <BlockLook block={picked} readOnly={readOnly} onStyle={(st) => ed.setStyle(picked.nid, st)} onContent={(content) => ed.setBlock(picked.nid, content)} />
+    </>
   ) : (
     <p className="t2">Pick a block in the email to change how it looks, what it links to or which event it shows.</p>
   )
@@ -928,6 +933,8 @@ function BlockDesign({ block, events, loadEvents, picks, loadPicks, eventOpen, s
 /** The fields the Design tab can edit: plain words, links, switches and choices. Rich words stay on the email. */
 function editable(type: string, f: FieldDef): boolean {
   if ((type === 'image' || type === 'photoHero' || type === 'callout') && (f.key === 'src' || f.key === 'image')) return false
+  // EMAIL-239: mail apps cannot crop to a shape, so the shape is set with Edit and crop in Style instead.
+  if (type === 'image' && f.key === 'aspect') return false
   if ((RICH_TYPES.has(type) || LINE_TYPES.has(type)) && f.key === 'text') return false
   return ['text', 'textarea', 'url', 'toggle', 'segmented', 'align'].includes(f.type)
 }
