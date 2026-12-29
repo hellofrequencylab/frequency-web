@@ -5,7 +5,7 @@
 -- NOT under vitest.
 
 begin;
-select plan(7);
+select plan(8);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-a084-000000000001', 'feed-owner@test.local'),
@@ -81,6 +81,12 @@ select pg_temp.mint_feed();
 update public.spaces set owner_profile_id = '00000000-0000-4000-b084-000000000004'
  where id = '00000000-0000-4000-c084-000000000001';
 select is(pg_temp.live_feeds(), 0::bigint, 'a change of owner revokes the link');
+
+-- Platform staff losing the staff role: every live link is revoked (staff can read any feed row).
+select pg_temp.mint_feed();
+update public.profiles set web_role = 'admin' where id = '00000000-0000-4000-b084-000000000003';
+update public.profiles set web_role = 'none' where id = '00000000-0000-4000-b084-000000000003';
+select is(pg_temp.live_feeds(), 0::bigint, 'staff losing the admin role revokes the link');
 
 -- Nobody can call the revoke helper from the browser.
 select is(

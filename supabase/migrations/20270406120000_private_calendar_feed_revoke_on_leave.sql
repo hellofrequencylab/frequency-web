@@ -12,7 +12,9 @@
 -- updating until the team re-subscribes, which is the point: the old link is out of our hands.
 --
 -- Covered changes: a space_members row deleted, its role dropped below editor, or its status leaving
--- 'active'; and spaces.owner_profile_id changing hands. Additive and idempotent.
+-- 'active'; spaces.owner_profile_id changing hands; and platform staff (web_role admin or janitor, who
+-- can read every Space's feed row) losing that role or their profile. A staff change revokes every live
+-- feed, because staff could have copied any of them. Additive and idempotent.
 
 create or replace function private.revoke_space_private_feeds(p_space_id uuid)
 returns void
@@ -76,3 +78,25 @@ drop trigger if exists spaces_owner_revoke_private_feeds on public.spaces;
 create trigger spaces_owner_revoke_private_feeds
   after update of owner_profile_id on public.spaces
   for each row execute function private.trg_spaces_owner_revoke_private_feeds();
+
+create or replace function private.trg_profiles_staff_revoke_private_feeds()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, private, pg_temp
+as $$
+begin
+  if old.web_role in ('admin', 'janitor')
+     and (tg_op = 'DELETE' or new.web_role is distinct from old.web_role and new.web_role not in ('admin', 'janitor')) then
+    update public.space_calendar_private_feeds set revoked_at = now() where revoked_at is null;
+  end if;
+  return null;
+end;
+$$;
+
+revoke all on function private.trg_profiles_staff_revoke_private_feeds() from public, anon, authenticated;
+
+drop trigger if exists profiles_staff_revoke_private_feeds on public.profiles;
+create trigger profiles_staff_revoke_private_feeds
+  after update of web_role or delete on public.profiles
+  for each row execute function private.trg_profiles_staff_revoke_private_feeds();
