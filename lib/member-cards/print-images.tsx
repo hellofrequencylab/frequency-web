@@ -14,7 +14,7 @@ type Design = 'crew' | 'business' | 'founder'
 /** The Big number frame per template (InstantCard studio, 2026-12-03) and its fill. */
 const NUMBER_FRAME: Record<Design, { w: number; h: number; fill: string }> = {
   crew: { w: 778, h: 230, fill: 'rgb(42, 26, 69)' },
-  business: { w: 587, h: 230, fill: 'rgb(234, 221, 202)' },
+  business: { w: 587, h: 230, fill: 'rgb(211, 230, 247)' }, // soft sky tint (LIVE-4976, design-system Business face)
   founder: {
     w: 772,
     h: 230,
