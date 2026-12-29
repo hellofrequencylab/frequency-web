@@ -77,6 +77,10 @@ When this opens for your Space, Get paid shows a row for each one under **Ways p
 
 The row then shows **Connected** and the last four characters of the key. **Disconnect** deletes the keys. Only the owner or an admin of the Space can connect or disconnect.
 
+#### How a buyer pays with Bitcoin
+
+Mark a product as a health product and, once OpenNode is connected, buyers see **Pay with Bitcoin** at checkout. Frequency asks for the shipping address, then opens OpenNode's payment page for that exact dollar amount. The buyer has an hour to pay. When OpenNode confirms the payment, the order moves to paid, your stock goes down, and both of you get the usual receipt. If the buyer never pays, the order is cancelled on its own. A buyer needs to be signed in, and health products check out on their own, separately from the rest of a cart.
+
 ## Read your rate
 
 Under **Your rate**, Get paid shows what Frequency takes. Two rules are the whole story.
