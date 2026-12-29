@@ -15,6 +15,8 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
+    // Keep generated test transforms separate from the deploy dependency cache.
+    fsModuleCachePath: fileURLToPath(new URL('./.vitest-cache/', import.meta.url)),
     // 30s, not vitest's 5s default. A whole class of guards here SCAN THE REPO — check:menu walks 117
     // files, check:tokens the whole app/ + components/ tree, gate-meter-drift greps for every gate's
     // enforcement call site (35s on its own). They were already sitting near the default, and adding
