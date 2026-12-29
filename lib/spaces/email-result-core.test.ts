@@ -69,3 +69,20 @@ describe('where people clicked, on the email (EMAIL-222)', () => {
     expect(out).not.toMatch(/\son[a-z]+\s*=/i)
   })
 })
+
+describe('the almost-booked nudge (EMAIL-235)', () => {
+  it('leaves out who acted, and says when it is too early', async () => {
+    const { almostEmails, tooEarly, wentOutLine, nudgeNotes, NUDGE_FIRST_NAME } = await import('./email-result-core')
+    expect([...almostEmails(new Set(['a@x.com', 'B@x.com']), new Set(['a@x.com']))]).toEqual(['b@x.com'])
+    const now = Date.parse('2026-12-29T12:00:00Z')
+    expect(tooEarly('2026-12-29T11:40:00Z', false, now)).toBe(true)
+    expect(tooEarly('2026-12-27T11:40:00Z', false, now)).toBe(false)
+    expect(tooEarly(null, true, now)).toBe(true)
+    expect(wentOutLine('2026-12-29T11:40:00Z', false, now)).toBe('It went out 20 minutes ago.')
+    expect(wentOutLine('2026-12-29T09:00:00Z', false, now)).toBe('It went out 3 hours ago.')
+    const n = nudgeNotes('Sit with us on Sunday')
+    expect(n.note[0].startsWith(`Hi ${NUDGE_FIRST_NAME},`)).toBe(true)
+    expect(n.note).toHaveLength(3)
+    expect(n.shorter).toContain('Sit with us on Sunday')
+  })
+})

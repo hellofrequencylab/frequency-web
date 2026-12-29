@@ -5,6 +5,9 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { duplicateSpaceCampaign } from '@/lib/spaces/campaigns-actions'
 import { followUpSpaceEmail } from '@/lib/spaces/email-editor-actions'
+import { draftEmailFromAsk } from '@/lib/spaces/email-ask-actions'
+import { NUDGE_FIRST_NAME, nudgeNotes } from '@/lib/spaces/email-result-core'
+import { useSendQueue } from './send-queue'
 import { startSpaceConversationAction } from '@/app/(main)/spaces/[slug]/crm/conversations-actions'
 import { useDialogFocusTrap } from '@/components/ui/use-dialog-focus-trap'
 import { KitInput, KitTextarea } from './kit-field'
@@ -310,8 +313,76 @@ function MessageSheet({ slug, person, onClose, onSent }: { slug: string; person:
   )
 }
 
-export function EmailResultScreen({ spaceId, slug, view, readOnly, canFollowUp }: { spaceId: string; slug: string; view: EmailResultView; readOnly: boolean; canFollowUp: boolean }) {
+/** The note with its first name drawn as a token, the way the canvas shows a merge field (S6b). */
+function NoteWords({ text }: { text: string }) {
+  const parts = text.split(NUDGE_FIRST_NAME)
+  return <p className="mp em-rnote">{parts.map((p, i) => <span key={i}>{i > 0 && <span className="tok">first name</span>}{p}</span>)}</p>
+}
+
+/** EMAIL-235 (canvas S6b "The nudge, already written"): a short note to the people who clicked and have not booked or
+ *  said yes, already written. Shorter and Warmer swap the words, Try again moves to the next note. Send to N people
+ *  makes the follow-up and hands it to the frame's 10 second undo (the same send Review makes, every gate on the
+ *  server); Edit first opens it in the writer. */
+function NudgeSheet({ view, phone, busy, error, onSend, onEdit, onClose }: {
+  view: EmailResultView; phone: boolean; busy: boolean; error: string | null
+  onSend: (body: string) => void; onEdit: (body: string) => void; onClose: () => void
+}) {
+  const panel = useRef<HTMLElement>(null)
+  const notes = nudgeNotes(view.subject)
+  const [text, setText] = useState(notes.note[0])
+  const [turn, setTurn] = useState(0)
+  useDialogFocusTrap(true, panel)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  const n = view.almost?.count ?? 0
+  const people = `${fmt(n)} ${n === 1 ? 'person' : 'people'}`
+  const again = () => { const next = (turn + 1) % notes.note.length; setTurn(next); setText(notes.note[next]) }
+  const body = (
+    <div className="v em-g20">
+      <p className="t2 em-rnudgesub">They clicked, and have not booked or said yes.</p>
+      <div className="prop v em-g16">
+        <NoteWords text={text} />
+        <div className="f w em-g12">
+          <button className="btn" type="button" onClick={() => setText(notes.shorter)} disabled={busy}>Shorter</button>
+          <button className="btn" type="button" onClick={() => setText(notes.warmer)} disabled={busy}>Warmer</button>
+          <button className="btn txt" type="button" onClick={again} disabled={busy}>Try again</button>
+        </div>
+      </div>
+      {error && <p role="alert" className="t2 em-rerr">{error}</p>}
+      <button className="btn ink lg full" type="button" onClick={() => onSend(text)} disabled={busy || n === 0}><Icon name="send" />{busy ? 'Getting it ready' : `Send to ${people}`}</button>
+      <button className="btn lg full" type="button" onClick={() => onEdit(text)} disabled={busy || n === 0}>Edit first</button>
+    </div>
+  )
+  if (phone) {
+    return (
+      <div className="em-sheet">
+        <div className="scrim" onClick={onClose} aria-hidden="true" />
+        <section ref={panel} className="sheet" role="dialog" aria-modal="true" aria-label={`A nudge for ${people}`}>
+          <span className="grab" aria-hidden="true" />
+          <header className="f sb"><h2 className="h2">A nudge for {people}</h2><button className="ib t" type="button" aria-label="Close" onClick={onClose}><Icon name="close" /></button></header>
+          <div className="v em-rsheet">{body}</div>
+          <div className="em-gap" />
+        </section>
+      </div>
+    )
+  }
+  return (
+    <div className="scrim em-rscrim em-rcenter" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <section ref={panel} className="em-rdialog" role="dialog" aria-modal="true" aria-labelledby="em-nudge-title">
+        <div className="f sb"><h2 className="h2 em-rdh" id="em-nudge-title">A nudge for {people}</h2><button className="ib t" type="button" aria-label="Close" onClick={onClose}><Icon name="close" /></button></div>
+        {body}
+      </section>
+    </div>
+  )
+}
+
+export function EmailResultScreen({ spaceId, slug, view, readOnly, canFollowUp, vera = false }: { spaceId: string; slug: string; view: EmailResultView; readOnly: boolean; canFollowUp: boolean; vera?: boolean }) {
   const router = useRouter()
+  const queue = useSendQueue()
+  const [nudging, setNudging] = useState(false)
   const phone = useIsPhone()
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -325,13 +396,35 @@ export function EmailResultScreen({ spaceId, slug, view, readOnly, canFollowUp }
     if ('error' in res) return setError(res.error)
     router.push(emailWriteHref(slug, { edit: res.data.id }))
   })
-  const followUp = (input: { who: 'quiet' | 'clicked'; link: string | null; subject: string; copy: boolean }) => start(async () => {
+  const followUp = (input: { who: 'quiet' | 'clicked' | 'almost'; link: string | null; subject: string; copy: boolean; body?: string }) => start(async () => {
     setError(null)
     const res = await followUpSpaceEmail(spaceId, slug, view.id, input)
     if ('error' in res) return setError(res.error)
     router.push(emailWriteHref(slug, { edit: res.data.id }))
   })
   const emailThese = () => link && followUp({ who: 'clicked', link, subject: view.subject, copy: false })
+  // EMAIL-235 (S6 / S6b): the nudge, once the email is past its first day and someone clicked without booking.
+  const almost = !view.early.yes && follow && view.almost ? view.almost.count : 0
+  const nudgeSubject = view.subject
+  const nudgeEdit = (body: string) => followUp({ who: 'almost', link: null, subject: nudgeSubject, copy: false, body })
+  const nudgeSend = (body: string) => start(async () => {
+    setError(null)
+    const res = await followUpSpaceEmail(spaceId, slug, view.id, { who: 'almost', link: null, subject: nudgeSubject, copy: false, body })
+    if ('error' in res) return setError(res.error)
+    setNudging(false)
+    if (!queue) return router.push(emailWriteHref(slug, { edit: res.data.id }))
+    queue.holdSend({ spaceId, slug, id: res.data.id, words: `Sending to ${fmt(almost)} ${almost === 1 ? 'person' : 'people'}` })
+  })
+  // EMAIL-235 (S6c): it did not bring much, so ask Vera for another angle on the same thing.
+  const angle = () => start(async () => {
+    setError(null)
+    const ask = `A new angle on my email "${view.subject}". It reached ${view.reached} people, ${view.clicked} clicked and nobody booked or said yes. Write a shorter, warmer email about the same thing with a different opening.`
+    const res = await draftEmailFromAsk(spaceId, ask)
+    if ('error' in res) return setError(res.error)
+    router.push(emailWriteHref(slug, { edit: res.data.id }))
+  })
+  const total = view.brought.rsvps + view.brought.joins + view.brought.bought
+  const quiet = !view.early.yes && total === 0 && view.reached > 0
   const onMessage = readOnly ? null : (p: ResultPerson) => setMessaging(p)
   const brought = (
     <dl className="em-rbig">
@@ -340,6 +433,22 @@ export function EmailResultScreen({ spaceId, slug, view, readOnly, canFollowUp }
       <div className="v"><dd className="num">{fmt(view.brought.bought)}</dd><dt>Bought or booked</dt></div>
     </dl>
   )
+  const early = (
+    <section className="card em-rearly" aria-label="What it brought">
+      <div className="v em-err">
+        <span className="ic"><Icon name="clock" /></span>
+        <h2 className="h2">Give it a day</h2>
+        <p>{view.early.line} RSVPs and bookings show up here as they happen.</p>
+      </div>
+    </section>
+  )
+  const quietCard = (
+    <section className="card v em-rquiet" aria-label="What it brought">
+      <h2 className="h2">Nobody booked from this one</h2>
+      <p>{fmt(view.clicked)} of {fmt(view.reached)} {view.reached === 1 ? 'person' : 'people'} clicked. A smaller group may do better.</p>
+      {!readOnly && <button className="btn full" type="button" onClick={duplicate} disabled={pending}>Try it with a smaller group</button>}
+    </section>
+  )
   const small = [
     { k: 'Clicked', v: view.clicked as number | null },
     { k: 'Replied', v: view.replied },
@@ -347,6 +456,11 @@ export function EmailResultScreen({ spaceId, slug, view, readOnly, canFollowUp }
     { k: 'Delivered', v: view.delivered },
     { k: 'Bounced', v: view.bounced },
   ].filter((x) => x.v !== null)
+  const smallList = (
+    <dl className="em-rsmall">
+      {small.map((x) => <div key={x.k} className="v"><dt className="t2">{x.k}</dt><dd className="t1">{fmt(x.v)}</dd></div>)}
+    </dl>
+  )
   const people = (ph: boolean) => <People view={view} slug={slug} link={link} clearLink={() => setLink(null)} onMessage={onMessage} onEmailThese={emailThese} canFollowUp={follow} phone={ph} />
   const linkCount = link ? view.links.find((l) => l.label === link)?.count ?? 0 : 0
   return (
@@ -362,17 +476,25 @@ export function EmailResultScreen({ spaceId, slug, view, readOnly, canFollowUp }
             <div className="f">
               <button className="btn" type="button" onClick={duplicate} disabled={pending}><Icon name="copy" />Duplicate</button>
               {follow && !view.sending && <button className="btn" type="button" onClick={() => setResend(true)} disabled={pending}><Icon name="send" />Resend</button>}
+              {almost > 0 && <button className="btn ink" type="button" onClick={() => { setError(null); setNudging(true) }} disabled={pending}><Icon name="send" />Nudge the {fmt(almost)} who almost booked</button>}
+              {quiet && vera && <button className="btn pa" type="button" onClick={angle} disabled={pending}><Icon name="sparkle" />Ask Vera for another angle</button>}
             </div>
           )}
         </header>
         {error && !resend && <p role="alert" className="t2 em-rerr">{error}</p>}
-        <section className="card em-rbrought" aria-label="What it brought">
-          <h2 className="h2">What it brought</h2>
-          {brought}
-          <dl className="em-rsmall">
-            {small.map((x) => <div key={x.k} className="v"><dt className="t2">{x.k}</dt><dd className="t1">{fmt(x.v)}</dd></div>)}
-          </dl>
-        </section>
+        {view.early.yes || quiet ? (
+          <>
+            {view.early.yes ? early : quietCard}
+            <section className="card em-rbrought" aria-label="Clicks and replies">{smallList}</section>
+          </>
+        ) : (
+          <section className="card em-rbrought" aria-label="What it brought">
+            <h2 className="h2">What it brought</h2>
+            {brought}
+            {smallList}
+            <p className="t2">Counted when someone acts within 7 days of clicking.</p>
+          </section>
+        )}
         <div className="cols em-rcols">
           <Links view={view} link={link} pick={setLink} />
           <div className="v em-g40">
@@ -387,7 +509,7 @@ export function EmailResultScreen({ spaceId, slug, view, readOnly, canFollowUp }
           <div className="g"><h1 className="t1 cut em-pedt">{view.subject}</h1><span className="t2 cut em-blk2" role="status">{link ? 'Tap to message someone' : view.sentLine}</span></div>
         </header>
         <div className="body em-rpbody">
-          <section className="card v em-rpbrought"><h2 className="h2">What it brought</h2>{brought}</section>
+          {view.early.yes ? early : quiet ? quietCard : <section className="card v em-rpbrought"><h2 className="h2">What it brought</h2>{brought}<p className="t2">Counted when someone acts within 7 days of clicking.</p></section>}
           <section className="card"><dl className="rows em-rpsmall">{small.map((x) => <div key={x.k} className="f sb"><dt>{x.k}</dt><dd className="t1">{fmt(x.v)}</dd></div>)}</dl></section>
           <Links view={view} link={link} pick={setLink} />
           {people(true)}
@@ -397,6 +519,10 @@ export function EmailResultScreen({ spaceId, slug, view, readOnly, canFollowUp }
           <div className="bot">
             {link && follow && linkCount > 0
               ? <button className="btn ink lg full" type="button" onClick={emailThese} disabled={pending}>Email these {fmt(linkCount)} {linkCount === 1 ? 'person' : 'people'}</button>
+              : almost > 0
+                ? <button className="btn ink lg full" type="button" onClick={() => { setError(null); setNudging(true) }} disabled={pending}><Icon name="send" />Nudge the {fmt(almost)} who almost booked</button>
+              : quiet && vera
+                ? <button className="btn pa lg full" type="button" onClick={angle} disabled={pending}><Icon name="sparkle" />Ask Vera for another angle</button>
               : follow && !view.sending
                 ? <button className="btn full" type="button" onClick={() => setResend(true)} disabled={pending}>Resend to people who did not click</button>
                 : <button className="btn full" type="button" onClick={duplicate} disabled={pending}><Icon name="copy" />Duplicate this email</button>}
@@ -404,6 +530,7 @@ export function EmailResultScreen({ spaceId, slug, view, readOnly, canFollowUp }
         )}
       </main>
       {resend && <ResendDialog view={view} phone={phone} busy={pending} error={error} onClose={() => { setResend(false); setError(null) }} onMake={(subject) => followUp({ who: 'quiet', link: null, subject, copy: true })} />}
+      {nudging && <NudgeSheet view={view} phone={phone} busy={pending} error={error} onClose={() => { setNudging(false); setError(null) }} onSend={nudgeSend} onEdit={nudgeEdit} />}
       {messaging && <MessageSheet slug={slug} person={messaging} onClose={() => setMessaging(null)} onSent={() => { setToast(`Sent to ${messaging.name ?? messaging.email}. Their reply comes to Messages.`); setMessaging(null) }} />}
       {toast && <div className="toast em-rtoast" role="status"><span className="g">{toast}</span><button className="lnk nb" type="button" onClick={() => setToast(null)}>OK</button></div>}
     </>

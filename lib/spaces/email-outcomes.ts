@@ -46,6 +46,49 @@ interface EmailOutcomeRow {
 
 const lower = (s: string | null | undefined) => (s ?? '').trim().toLowerCase() || null
 
+/** One outcome and the click it is credited to (the last click on this Space's emails by the same person in the
+ *  window before it), with the address that click's send went to. Pure; shared by the two folds below. */
+function matchOutcomes(
+  clicks: Click[],
+  sends: Send[],
+  contacts: Contact[],
+  outcomes: Outcome[],
+  windowMs: number,
+): { outcome: Outcome; campaignId: string | null; email: string | null }[] {
+  const sendById = new Map(sends.map((s) => [s.id, s]))
+  const contactById = new Map(contacts.map((c) => [c.id, c]))
+  // Every identity a click can be known by: the address it went to, and the contact's profile.
+  const touches = new Map<string, { at: number; campaignId: string | null; email: string | null }[]>()
+  const touch = (key: string | null, at: number, campaignId: string | null, email: string | null) => {
+    if (!key) return
+    const list = touches.get(key) ?? []
+    list.push({ at, campaignId, email })
+    touches.set(key, list)
+  }
+  for (const click of clicks) {
+    const send = sendById.get(click.sendId)
+    if (!send || !Number.isFinite(click.at)) continue
+    const contact = send.contactId ? contactById.get(send.contactId) : undefined
+    const sentTo = lower(send.email)
+    touch(`e:${sentTo}`, click.at, send.campaignId, sentTo)
+    if (contact?.email && lower(contact.email) !== sentTo) touch(`e:${lower(contact.email)}`, click.at, send.campaignId, sentTo)
+    if (contact?.profileId) touch(`p:${contact.profileId}`, click.at, send.campaignId, sentTo)
+  }
+  const matched: { outcome: Outcome; campaignId: string | null; email: string | null }[] = []
+  for (const outcome of outcomes) {
+    if (!Number.isFinite(outcome.at)) continue
+    let best: { at: number; campaignId: string | null; email: string | null } | null = null
+    for (const key of [outcome.profileId ? `p:${outcome.profileId}` : null, lower(outcome.email) ? `e:${lower(outcome.email)}` : null]) {
+      for (const t of (key && touches.get(key)) || []) {
+        if (t.at > outcome.at || outcome.at - t.at > windowMs) continue
+        if (!best || t.at > best.at) best = t
+      }
+    }
+    if (best) matched.push({ outcome, campaignId: best.campaignId, email: best.email })
+  }
+  return matched
+}
+
 /**
  * Credit each outcome to the email whose click came last before it, within the window. Pure: the loader
  * below feeds it rows, and the test feeds it fixtures. Returns one row per credited email, most
@@ -58,37 +101,10 @@ export function creditOutcomes(
   outcomes: Outcome[],
   windowMs = OUTCOME_WINDOW_MS,
 ): EmailOutcomeRow[] {
-  const sendById = new Map(sends.map((s) => [s.id, s]))
-  const contactById = new Map(contacts.map((c) => [c.id, c]))
-  // Every identity a click can be known by: the address it went to, and the contact's profile.
-  const touches = new Map<string, { at: number; campaignId: string | null }[]>()
-  const touch = (key: string | null, at: number, campaignId: string | null) => {
-    if (!key) return
-    const list = touches.get(key) ?? []
-    list.push({ at, campaignId })
-    touches.set(key, list)
-  }
-  for (const click of clicks) {
-    const send = sendById.get(click.sendId)
-    if (!send || !Number.isFinite(click.at)) continue
-    const contact = send.contactId ? contactById.get(send.contactId) : undefined
-    touch(`e:${lower(send.email)}`, click.at, send.campaignId)
-    if (contact?.email && lower(contact.email) !== lower(send.email)) touch(`e:${lower(contact.email)}`, click.at, send.campaignId)
-    if (contact?.profileId) touch(`p:${contact.profileId}`, click.at, send.campaignId)
-  }
   const rows = new Map<string, EmailOutcomeRow>()
-  for (const outcome of outcomes) {
-    if (!Number.isFinite(outcome.at)) continue
-    let best: { at: number; campaignId: string | null } | null = null
-    for (const key of [outcome.profileId ? `p:${outcome.profileId}` : null, lower(outcome.email) ? `e:${lower(outcome.email)}` : null]) {
-      for (const t of (key && touches.get(key)) || []) {
-        if (t.at > outcome.at || outcome.at - t.at > windowMs) continue
-        if (!best || t.at > best.at) best = t
-      }
-    }
-    if (!best) continue
-    const id = best.campaignId ?? ''
-    const row = rows.get(id) ?? { campaignId: best.campaignId, rsvps: 0, bookings: 0, joins: 0, purchases: 0, purchaseCents: 0 }
+  for (const { outcome, campaignId } of matchOutcomes(clicks, sends, contacts, outcomes, windowMs)) {
+    const id = campaignId ?? ''
+    const row = rows.get(id) ?? { campaignId, rsvps: 0, bookings: 0, joins: 0, purchases: 0, purchaseCents: 0 }
     if (outcome.kind === 'rsvp') row.rsvps++
     else if (outcome.kind === 'booking') row.bookings++
     else if (outcome.kind === 'join') row.joins++
@@ -100,6 +116,23 @@ export function creditOutcomes(
   }
   const total = (r: EmailOutcomeRow) => r.rsvps + r.bookings + r.joins + r.purchases
   return [...rows.values()].sort((a, b) => total(b) - total(a))
+}
+
+/** EMAIL-235 (canvas S6 / S6b): the addresses one email is credited with an outcome for (they clicked it, then said
+ *  yes, booked, joined or bought within the window). Everyone else who clicked it "almost booked". Lowercased. Pure. */
+export function actedEmails(
+  clicks: Click[],
+  sends: Send[],
+  contacts: Contact[],
+  outcomes: Outcome[],
+  campaignId: string,
+  windowMs = OUTCOME_WINDOW_MS,
+): Set<string> {
+  const acted = new Set<string>()
+  for (const m of matchOutcomes(clicks, sends, contacts, outcomes, windowMs)) {
+    if (m.campaignId === campaignId && m.email) acted.add(m.email)
+  }
+  return acted
 }
 
 type Rows<T> = PromiseLike<{ data: T[] | null; error: unknown }>
@@ -123,12 +156,12 @@ async function rows<T>(q: Rows<T>): Promise<T[]> {
 
 const ms = (iso: string | null | undefined) => (iso ? Date.parse(iso) : NaN)
 
-/** A Space's credited outcomes over the last 90 days, with each campaign's subject. Gated, fail-safe. */
-export async function loadSpaceEmailOutcomes(
-  spaceId: string,
-): Promise<{ rows: (EmailOutcomeRow & { subject: string | null })[]; clicks: number }> {
-  const empty = { rows: [], clicks: 0 }
-  if (!spaceId || !(await canReadSpaceEmail(spaceId))) return empty
+interface OutcomeInputs { clicks: Click[]; sends: Send[]; contacts: Contact[]; outcomes: Outcome[]; clickedSends: number }
+
+/** The four reads the credit folds take, over the last 90 days, all pinned to this Space. NO session gate: the
+ *  callers gate (loadSpaceEmailOutcomes on canReadSpaceEmail; the follow-up audience on the send path, which only
+ *  ever narrows this Space's own contacts). Null when nothing was clicked. Fail-safe. */
+async function readOutcomeInputs(spaceId: string): Promise<OutcomeInputs | null> {
   const db = createAdminClient() as unknown as { from: <T>(t: string) => Q<T> }
   const since = new Date(Date.now() - LOOKBACK_DAYS * 86_400_000).toISOString()
 
@@ -136,7 +169,7 @@ export async function loadSpaceEmailOutcomes(
     db.from<{ send_id: string | null; created_at: string }>('space_email_events')
       .select('send_id, created_at').eq('space_id', spaceId).eq('kind', 'click').gte('created_at', since).limit(ROW_CAP),
   )
-  if (!clickRows.length) return empty
+  if (!clickRows.length) return null
   const sendIds = [...new Set(clickRows.map((c) => c.send_id).filter((v): v is string => !!v))].slice(0, 1000)
   const sendRows = sendIds.length
     ? await rows(
@@ -183,12 +216,25 @@ export async function loadSpaceEmailOutcomes(
     ...joins.map((j) => ({ kind: 'join' as const, at: ms(j.created_at), profileId: j.member_profile_id, email: null })),
     ...orders.map((o) => ({ kind: 'purchase' as const, at: ms(o.paid_at), profileId: o.buyer_profile_id, email: o.guest_email, cents: o.amount_cents ?? 0 })),
   ]
-  const credited = creditOutcomes(
-    clickRows.filter((c) => c.send_id).map((c) => ({ sendId: c.send_id as string, at: ms(c.created_at) })),
-    sendRows.map((s) => ({ id: s.id, campaignId: s.campaign_id, contactId: s.contact_id, email: s.email })),
-    contactRows.map((c) => ({ id: c.id, profileId: c.profile_id, email: c.email })),
+  return {
+    clicks: clickRows.filter((c) => c.send_id).map((c) => ({ sendId: c.send_id as string, at: ms(c.created_at) })),
+    sends: sendRows.map((s) => ({ id: s.id, campaignId: s.campaign_id, contactId: s.contact_id, email: s.email })),
+    contacts: contactRows.map((c) => ({ id: c.id, profileId: c.profile_id, email: c.email })),
     outcomes,
-  )
+    clickedSends: new Set(clickRows.map((c) => c.send_id)).size,
+  }
+}
+
+/** A Space's credited outcomes over the last 90 days, with each campaign's subject. Gated, fail-safe. */
+export async function loadSpaceEmailOutcomes(
+  spaceId: string,
+): Promise<{ rows: (EmailOutcomeRow & { subject: string | null })[]; clicks: number }> {
+  const empty = { rows: [], clicks: 0 }
+  if (!spaceId || !(await canReadSpaceEmail(spaceId))) return empty
+  const input = await readOutcomeInputs(spaceId)
+  if (!input) return empty
+  const db = createAdminClient() as unknown as { from: <T>(t: string) => Q<T> }
+  const credited = creditOutcomes(input.clicks, input.sends, input.contacts, input.outcomes)
   const campaignIds = credited.map((r) => r.campaignId).filter((v): v is string => !!v)
   const subjects = campaignIds.length
     ? await rows(db.from<{ id: string; subject: string | null }>('campaigns').select('id, subject').eq('space_id', spaceId).in('id', campaignIds).limit(200))
@@ -196,6 +242,20 @@ export async function loadSpaceEmailOutcomes(
   const subjectById = new Map(subjects.map((s) => [s.id, s.subject]))
   return {
     rows: credited.map((r) => ({ ...r, subject: r.campaignId ? subjectById.get(r.campaignId) ?? null : null })),
-    clicks: new Set(clickRows.map((c) => c.send_id)).size,
+    clicks: input.clickedSends,
+  }
+}
+
+/** EMAIL-235: the addresses one of this Space's emails is credited with an outcome for (see actedEmails). No
+ *  session gate (see readOutcomeInputs): the Results read gates before it, and the follow-up audience only narrows.
+ *  Null when it cannot be read; an empty set when nobody acted. */
+export async function campaignActedEmails(spaceId: string, campaignId: string): Promise<Set<string> | null> {
+  if (!spaceId || !campaignId) return null
+  try {
+    const input = await readOutcomeInputs(spaceId)
+    if (!input) return new Set()
+    return actedEmails(input.clicks, input.sends, input.contacts, input.outcomes, campaignId)
+  } catch {
+    return null
   }
 }

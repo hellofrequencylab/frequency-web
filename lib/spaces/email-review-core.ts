@@ -132,8 +132,9 @@ export function pickedLabel(n: number): string {
 export const FOLLOW_UP_KEY = 'followup'
 
 /** EMAIL-221: the words for a follow-up audience on Review ("Everyone who did not click it"). Pure. */
-export function followUpLabel(followUp: { who: 'quiet' | 'clicked'; link?: string | null }): string {
+export function followUpLabel(followUp: { who: 'quiet' | 'clicked' | 'almost'; link?: string | null }): string {
   if (followUp.who === 'quiet') return 'Everyone who did not click the first time'
+  if (followUp.who === 'almost') return 'Everyone who clicked and has not booked or said yes'
   return followUp.link ? `Everyone who clicked ${followUp.link}` : 'Everyone who clicked'
 }
 

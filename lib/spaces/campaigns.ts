@@ -548,7 +548,7 @@ export async function duplicateSpaceCampaign(spaceId: string, id: string): Promi
 export async function followUpSpaceCampaign(
   spaceId: string,
   sourceId: string,
-  input: { who: 'quiet' | 'clicked'; link: string | null; subject: string; copy: boolean },
+  input: { who: 'quiet' | 'clicked' | 'almost'; link: string | null; subject: string; copy: boolean; body?: string },
 ): Promise<ActionResult<{ id: string }>> {
   const gate = await requireSpaceEditor(spaceId)
   if ('error' in gate) return gate
@@ -560,7 +560,8 @@ export async function followUpSpaceCampaign(
   if (!followUp) return fail('Pick who it goes to.')
   const created = await createSpaceCampaign(spaceId, {
     subject,
-    body: input.copy ? source.body ?? '' : '',
+    // EMAIL-235: the nudge sheet hands its own short note in (never with copy: that keeps the first email's words).
+    body: input.copy ? source.body ?? '' : (input.body ?? '').slice(0, 2000),
     preheader: input.copy ? source.preheader ?? '' : '',
     topic: normalizeEmailTopic(source.topic),
     filter: { followUp },
