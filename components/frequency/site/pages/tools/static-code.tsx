@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { resultCounter } from '@/lib/apps/tool-result'
 import { observe } from '@/lib/analytics/observe'
 import { staticTarget } from '@/lib/qr/static-target'
 import { Input } from '@/components/ui/field'
@@ -10,7 +11,7 @@ import { Button } from '@/components/ui/button'
 import style from './tools.module.css'
 
 function record(
-  kind: 'tool_view' | 'task_start' | 'result_ready' | 'task_complete',
+  kind: 'tool_view' | 'task_start' | 'result_ready',
   sample: boolean,
   format: 'entry' | 'png' | 'svg' = 'entry',
 ) {
@@ -21,7 +22,7 @@ export function StaticCode() {
   const [sample, example] = useState(false)
   const [busy, wait] = useState(false)
   const [error, say] = useState('')
-  const [files, show] = useState<{ href: string; png: string; svg: string } | null>(null)
+  const [files, show] = useState<{ href: string; png: string; svg: string; recordDownload: ReturnType<typeof resultCounter> } | null>(null)
   const dest = staticTarget(raw)
   const seen = useRef(false)
   useEffect(() => {
@@ -45,7 +46,7 @@ export function StaticCode() {
       const options = { errorCorrectionLevel: 'M' as const, margin: 4, width: 1024 }
       const png = await qr.toDataURL(dest.href, options)
       const svg = await qr.toString(dest.href, { ...options, type: 'svg' })
-      show({ href: dest.href, png, svg: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) })
+      show({ href: dest.href, png, recordDownload: resultCounter('qr', sample), svg: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) })
       record('result_ready', sample)
     } catch {
       say('Could not make this code. Try a shorter address or reload the tool.')
@@ -126,7 +127,7 @@ export function StaticCode() {
                     className="btn"
                     href={files[f]}
                     download={'qr-code.' + f}
-                    onClick={() => record('task_complete', sample, f)}
+                    onClick={() => files.recordDownload(f)}
                   >
                     Download {f.toUpperCase()}
                   </a>
