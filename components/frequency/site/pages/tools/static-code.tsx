@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { resultCounter } from '@/lib/apps/tool-result'
@@ -19,6 +19,10 @@ function record(
 }
 export function StaticCode() {
   const [raw, edit] = useState('')
+  // Validate the existing field once if a visitor pasted while the scripts loaded.
+  const attachDestination = useCallback((el: HTMLInputElement | null) => {
+    if (el?.value) edit(el.value)
+  }, [])
   const [sample, example] = useState(false)
   const [busy, wait] = useState(false)
   const [error, say] = useState('')
@@ -73,6 +77,7 @@ export function StaticCode() {
           <label>
             Public HTTPS link
             <Input
+              ref={attachDestination}
               disabled={busy}
               type="url"
               autoComplete="off"
