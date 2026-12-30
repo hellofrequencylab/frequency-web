@@ -116,7 +116,7 @@ export function Guide({ first, colors, onDone, onNotes, onCancel, canvas, anyCol
             </button>)}
           </div>
           {anyColor && <label className={pick + 'flex cursor-pointer items-center gap-3 ' + (answers.color ? on : off)}>
-            <input type="color" className="size-8 shrink-0 cursor-pointer rounded-pill border-0 bg-transparent p-0"
+            <Input type="color" className="size-8 shrink-0 cursor-pointer rounded-pill border-0 bg-transparent p-0"
               onChange={e => set({ color: e.target.value })} />
             <span><b className="block">Your brand color</b><span className="text-body-sm text-muted">The whole map is drawn in shades of it.</span></span>
           </label>}
