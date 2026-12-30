@@ -1,3 +1,4 @@
+import { appSignInDestination } from '@/lib/apps/intent'
 import { planPreview } from '@/lib/apps/local-pricing'
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
@@ -288,7 +289,7 @@ export default async function MainLayout({
     // the home page with no idea why, and the visitor feed's Marketplace button did the same. Sign-in
     // re-validates `next` as a same-origin path, so nothing new is trusted here.
     // The query goes along: a booking email links to `?tab=bookings`, and the path alone opened the wrong tab.
-    const asked = currentPath ? currentPath + ((await headers()).get('x-search') ?? '') : ''
+    const asked = currentPath ? appSignInDestination(currentPath, (await headers()).get('x-search') ?? '') : ''
     redirect(asked ? `/sign-in?next=${encodeURIComponent(asked)}` : '/sign-in')
   }
 
