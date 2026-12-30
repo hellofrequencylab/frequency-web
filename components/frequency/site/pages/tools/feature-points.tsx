@@ -23,7 +23,7 @@ export function StudioFeatures({ id }: { id: 'maps' | 'qr' }) {
       <p className={css.kicker}>{id === 'maps' ? 'Mindmap Studio' : 'Managed QR codes'}</p>
       <p>
         {id === 'maps'
-          ? 'Sign in to create guided maps, save versions and share a link. You can still edit and download this outline here.'
+          ? 'Everything above works without an account. Sign in to keep up to 12 maps, save versions, draw them in your Space’s colors and send a view link.'
           : 'The static code above keeps its original address. Create a managed code in your Space to change its destination and see scan counts.'}
       </p>
       <FeaturePoints id={id} />

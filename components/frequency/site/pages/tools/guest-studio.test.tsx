@@ -27,6 +27,7 @@ beforeEach(async () => {
   document.body.append(div)
   root = createRoot(div)
   await act(() => root.render(<GuestStudio owner={owner} />))
+  await click('Paste notes')
   document.querySelector('textarea')!.value = 'A private launch\n  A secret idea'
   await click('Make my map')
 })
@@ -69,6 +70,7 @@ it('only saves after confirmation and refuses a conflicting device write', async
 
 it('previews nested branches as soon as an outline is pasted without creating a draft', async () => {
   await act(() => root.render(<GuestStudio key="new-guest" owner={null} />))
+  await click('Paste notes')
   const field = document.querySelector('textarea')!
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')!.set!.call(field, 'My trip\n  Stops\n    Museum')
@@ -77,4 +79,25 @@ it('previews nested branches as soon as an outline is pasted without creating a 
   expect(document.querySelector('h2 + ul')?.textContent).toContain('Museum')
   expect(document.body.textContent).toContain('My trip')
   expect(document.body.textContent).not.toContain('Save editable copy')
+})
+
+it('opens on the questions, beside a finished map drawn by the public renderer', async () => {
+  await act(() => root.render(<GuestStudio key="questions" owner={null} />))
+  const frames = Array.from(document.querySelectorAll('iframe'))
+  expect(frames.length).toBeGreaterThan(0)
+  expect(frames.every((f) => f.getAttribute('src') === '/tools/mindmap/canvas')).toBe(true)
+  expect(frames.every((f) => !f.getAttribute('sandbox')?.includes('allow-same-origin'))).toBe(true)
+  expect(document.body.textContent).toContain('What do you want to map?')
+  expect(document.querySelector('textarea')).toBeNull()
+  await click('Next')
+  const name = document.querySelector('input')!
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(name, 'Tide Pool Walks')
+    name.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  for (let i = 0; i < 12 && !document.body.textContent?.includes('Finish my map'); i++) await click('Next')
+  await click('Finish my map')
+  expect(document.body.textContent).toContain('Change my answers')
+  expect(document.body.textContent).toContain('Fine-tune the branches')
+  expect(document.body.textContent).toContain('Tide Pool Walks')
 })

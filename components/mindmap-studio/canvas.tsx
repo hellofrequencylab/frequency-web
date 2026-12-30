@@ -5,7 +5,11 @@ import type { StyledMap } from '@/lib/mindmap-studio/guide'
 
 /** A Space's map in the system map's four styles: Exchange, Cycle, Orbit and Tree. The renderer runs in a sandbox
  *  with an opaque origin, so it can neither read this page nor act for the member. It only receives the map. */
-export function MapCanvas({ map, className = '' }: { map: StyledMap; className?: string }) {
+export function MapCanvas({ map, className = '', src = '/apps/mindmap-studio/canvas' }: {
+  map: StyledMap; className?: string
+  /** The member app's renderer by default. Guest pages pass the public copy (/tools/mindmap/canvas). */
+  src?: string
+}) {
   const frame = useRef<HTMLIFrameElement>(null)
   // Counts the frame's hellos. The map also goes out unasked, because a frame drawn on the server can finish loading
   // and say hello before this page listens.
@@ -24,7 +28,7 @@ export function MapCanvas({ map, className = '' }: { map: StyledMap; className?:
     return () => clearTimeout(wait)
   }, [hello, sent])
   return (
-    <iframe ref={frame} title={map.name + ' map'} src="/apps/mindmap-studio/canvas"
+    <iframe ref={frame} title={map.name + ' map'} src={src}
       sandbox="allow-scripts allow-downloads allow-popups allow-popups-to-escape-sandbox"
       className={'block w-full rounded-card border border-border bg-surface ' + className} />
   )

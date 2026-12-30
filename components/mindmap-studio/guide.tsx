@@ -18,8 +18,12 @@ const on = 'border-primary bg-primary-bg text-text'
 const off = 'border-border bg-surface-elevated text-text hover:border-primary'
 
 /** Questions on one side, the map drawing itself on the other. Every answer starts from a suggestion. */
-export function Guide({ first, colors, onDone, onNotes, onCancel }: {
+export function Guide({ first, colors, onDone, onNotes, onCancel, canvas, anyColor = false }: {
   first?: Answers; colors: SpaceColor[]; onDone: (map: Mindmap) => void; onNotes?: () => void; onCancel?: () => void
+  /** Where the live map is drawn. Guest pages pass the public renderer. */
+  canvas?: string
+  /** Guests have no Space colors, so they pick any brand color instead. */
+  anyColor?: boolean
 }) {
   const [answers, setAnswers] = useState<Answers>(first ?? starter('business'))
   const [step, go] = useState(first ? 1 : 0)
@@ -111,7 +115,12 @@ export function Guide({ first, colors, onDone, onNotes, onCancel }: {
               <span aria-hidden className="size-5 shrink-0 rounded-pill" style={{ background: s.color }} />{s.name}
             </button>)}
           </div>
-          {!colors.length && <p className="text-body-sm text-muted">Set a brand color on your Space to draw maps in it.</p>}
+          {anyColor && <label className={pick + 'flex cursor-pointer items-center gap-3 ' + (answers.color ? on : off)}>
+            <input type="color" className="size-8 shrink-0 cursor-pointer rounded-pill border-0 bg-transparent p-0"
+              onChange={e => set({ color: e.target.value })} />
+            <span><b className="block">Your brand color</b><span className="text-body-sm text-muted">The whole map is drawn in shades of it.</span></span>
+          </label>}
+          {!colors.length && !anyColor && <p className="text-body-sm text-muted">Set a brand color on your Space to draw maps in it.</p>}
         </fieldset>}
 
         {built.error && <p role="alert" className="text-body-sm">{built.error}</p>}
@@ -124,7 +133,7 @@ export function Guide({ first, colors, onDone, onNotes, onCancel }: {
           <button type="button" className="min-h-11 font-semibold text-primary underline" onClick={onNotes}>Start from notes</button></p>}
       </form>
       <div className="min-w-0 @2xl:sticky @2xl:top-24">
-        {built.map && <MapCanvas map={built.map} className="h-[clamp(30rem,72vh,52rem)]" />}
+        {built.map && <MapCanvas map={built.map} src={canvas} className="h-[clamp(30rem,72vh,52rem)]" />}
         <p className="mt-2 text-meta text-muted">These are suggestions until you change them. Switch between Exchange, Cycle, Orbit and Tree at any time.</p>
       </div>
     </div></div>
