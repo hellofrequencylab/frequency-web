@@ -6,12 +6,11 @@
 // Run: node scripts/probes/LIVE-5099.mjs
 import fs from 'node:fs'
 
-const read = (p) => fs.readFileSync(p, 'utf8')
 const bad = []
-const shelf = read('components/frequency/site/pages/app-studio/app-shelf.tsx')
-const page = read('app/(main)/apps/page.tsx')
-const stats = read('lib/apps/tile-stats.ts')
-const art = read('components/frequency/site/pages/tools/app-art.ts')
+const shelf = fs.readFileSync('components/frequency/site/pages/app-studio/app-shelf.tsx', 'utf8')
+const page = fs.readFileSync('app/(main)/apps/page.tsx', 'utf8')
+const stats = fs.readFileSync('lib/apps/tile-stats.ts', 'utf8')
+const art = fs.readFileSync('components/frequency/site/pages/tools/app-art.ts', 'utf8')
 if (!/<Illustration id=\{art\} crop \/>/.test(shelf)) bad.push('My apps tiles do not draw the /tools illustration')
 if (!/artFor\(row\.id\)/.test(shelf)) bad.push('My apps does not pick the drawing from the shared app-art table')
 if (!/<Stat stat=\{stat\} \/>/.test(shelf) || !/<Pulse pulse=\{pulse\} \/>/.test(shelf)) bad.push('the live stat or the Your week strip is not rendered')
