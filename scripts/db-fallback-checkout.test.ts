@@ -32,7 +32,7 @@ function check(files: string | null, fault?: 'missing' | 'broken' | 'exit' | 'to
     writeFileSync(output, '')
     const result = spawnSync('bash', ['-euo', 'pipefail', '-c', decision], {
       cwd: root,
-      env: { PATH: process.env.PATH, GH_TOKEN: 'test-only', LIST: list, GITHUB_OUTPUT: output },
+      env: { NODE_ENV: 'test', PATH: process.env.PATH, GH_TOKEN: 'test-only', LIST: list, GITHUB_OUTPUT: output },
       encoding: 'utf8',
     })
     expect(result.error).toBeUndefined()
