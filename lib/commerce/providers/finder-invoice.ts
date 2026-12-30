@@ -1,4 +1,5 @@
 import 'server-only'
+import { createHash } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { stripe } from '@/lib/billing/stripe'
@@ -8,7 +9,7 @@ import { envFlag } from '@/lib/env/string'
 // Space straight into its own account, so Frequency's finder's fee (the order's platform_fee_cents, set
 // at checkout by the same rate rules as every sale, ADR-1978) cannot be taken as the money moves. Once a
 // month it is billed instead: every paid order from before this month that has not been billed yet is
-// summed per Space and currency and put on ONE Stripe invoice to the Space's plan customer
+// claimed into a batch per Space and currency (metadata.fee_batch) and put on ONE Stripe invoice for that batch to the Space's plan customer
 // (spaces.stripe_customer_id), sent by email, due in 14 days. Each billed order is then marked
 // metadata.fee_invoiced = <invoice id>, so it is never billed twice and a late-settled order rolls into
 // the next month's invoice by itself. PayPal carries no fee. An order refunded before billing is never
@@ -66,6 +67,38 @@ async function markBilled(ids: string[], invoiceId: string): Promise<number> {
   return marked
 }
 
+/**
+ * Claim unbilled orders into one batch (metadata.fee_batch = key), each by whole-value compare-and-set,
+ * so the batch's order set is fixed before any invoice exists. A later straggler or a tail past the
+ * pass limit gets a batch (and an invoice) of its own; it is never compared with a finished invoice.
+ */
+async function claimBatch(ids: string[], key: string): Promise<void> {
+  for (const id of ids) {
+    const { data, error } = await db().from('commerce_orders').select('metadata').eq('id', id).maybeSingle()
+    if (error || !data) continue
+    const meta = ((data as { metadata?: Record<string, unknown> | null }).metadata ?? {}) as Record<string, unknown>
+    if (meta.fee_invoiced || meta.fee_batch) continue
+    await db()
+      .from('commerce_orders')
+      .update({ metadata: { ...meta, fee_batch: key } })
+      .eq('id', id)
+      .eq('metadata', JSON.stringify(meta))
+      .is('metadata->fee_batch', null)
+      .is('metadata->fee_invoiced', null)
+      .select('id')
+  }
+}
+
+/** Every order in a batch, billed or not and whatever its status now: the batch's invoice bills all of them. */
+async function readBatch(key: string): Promise<FeeRow[]> {
+  const { data, error } = await db()
+    .from('commerce_orders')
+    .select('id, owner_space_id, platform_fee_cents, currency, metadata')
+    .eq('metadata->>fee_batch', key)
+  if (error) throw new Error(`[finder-invoice] batch read failed: ${error.message}`)
+  return (data ?? []) as FeeRow[]
+}
+
 export async function invoiceHealthLineFees(opts: { limit: number; exhausted: () => boolean; now?: Date }): Promise<FeeInvoiceRun | null> {
   if (!envFlag('HEALTH_LINE_FEE_INVOICES_ENABLED') || !stripe) return null
   const out: FeeInvoiceRun = { invoiced: 0, ordersBilled: 0, skippedNoCustomer: 0, failed: 0 }
@@ -85,13 +118,14 @@ export async function invoiceHealthLineFees(opts: { limit: number; exhausted: ()
     .limit(opts.limit)
   if (error) throw new Error(`[finder-invoice] read failed: ${error.message}`)
 
-  // One invoice per Space and currency.
-  const groups = new Map<string, { spaceId: string; currency: string; rows: FeeRow[] }>()
+  // One batch per Space and currency. An order already claimed by an unfinished batch goes back to that batch.
+  const groups = new Map<string, { spaceId: string; currency: string; batch: string | null; rows: FeeRow[] }>()
   for (const r of (data ?? []) as FeeRow[]) {
     if (!r.owner_space_id) continue
     const currency = (r.currency || 'usd').toLowerCase()
-    const k = `${r.owner_space_id}:${currency}`
-    const g = groups.get(k) ?? { spaceId: r.owner_space_id, currency, rows: [] }
+    const batch = typeof r.metadata?.fee_batch === 'string' ? (r.metadata.fee_batch as string) : null
+    const k = batch ?? `new:${r.owner_space_id}:${currency}`
+    const g = groups.get(k) ?? { spaceId: r.owner_space_id, currency, batch, rows: [] }
     g.rows.push(r)
     groups.set(k, g)
   }
@@ -106,11 +140,19 @@ export async function invoiceHealthLineFees(opts: { limit: number; exhausted: ()
         console.warn('[finder-invoice] Space has no Stripe customer; its health-line fees wait', { spaceId: g.spaceId, orders: g.rows.length })
         continue
       }
-      const ids = g.rows.map((r) => r.id).sort()
-      const total = g.rows.reduce((sum, r) => sum + r.platform_fee_cents, 0)
-      // ONE invoice per Space, month and currency. A retry in the same month finds it and only marks the
-      // orders, so a cut-short run can under-bill a straggler but never bills an order twice.
-      const key = `${g.spaceId}:${month}:${g.currency}`
+      // ONE invoice per batch. The batch is claimed first, so a retry bills exactly the same orders: it
+      // finds the invoice by key and only marks them. Never billed twice, never compared with another set.
+      let key = g.batch
+      if (!key) {
+        const fresh = g.rows.map((r) => r.id).sort()
+        key = `${g.spaceId}:${month}:${g.currency}:${createHash('sha256').update(fresh.join(',')).digest('hex').slice(0, 12)}`
+        await claimBatch(fresh, key)
+      }
+      const batchRows = await readBatch(key)
+      if (!batchRows.length) continue
+      const ids = batchRows.map((r) => r.id).sort()
+      const unbilled = batchRows.filter((r) => !r.metadata?.fee_invoiced).map((r) => r.id)
+      const total = batchRows.reduce((sum, r) => sum + r.platform_fee_cents, 0)
 
       const existing = await stripe.invoices.list({ customer, limit: 100 })
       let invoice = existing.data.find((i) => i.metadata?.health_line_fees === key) ?? null
@@ -145,7 +187,7 @@ export async function invoiceHealthLineFees(opts: { limit: number; exhausted: ()
       // Never mark orders against an invoice that does not bill exactly their fees.
       if (!invoice.id || invoice.total !== total) throw new Error(`invoice total ${invoice.total} is not the fees ${total}; orders left unmarked`)
       out.invoiced++
-      out.ordersBilled += await markBilled(ids, invoice.id)
+      out.ordersBilled += await markBilled(unbilled, invoice.id)
     } catch (err) {
       out.failed++
       console.error('[finder-invoice] could not bill a Space; retried next pass', { spaceId: g.spaceId, err })

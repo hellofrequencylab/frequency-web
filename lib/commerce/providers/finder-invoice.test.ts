@@ -51,7 +51,8 @@ vi.mock('@/lib/supabase/admin', () => ({
 import { healthLineFeesOverdue, invoiceHealthLineFees } from './finder-invoice'
 
 const run = () => invoiceHealthLineFees({ limit: 100, exhausted: () => false, now: new Date('2027-01-03T00:00:00Z') })
-const order = (id: string, fee: number) => ({ id, owner_space_id: 'space-1', platform_fee_cents: fee, currency: 'usd', metadata: {} })
+const KEY = 'space-1:2027-01:usd:b1'
+const order = (id: string, fee: number, batch?: string) => ({ id, owner_space_id: 'space-1', platform_fee_cents: fee, currency: 'usd', metadata: batch ? { fee_batch: batch } : {} })
 
 beforeEach(() => {
   H.orders = [order('o1', 200), order('o2', 350)]
@@ -69,18 +70,24 @@ describe('invoiceHealthLineFees', () => {
     expect(H.create).toHaveBeenCalledWith(expect.objectContaining({ customer: 'cus_123', collection_method: 'send_invoice', days_until_due: 14, pending_invoice_items_behavior: 'exclude' }))
     expect(H.item).toHaveBeenCalledTimes(1)
     expect(H.finalize).toHaveBeenCalledTimes(1)
-    expect(H.marks.every((m) => (m.metadata as Record<string, unknown>).fee_invoiced === 'in_1')).toBe(true)
+    const billed = H.marks.filter((m) => 'fee_invoiced' in (m.metadata as Record<string, unknown>))
+    expect(billed).toHaveLength(2)
+    expect(billed.every((m) => (m.metadata as Record<string, unknown>).fee_invoiced === 'in_1')).toBe(true)
+    // The batch is claimed before any invoice exists.
+    expect(H.marks.slice(0, 2).every((m) => typeof (m.metadata as Record<string, unknown>).fee_batch === 'string')).toBe(true)
   })
 
-  it('never creates a second invoice for the same Space and month', async () => {
-    H.invoices = [{ id: 'in_0', status: 'open', total: 550, metadata: { health_line_fees: 'space-1:2027-01:usd' } }]
+  it('never creates a second invoice for the same batch', async () => {
+    H.orders = [order('o1', 200, KEY), order('o2', 350, KEY)]
+    H.invoices = [{ id: 'in_0', status: 'open', total: 550, metadata: { health_line_fees: KEY } }]
     const out = await run()
     expect(H.create).not.toHaveBeenCalled()
     expect(out?.invoiced).toBe(1)
   })
 
   it('adds the missing line to an empty draft left by a failed pass, then finalizes', async () => {
-    H.invoices = [{ id: 'in_1', status: 'draft', total: 0, metadata: { health_line_fees: 'space-1:2027-01:usd' } }]
+    H.orders = [order('o1', 200, KEY), order('o2', 350, KEY)]
+    H.invoices = [{ id: 'in_1', status: 'draft', total: 0, metadata: { health_line_fees: KEY } }]
     const out = await run()
     expect(H.create).not.toHaveBeenCalled()
     expect(H.item).toHaveBeenCalledTimes(1)
@@ -89,10 +96,20 @@ describe('invoiceHealthLineFees', () => {
   })
 
   it('never marks orders against an invoice for another amount', async () => {
-    H.invoices = [{ id: 'in_0', status: 'open', total: 999, metadata: { health_line_fees: 'space-1:2027-01:usd' } }]
+    H.orders = [order('o1', 200, KEY), order('o2', 350, KEY)]
+    H.invoices = [{ id: 'in_0', status: 'open', total: 999, metadata: { health_line_fees: KEY } }]
     const out = await run()
     expect(out?.failed).toBe(1)
     expect(H.marks).toHaveLength(0)
+  })
+
+  it('bills a straggler after a finished invoice on an invoice of its own', async () => {
+    H.invoices = [{ id: 'in_0', status: 'open', total: 550, metadata: { health_line_fees: KEY } }]
+    H.orders = [order('o3', 550)]
+    const out = await run()
+    expect(H.create).toHaveBeenCalledTimes(1)
+    expect((H.create.mock.calls[0][0].metadata as Record<string, string>).health_line_fees).not.toBe(KEY)
+    expect(out?.invoiced).toBe(1)
   })
 
   it('waits when the Space has no Stripe customer', async () => {
