@@ -1,3 +1,4 @@
+import { TimePlanner } from './time-planner'
 import { checklists } from './checklists'
 import { DevicePreview } from './device-preview'
 import { Checklist } from './checklist'
@@ -16,6 +17,7 @@ export function ToolGuide({ id }: { id: Exclude<AppId, 'maps' | 'qr'> }) {
   const [name] = PRODUCTS[id]
   const restricted = limited(id)
   const action = starts[id]
+  const planner = id === 'book' || id === 'time'
   const steps =
     id === 'events'
       ? [
@@ -42,8 +44,8 @@ export function ToolGuide({ id }: { id: Exclude<AppId, 'maps' | 'qr'> }) {
                 {action[1]} <ArrowRight aria-hidden size={18} />
               </Link>
             ) : (
-              <a className="btn hot" href={id === 'device' ? '#check-link' : '#example'}>
-                {id === 'device' ? 'Check a link' : 'Use the checklist'} <ArrowRight size={18} aria-hidden />
+              <a className="btn hot" href={planner ? '#openings' : id === 'device' ? '#check-link' : '#example'}>
+                {planner ? 'Plan a time' : id === 'device' ? 'Check a link' : 'Use the checklist'} <ArrowRight size={18} aria-hidden />
               </a>
             )}
             {!restricted && (
@@ -58,6 +60,7 @@ export function ToolGuide({ id }: { id: Exclude<AppId, 'maps' | 'qr'> }) {
           <Illustration id={id} />
         </figure>
       </div>
+      {planner && <TimePlanner key={id} book={id==='book'}/>}
       {id === 'device' && <DevicePreview />}
       <div className={css.example} id="example">
         <div>
