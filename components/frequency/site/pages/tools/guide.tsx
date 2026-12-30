@@ -4,6 +4,8 @@ import { TimePlanner } from './time-planner'
 import { checklists } from './checklists'
 import { DevicePreview } from './device-preview'
 import { Checklist } from './checklist'
+import { StarterPlan } from './starter-plan'
+import { isStarterApp } from '@/lib/starter-plans/plans'
 import { intentHref } from '@/lib/apps/intent'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
@@ -47,7 +49,7 @@ export function ToolGuide({ id }: { id: Exclude<AppId, 'maps' | 'qr'> }) {
               </Link>
             ) : (
               <a className="btn hot" href={planner ? '#openings' : id === 'device' ? '#check-link' : '#example'}>
-                {planner ? 'Plan a time' : id === 'device' ? 'Check a link' : 'Use the checklist'} <ArrowRight size={18} aria-hidden />
+                {planner ? 'Plan a time' : id === 'device' ? 'Check a link' : isStarterApp(id) ? 'Start your plan' : 'Use the checklist'} <ArrowRight size={18} aria-hidden />
               </a>
             )}
             {!restricted && (
@@ -66,11 +68,11 @@ export function ToolGuide({ id }: { id: Exclude<AppId, 'maps' | 'qr'> }) {
       {id === 'device' && <DevicePreview />}
       <div className={css.example} id="example">
         <div>
-          <span className={css.kicker}>Try the workflow</span>
+          <span className={css.kicker}>{isStarterApp(id) ? 'Free starter plan' : 'Try the workflow'}</span>
           <h2>{name} in practice</h2>
           <p>{scenario}</p>
         </div>
-        <Checklist key={id} items={checklists[id]} />
+        {isStarterApp(id) ? <StarterPlan key={id} app={id} /> : <Checklist key={id} items={checklists[id]} />}
       </div>
       <FeaturePoints id={id} />
       <BuyingGuide id={id} />

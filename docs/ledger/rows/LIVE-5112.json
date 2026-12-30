@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-5112",
+  "title": "Turn the app page checklist into a starter plan people email to themselves",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/tools/starter-plan.tsx",
+    "ref": "Owner 2026-12-30: use the checklist as a lead funnel; plan https://claude.ai/artifact/BUS7jEE2fDdW4Rc2p9WkfY"
+  },
+  "detail": "Events, Circles, Spotlight, Bookings, Websites and Email pages under /tools get a fill-in worksheet that keeps itself in the browser. Email me my plan opens a lead_magnet contact in the Frequency CRM and sends one requested email whose Keep building link reopens the plan from its #fragment (no table). Keep building fills the quick builder draft, or opens Start a Circle on the person's own idea after sign-in. Follow-up emails are a separate row, built off until the owner turns them on.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5112.mjs",
+    "note": "Unit tests: lib/starter-plans/plans.test.ts. Rendered at 1440 and 390 on /tools/circles and /tools/events; Keep building carried the title and place into Post Your Event."
+  },
+  "closed": "2026-12-30",
+  "wave": "W7"
+}

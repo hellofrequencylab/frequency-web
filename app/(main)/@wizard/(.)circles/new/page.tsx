@@ -22,10 +22,14 @@ import NewCirclePage from '@/app/(main)/circles/new/page'
 
 export const dynamic = 'force-dynamic'
 
-export default function CircleSparkModal() {
+export default function CircleSparkModal({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   return (
     <WizardModal eyebrow="Studio · Circle" ariaLabel="Start a circle">
-      <NewCirclePage />
+      <NewCirclePage searchParams={searchParams} />
     </WizardModal>
   )
 }
