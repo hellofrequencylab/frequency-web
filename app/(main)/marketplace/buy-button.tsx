@@ -73,6 +73,7 @@ export function BuyButton({
   const [signInHref, setSignInHref] = useState('/sign-in')
 
   async function buy() {
+    if (pending || clientSecret || disabled) return
     setError(null)
     trackClient('commerce.checkout_started', { kind: 'commerce_order' })
     warmStripeBrowser()
@@ -105,6 +106,7 @@ export function BuyButton({
 
   async function buyAsGuest(e: React.FormEvent) {
     e.preventDefault()
+    if (pending || clientSecret || disabled) return
     setError(null)
     warmStripeBrowser()
     const res = await startGuestCheckoutAction({ productId, variantId, email, company })
@@ -121,11 +123,15 @@ export function BuyButton({
     setSessionId(null)
     setError('Opening secure checkout…')
     start(async () => {
-      const res = guest || email
+      const guestRetry = guest || !!email
+      const res = guestRetry
         ? await startGuestCheckoutAction({ productId, variantId, email, forceHosted: true })
         : await startCheckoutAction(productId, variantId, { forceHosted: true })
       if (res.url) window.location.href = res.url
-      else setError('Could not start checkout. Please try again.')
+      else {
+        setGuest(guestRetry)
+        setError(res.error ?? 'Could not start checkout. Please try again.')
+      }
     })
   }
 
@@ -133,7 +139,7 @@ export function BuyButton({
     <div>
       <button
         type="button"
-        disabled={pending || disabled || (layer && !!clientSecret)}
+        disabled={pending || disabled || !!clientSecret || guest}
         className={layer && clientSecret ? `${triggerClassName ?? ''} fq-co-quiet` : (triggerClassName ?? buttonClasses('primary', 'md'))}
         onClick={() => start(buy)}
         onPointerEnter={warmStripeBrowser}
@@ -150,6 +156,7 @@ export function BuyButton({
             id={`guest-email-${productId}`}
             type="email"
             autoComplete="email"
+            disabled={pending || disabled}
             inputMode="email"
             required
             placeholder="you@example.com"
@@ -170,7 +177,7 @@ export function BuyButton({
           />
           <p className="text-meta text-muted">Your receipt and anything you buy are sent here. No account needed.</p>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={pending} className={buttonClasses('primary', 'md')}>
+            <button type="submit" disabled={pending || disabled} className={buttonClasses('primary', 'md')}>
               {pending ? 'Starting…' : 'Continue to payment'}
             </button>
             <Link href={signInHref} className="text-body-sm text-muted underline-offset-2 hover:underline">
