@@ -71,6 +71,9 @@ describe.runIf(ready)('first visit on real Postgres', () => {
   beforeAll(async () => {
     for (const [name, value] of Object.entries(FIXTURE_ENV)) vi.stubEnv(name, value)
     w = await openWorld()
+    await w.db.sql('create table season_challenges (id uuid primary key, name text, criteria jsonb, valid_from timestamptz, valid_until timestamptz)')
+    await w.db.migration('qr_campaign_challenges')
+    await w.db.sql('grant select on season_challenges, challenge_qr_codes to service_role')
     vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => w.network.fetch(input, init))
     app = await loadApp()
     owner = await w.person('owner')
@@ -107,6 +110,12 @@ describe.runIf(ready)('first visit on real Postgres', () => {
     const { headers } = 'browser' in who ? who.browser : who
     const reply = await w.as(who, () => app.GET(new NextRequest(`https://app.example.test/q/${code}`, { headers }), { params: Promise.resolve({ slug: code }) }))
     const to = new URL(reply.headers.get('location')!)
+    if (to.pathname.startsWith('/scan/confirm/')) {
+      expect(to.pathname).toBe('/scan/confirm/' + encodeURIComponent(code))
+      const { confirmScan } = await import('@/app/(main)/scan/confirm/[slug]/actions')
+      const next = await w.as(who, () => confirmScan(code, null))
+      to.href = new URL(next.to, to.origin).href
+    }
     return { path: to.pathname, door: to.searchParams.get('door'), cookies: reply.headers.getSetCookie().join('\n') }
   }
   const reserve = (event: EventFixture, email: string) =>
