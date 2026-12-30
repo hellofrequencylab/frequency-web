@@ -110,6 +110,17 @@ describe('reconcileOffStripeOrders', () => {
     expect(H.settle).not.toHaveBeenCalled()
   })
 
+  it('keeps the claim when another sale for the order still stands', async () => {
+    H.reads = [[], [row({ status: 'pending', provider_txn_id: `claim:${Date.now() - 20 * 60_000}:x` })], [], [], []]
+    H.query.mockResolvedValue([
+      sale('42.00', 'complete', [{ type: 'refund', success: true, amountCents: 4200 }]),
+      { ...sale('10.00'), transactionId: '555555' },
+    ])
+    const out = await run()
+    expect(out.claimsReleased + out.claimsBound).toBe(0)
+    expect(H.updates).toHaveLength(0)
+  })
+
   it('leaves a partial gateway refund for a person', async () => {
     H.reads = [[], [], [row({ metadata: { gateway_refund: { state: 'sending', at: OLD } } })], [], []]
     H.query.mockResolvedValue([{ ...sale('42.00', 'complete', [{ type: 'refund', success: true, amountCents: 1000 }]), transactionId: '123456' }])
