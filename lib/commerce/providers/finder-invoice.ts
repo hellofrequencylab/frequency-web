@@ -57,6 +57,8 @@ async function markBilled(ids: string[], invoiceId: string): Promise<number> {
       .from('commerce_orders')
       .update({ metadata: { ...meta, fee_invoiced: invoiceId } })
       .eq('id', id)
+      // Whole-value compare-and-set: the write lands only if nothing else changed the metadata since the read.
+      .eq('metadata', JSON.stringify(meta))
       .is('metadata->fee_invoiced', null)
       .select('id')
     if (done?.length) marked++
