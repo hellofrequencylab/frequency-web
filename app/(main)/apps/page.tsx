@@ -16,6 +16,7 @@ import { tryPlan } from '@/lib/apps/local-plan-action'
 import { planPreview } from '@/lib/apps/local-pricing'
 import { amountText, measures } from '@/lib/apps/plan-preview'
 import { AppShelf } from '@/components/frequency/site/pages/app-studio/app-shelf'
+import { personalTileStats } from '@/lib/apps/tile-stats'
 
 export const metadata: Metadata = { title: 'Apps', robots: { index: false, follow: false } }
 
@@ -64,13 +65,17 @@ export default async function AppsPage({ searchParams }: {
       }
     }
   }
-  const view = selectedSpace ? await loadSpaceApps(selectedSpace.slug, selectedSpace.id, caller) : {
-    entries: myApps({
-      team: await isOnTeam(caller.id), trails: huntSwitchOn('authoring'), playTrails: huntSwitchOn('enabled'),
-      charts: chartResonanceMembersOn(),
-    }),
-    home: null,
-  }
+  // The personal launcher shows live counts on each app (LIVE-5099); a Space launcher keeps its own.
+  const [view, live] = await Promise.all([
+    selectedSpace ? loadSpaceApps(selectedSpace.slug, selectedSpace.id, caller) : isOnTeam(caller.id).then(team => ({
+      entries: myApps({
+        team, trails: huntSwitchOn('authoring'), playTrails: huntSwitchOn('enabled'),
+        charts: chartResonanceMembersOn(),
+      }),
+      home: null,
+    })),
+    selectedSpace ? null : personalTileStats(caller.id),
+  ])
 
   if (!view) notFound()
   const trial = planPreview && selectedSpace?.slug === 'sample-studio'
@@ -101,7 +106,8 @@ export default async function AppsPage({ searchParams }: {
         <Link className="font-semibold text-primary hover:underline" prefetch={false} href="/pricing#plans">Adjust the plan</Link>
       </details>}
       <AppShelf intent={intent} showOverviews={viewer.isStaff || viewer.openable.has('apps')} key={scope} entries={view.entries} scope={scope} spaces={choices}
-        current={selectedSpace?.slug ?? ''} home={view.home} />
+        current={selectedSpace?.slug ?? ''} home={view.home}
+        stats={live?.tiles} pulse={live?.pulse} />
     </FocusTemplate>
   )
 }
