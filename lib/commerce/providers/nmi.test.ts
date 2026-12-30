@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { parseSaleEvent, saleWithToken, verifyNmiSignature } from './nmi'
+import { parseSaleEvent, refundCardSale, saleWithToken, verifyNmiSignature } from './nmi'
 
 const sign = (key: string, nonce: string, body: string) =>
   `t=${nonce},s=${createHmac('sha256', key).update(`${nonce}.${body}`).digest('hex')}`
@@ -60,5 +60,27 @@ describe('NMI sale', () => {
     expect(await saleWithToken('k', input)).toEqual({ kind: 'unknown' })
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('timeout') }))
     expect(await saleWithToken('k', input)).toEqual({ kind: 'unknown' })
+  })
+})
+
+describe('NMI refund (LIVE-4986)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('refunds a settled sale, and voids one NMI will not refund yet', async () => {
+    const types: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_u: string, init: { body: string }) => {
+      const type = new URLSearchParams(init.body).get('type') ?? ''
+      types.push(type)
+      return new Response(type === 'refund' ? 'response=2&responsetext=Not settled' : 'response=1&transactionid=777777', { status: 200 })
+    }))
+    expect(await refundCardSale('sk', '123456', 4200)).toEqual({ kind: 'approved', transactionId: '777777' })
+    expect(types).toEqual(['refund', 'void'])
+  })
+
+  it('never voids after an answer it could not read', async () => {
+    const fetchMock = vi.fn(async () => new Response('', { status: 502 }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await refundCardSale('sk', '123456', 4200)).toEqual({ kind: 'unknown' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

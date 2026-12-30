@@ -88,6 +88,9 @@ export async function settleHealthLineOrder(input: {
     // delivering would issue a second set of gift card codes. So a replay does nothing once the settle
     // finished, and resumes an unfinished one only after the first call has surely ended or died.
     if (row.metadata?.health_settled === true) return true
+    // An oversold order stopped here on purpose and waits for the Space's refund: never replay it, or
+    // its write would land over the refund's own marker.
+    if (row.metadata?.oversold === true) return false
     const paidAt = row.paid_at ? Date.parse(row.paid_at) : 0
     if (Date.now() - paidAt < RESUME_AFTER_MS) throw new Error('[health-line] settlement still in progress; retry later')
   }
@@ -125,7 +128,11 @@ export async function settleHealthLineOrder(input: {
       // The buyer paid for stock that sold out a moment earlier. The money is on the Space's own account,
       // so the refund is theirs to send (LIVE-4986 adds it to Orders). Never announce a sale that cannot ship.
       console.error('[health-line] oversold paid order; the Space must refund it', { orderId: row.id })
-      await db().from('commerce_orders').update({ metadata: { ...(row.metadata ?? {}), oversold: true } }).eq('id', row.id)
+      const { data: cur } = await db().from('commerce_orders').select('metadata').eq('id', row.id).maybeSingle()
+      const base = ((cur as { metadata?: Record<string, unknown> | null } | null)?.metadata ?? row.metadata ?? {}) as Record<string, unknown>
+      // Only before a refund has claimed the row: once gateway_refund exists, oversold is already set
+      // (the refund refuses without it), so there is nothing to write and nothing to erase.
+      await db().from('commerce_orders').update({ metadata: { ...base, oversold: true } }).eq('id', row.id).is('metadata->gateway_refund', null)
       return false
     }
     throw new Error(`[health-line] stock decrement failed: ${stockError.message}`)
