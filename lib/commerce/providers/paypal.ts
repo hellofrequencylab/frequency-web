@@ -12,6 +12,7 @@ import { envFlag, envStringOrNull } from '@/lib/env/string'
 //   createPayPalOrder      POST /v2/checkout/orders            (acting for the seller: auth assertion)
 //   capturePayPalOrder     POST /v2/checkout/orders/<id>/capture
 //   verifyPayPalSignature  POST /v1/notifications/verify-webhook-signature   PayPal's own check
+//   refundPayPalOrder      GET the order's capture, POST /v2/payments/captures/<id>/refund (LIVE-4986)
 // https://developer.paypal.com/docs/multiparty/seller-onboarding/before-payment/ and
 // https://developer.paypal.com/docs/multiparty/checkout/immediate-capture
 //
@@ -252,4 +253,41 @@ export async function verifyPayPalSignature(headers: Headers, event: unknown): P
   if (!body.transmission_id || !body.transmission_sig) return false
   const out = (await call('/v1/notifications/verify-webhook-signature', { method: 'POST', body })) as { verification_status?: unknown } | null
   return out?.verification_status === 'SUCCESS'
+}
+
+/**
+ * Give a captured PayPal order back in full (LIVE-4986), on the seller's account. The capture id is read
+ * from PayPal's own order. 'declined' = PayPal refused (nothing moved); 'unknown' = no answer.
+ */
+export async function refundPayPalOrder(sellerMerchantId: string, paypalOrderId: string, orderId: string): Promise<'refunded' | 'declined' | 'unknown'> {
+  if (!/^[A-Z0-9]{8,40}$/.test(paypalOrderId)) return 'declined'
+  const order = await request(`/v2/checkout/orders/${paypalOrderId}`, { method: 'GET', seller: sellerMerchantId })
+  if (!order) return 'unknown'
+  const captureId = (order.json as { purchase_units?: { payments?: { captures?: { id?: unknown; status?: unknown }[] } }[] } | null)
+    ?.purchase_units?.[0]?.payments?.captures?.find((c) => c.status === 'COMPLETED' || c.status === 'PARTIALLY_REFUNDED')?.id
+  if (typeof captureId !== 'string' || !/^[A-Z0-9]{8,40}$/.test(captureId)) return order.status >= 400 ? 'declined' : 'unknown'
+  const out = await request(`/v2/payments/captures/${captureId}/refund`, { method: 'POST', body: {}, seller: sellerMerchantId, requestId: `refund-${orderId}` })
+  if (!out) return 'unknown'
+  if (out.status >= 400) return 'declined'
+  const status = (out.json as { status?: unknown } | null)?.status
+  return status === 'COMPLETED' || status === 'PENDING' ? 'refunded' : 'unknown'
+}
+
+/**
+ * Has this PayPal order been given back (LIVE-4994)? Read from PayPal's own order on the seller's account.
+ * 'refunded' = the capture was given back in full; 'not_refunded' = captured, no refund; 'unknown' =
+ * no clear answer, or a refund that is pending or partial (this match records only full refunds).
+ */
+export async function paypalRefundState(sellerMerchantId: string, paypalOrderId: string): Promise<'refunded' | 'not_refunded' | 'unknown'> {
+  if (!/^[A-Z0-9]{8,40}$/.test(paypalOrderId)) return 'unknown'
+  const order = await request(`/v2/checkout/orders/${paypalOrderId}`, { method: 'GET', seller: sellerMerchantId })
+  if (!order || order.status >= 300) return 'unknown'
+  const payments = (order.json as { purchase_units?: { payments?: { captures?: { status?: unknown }[]; refunds?: { status?: unknown }[] } }[] } | null)
+    ?.purchase_units?.[0]?.payments
+  const refunds = payments?.refunds ?? []
+  const captures = payments?.captures ?? []
+  // REFUNDED is PayPal's own word for a capture given back in full. A pending or partial refund is not.
+  if (captures.length && captures.every((c) => c.status === 'REFUNDED')) return 'refunded'
+  if (refunds.length || captures.some((c) => c.status === 'PARTIALLY_REFUNDED' || c.status === 'REFUNDED')) return 'unknown'
+  return captures.some((c) => c.status === 'COMPLETED') ? 'not_refunded' : 'unknown'
 }

@@ -5,7 +5,8 @@
 // through staff, and a donation had no refund path at all outside the Stripe dashboard.
 //
 // One door, three money paths, each the one that already exists for that kind of sale:
-//   order     refundCommerceOrder (unwinds the destination charge, honours a booking policy)
+//   order     refundCommerceOrder (unwinds the destination charge, honours a booking policy), or for an
+//             order paid on the Space's own gateway (NMI card, PayPal) refundOffStripeOrder (LIVE-4986)
 //   ticket    refundTicket        (reverses the transfer, frees the seat)
 //   donation  refundSpaceDonation (reverses the transfer, returns any fee)
 //
@@ -21,6 +22,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { refundCommerceOrder } from '@/lib/commerce/checkout'
 import { refundTicket } from '@/lib/billing/tickets'
 import { refundSpaceDonation } from '@/lib/billing/space-donation-checkout'
+import { refundOffStripeOrder } from '@/lib/commerce/providers/off-stripe-refund'
 
 export type RefundableSaleKind = 'order' | 'ticket' | 'donation'
 
@@ -52,12 +54,16 @@ export interface PartRefund {
 async function refundOrder(spaceId: string, orderId: string, part?: PartRefund): Promise<RefundOutcome> {
   const { data, error } = await db()
     .from('commerce_orders')
-    .select('id, owner_space_id, funds_flow')
+    .select('id, owner_space_id, funds_flow, payment_provider')
     .eq('id', orderId)
     .maybeSingle()
   if (error) return { error: 'We could not read that order. Try again.' }
-  const order = data as { id: string; owner_space_id: string | null; funds_flow: string | null } | null
+  const order = data as { id: string; owner_space_id: string | null; funds_flow: string | null; payment_provider: string | null } | null
   if (!order || order.owner_space_id !== spaceId) return { error: NOT_YOURS }
+  if (order.payment_provider && order.payment_provider !== 'stripe') {
+    if (part) return { error: 'An order paid by card on your own account, PayPal or Bitcoin is refunded in full here.' }
+    return refundOffStripeOrder(order.id)
+  }
   if (order.funds_flow === 'separate') {
     return { error: 'This order pays more than one seller. Ask Frequency support to refund it.' }
   }

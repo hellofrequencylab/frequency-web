@@ -1053,6 +1053,8 @@ lib/commerce/order-receipt.ts
 lib/commerce/orders.ts
 lib/commerce/products.ts
 lib/commerce/providers/accounts.ts
+lib/commerce/providers/nightly-match.ts
+lib/commerce/providers/off-stripe-refund.ts
 lib/commerce/reports.ts
 lib/commerce/reviews.ts
 lib/commerce/seller-audience.ts

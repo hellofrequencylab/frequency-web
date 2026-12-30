@@ -1486,9 +1486,50 @@ async function recordFullCommerceRefund(paymentIntentId: string, notify = true):
   }
 }
 
+/**
+ * A FULL refund the Space's own gateway already made (LIVE-4986): NMI card, PayPal. Off-Stripe orders have
+ * no PaymentIntent, so the flip is by order id and gateway; the unwind after it is the same one a Stripe
+ * refund runs (finance reversal, booking, Journey access, stock, gift card), each idempotent, so a replay
+ * repairs what an outage left. Throws on a database error so the caller can say so and try again.
+ */
+export async function recordOffStripeRefund(orderId: string, provider: 'nmi' | 'paypal'): Promise<void> {
+  const { data: updated, error: flipError } = await db()
+    .from('commerce_orders')
+    .update({ status: 'refunded', refunded_at: new Date().toISOString(), refund_notice_due: true })
+    .eq('id', orderId)
+    .eq('payment_provider', provider)
+    .in('status', ['paid', 'fulfilled'])
+    .select(REFUND_ROW_COLS)
+  if (flipError) throw new Error(`[commerce] off-Stripe refunded flip failed: ${flipError.message}`)
+  const rows = (updated ?? []) as RefundedOrderRow[]
+  if (rows.length === 0) {
+    const { data, error } = await db().from('commerce_orders').select(REFUND_ROW_COLS)
+      .eq('id', orderId).eq('payment_provider', provider).eq('status', 'refunded')
+    if (error) throw new Error(`[commerce] off-Stripe refunded replay read failed: ${error.message}`)
+    for (const row of (data ?? []) as RefundedOrderRow[]) await unwindFullCommerceRefund(row, null)
+    await markRefundUnwound(orderId)
+    return
+  }
+  for (const row of rows) {
+    await unwindFullCommerceRefund(row, null)
+    await notifyOrderRefund(row.id)
+  }
+  await markRefundUnwound(orderId)
+}
+
+/** The unwind finished: the half-hourly match (LIVE-4994) stops replaying this order. Merged onto the row as it is now. */
+async function markRefundUnwound(orderId: string): Promise<void> {
+  const { data, error } = await db().from('commerce_orders').select('metadata').eq('id', orderId).maybeSingle()
+  // Fail closed: an unread row is left unmarked, and the match replays the (idempotent) unwind next pass.
+  if (error || !data) return
+  const meta = ((data as { metadata?: Record<string, unknown> | null }).metadata ?? {}) as Record<string, unknown>
+  if (meta.refund_unwound === true) return
+  await db().from('commerce_orders').update({ metadata: { ...meta, refund_unwound: true } }).eq('id', orderId).eq('status', 'refunded')
+}
+
 /** The refund stamp may commit just before a ledger or booking outage. Repair
  * that exact increment on replay or before a subsequent amount replaces it. */
-async function finishPartialRefund(row: RefundedOrderRow, paymentIntentId: string, refund: PartialRefundRecord): Promise<void> {
+async function finishPartialRefund(row: RefundedOrderRow, paymentIntentId: string | null, refund: PartialRefundRecord): Promise<void> {
   const delta = refund.ledger_delta_cents
   if (delta == null) return // older records contain only cumulative amounts
   if (!Number.isSafeInteger(delta) || delta < 0 || delta > recordedRevenueCents(row))
@@ -1508,7 +1549,7 @@ async function finishPartialRefund(row: RefundedOrderRow, paymentIntentId: strin
 }
 
 /** Replay the same idempotent unwind after the refund status has committed. */
-async function unwindFullCommerceRefund(row: RefundedOrderRow, paymentIntentId: string): Promise<void> {
+async function unwindFullCommerceRefund(row: RefundedOrderRow, paymentIntentId: string | null): Promise<void> {
   const revenue = recordedRevenueCents(row)
   // A partial refund recorded earlier already reversed part of this revenue (L6-08); reverse the rest.
   const partial = (row.metadata?.refund ?? null) as PartialRefundRecord | null
