@@ -6,6 +6,7 @@ import { ToolGuide } from './guide'
 import { ToolDirectory } from './directory'
 import { checklists } from './checklists'
 import { guideId, guides, limited, offers, toolPath } from './offers'
+import { isStarterApp, starterPlan } from '@/lib/starter-plans/plans'
 
 vi.mock('next/link', () => ({ default: 'a' }))
 
@@ -34,10 +35,17 @@ it('serves useful examples and portable checklists without inviting restricted p
     const node = document.createElement('div')
     node.innerHTML = renderToStaticMarkup(<ToolGuide id={id} />)
     expect(node.querySelector('h1')?.textContent).toBe(offers[id][1])
-    expect(node.querySelectorAll('input[type=checkbox]')).toHaveLength(3)
-    expect(decodeURIComponent(node.querySelector('a[download]')!.getAttribute('href')!)).toContain(
-      checklists[id][3],
-    )
+    if (isStarterApp(id)) {
+      // The six starter-plan apps trade the three ticks for a fill-in plan (LIVE-5112).
+      expect(node.querySelector('progress')).toBeTruthy()
+      expect(node.textContent).toContain(starterPlan(id).title)
+      expect(node.textContent).toContain('Email me my plan')
+    } else {
+      expect(node.querySelectorAll('input[type=checkbox]')).toHaveLength(3)
+      expect(decodeURIComponent(node.querySelector('a[download]')!.getAttribute('href')!)).toContain(
+        checklists[id][3],
+      )
+    }
     expect(node.querySelector('a[href="/help"]')).toBeTruthy()
     expect(node.querySelector('a[href^="/build"]')).toBeNull()
     if (limited(id)) expect(node.querySelector('a[href^="/pricing"],a[href="/apps"]')).toBeNull()
