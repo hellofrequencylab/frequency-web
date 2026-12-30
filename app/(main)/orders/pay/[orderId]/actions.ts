@@ -7,6 +7,7 @@
 import { redirect } from 'next/navigation'
 import { getCallerProfile } from '@/lib/auth'
 import { finishPayPalPayment, startHealthLinePayment, startPayPalPayment } from '@/lib/commerce/health-pay'
+import { paymentRedirectTarget } from '@/lib/commerce/pay-redirect'
 
 export interface PayState {
   error: string
@@ -18,7 +19,10 @@ export async function payHealthLineOrder(orderId: string, _prev: PayState | null
   const provider = typeof formData.get('provider') === 'string' ? String(formData.get('provider')) : ''
   const result = await startHealthLinePayment(orderId, caller.id, provider, formData)
   if ('error' in result) return { error: result.error }
-  redirect(result.url)
+  // Only the order's own page or a payment gateway we chose (Aikido 1597246484).
+  const to = paymentRedirectTarget(result.url)
+  if (!to) return { error: 'Could not open the checkout. Try again in a minute.' }
+  redirect(to)
 }
 
 // PAYPAL AND VENMO (LIVE-4992). The PayPal buttons' two calls. Same authority: the signed-in buyer of

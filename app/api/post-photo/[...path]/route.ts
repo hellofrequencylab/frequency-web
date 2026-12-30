@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { objectPathFromSegments, storedFormsFor } from '@/lib/feed/post-photo-path'
+import { objectPathFromSegments, storageRedirectTarget, storedFormsFor } from '@/lib/feed/post-photo-path'
+import { supabaseUrl } from '@/lib/supabase/env'
 
 // SEC-083 (Aikido 1593382568): feed post photos were in a PUBLIC bucket, so a photo from a
 // circle-only post opened for anyone holding its link. The bucket is private now and this route
@@ -57,8 +58,11 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ path: stri
     .storage.from('posts')
     .createSignedUrl(path, SIGNED_SECONDS)
   if (signError || !signed?.signedUrl) return notFound()
+  // Only ever our own Storage host (Aikido 1597246490): a surprise answer is a 404, not a redirect.
+  const target = storageRedirectTarget(signed.signedUrl, supabaseUrl())
+  if (!target) return notFound()
 
-  return NextResponse.redirect(signed.signedUrl, {
+  return NextResponse.redirect(target, {
     status: 302,
     // Private: the answer depends on who is asking. Shorter than the signed URL's life.
     headers: { 'Cache-Control': 'private, max-age=240' },
