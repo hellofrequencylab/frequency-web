@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5090",
+  "title": "Review a single Mindmap branch and its Calendar destination before sending",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/mindmap-studio/task-review.tsx",
+    "ref": "Frequency Apps implementation handoff, December 29"
+  },
+  "detail": "Narrow the review before passing data to the client, reject stale branch links and describe the existing assignment and due date. Record only created tasks, without titles or identifiers.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5090.mjs",
+    "note": "Check the private selection boundary, assignment preview and created-only measurement."
+  },
+  "closed": "2026-12-29"
+}

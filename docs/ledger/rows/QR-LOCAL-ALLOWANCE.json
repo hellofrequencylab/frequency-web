@@ -1,0 +1,19 @@
+{
+  "id": "QR-LOCAL-ALLOWANCE",
+  "title": "Match editable QR code availability to the Space's effective allowance",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/qr/space-codes.ts",
+    "ref": "Frequency Apps local review, December 29"
+  },
+  "detail": "Use one allowance for the QR studio and quota writers. Respect settled purchases, Crew, waived limits and Space boundaries. Keep the Sample Studio simulation separate.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/live-3683.mjs && node scripts/probes/QR-LOCAL-ALLOWANCE.mjs",
+    "note": "Exercise settled and expired allocations, independent Spaces, the final available code and rejection at the limit."
+  },
+  "closed": "2026-12-29"
+}

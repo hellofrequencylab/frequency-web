@@ -6,7 +6,7 @@ import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
 import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
-import { listSpaceCodes, listSpaceScanRows, spaceCodeCap } from '@/lib/qr/space-codes'
+import { codeCapForPlan, listSpaceCodes, listSpaceScanRows, spaceCodeCap } from '@/lib/qr/space-codes'
 import { summarizeScans } from '@/lib/qr/analytics'
 import { QrSplashForm } from '@/components/spaces/qr-splash-form'
 import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
@@ -49,8 +49,7 @@ export async function QrBody({ slug }: { slug: string }) {
   if (!canManage && !staffViewing) return null
 
   const brandName = space.brandName ?? space.name
-  // The Space plan (spaces.plan is untyped on the projection, ADR-246). Read once: the code cap, the
-  // locked notice, and the usage meter all answer to it.
+  // The projected plan label is only for the tier-based notices (ADR-246).
   const spacePlan = (space as { plan?: string | null }).plan ?? null
 
   // PER-SPACE FUNCTION GATE (per-space-roles Phase 2). QR codes default to editor (the old
@@ -74,12 +73,12 @@ export async function QrBody({ slug }: { slug: string }) {
     )
   }
 
-  const codes = await listSpaceCodes(space.id)
-  // The per-plan cap drives whether the create form shows. The plan rides the untyped Space read in
-  // space-codes.ts; here we just need the cap number for the form's note + gate.
-  const preview=sampleQrBudget(space.id,viewerProfileId)
-  const codeCap = preview?.available ?? await spaceCodeCap({ plan: spacePlan, ownerProfileId: space.ownerProfileId })
-  const capReached = codes.length >= codeCap
+  const preview = sampleQrBudget(space.id, viewerProfileId)
+  const [codes, codeCap] = await Promise.all([
+    listSpaceCodes(space.id),
+    preview?.available ?? spaceCodeCap(space),
+  ])
+  const tierApplies = codeCap !== null && codeCap === codeCapForPlan(spacePlan)
 
   return (
     <>
@@ -99,25 +98,32 @@ export async function QrBody({ slug }: { slug: string }) {
 
         <section>
           <SectionHeader title="Codes" count={codes.length} />
-          {/* Phase 4 (docs/VALUE-LADDER.md): the space_qr meter's in-context prompt. The real count is
-              already in scope, so it names the codes this Space built and what the next plan changes,
-              at 80% of the allowance. Renders nothing below that, and it blocks nothing ever. */}
-          {preview ? <p className="mb-4 text-body-sm">
-            Sample Studio · {codes.length} saved{preview.reserved ? ' + '+preview.reserved+' simulated' : ''} of {preview.included} codes.{' '}
-            <Link className="underline" prefetch={false} href="/apps#plans">Adjust test plan</Link>
-          </p> : <MeterUpsell
-            featureKey="space_qr"
-            currentTier={spacePlan}
-            usage={codes.length}
-            upgradeHref={`/spaces/${space.slug}/settings/billing`}
-            className="mb-4"
-          />}
+          {/* Only advertise the tier ladder when it describes this Space's actual limit. */}
+          {preview && (
+            <p className="mb-4 text-body-sm">
+              Sample Studio · {codes.length} saved{preview.reserved ? ' + ' + preview.reserved + ' simulated' : ''} of {preview.included} codes.{' '}
+              <Link className="underline" prefetch={false} href="/apps#plans">Adjust test plan</Link>
+            </p>
+          )}
+          {!preview && codeCap !== null && !tierApplies && (
+            <p className="mb-4 text-body-sm">
+              {codes.length} of {codeCap} editable {codeCap === 1 ? 'code' : 'codes'} used.
+            </p>
+          )}
+          {!preview && tierApplies && (
+            <MeterUpsell
+              featureKey="space_qr"
+              currentTier={spacePlan}
+              usage={codes.length}
+              upgradeHref={`/spaces/${space.slug}/settings/billing`}
+              className="mb-4"
+            />
+          )}
           <QrSplashForm
             viewerId={viewerProfileId ?? undefined}
             spaceId={space.id}
             slug={space.slug}
             codes={codes}
-            capReached={capReached}
             codeCap={codeCap}
             readOnly={staffViewing}
           />

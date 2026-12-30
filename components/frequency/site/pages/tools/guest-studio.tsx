@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { resultCounter } from '@/lib/apps/tool-result'
 import { observe } from '@/lib/analytics/observe'
 import { Board } from '@/components/mindmap-studio/board'
 import { Button } from '@/components/ui/button'
@@ -15,7 +16,7 @@ import style from './tools.module.css'
 
 function measure(
   kind:
-    'tool_view' | 'task_start' | 'result_ready' | 'task_complete' | 'device_save' | 'private_save' | 'map_edit',
+    'tool_view' | 'task_start' | 'result_ready' | 'device_save' | 'save_requested' | 'save_confirmed' | 'map_edit',
   sample: boolean,
   action: 'entry' | 'return' | 'edit' | 'svg' | 'json' | 'save' = 'entry',
 ) {
@@ -62,6 +63,8 @@ export function GuestStudio({ owner }: { owner: Owner | null }) {
   const label = useRef<HTMLInputElement>(null)
   const hydrated = useSyncExternalStore(listen, ready, initial)
   const seen = useRef(false)
+  // Undo and subsequent edits belong to the original attempt. Imports and reopens start a new one.
+  const results = useRef(new WeakMap<Mindmap, ReturnType<typeof resultCounter>>())
   useEffect(() => {
     if (!seen.current) {
       seen.current = true
@@ -82,6 +85,8 @@ export function GuestStudio({ owner }: { owner: Owner | null }) {
     if (source !== 'edit') measure('task_start', sample, source)
     try {
       const map = readMap(make())
+      const sameAttempt = source === 'edit' && draft ? results.current.get(draft.map) : undefined
+      results.current.set(map, sameAttempt ?? resultCounter('maps', sample))
       measure(source === 'edit' ? 'map_edit' : 'result_ready', sample, source)
       if (draft) remember([...past.slice(-29), draft])
       set({ map, active: map.ideas.some((n) => n.id === active) ? active : 'root', sample })
@@ -139,10 +144,11 @@ export function GuestStudio({ owner }: { owner: Owner | null }) {
     wait(true)
     ask(null)
     try {
+      measure('save_requested', !!draft?.sample, 'save')
       const reply = await mapAction(owner.id, { type: 'save', head: null, map: doc })
       if (reply.type === 'save') {
         mark(doc)
-        measure('private_save', !!draft?.sample, 'save')
+        measure('save_confirmed', !!draft?.sample, 'save')
         say('Saved privately in My maps.')
       } else say(reply.type === 'error' ? reply.message : 'Check My maps before trying again.')
     } catch {
@@ -305,7 +311,7 @@ export function GuestStudio({ owner }: { owner: Owner | null }) {
               disabled={busy}
               onClick={() => {
                 download(mapImage(doc), 'image/svg+xml', 'mindmap.svg')
-                measure('task_complete', draft.sample, 'svg')
+                results.current.get(doc)?.('svg')
                 say('Image download started. Only branch labels are included.')
               }}
             >
@@ -316,7 +322,7 @@ export function GuestStudio({ owner }: { owner: Owner | null }) {
               className="btn-ghost"
               onClick={() => {
                 download(JSON.stringify(doc), 'application/json', 'mindmap.json')
-                measure('task_complete', draft.sample, 'json')
+                results.current.get(doc)?.('json')
                 say('Editable download started. Includes notes and links.')
               }}
             >
