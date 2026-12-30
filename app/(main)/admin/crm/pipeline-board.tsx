@@ -8,7 +8,7 @@ import { Loader2, Plus, ChevronLeft, ChevronRight, CalendarClock, Pencil, X } fr
 import { isError, type ActionResult } from '@/lib/action-result'
 import { Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
-import { formatMoney, type CrmStage, type CrmDeal, type PersonLite } from '@/lib/crm/pipeline-core'
+import { formatMoney, pipelineAmounts, MAX_DEAL_VALUE, type CrmStage, type CrmDeal, type PersonLite } from '@/lib/crm/pipeline-core'
 import { PIPELINE_LANES, laneMeta, type PipelineLane } from '@/lib/crm/stage-templates'
 import { getInitials } from '@/lib/utils'
 import { avatarSrc, avatarFocusStyle } from '@/lib/images/avatar-focus'
@@ -43,6 +43,7 @@ export type AddDealInput = {
   stageId: string
   expectedCloseDate: string | null
   source?: string
+  inquiryThreadId?: string
 }
 
 type LaneFilter = PipelineLane | 'all'
@@ -52,11 +53,13 @@ export function DealsBoard({
   deals,
   moveDeal,
   addDeal,
+  inquiries = [],
   lanes = false,
   dealHrefBase = null,
   editHrefs = false,
 }: {
   stages: CrmStage[]
+  inquiries?: { threadId: string; dealId: string; title: string; href: string }[]
   deals: CrmDeal[]
   /** Move a deal to a stage. `fromStageId` is the stage on screen, so an old board cannot undo a
    *  teammate's move. Leave it out for a read-only board. */
@@ -74,6 +77,10 @@ export function DealsBoard({
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
+  const [threadId, setThreadId] = useState<string | null>(null)
+  const tracked = new Set(deals.map(d => d.id))
+  const unpriced = inquiries.filter(item => !tracked.has(item.dealId))
+  const threads = new Map(inquiries.map(item => [item.dealId, item]))
   const canMove = Boolean(moveDeal)
 
   // Which lane the board is showing. 'all' shows both motions; a lane id (a crm_deals.source value)
@@ -115,6 +122,7 @@ export function DealsBoard({
           value: value ? Number(value) : 0,
           stageId,
           expectedCloseDate: close || null,
+          ...(threadId ? { inquiryThreadId: threadId } : {}),
           ...(lanes ? { source: newLane } : {}),
         })
         return isError(res) ? res.error : null
@@ -124,6 +132,7 @@ export function DealsBoard({
         setContact('')
         setValue('')
         setClose('')
+        setThreadId(null)
         setAdding(false)
       },
     )
@@ -146,7 +155,8 @@ export function DealsBoard({
   const stageValue = (id: string) => byStage(id).reduce((s, d) => s + (d.value || 0), 0)
   // The biggest column sets the scale for each column's value bar, so the money reads at a glance.
   const topValue = Math.max(1, ...columns.map((s) => stageValue(s.id)))
-  const openValue = shown.filter((d) => d.status === 'open').reduce((s, d) => s + (d.value || 0), 0)
+  const openValue = pipelineAmounts(shown.filter((d) => d.status === 'open'))
+  const mixedUnits = new Set(shown.map(d => d.currency || 'USD')).size > 1
   const field = 'px-2.5 py-1.5'
 
   const stageOf = (dealId: string) => deals.find((d) => d.id === dealId)?.stage_id ?? null
@@ -173,7 +183,7 @@ export function DealsBoard({
           <p className="text-body-sm text-muted">
             <span className="font-semibold tabular-nums text-text">{shown.length}</span> deal{shown.length === 1 ? '' : 's'}
             <span aria-hidden> · </span>
-            <span className="font-semibold tabular-nums text-text">{formatMoney(openValue)}</span> open
+            <span className="font-semibold tabular-nums text-text">{openValue}</span> open
           </p>
           {lanes && (
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by lane">
@@ -189,12 +199,46 @@ export function DealsBoard({
           )}
         </div>
         {addDeal && (
-          <Button type="button" size="sm" variant={adding ? 'secondary' : 'primary'} onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
+          <Button type="button" size="sm" variant={adding ? 'secondary' : 'primary'} onClick={() => {
+            if (threadId) {
+              setThreadId(null)
+              setTitle('')
+              setValue('')
+              setClose('')
+            }
+            setAdding((v) => !v)
+          }} aria-expanded={adding}>
             {adding ? <X className="h-4 w-4" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />} {adding ? 'Close' : 'Add a deal'}
           </Button>
         )}
       </div>
 
+      {unpriced.length > 0 && (
+        <section aria-label="Guest inquiries" className="space-y-2 rounded-card border border-border bg-surface p-3">
+          <h3 className="text-body-sm font-semibold text-text">Awaiting a value ({unpriced.length})</h3>
+          <p className="text-meta text-muted">Guest inquiries stay out of totals until you choose a stage and value. No contact is added.</p>
+          <ul className="max-h-64 divide-y divide-border overflow-y-auto">
+            {unpriced.map(item => (
+              <li key={item.threadId} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <Link href={item.href} prefetch={false} className="tap-target inline-flex items-center text-body-sm font-semibold text-primary-strong hover:underline">{item.title}</Link>
+                {addDeal && (stages.length ? (
+                  <Button size="sm" type="button" variant="secondary" disabled={pending || adding}
+                    aria-label={'Set stage and value for ' + item.title}
+                    onClick={() => {
+                      setThreadId(item.threadId)
+                      setTitle(item.title)
+                      setContact('')
+                      setValue('')
+                      setClose('')
+                      setStageId(stages.find(s => s.kind === 'open')?.id ?? stages[0]!.id)
+                      setAdding(true)
+                    }}>Set stage and value</Button>
+                ) : <span className="text-meta text-muted">Add a stage to begin.</span>)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {addDeal && adding && (
         <form
           onSubmit={(e) => {
@@ -213,8 +257,8 @@ export function DealsBoard({
             </Select>
           )}
           <Input aria-label="Deal" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Who or what, in a few words" className={`sm:col-span-2 ${field}`} />
-          <Input aria-label="Contact" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Contact (optional)" className={field} />
-          <Input type="number" aria-label="Value" min={0} value={value} onChange={(e) => setValue(e.target.value)} placeholder="Value $" className={field} />
+          {!threadId && <Input aria-label="Contact" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Contact (optional)" className={field} />}
+          <Input type="number" aria-label="Value" min={0} max={MAX_DEAL_VALUE} step="0.01" required={!!threadId} value={value} onChange={(e) => setValue(e.target.value)} placeholder="Value $" className={field} />
           <Select value={stageId} onChange={(e) => setStageId(e.target.value)} aria-label="Stage">
             {stages.map((s) => (
               <option key={s.id} value={s.id}>
@@ -241,6 +285,7 @@ export function DealsBoard({
         {columns.map((stage, idx) => {
           const items = byStage(stage.id)
           const total = stageValue(stage.id)
+          const amount = pipelineAmounts(items)
           const prev = idx > 0 && columns[idx - 1] !== unstaged ? columns[idx - 1] : null
           const next = stage === unstaged ? stages.find(s => s.kind === 'open') ?? null : columns[idx + 1] ?? null
           return (
@@ -261,17 +306,17 @@ export function DealsBoard({
                     <h3 className="truncate text-body-sm font-semibold text-text">{stage.name}</h3>
                     <span className="shrink-0 rounded-pill bg-surface px-1.5 text-meta font-semibold tabular-nums text-muted">{items.length}</span>
                   </div>
-                  <span className="shrink-0 text-meta font-medium tabular-nums text-muted">{formatMoney(total)}</span>
+                  <span className="max-w-[55%] break-words text-right text-meta font-medium tabular-nums text-muted">{amount}</span>
                 </div>
-                <ProgressTrack
+                {!mixedUnits && <ProgressTrack
                   value={total}
                   max={topValue}
                   size="sm"
                   track="surface"
                   tone={stage.kind === 'won' ? 'success' : stage.kind === 'lost' ? 'danger' : 'primary'}
-                  label={`${stage.name}: ${formatMoney(total)}`}
+                  label={`${stage.name}: ${amount}`}
                   animate
-                />
+                />}
               </header>
               <div className="flex-1 space-y-2">
                 {items.map((deal) => (
@@ -282,6 +327,7 @@ export function DealsBoard({
                   >
                     <DealCard
                       deal={deal}
+                      inquiry={threads.get(deal.id)}
                       href={dealHrefBase ? `${dealHrefBase}/${deal.id}` : null}
                       editHref={dealHrefBase && editHrefs ? `${dealHrefBase}/${deal.id}/edit` : null}
                       lanes={lanes}
@@ -332,12 +378,14 @@ function Avatar({ person }: { person: PersonLite }) {
 
 function DealCard({
   deal,
+  inquiry,
   href,
   editHref,
   lanes,
   move,
 }: {
   deal: CrmDeal
+  inquiry?: { title: string; href: string }
   href: string | null
   editHref: string | null
   lanes: boolean
@@ -371,6 +419,7 @@ function DealCard({
           </Link>
         )}
       </div>
+      {inquiry && <Link prefetch={false} href={inquiry.href} className="tap-target inline-flex items-center text-meta text-primary-strong hover:underline">Open {inquiry.title} in Relay</Link>}
       {who && <p className="mt-0.5 truncate text-meta text-muted">{who}</p>}
       {(lane || deal.veraHolds) && (
         <div className="mt-1.5 flex flex-wrap gap-1">

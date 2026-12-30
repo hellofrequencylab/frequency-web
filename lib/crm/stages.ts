@@ -34,6 +34,7 @@ import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/ent
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { getStages, type CrmStage, type StageKind } from '@/lib/crm/pipeline'
 import { type ActionResult, ok, fail, isError } from '@/lib/action-result'
+import { MAX_DEAL_VALUE, DEAL_VALUE_TOO_BIG } from './pipeline-core'
 import { moveDealFromStage } from '@/lib/crm/deal-move'
 
 /** A generous cap so a hostile write can never store an unbounded stage name; trims on write. */
@@ -477,6 +478,7 @@ export async function createSpaceDeal(
   slug: string,
   input: {
     title: string
+    inquiryThreadId?: string
     contactName?: string | null
     value?: number | null
     stageId?: string | null
@@ -498,10 +500,22 @@ export async function createSpaceDeal(
     if (!stage) return fail(input.stageId ? 'That stage is not part of this pipeline.' : 'Add a stage first.')
     const caller = await getCallerProfile()
     const value = typeof input.value === 'number' && Number.isFinite(input.value) && input.value > 0 ? input.value : 0
+    if (value > MAX_DEAL_VALUE) return fail(DEAL_VALUE_TOO_BIG)
+    let guest: { id: string; source: string } | undefined
+    if (input.inquiryThreadId !== undefined) {
+      const denied = 'This inquiry is unavailable. Refresh Sales Flow.'
+      if (typeof input.inquiryThreadId !== 'string' || !input.inquiryThreadId) return fail(denied)
+      const { guestInquiries } = await import('./relay-sales')
+      const [thread] = await guestInquiries(auth.spaceId, slug, input.inquiryThreadId) ?? []
+      if (!thread || thread.threadId !== input.inquiryThreadId) return fail(denied)
+      if (input.value !== value) return fail('Enter an amount of zero or more.')
+      guest = { id: thread.dealId, source: 'relay_guest' }
+    }
     const now = new Date().toISOString()
     const { data, error } = await db()
       .from('crm_deals')
       .insert({
+        ...guest,
         space_id: auth.spaceId,
         title,
         contact_name: (input.contactName ?? '').trim().slice(0, MAX_DEAL_TITLE) || null,
@@ -518,6 +532,7 @@ export async function createSpaceDeal(
       })
       .select('id')
       .maybeSingle()
+    if (guest && error?.code === '23505') return fail('This inquiry is already in Sales Flow. Refresh to see its stage.')
     if (error || !data) return fail('Could not add the deal. Try again.')
     revalidateSpace(slug)
     return ok({ id: data.id })

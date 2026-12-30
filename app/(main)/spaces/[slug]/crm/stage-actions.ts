@@ -82,6 +82,7 @@ export async function createSpaceDeal(
   slug: string,
   input: {
     title: string
+    inquiryThreadId?: string
     contactName?: string | null
     value?: number | null
     stageId?: string | null
