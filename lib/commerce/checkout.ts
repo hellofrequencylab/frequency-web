@@ -61,7 +61,7 @@ import { cartCheckoutEnabled } from './cart-checkout-flag'
 import { takePaidOutOfStoredCart } from './cart-store'
 import { huntsAfterOrderReturn } from '@/lib/hunts/merch-hooks'
 import { routeCart } from './providers'
-import { liveHealthLineProviders } from './providers/accounts'
+import { liveHealthLineProviders, paypalMerchantFor } from './providers/accounts'
 import { envFlag } from '@/lib/env/string'
 
 /** Health-line gateways whose checkout is built: NMI card (LIVE-4984) and OpenNode Bitcoin (LIVE-4985). */
@@ -312,6 +312,24 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
     }
     if ((input.giftCode || '').trim()) return { error: 'Gift cards cannot be used on health products yet.' }
   }
+  // PAYPAL AND VENMO (LIVE-4992): the buyer picked PayPal over Stripe. The same narrow scope as the health
+  // line, on the Space's OWN PayPal account (paid on /orders/pay/<id>), and no Frequency fee rides it.
+  const paypal = input.paymentProvider === 'paypal'
+  if (paypal) {
+    if (healthLine) return { error: 'Health items are paid by card or Bitcoin here, not PayPal.' }
+    if (!buyerProfileId) return { error: 'Sign in to pay with PayPal.' }
+    const paypalSpaceId = products[0]?.owner_space_id ?? null
+    if (!paypalSpaceId || products.some((p) => p.owner_kind !== 'space' || p.owner_space_id !== paypalSpaceId)) {
+      return { error: 'PayPal works for one shop at a time.' }
+    }
+    if (products.some((p) => p.product_kind !== 'physical' && p.product_kind !== 'digital')) {
+      return { error: 'This item cannot be bought with PayPal yet.' }
+    }
+    if ((input.giftCode || '').trim()) return { error: 'Gift cards cannot be used with PayPal yet.' }
+    if (!(await paypalMerchantFor(paypalSpaceId))) return { error: 'This shop does not take PayPal right now.' }
+  }
+  /** The gateway that is not Stripe, when there is one: the order is then paid on /orders/pay/<id>. */
+  const offStripe = healthLine ?? (paypal ? 'paypal' : null)
 
   // 🔴 WHAT A GUEST MAY BUY (LIVE-396, widened by SCAN-1462). A Journey opens on sign-in through
   // `claim_guest_orders` + `enrolByOrder`. A shop product (physical or digital) is now a guest sale
@@ -498,7 +516,7 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
       sellerSpaceId: g.seller.owner_kind === 'space' ? g.seller.owner_space_id ?? null : null,
     })
     // A gift card's value was already paid for when it was sold, so Frequency's fee is on what the card pays.
-    const charge = await resolveCharge(g.seller, g.grossCents - giftCents, source, !!healthLine)
+    const charge = await resolveCharge(g.seller, g.grossCents - giftCents, source, !!offStripe)
     if ('error' in charge) return charge
     priced.push({ seller: g.seller, grossCents: g.grossCents, charge, attributionRef: attributionRef ?? null })
   }
@@ -577,7 +595,8 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
       // A destination order's fee is its one seller's. A split order's is the SUM of the per-seller
       // fees, each at its own rung, never one rate on the total; the platform keeps it by transferring
       // less (LIVE-622).
-      platform_fee_cents: head ? head.charge.platformFeeCents : splitFee.platformFeeCents,
+      // PayPal carries no Frequency fee (LIVE-4992: "Frequency takes no fee on it").
+      platform_fee_cents: paypal ? 0 : head ? head.charge.platformFeeCents : splitFee.platformFeeCents,
       // Persist the EFFECTIVE source the fee was billed at (a disconnected space collapses to self, ADR-811
       // §3), and drop the provenance tag when it collapsed — a self order carries no network attribution.
       source: head ? head.charge.source : networkShare ? 'network' : 'self',
@@ -589,7 +608,7 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
       currency: cartCurrency,
       status: 'pending',
       // LIVE-4985: which gateway takes this order. A health-line order is paid on /orders/pay/<id>.
-      payment_provider: healthLine ?? 'stripe',
+      payment_provider: offStripe ?? 'stripe',
       shipping: input.shipping ?? {},
       // One destination account on a destination order; none on a split order, whose sellers are paid
       // by transfer against the charge.
@@ -670,7 +689,7 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
 
   // A HEALTH-LINE ORDER (LIVE-4985) is paid on Frequency's own pay page, which collects the address and
   // hands the buyer to the Space's own gateway. No Stripe session is ever made for it.
-  if (healthLine) return { url: `${appUrl()}/orders/pay/${orderId}`, orderId }
+  if (offStripe) return { url: `${appUrl()}/orders/pay/${orderId}`, orderId }
 
   // Stripe's own receipt, as a backstop (LIVE-344). The first-party order receipt is what a buyer is
   // meant to read (lib/commerce/order-receipt.ts); this is what still reaches them when that message

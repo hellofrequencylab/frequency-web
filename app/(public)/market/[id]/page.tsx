@@ -1,3 +1,5 @@
+import { PayPalBuyButton } from '@/components/marketplace/paypal-buy-button'
+import { paypalMerchantFor } from '@/lib/commerce/providers/accounts'
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { getProduct, getSellerContact, listPublicSpaceCatalog } from '@/lib/commerce/products'
@@ -141,6 +143,9 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
   // storefront.published flag (the public Shop tab). The public page is the anonymous gate only.
   // Managers preview drafts from the Shop console, not here. Maker listings keep active===public.
   const space = product.ownerKind === 'space' && product.ownerSpaceId ? await getSpaceById(product.ownerSpaceId) : null
+  // LIVE-4992: PayPal and Venmo beside Buy, only when this Space connected its own PayPal and PayPal is on.
+  const paypalOn =
+    !!space && (product.productKind === 'physical' || product.productKind === 'digital') && !!(await paypalMerchantFor(space.id))
   const storefrontPublished = space ? readStorefrontConfig(space.preferences).published : false
   if (product.ownerKind === 'space') {
     if (!space) notFound()
@@ -371,6 +376,7 @@ export default async function MarketProductPage({ params }: { params: Promise<{ 
     // that row retired. `/store/[id]` is never stamped.
     <div className="mk-control">
       <BuyButton productId={product.id} priceLabel={priceLabel} label={`Buy · ${priceLabel}`} triggerClassName="btn pa lg wide" layer />
+      {paypalOn ? <PayPalBuyButton productId={product.id} /> : null}
       {cartEnabled() ? <AddToCartButton productId={product.id} className="btn wide" /> : null}
     </div>
   )

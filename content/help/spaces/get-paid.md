@@ -67,9 +67,9 @@ Buyers never pick a payment company. They see one checkout and choose how to pay
 
 ### PayPal and Venmo
 
-Once PayPal is switched on for Frequency, the **PayPal and Venmo** row has a **Connect PayPal** button. It opens PayPal, where you sign in to your PayPal business account or make one. PayPal then sends you back to Frequency, which checks with PayPal that the account can take payments. If PayPal still needs you to confirm your email, do that and press Connect PayPal again.
+Once PayPal is switched on for Frequency, the **PayPal and Venmo** row has a **Connect PayPal** button. It opens PayPal, where you sign in to your PayPal business account or make one. PayPal then sends you back to Frequency. Press **Finish**, and Frequency checks with PayPal that the account can take payments. Finish only works in the same browser you started from, within an hour. If it says the link was already used, press Connect PayPal again. If PayPal still needs you to confirm your email, do that and press Connect PayPal again.
 
-The money goes straight into your own PayPal account, and Frequency takes no fee on it. To stop, press **Disconnect**. If a buyer is in the middle of paying with PayPal, wait until that order is paid first.
+Once connected, your products show a **PayPal or Venmo** button beside Buy. Buyers pay on the next page with PayPal's own buttons, and Venmo shows for buyers who can use it. The money goes straight into your own PayPal account, and Frequency takes no fee on it. To stop, press **Disconnect**. If a buyer is in the middle of paying with PayPal, wait until that order is paid first.
 
 ### Health products and Bitcoin
 

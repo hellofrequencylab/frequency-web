@@ -52,7 +52,7 @@ const COLS = 'id, owner_kind, owner_profile_id, owner_space_id, entity_id, amoun
 /** True when the order is (now) paid and settled. Throws on a database error, so the webhook retries. */
 export async function settleHealthLineOrder(input: {
   orderId: string
-  provider: 'nmi' | 'opennode'
+  provider: 'nmi' | 'opennode' | 'paypal'
   txnId: string
   paidCents: number
   buyerEmail?: string | null
