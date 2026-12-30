@@ -37,6 +37,9 @@ import { PIXEL_PATH_PREFIXES, PIXEL_SAFE_ATTRIBUTION_QUERY_BROWSER_SOURCE, REDAC
 /** The visitor's recorded choice. Readable at the edge and by the head script, so: a cookie. */
 export const CONSENT_COOKIE = 'fq_consent'
 
+/** Suppress pre-withdrawal booking receipts while their server deletion is pending. */
+export const BOOKING_RESET = 'fq_booking_reset'
+
 /**
  * Whether prior consent is required where this visitor is. A BOOLEAN, not a country: the edge
  * already knows the country and nothing downstream needs it, so the browser is told the answer

@@ -78,3 +78,12 @@ it('never applies a guest source to a switched account, even when it has no scan
   const rows = reachOutcomesInWindow([scan, member], [{ ...booking, member_profile_id: 'user' }], [], iso(-1), iso(30), [receipt])
   expect(rows?.map(row => row.bookings)).toEqual([1, 0])
 })
+
+it('does not revive an old scan after withdrawal and regrant while server deletion is pending', async () => {
+  const original = fx.cookie
+  fx.cookie = original.replace('granted', 'denied') + '; fq_booking_reset=1'
+  await recordBookingTouch('space', 'denied')
+  fx.cookie = original + '; fq_booking_reset=1'
+  await recordBookingTouch('space', 'regranted')
+  expect(fx.record).not.toHaveBeenCalled()
+})

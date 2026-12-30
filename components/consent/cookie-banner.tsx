@@ -6,7 +6,9 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { updateBrowserAnalyticsPolicy } from '@/lib/analytics/browser-policy'
 import { funnelSignal } from '@/components/analytics/funnel-landing'
+import { clearBookingSource } from '@/lib/consent/clear-booking-source'
 import {
+  BOOKING_RESET,
   CONSENT_COOKIE,
   CONSENT_MAX_AGE,
   CONSENT_REGION_COOKIE,
@@ -103,6 +105,11 @@ export function CookieBanner() {
       if (choice === 'denied') updateBrowserAnalyticsPolicy(false)
       try {
         writeCookie(CONSENT_COOKIE, choice, CONSENT_MAX_AGE)
+        if (choice === 'denied') {
+          // Block reuse immediately, even if the clear request is interrupted.
+          writeCookie(BOOKING_RESET, '1', 24 * 60 * 60)
+          void clearBookingSource().catch(() => { /* suppression lasts through receipt expiry */ })
+        }
       } catch {
         return
       }

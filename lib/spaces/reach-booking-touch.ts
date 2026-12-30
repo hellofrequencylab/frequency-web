@@ -1,6 +1,7 @@
 import 'server-only'
 import { getMyProfileId } from '@/lib/auth'
 import { cookies, headers } from 'next/headers'
+import { BOOKING_RESET } from '@/lib/consent/cookie-consent'
 import { scanConsent } from '@/lib/qr/scan-attribution'
 import { BOOKING_TOUCH, BOOKING_TOUCH_EVENT, verifiedBookingTouch } from '@/lib/qr/booking-touch'
 
@@ -10,6 +11,7 @@ export async function recordBookingTouch(spaceId: string, bookingId: string) {
   try {
     const request = await headers()
     if (!scanConsent(request)) return
+    if ((request.get('cookie') ?? '').split(';').some(c => c.trim().startsWith(BOOKING_RESET + '='))) return
     const prefix = BOOKING_TOUCH + '='
     const values = (request.get('cookie') ?? '').split(';').map(c => c.trim()).filter(c => c.startsWith(prefix))
     if (values.length !== 1) return
