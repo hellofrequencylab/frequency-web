@@ -123,18 +123,25 @@ export async function invoiceHealthLineFees(opts: { limit: number; exhausted: ()
           description: `Frequency finder's fee on ${ids.length} health-line sale${ids.length === 1 ? '' : 's'} paid before ${month}-01`,
           metadata: { health_line_fees: key, space_id: g.spaceId, orders: String(ids.length) },
         }, { idempotencyKey: `health-fees-invoice-${key}` })
-        await stripe.invoiceItems.create({
-          customer,
-          invoice: invoice.id,
-          amount: total,
-          currency: g.currency,
-          description: `Finder's fee, ${ids.length} health-line sale${ids.length === 1 ? '' : 's'}`,
-        }, { idempotencyKey: `health-fees-item-${key}` })
-      }
-      if (invoice.status === 'draft' && invoice.id) {
-        invoice = await stripe.invoices.finalizeInvoice(invoice.id, { auto_advance: true })
       }
       if (!invoice.id) throw new Error('invoice has no id')
+      if (invoice.status === 'draft') {
+        // A draft with no line yet (a fresh one, or one whose line call failed last pass) gets its line now.
+        if ((invoice.total ?? 0) === 0) {
+          await stripe.invoiceItems.create({
+            customer,
+            invoice: invoice.id,
+            amount: total,
+            currency: g.currency,
+            description: `Finder's fee, ${ids.length} health-line sale${ids.length === 1 ? '' : 's'}`,
+          }, { idempotencyKey: `health-fees-item-${key}` })
+          invoice = await stripe.invoices.retrieve(invoice.id)
+        }
+        if (invoice.total !== total) throw new Error(`draft total ${invoice.total} is not the fees ${total}; left for a person`)
+        invoice = await stripe.invoices.finalizeInvoice(invoice.id as string, { auto_advance: true })
+      }
+      // Never mark orders against an invoice that does not bill exactly their fees.
+      if (!invoice.id || invoice.total !== total) throw new Error(`invoice total ${invoice.total} is not the fees ${total}; orders left unmarked`)
       out.invoiced++
       out.ordersBilled += await markBilled(ids, invoice.id)
     } catch (err) {
@@ -157,7 +164,7 @@ export async function healthLineFeesOverdue(spaceId: string): Promise<boolean> {
     if (!customer) return false
     const open = await stripe.invoices.list({ customer, status: 'open', limit: 100 })
     const nowSec = Math.floor(Date.now() / 1000)
-    return open.data.some((i) => !!i.metadata?.health_line_fees && typeof i.due_date === 'number' && i.due_date < nowSec)
+    return open.data.some((i) => i.metadata?.space_id === spaceId && !!i.metadata?.health_line_fees && typeof i.due_date === 'number' && i.due_date < nowSec)
   } catch (err) {
     console.error('[finder-invoice] could not read open fee invoices; checkout stays open', { spaceId, err })
     return false

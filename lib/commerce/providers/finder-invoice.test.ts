@@ -6,9 +6,10 @@ const H = vi.hoisted(() => ({
   customer: 'cus_123' as string | null,
   marks: [] as Record<string, unknown>[],
   invoices: [] as Record<string, unknown>[],
-  create: vi.fn(async (p: Record<string, unknown>) => ({ id: 'in_1', status: 'draft', ...p })),
+  create: vi.fn(async (p: Record<string, unknown>) => ({ id: 'in_1', status: 'draft', total: 0, ...p })),
   item: vi.fn(async () => ({ id: 'ii_1' })),
-  finalize: vi.fn(async () => ({ id: 'in_1', status: 'open' })),
+  retrieve: vi.fn(async () => ({ id: 'in_1', status: 'draft', total: 550 })),
+  finalize: vi.fn(async () => ({ id: 'in_1', status: 'open', total: 550 })),
   flag: true,
 }))
 
@@ -20,6 +21,7 @@ vi.mock('@/lib/billing/stripe', () => ({
       list: async (p: { status?: string }) => ({ data: p.status ? H.invoices.filter((i) => i.status === p.status) : H.invoices }),
       create: (p: Record<string, unknown>) => H.create(p),
       finalizeInvoice: () => H.finalize(),
+      retrieve: () => H.retrieve(),
     },
     invoiceItems: { create: () => H.item() },
   },
@@ -57,7 +59,7 @@ beforeEach(() => {
   H.marks.length = 0
   H.invoices = []
   H.flag = true
-  for (const f of [H.create, H.item, H.finalize]) f.mockClear()
+  for (const f of [H.create, H.item, H.retrieve, H.finalize]) f.mockClear()
 })
 
 describe('invoiceHealthLineFees', () => {
@@ -71,10 +73,26 @@ describe('invoiceHealthLineFees', () => {
   })
 
   it('never creates a second invoice for the same Space and month', async () => {
-    H.invoices = [{ id: 'in_0', status: 'open', metadata: { health_line_fees: 'space-1:2027-01:usd' } }]
+    H.invoices = [{ id: 'in_0', status: 'open', total: 550, metadata: { health_line_fees: 'space-1:2027-01:usd' } }]
     const out = await run()
     expect(H.create).not.toHaveBeenCalled()
     expect(out?.invoiced).toBe(1)
+  })
+
+  it('adds the missing line to an empty draft left by a failed pass, then finalizes', async () => {
+    H.invoices = [{ id: 'in_1', status: 'draft', total: 0, metadata: { health_line_fees: 'space-1:2027-01:usd' } }]
+    const out = await run()
+    expect(H.create).not.toHaveBeenCalled()
+    expect(H.item).toHaveBeenCalledTimes(1)
+    expect(H.finalize).toHaveBeenCalledTimes(1)
+    expect(out?.ordersBilled).toBe(2)
+  })
+
+  it('never marks orders against an invoice for another amount', async () => {
+    H.invoices = [{ id: 'in_0', status: 'open', total: 999, metadata: { health_line_fees: 'space-1:2027-01:usd' } }]
+    const out = await run()
+    expect(out?.failed).toBe(1)
+    expect(H.marks).toHaveLength(0)
   })
 
   it('waits when the Space has no Stripe customer', async () => {
@@ -92,9 +110,10 @@ describe('invoiceHealthLineFees', () => {
 describe('healthLineFeesOverdue', () => {
   it('is true only for an open fee invoice past its due date', async () => {
     const past = Math.floor(Date.now() / 1000) - 86_400
-    H.invoices = [{ id: 'in_9', status: 'open', due_date: past, metadata: { health_line_fees: 'k' } }]
+    H.invoices = [{ id: 'in_9', status: 'open', due_date: past, metadata: { health_line_fees: 'k', space_id: 'space-1' } }]
     expect(await healthLineFeesOverdue('space-1')).toBe(true)
-    H.invoices = [{ id: 'in_9', status: 'open', due_date: past + 2 * 86_400, metadata: { health_line_fees: 'k' } }]
+    expect(await healthLineFeesOverdue('space-2')).toBe(false)
+    H.invoices = [{ id: 'in_9', status: 'open', due_date: past + 2 * 86_400, metadata: { health_line_fees: 'k', space_id: 'space-1' } }]
     expect(await healthLineFeesOverdue('space-1')).toBe(false)
   })
 })
