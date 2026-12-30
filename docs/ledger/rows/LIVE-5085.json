@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5085",
+  "title": "Keep the QR scheduler migration after the latest calendar migration",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "supabase/migrations/20270408110000_space_qr_switch.sql",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Run the QR race fixture on local Postgres and verify the migration index before applying.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "function public.space_qr_switch",
+    "paths": [
+      "supabase/migrations/20270408110000_space_qr_switch.sql"
+    ],
+    "note": "Run the QR race fixture on local Postgres and verify the migration index before applying."
+  },
+  "closed": "2026-12-29"
+}
