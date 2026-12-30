@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }))
+vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({}) }))
 vi.mock('@/lib/practice-streak', () => ({ getPracticeStreak: async () => ({ current: 0 }) }))
 import { weekly } from './tile-stats'
 import { artFor } from '@/components/frequency/site/pages/tools/app-art'

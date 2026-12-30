@@ -1,12 +1,15 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
 import { getPracticeStreak } from '@/lib/practice-streak'
 import { briefError, log } from '@/lib/log'
 import type { DestinationId } from '@/lib/apps/products'
 
-// The live numbers on My apps (LIVE-5099). Every figure is a real count of the member's own rows,
-// read with the service client and always filtered by their profile id. A source that fails or is
-// slow drops out (null), so a broken read never blanks the launcher.
+// The live numbers on My apps (LIVE-5099). Every figure is a real count of the member's own rows.
+// Tables with a member read policy go through the session client (RLS). Four have no member read policy
+// (card_taps, member_spotlight_link_clicks, journey_enrollments, course_credentials: service-role only), so
+// those reads use the service client, always filtered to the signed-in caller's own profile id, and return
+// counts only. A source that fails or is slow drops out (null), so a broken read never blanks the launcher.
 
 export type TileStat = {
   /** The big number, already formatted. */
@@ -51,7 +54,7 @@ async function safe<T>(name: string, read: () => PromiseLike<T> | T): Promise<T 
 
 /** Live counts for the personal My apps page. Never throws. */
 export async function personalTileStats(profileId: string, now = Date.now()): Promise<{ tiles: TileStats; pulse: HomePulse }> {
-  const db = createAdminClient()
+  const [db, admin] = await Promise.all([createClient(), createAdminClient()])
   const since = new Date(now - WEEKS * WEEK).toISOString()
   const month = now - 30 * 864e5
 
@@ -89,25 +92,25 @@ export async function personalTileStats(profileId: string, now = Date.now()): Pr
       return count ?? 0
     }),
     safe('cards', async () => {
-      const { data, error } = await db.from('card_taps').select('created_at')
+      const { data, error } = await admin.from('card_taps').select('created_at')
         .eq('owner_profile_id', profileId).gte('created_at', since).limit(2000)
       if (error) throw error
       return (data ?? []).map(r => r.created_at as string)
     }),
     safe('spot', async () => {
-      const { data, error } = await db.from('member_spotlight_link_clicks').select('clicked_at')
+      const { data, error } = await admin.from('member_spotlight_link_clicks').select('clicked_at')
         .eq('profile_id', profileId).gte('clicked_at', since).limit(2000)
       if (error) throw error
       return (data ?? []).map(r => r.clicked_at as string)
     }),
     safe('learn', async () => {
-      const { data, error } = await db.from('journey_enrollments').select('completed_at').eq('profile_id', profileId).limit(500)
+      const { data, error } = await admin.from('journey_enrollments').select('completed_at').eq('profile_id', profileId).limit(500)
       if (error) throw error
       const total = data?.length ?? 0
       return { total, done: (data ?? []).filter(r => r.completed_at).length }
     }),
     safe('academy', async () => {
-      const { count, error } = await db.from('course_credentials').select('id', { count: 'exact', head: true })
+      const { count, error } = await admin.from('course_credentials').select('id', { count: 'exact', head: true })
         .eq('profile_id', profileId).is('revoked_at', null)
       if (error) throw error
       return count ?? 0
