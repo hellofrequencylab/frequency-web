@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5065",
+  "title": "Show owners bookings attributed to each QR code and NFC tag",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/reach/scan-outcomes.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Use the existing gated, Space-scoped reads to show counts by public code name and slug. Ties never assign a booking to the wrong code, and unavailable bookings remain unknown.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "QR scans by code",
+    "paths": [
+      "app/(main)/spaces/[slug]/settings/reach/scan-outcomes.tsx"
+    ],
+    "note": "Reach tests cover repeated codes, same-time ties, guests, denied users, missing bookings and 25,000-row input."
+  },
+  "closed": "2026-12-29"
+}

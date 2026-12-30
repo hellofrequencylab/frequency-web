@@ -25,7 +25,7 @@ async function readOutcomes(spaceId: string, from: string, until: string) {
     // owner-only, feature-gated, and aggregate before anything reaches the browser.
     const db = createAdminClient()
     const scans = await completeReachRows(() => db.from('qr_scans')
-      .select('id, profile_id, scanned_at, medium, qr_codes!inner(space_id)', { count: 'exact' })
+      .select('id, profile_id, scanned_at, medium, qr_codes!inner(space_id, slug, title)', { count: 'exact' })
       .eq('qr_codes.space_id', spaceId).gte('scanned_at', from).lt('scanned_at', until))
     if (!scans) {
       // Too many scans to match to people. The totals can still be counted exactly.
@@ -102,6 +102,27 @@ export async function ScanOutcomes({ spaceId, from, until, days = 30 }: { spaceI
               ))}
             </tbody>
           </table>
+          {rows.map(row => row.codes?.length ? (
+            <details key={row.channel} className="mt-3">
+              <summary className="cursor-pointer text-body-sm font-semibold">
+                {row.channel === 'qr' ? 'QR scans by code' : 'NFC taps by code'}
+              </summary>
+              <table className="mt-2 w-full table-fixed text-right text-body-sm tabular-nums">
+                <thead><tr><th scope="col" className="w-1/2 text-left">Code</th>
+                  <th scope="col">{row.channel === 'qr' ? 'Scans' : 'Taps'}</th>
+                  <th scope="col" className="break-words">Bookings</th></tr></thead>
+                <tbody>{row.codes.map(code => (
+                  <tr key={code.slug} className="border-t border-border">
+                    <th scope="row" className="break-words py-2 text-left font-normal">
+                      {code.title} <span className="text-muted">/{code.slug}</span>
+                    </th>
+                    <td>{code.scans}</td><td>{code.bookings ?? '—'}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+              <p className="text-meta text-muted">If two codes were used at the same time, neither gets credit for the booking.</p>
+            </details>
+          ) : null)}
           {csv && (
             <a
               download={`scan-outcomes-${period?.file ?? `${days}-days`}.csv`}

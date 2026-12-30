@@ -30,7 +30,7 @@ const queryClient = vi.hoisted(() => (session: boolean) => ({
         lt: (key: string, value: string) => { state.filters.push([table, key, value]); return chain },
         limit: async () => {
           if (state.failure === table) throw Error('unavailable')
-          const row = { id: 'fixture-row', profile_id: 'private-profile', member_profile_id: 'private-profile', status: 'confirmed', kind: 'visit', medium: 'qr', visit_day: '2026-12-09', scanned_at: '2026-12-01', created_at: '2026-12-09' }
+          const row = { qr_codes: { title: 'Front desk', slug: 'desk-code' }, id: 'fixture-row', profile_id: 'private-profile', member_profile_id: 'private-profile', status: 'confirmed', kind: 'visit', medium: 'qr', visit_day: '2026-12-09', scanned_at: '2026-12-01', created_at: '2026-12-09' }
           return { count: table === 'qr_scans' ? state.count : 1, data: [row], error: null }
         },
       }
@@ -61,6 +61,9 @@ describe('Space scan outcomes', () => {
   it('scopes every source to one Space and a shared half-open period, and sends only aggregates', async () => {
     const html = await render()
     expect(html).toContain('Confirmed bookings')
+    expect(html).toContain('QR scans by code')
+    expect(html).toContain('Front desk')
+    expect(html).toContain('/desk-code')
     expect(html).not.toContain('private-profile')
     expect(state.tables).toEqual(['qr_scans', 'space_bookings', 'loyalty_stamps'])
     for (const t of state.tables) {
