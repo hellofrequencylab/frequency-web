@@ -12,7 +12,15 @@ export const metadata = { title: 'Start a Circle' }
 // full-page builder at /circles/[slug]/edit.
 export const dynamic = 'force-dynamic'
 
-export default async function NewCirclePage() {
+/** One carried brief field: a short single line, or nothing. */
+const briefLine = (v: string | string[] | undefined, max: number) =>
+  typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : ''
+
+export default async function NewCirclePage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
+}) {
   const caller = await getCallerProfile()
   if (!caller) redirect('/circles')
   // Any signed-in member may start a circle (LIVE-266): the wall this comment used to
@@ -33,5 +41,9 @@ export default async function NewCirclePage() {
       }))
     : []
 
-  return <CircleWizard starters={starters} />
+  // A first meeting plan from /tools/circles (lib/starter-plans/plans.ts circleBrief) opens on the person's own idea.
+  const params = (await searchParams) ?? {}
+  const brief = { topic: briefLine(params.topic, 300), who: briefLine(params.who, 200), cadence: briefLine(params.cadence, 200) }
+
+  return <CircleWizard starters={starters} brief={brief.topic ? brief : undefined} />
 }

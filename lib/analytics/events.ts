@@ -85,6 +85,9 @@ export const ANALYTICS_EVENTS: readonly AnalyticsEventDef[] = [
   { name: 'featurebuilder.claimed', category: 'lifecycle', description: 'A visitor asked for a sign-in link or chose Google to keep a quick build (props.feature, props.method).', clientEmittable: false },
   { name: 'featurebuilder.saved', category: 'lifecycle', description: 'A visitor saved a quick build under their email to finish later (props.feature); opens a feature_funnel signup lead.', clientEmittable: false },
   { name: 'featurebuilder.finished', category: 'lifecycle', description: 'A quick build was saved into the account (props.feature, props.via: link, saved_draft or signed_in).', clientEmittable: false },
+  // ── Starter plans (owner 2026-12-30): the app page worksheet a visitor emails to themselves. Server only, props.app is
+  // a starter app id and props.done a count, never a typed answer.
+  { name: 'starterplan.emailed', category: 'lifecycle', description: 'A visitor emailed themselves an app starter plan (props.app, props.done); opens a lead_magnet contact.', clientEmittable: false },
   { name: 'createspace.view', category: 'lifecycle', description: 'A visitor opened the Create a Space builder (props.kit, props.chosen).', clientEmittable: false },
   { name: 'createspace.name_started', category: 'lifecycle', description: 'A visitor typed the first letter of a name.', clientEmittable: false },
   { name: 'createspace.accent_picked', category: 'lifecycle', description: 'A visitor picked an accent (props.accent, an index).', clientEmittable: false },

@@ -128,9 +128,17 @@ function createProblem(e: unknown): string {
   return e instanceof Error ? e.message : 'Could not create the draft. Try again.'
 }
 
-export function CircleWizard({ starters = [] }: { starters?: WizardStarter[] }) {
+/** A brief carried in from somewhere the person already answered these questions (an app page's starter plan). */
+export interface WizardBrief {
+  topic?: string
+  who?: string
+  cadence?: string
+}
+
+export function CircleWizard({ starters = [], brief }: { starters?: WizardStarter[]; brief?: WizardBrief }) {
   const router = useRouter()
-  const [mode, setMode] = useState<Mode>('choose')
+  // A carried brief skips the choice: the person already said what the Circle is, so it opens on their own idea.
+  const [mode, setMode] = useState<Mode>(brief?.topic ? 'questions' : 'choose')
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
   /** What is happening right now. The draft saves first and its editor can take a while to open. */
@@ -138,9 +146,9 @@ export function CircleWizard({ starters = [] }: { starters?: WizardStarter[] }) 
 
   // The brief. These are QUESTIONS, not Circle fields: they steer what Vera writes and are
   // thrown away once the draft exists, so they are not in the manifest and never will be.
-  const [topic, setTopic] = useState('')
-  const [who, setWho] = useState('')
-  const [cadence, setCadence] = useState('')
+  const [topic, setTopic] = useState(brief?.topic ?? '')
+  const [who, setWho] = useState(brief?.who ?? '')
+  const [cadence, setCadence] = useState(brief?.cadence ?? '')
   const [primaryPillar, setPrimaryPillar] = useState<PillarSlug | null>(null)
 
   // Source material from the shared drop zone (an uploaded outline, a paste, or both).
