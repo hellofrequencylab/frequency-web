@@ -13,6 +13,11 @@ it('renders every catalog task with a distinct reachable destination and a publi
   const node = document.createElement('div')
   node.innerHTML = renderToStaticMarkup(<ToolDirectory />)
   const links = [...node.querySelectorAll('article a')].map((a) => a.getAttribute('href'))
+  const labels = [...node.querySelectorAll<HTMLAnchorElement>('article a[aria-label]')]
+  expect(labels.filter(a => a.textContent?.trim() === 'Details')).toHaveLength(4)
+  for (const link of labels) {
+    expect(link.getAttribute('aria-label')).toContain(link.textContent!.trim())
+  }
   expect(taskOrder).toHaveLength(27)
   expect(new Set(taskOrder.map(toolPath)).size).toBe(27)
   for (const id of taskOrder) expect(links).toContain(toolPath(id))

@@ -90,7 +90,7 @@ export function ToolDirectory() {
                   {id !== 'maps' && id !== 'qr' && (
                     <Link
                       className={style.link}
-                      aria-label={(limited(id) ? 'Availability of ' : 'Explore ') + name}
+                      aria-label={(limited(id) ? 'Availability of ' : start ? 'Details for ' : 'Explore ') + name}
                       href={toolPath(id)}
                     >
                       {limited(id) ? 'Availability' : start ? 'Details' : 'Explore ' + name}
