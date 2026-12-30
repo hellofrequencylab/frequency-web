@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { recoverCard } from '../apps/membership-card/recovery'
 import { ChevronRight, Nfc, ScanLine } from 'lucide-react'
 import { requireProfileId, getCallerProfile } from '@/lib/auth'
 import { resolveQrStudio, type QrStudioConfig } from '@/lib/elements/qr-studio'
@@ -33,12 +33,12 @@ export const metadata = { title: 'Your codes', robots: { index: false } }
 export default async function CodesPage() {
   const profileId = await requireProfileId()
   const supabase = await createClient()
-  const { data: me } = await supabase
+  const { data: me, error } = await supabase
     .from('profiles')
     .select('handle, display_name, avatar_url, vcard')
     .eq('id', profileId)
     .maybeSingle()
-  if (!me?.handle) notFound()
+  if (error || !me?.handle?.trim()) return recoverCard(profileId, '/codes', !!me && !error)
 
   const codes = await ensureMemberCodes(profileId, me.handle)
 

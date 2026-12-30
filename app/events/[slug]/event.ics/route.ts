@@ -67,7 +67,7 @@ export async function GET(
   // circle_only events, and cancelled events. (circle_only needs a membership
   // check the page does per-viewer; this route is unauthenticated, so we treat
   // it as not-public and mask rather than confirm/leak the venue + title.)
-  const isPublished = (ev.status ?? 'published') === 'published'
+  const isPublished = ev.status === 'published'
   const vis = ev.visibility ?? 'circle_only'
   const isPublicVisibility = vis === 'public' || vis === 'unlisted'
   const masked = !isPublished || !isPublicVisibility || ev.is_cancelled
@@ -104,17 +104,21 @@ export async function GET(
   let exdates: Date[] = []
   let moved: EventRow[] = []
   if (rrule) {
-    const { data: childRows } = await admin
+    const { data: childRows, error: childError } = await admin
       .from('events')
       .select('id, title, description, location, hide_address, venue_name, street, city, region, starts_at, ends_at, slug, is_cancelled, status, visibility, time_zone, removed_at')
       .eq('parent_event_id', ev.id)
       .eq('is_cancelled', false)
+    // A failed lookup is not a series of cancellations. Let the subscriber retry.
+    if (childError || !Array.isArray(childRows)) {
+      return new NextResponse('Calendar unavailable', { status: 503, headers: { 'Cache-Control': 'no-store' } })
+    }
     const children = ((childRows as unknown as (EventRow & { removed_at: string | null })[] | null) ?? [])
-      .filter((c) => !c.removed_at)
+      .filter((c) => !c.removed_at && c.status === 'published'
+        && (c.visibility === 'public' || (vis === 'unlisted' && c.visibility === 'unlisted')))
     const off = new Set(movedStarts(ev, children.map((c) => c.starts_at)))
     // A date the host moved keeps its own entry, as it does in the feeds, when anyone may see it.
-    moved = children.filter((c) => off.has(c.starts_at) && (c.status ?? 'published') === 'published'
-      && (c.visibility === 'public' || c.visibility === 'unlisted'))
+    moved = children.filter((c) => off.has(c.starts_at))
     exdates = computeFeedExdates(ev, [
       ev.starts_at,
       ...children.map((c) => c.starts_at).filter((s) => !off.has(s)),

@@ -18,6 +18,13 @@ import { buildVevent, icsEventInstants, renderCalendar } from '@/lib/events/ics'
 
 export const dynamic = 'force-dynamic'
 
+const privateHeaders = {
+  'Cache-Control': 'private, no-store',
+  'X-Robots-Tag': 'noindex, nofollow',
+  'Referrer-Policy': 'no-referrer',
+}
+const unavailable = () => new NextResponse('Not found', { status: 404, headers: privateHeaders })
+
 type FeedRow = {
   id:           string
   title:        string
@@ -59,18 +66,33 @@ export async function GET(
   // A token is 64 hex chars (32 random bytes). Reject anything malformed before
   // touching the DB — keeps the surface tight and the error fast.
   if (!token || !/^[a-f0-9]{16,128}$/i.test(token)) {
-    return new NextResponse('Not found', { status: 404 })
+    return unavailable()
   }
 
   const admin = createAdminClient()
+  // The RPC returns [] for BOTH a valid empty calendar and a rotated token.
+  // Verify the credential independently and never publicly cache either outcome.
+  const { data: follow, error: tokenError } = await admin.from('event_calendar_follows')
+    .select('id').eq('token', token).maybeSingle()
+  if (tokenError || !follow) return unavailable()
   const { data, error } = await admin.rpc('event_calendar_feed', { _token: token })
 
   // Unknown token → 404 (never reveal whether a token exists for some other state).
   if (error || !Array.isArray(data)) {
-    return new NextResponse('Not found', { status: 404 })
+    return unavailable()
   }
 
-  const rows = data as FeedRow[]
+  // Attendance may remain after a host returns the event to draft. The RPC
+  // verifies seats but does not check the current publication state.
+  let rows = data as FeedRow[]
+  if (rows.length) {
+    const { data: visible, error: eventError } = await admin.from('events').select('id')
+      .in('id', rows.map(row => row.id)).eq('status', 'published')
+      .eq('is_cancelled', false).is('removed_at', null)
+    if (eventError || !visible) return new NextResponse('Calendar unavailable', { status: 503, headers: privateHeaders })
+    const ids = new Set(visible.map(event => event.id))
+    rows = rows.filter(row => ids.has(row.id))
+  }
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://frequencylocal.com'
 
   const body = renderCalendar({
@@ -84,8 +106,7 @@ export async function GET(
     headers: {
       'Content-Type': 'text/calendar; charset=utf-8',
       'Content-Disposition': 'inline; filename="frequency.ics"',
-      // Calendar clients re-poll on their own cadence; allow a short shared cache.
-      'Cache-Control': 'public, max-age=300, s-maxage=300',
+      ...privateHeaders,
     },
   })
 }

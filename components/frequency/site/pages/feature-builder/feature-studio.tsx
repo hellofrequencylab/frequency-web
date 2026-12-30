@@ -327,6 +327,13 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
     setClock(stopClock(feature))
     setNow(wallClock())
     setLiveHref(res.liveHref)
+    if (postsEvents(feature) && res.liveHref?.startsWith('/events/')) {
+      // Replace the draft handoff in this tab. Refresh should recover this event, even if
+      // the host has posted a second one since. The route rechecks host and visibility.
+      const slug = res.liveHref.slice('/events/'.length)
+      const receipt = new URLSearchParams({ done: '1', posted: slug })
+      try { window.history.replaceState(null, '', entry.href + '?' + receipt) } catch { /* keep the on-screen receipt */ }
+    }
     try {
       window.localStorage.removeItem(storageKey)
       if (review) {
@@ -539,6 +546,13 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
                 <div className="cs-acts">
                   {liveHref ? <Link href={liveHref} className="cs-go" target="_blank" rel="noopener">Open my {entry.made} <FqIcon name="arrow" /></Link> : null}
                 </div>
+                {postsEvents(feature) && liveHref?.startsWith('/events/') ? (
+                  <p className="cs-fine">
+                    <Link href={liveHref + '/manage'}>Manage guests and check-in</Link>
+                    {' · '}
+                    <a href={liveHref + '/event.ics'} download>{feature === 'series' ? 'Add series to calendar' : 'Add to calendar'}</a>
+                  </p>
+                ) : null}
                 {/* SEND IT TO PEOPLE (LIVE-3532). Hosts who posted from a local group put up 10 events and got 0 RSVPs
                     (Dec 11): nobody they know was told. A posted event's first job is five people who would come. */}
                 {feature === 'event' && liveHref?.startsWith('/events/') ? (

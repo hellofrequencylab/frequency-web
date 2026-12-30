@@ -1047,15 +1047,9 @@ async function settleCommerceSession(session: Stripe.Checkout.Session): Promise<
 
       // Stable recipient keys dedupe the existing notification/outbox writes even if a checkpoint fails.
       await runStep('receipts', async () => {
-        // SCAN-1463: issue gift card codes and gather download and link hand-overs BEFORE the
-        // receipt, so the receipt carries them. Idempotent; a failure costs the automatic hand-over
-        // (logged, the seller can still send it by hand), never the receipt or the settle.
-        let deliveries: OrderDelivery[] = []
-        try {
-          deliveries = (await deliverDigitalOrder(db(), row.id)) ?? []
-        } catch (err) {
-          console.error('[commerce] digital delivery failed; the receipt goes without it', { orderId: row.id, err })
-        }
+        // Keep the checkpoint open on transient hand-over failure. Retrying reuses issued gift
+        // codes and completed settlement steps, and avoids a permanent receipt without the goods.
+        const deliveries = await deliverDigitalOrder(db(), row.id)
         await sendOrderReceipts({
           id: row.id,
           ownerKind: row.owner_kind,
@@ -1066,7 +1060,7 @@ async function settleCommerceSession(session: Stripe.Checkout.Session): Promise<
           currency: row.currency,
           // The address Stripe collected is the only way to reach a buyer with no account.
           buyerEmail: session.customer_details?.email ?? null,
-          ...(deliveries.length ? { deliveries } : {}),
+          ...(deliveries?.length ? { deliveries } : {}),
         }, { strict: true })
       })
     } finally {

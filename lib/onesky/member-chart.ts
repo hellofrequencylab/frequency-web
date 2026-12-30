@@ -1,5 +1,6 @@
 import type { MatchPrefs } from '@/lib/match/prefs'
 import { isTeamChartVisible } from '@/lib/team/chart-visibility'
+import { currentSky } from '@/lib/onesky/current-sky'
 import { chartChip, chipLine } from '@/lib/astrology/chart-chip'
 import { oneskyReading } from './reading'
 
@@ -7,7 +8,7 @@ import { oneskyReading } from './reading'
 export function memberChart(prefs: MatchPrefs, onTeam: boolean) {
   const birth = prefs.birthData
   const enabled = prefs.astrologyOptIn && !!birth?.date
-  const sky = enabled ? prefs.birthSky : null
+  const sky = enabled ? currentSky(birth, prefs.birthSky) : null
   const reading = enabled ? oneskyReading(birth.date, sky, birth.timeConfidence === 'about') : null
   const chip = reading && prefs.chartPublic ? chipLine(chartChip(sky, birth)) : null
   const timeSure: 'unknown' | 'about' | 'exact' = !birth?.time ? 'unknown' : birth.timeConfidence === 'about' ? 'about' : 'exact'

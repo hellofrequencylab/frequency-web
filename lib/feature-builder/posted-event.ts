@@ -7,7 +7,7 @@ import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
 
-export async function newestPostedEventSlug({ profileId, series }: { profileId: string; series: boolean }) {
+export async function newestPostedEventSlug({ profileId, series, slug: requested }: { profileId: string; series: boolean; slug?: string }) {
   const supabase = await createClient()
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
   const query = supabase
@@ -19,7 +19,13 @@ export async function newestPostedEventSlug({ profileId, series }: { profileId: 
     .or('is_cancelled.is.null,is_cancelled.eq.false')
     .is('removed_at', null)
     .is('parent_event_id', null)
-    .gte('created_at', since)
+  // A direct receipt must never drift to a subsequently published event.
+  if (requested !== undefined) {
+    if (typeof requested !== 'string' || !requested || requested.length > 256 || /[/?#\\]/.test(requested)) return null
+    query.eq('slug', requested)
+  } else {
+    query.gte('created_at', since)
+  }
   const { data } = await (series ? query.not('recurrence_rule', 'is', null) : query.is('recurrence_rule', null))
     .order('created_at', { ascending: false })
     .limit(1)

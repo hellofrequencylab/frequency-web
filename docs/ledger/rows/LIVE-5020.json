@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5020",
+  "title": "Recover event and series receipts and suppress private dates in downloads",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/events/[slug]/event.ics/route.ts",
+    "ref": "Frequency Apps implementation handoff, 2026-12-29"
+  },
+  "detail": "Keep receipts bound to the signed-in host and event. Offer calendar and guest management links, exclude private dates during recurrence expansion and make failed lookups retryable.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "c.status === 'published'",
+    "paths": [
+      "app/events/[slug]/event.ics/route.ts"
+    ],
+    "note": "Keep receipts bound to the signed-in host and event. Offer calendar and guest management links, exclude private dates during recurrence expansion and make failed lookups retryable."
+  },
+  "closed": "2026-12-29"
+}
