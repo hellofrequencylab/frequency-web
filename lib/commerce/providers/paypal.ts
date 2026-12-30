@@ -116,7 +116,7 @@ export async function createSellerReferral(spaceId: string, returnUrl: string): 
   return typeof href === 'string' && href.startsWith('https://') ? href : null
 }
 
-export interface SellerStatus {
+interface SellerStatus {
   merchantId: string
   trackingId: string | null
   /** True only when PayPal says the account can take payments and its email is confirmed. */

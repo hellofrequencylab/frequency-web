@@ -13,7 +13,7 @@ import { openPaymentKeys, sealPaymentKeys } from './seal'
 
 export type HealthLineProvider = 'nmi' | 'opennode'
 /** Every gateway a Space connects its own account for: the health line plus PayPal (LIVE-4991). */
-export type GatewayProvider = HealthLineProvider | 'paypal'
+type GatewayProvider = HealthLineProvider | 'paypal'
 
 export interface HealthLineAccount {
   provider: HealthLineProvider
