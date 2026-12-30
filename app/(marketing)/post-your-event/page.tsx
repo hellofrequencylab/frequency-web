@@ -14,12 +14,12 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = frequencyPageMetadata(FREQUENCY_PAGE_SEO.postEvent)
 
-export default async function PostYourEventRoute({ searchParams }: { searchParams: Promise<{ review?: string; done?: string; e?: string; resume?: string }> }) {
+export default async function PostYourEventRoute({ searchParams }: { searchParams: Promise<{ review?: string; posted?: string; done?: string; e?: string; resume?: string }> }) {
   const params = await searchParams
   const profileId = await getMyProfileId()
   const publisher = await loadPublisher(profileId, 'event', params.review === '1')
   // Older sign-in links may still return here. Only show a receipt for a confirmed public post.
-  const finished = profileId && params.done === '1' ? { profileId, series: false } : null
+  const finished = profileId && params.done === '1' ? { profileId, slug: params.posted, series: false } : null
   const post = finished ? await newestPostedEventSlug(finished) : null
   const posted = post?.slug
   const newest = publisher?.spaces.find(space => space.id === post?.spaceId)
