@@ -1,8 +1,7 @@
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-const page = name => readFileSync('components/frequency/site/pages/feature-builder/'+name+'.tsx','utf8')
-const event = page('post-your-event-studio')
-const studio = page('feature-studio')
+const event = readFileSync('components/frequency/site/pages/feature-builder/post-your-event-studio.tsx', 'utf8')
+const studio = readFileSync('components/frequency/site/pages/feature-builder/feature-studio.tsx', 'utf8')
 assert.match(event,/key: 'title'[\s\S]+key: 'date'[\s\S]+key: 'place'[\s\S]+id: 'save'/)
 assert.match(studio,/feature === 'event' \|\| feature === 'spotlight'/)
 assert.match(studio,/useState\(!optionalTimer\)/)
