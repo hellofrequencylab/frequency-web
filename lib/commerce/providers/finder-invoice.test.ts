@@ -1,0 +1,100 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+// LIVE-4986: last month's health-line finder's fees go on one Stripe invoice per Space, once.
+const H = vi.hoisted(() => ({
+  orders: [] as Record<string, unknown>[],
+  customer: 'cus_123' as string | null,
+  marks: [] as Record<string, unknown>[],
+  invoices: [] as Record<string, unknown>[],
+  create: vi.fn(async (p: Record<string, unknown>) => ({ id: 'in_1', status: 'draft', ...p })),
+  item: vi.fn(async () => ({ id: 'ii_1' })),
+  finalize: vi.fn(async () => ({ id: 'in_1', status: 'open' })),
+  flag: true,
+}))
+
+vi.mock('server-only', () => ({}))
+vi.mock('@/lib/env/string', () => ({ envFlag: () => H.flag }))
+vi.mock('@/lib/billing/stripe', () => ({
+  stripe: {
+    invoices: {
+      list: async (p: { status?: string }) => ({ data: p.status ? H.invoices.filter((i) => i.status === p.status) : H.invoices }),
+      create: (p: Record<string, unknown>) => H.create(p),
+      finalizeInvoice: () => H.finalize(),
+    },
+    invoiceItems: { create: () => H.item() },
+  },
+}))
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => ({
+    from: (table: string) => {
+      let writing = false
+      let single = false
+      const q: Record<string, unknown> = {}
+      for (const m of ['select', 'eq', 'in', 'is', 'lt', 'gt', 'order', 'limit']) q[m] = () => q
+      q.update = (v: Record<string, unknown>) => {
+        H.marks.push(v)
+        writing = true
+        return q
+      }
+      q.maybeSingle = async () => {
+        single = true
+        return { data: table === 'spaces' ? { stripe_customer_id: H.customer } : { metadata: {} }, error: null }
+      }
+      q.then = (r: (x: unknown) => void) => r(writing ? { data: [{ id: 'x' }], error: null } : { data: single ? null : H.orders, error: null })
+      return q
+    },
+  }),
+}))
+
+import { healthLineFeesOverdue, invoiceHealthLineFees } from './finder-invoice'
+
+const run = () => invoiceHealthLineFees({ limit: 100, exhausted: () => false, now: new Date('2027-01-03T00:00:00Z') })
+const order = (id: string, fee: number) => ({ id, owner_space_id: 'space-1', platform_fee_cents: fee, currency: 'usd', metadata: {} })
+
+beforeEach(() => {
+  H.orders = [order('o1', 200), order('o2', 350)]
+  H.customer = 'cus_123'
+  H.marks.length = 0
+  H.invoices = []
+  H.flag = true
+  for (const f of [H.create, H.item, H.finalize]) f.mockClear()
+})
+
+describe('invoiceHealthLineFees', () => {
+  it('bills the sum on one sent invoice, then marks each order', async () => {
+    const out = await run()
+    expect(out).toMatchObject({ invoiced: 1, ordersBilled: 2 })
+    expect(H.create).toHaveBeenCalledWith(expect.objectContaining({ customer: 'cus_123', collection_method: 'send_invoice', days_until_due: 14, pending_invoice_items_behavior: 'exclude' }))
+    expect(H.item).toHaveBeenCalledTimes(1)
+    expect(H.finalize).toHaveBeenCalledTimes(1)
+    expect(H.marks.every((m) => (m.metadata as Record<string, unknown>).fee_invoiced === 'in_1')).toBe(true)
+  })
+
+  it('never creates a second invoice for the same Space and month', async () => {
+    H.invoices = [{ id: 'in_0', status: 'open', metadata: { health_line_fees: 'space-1:2027-01:usd' } }]
+    const out = await run()
+    expect(H.create).not.toHaveBeenCalled()
+    expect(out?.invoiced).toBe(1)
+  })
+
+  it('waits when the Space has no Stripe customer', async () => {
+    H.customer = null
+    expect((await run())?.skippedNoCustomer).toBe(1)
+    expect(H.create).not.toHaveBeenCalled()
+  })
+
+  it('does nothing while switched off', async () => {
+    H.flag = false
+    expect(await run()).toBeNull()
+  })
+})
+
+describe('healthLineFeesOverdue', () => {
+  it('is true only for an open fee invoice past its due date', async () => {
+    const past = Math.floor(Date.now() / 1000) - 86_400
+    H.invoices = [{ id: 'in_9', status: 'open', due_date: past, metadata: { health_line_fees: 'k' } }]
+    expect(await healthLineFeesOverdue('space-1')).toBe(true)
+    H.invoices = [{ id: 'in_9', status: 'open', due_date: past + 2 * 86_400, metadata: { health_line_fees: 'k' } }]
+    expect(await healthLineFeesOverdue('space-1')).toBe(false)
+  })
+})

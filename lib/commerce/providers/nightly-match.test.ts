@@ -104,7 +104,9 @@ describe('reconcileOffStripeOrders', () => {
   it('never binds a sale NMI has since refunded', async () => {
     H.reads = [[], [row({ status: 'pending', provider_txn_id: `claim:${Date.now() - 20 * 60_000}:x` })], [], [], []]
     H.query.mockResolvedValue([sale('42.00', 'complete', [{ type: 'refund', success: true, amountCents: 4200 }])])
-    expect((await run()).claimsBound).toBe(0)
+    const out = await run()
+    expect(out.claimsBound).toBe(0)
+    expect(out.claimsReleased).toBe(1)
     expect(H.settle).not.toHaveBeenCalled()
   })
 

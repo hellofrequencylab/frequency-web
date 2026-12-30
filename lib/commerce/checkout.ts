@@ -62,6 +62,7 @@ import { takePaidOutOfStoredCart } from './cart-store'
 import { huntsAfterOrderReturn } from '@/lib/hunts/merch-hooks'
 import { routeCart } from './providers'
 import { liveHealthLineProviders, paypalMerchantFor } from './providers/accounts'
+import { healthLineFeesOverdue } from './providers/finder-invoice'
 import { envFlag } from '@/lib/env/string'
 
 /** Health-line gateways whose checkout is built: NMI card (LIVE-4984) and OpenNode Bitcoin (LIVE-4985). */
@@ -311,6 +312,10 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
       return { error: 'This item cannot be bought with this checkout yet.' }
     }
     if ((input.giftCode || '').trim()) return { error: 'Gift cards cannot be used on health products yet.' }
+    // LIVE-4986: a finder's fee invoice past due pauses this Space's health-line checkout until it is paid.
+    if (healthSpaceId && (await healthLineFeesOverdue(healthSpaceId))) {
+      return { error: 'This shop cannot take health-product orders right now. Please check back soon.' }
+    }
   }
   // PAYPAL AND VENMO (LIVE-4992): the buyer picked PayPal over Stripe. The same narrow scope as the health
   // line, on the Space's OWN PayPal account (paid on /orders/pay/<id>), and no Frequency fee rides it.
