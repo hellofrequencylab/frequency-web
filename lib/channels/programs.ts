@@ -222,6 +222,7 @@ export function rankChaptersNear(chapters: ChapterSummary[], lat: number, lng: n
  *  starter owns, stamped into the Program's channel so it lands there when
  *  published. Throws when the channel is not a Program. */
 export async function startChapter(input: {
+  attemptKey?: string
   channelId: string
   profileId: string
 }): Promise<{ circleId: string; slug: string }> {
@@ -246,6 +247,14 @@ export async function startChapter(input: {
   // No enrollment switch (ADR-2041): a live Program always takes new Chapters. Pause (is_active
   // above) is the only "not now".
 
+  // Keyed starts stamp the requested Channel on insert and repair its join without
+  // replacing the Host's other Channels. Never replay a paused or retired Program.
+  if (input.attemptKey) {
+    return remixTemplate({
+      templateId: channel.template_id, profileId: input.profileId,
+      chapter: { channelId: channel.id, key: input.attemptKey },
+    })
+  }
   const draft = await remixTemplate({ templateId: channel.template_id, profileId: input.profileId })
 
   // The stamp that makes the draft a Chapter: publish leaves it in the channel. The Program's

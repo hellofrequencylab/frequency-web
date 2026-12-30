@@ -1303,3 +1303,15 @@ describe('blueprint exposure guards (source shape, ADR-865): owned blueprints ne
     expect(src).toMatch(/belongs to a Program/)
   })
 })
+
+it('uses the active Program blueprint for every keyed Chapter attempt', async () => {
+  const input = { profileId: PROFILE, channelId: PROGRAM_CHANNEL, attemptKey: 'retry' }
+  remixMock.mockResolvedValue({ circleId: 'draft-1', slug: 'draft' })
+  await startChapter(input)
+  expect(remixMock).toHaveBeenCalledWith({
+    profileId: PROFILE, templateId: TEMPLATE, chapter: { key: 'retry', channelId: PROGRAM_CHANNEL },
+  })
+  state.channels.find((c) => c.id === PROGRAM_CHANNEL)!.is_active = false
+  await expect(startChapter(input)).rejects.toThrow(/not taking new Chapters/)
+  expect(remixMock).toHaveBeenCalledTimes(1)
+})

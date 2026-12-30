@@ -113,6 +113,7 @@ export type StartChapterResult = { circleId: string; slug: string } | { refused:
 
 export async function startChapterAction(
   channelId: string,
+  attempt?: { profileId: string; key: string },
 ): Promise<StartChapterResult> {
   const supabase = await createClient()
   const {
@@ -131,9 +132,15 @@ export async function startChapterAction(
 
   await assertCanCreate('circle.create')
 
+  // A stale tab must never start the previous member's request under a new login.
+  if (attempt !== undefined && (!attempt || attempt.profileId !== me.id || typeof attempt.key !== 'string'
+    || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(attempt.key))) {
+    return { refused: 'Please refresh this page before starting a Chapter.' }
+  }
+
   let res: { circleId: string; slug: string }
   try {
-    res = await startChapter({ channelId, profileId: me.id })
+    res = await startChapter({ channelId, profileId: me.id, ...(attempt && { attemptKey: attempt.key }) })
   } catch (err) {
     const refused = refusalLine(err)
     if (refused === null) throw err
