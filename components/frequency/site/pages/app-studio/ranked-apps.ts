@@ -1,5 +1,5 @@
 import { PRODUCTS, allBuiltIns, appAliases } from '@/lib/apps/products'
-import { scoreTask, taskOrder, taskTerms } from '@/lib/apps/task-index'
+import { compareTaskOrder, scoreTask, taskOrder, taskTerms } from '@/lib/apps/task-index'
 import { stories, type AppId } from './app-stories'
 
 export function rankedApps(query: string, ids: AppId[] = taskOrder) {
@@ -11,5 +11,5 @@ export function rankedApps(query: string, ids: AppId[] = taskOrder) {
       [...aliases,...terms,...(id==='messages'?['Sales Flow','pipeline']:[])],
       [...PRODUCTS[id],appAliases[id] ?? '',stories[id].does])
     return {id,score}
-  }).filter(row=>row.score>0).sort((a,b)=>b.score-a.score).map(row=>row.id)
+  }).filter(row=>row.score>0).sort((a,b)=>b.score-a.score || compareTaskOrder(a.id,b.id)).map(row=>row.id)
 }

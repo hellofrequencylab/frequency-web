@@ -34,6 +34,12 @@ export const tasks = {
 
 export const plannedChart = ['astrology matching','synastry','compare two charts','chart comparison','astrology compatibility']
 export const taskOrder = Object.keys(tasks) as Primary[]
+const taskRanks = new Map<string, number>(taskOrder.map((id, rank) => [id, rank]))
+
+/** Break equal search scores consistently across filtered lists. Keep other destinations stable. */
+export function compareTaskOrder(a: string, b: string) {
+  return (taskRanks.get(a) ?? taskOrder.length) - (taskRanks.get(b) ?? taskOrder.length)
+}
 
 export function normalize(value: string) {
   return value.normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ')

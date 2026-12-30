@@ -1,4 +1,4 @@
-import { scoreTask, taskTerms, tasks } from './task-index'
+import { compareTaskOrder, scoreTask, taskTerms, tasks } from './task-index'
 import { slugify } from '@/lib/utils'
 // Product names group existing pages and functions. Availability is resolved by the
 // caller's own session and the Space menu before anything reaches a member's browser.
@@ -318,5 +318,8 @@ export function searchApps(entries: Destination[], query: string, section: strin
     const score=scoreTask(query, [row.name, ...(task ? [PRODUCTS[id][0],task.label] : [])], task?.aliases ?? [], context)
     scores.set(row,score)
     return score>0
-  }).sort((a,b) => (scores.get(b)! - scores.get(a)!) || Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)))
+  }).sort((a,b) =>
+    (scores.get(b)! - scores.get(a)!) ||
+    Number(pinned.includes(b.id)) - Number(pinned.includes(a.id)) ||
+    (query.trim() ? compareTaskOrder(a.id, b.id) : 0))
 }
