@@ -4,8 +4,8 @@ import { supportsCompilerStartup } from './compiler-startup-node.mjs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { repoPath } from './repo-file.mjs'
-import { closeSync, constants, fstatSync, openSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { repoPath, readRepoText } from './repo-file.mjs'
+import { constants, lstatSync, readdirSync } from 'node:fs'
 import { directNodeArgs } from './direct-node.mjs'
 
 const require = createRequire(import.meta.url)
@@ -98,17 +98,20 @@ function scriptReaders() {
         readers.set(prefix + item.name, () => {
           const approved = repoPath(file)
           if (approved !== file) return
-          const expected = statSync(approved)
-          if (!expected.isFile() || expected.nlink !== 1) return
-          const fd = openSync(approved, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW)
-          try {
-            const opened = fstatSync(fd)
-            if (!opened.isFile() || opened.nlink !== 1 || repoPath(approved) !== approved) return
-            if (opened.dev !== expected.dev || opened.ino !== expected.ino) return
-            return readFileSync(fd, 'utf8')
-          } finally {
-            closeSync(fd)
-          }
+          const expected = lstatSync(approved, { bigint: true })
+          if (!expected.isFile() || expected.nlink !== 1n) return
+          // Use the repository reader's canonical path check at the read boundary.
+          // A changed source must never select a compiler or change queue order.
+          const source = readRepoText(approved, {
+            encoding: 'utf8',
+            flag: constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW,
+          })
+          const opened = lstatSync(approved, { bigint: true })
+          if (!opened.isFile() || opened.nlink !== 1n || repoPath(approved) !== approved) return
+          if (opened.dev !== expected.dev || opened.ino !== expected.ino ||
+              opened.ctimeNs !== expected.ctimeNs || opened.mtimeNs !== expected.mtimeNs ||
+              opened.size !== expected.size) return
+          return source
         })
       }
     }

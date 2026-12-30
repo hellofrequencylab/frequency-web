@@ -1,0 +1,22 @@
+{
+  "id": "PERF-063",
+  "title": "Inspect compiler inputs through the repository reader",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "scripts/lib/compiler-startup-args.mjs",
+    "ref": "PR 6964 compiler planning review"
+  },
+  "detail": "Reject changes in file identity, link count, size and timestamps across the repository read. Verify fallback on a replacement during inspection.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "readRepoText\\(approved,",
+    "paths": [
+      "scripts/lib/compiler-startup-args.mjs"
+    ],
+    "note": "Use the existing repository file boundary in the compiler planner."
+  },
+  "closed": "2026-12-30"
+}
