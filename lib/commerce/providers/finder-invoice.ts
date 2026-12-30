@@ -32,6 +32,7 @@ interface FeeRow {
   owner_space_id: string | null
   platform_fee_cents: number
   currency: string
+  status?: string
   metadata: Record<string, unknown> | null
 }
 
@@ -89,11 +90,11 @@ async function claimBatch(ids: string[], key: string): Promise<void> {
   }
 }
 
-/** Every order in a batch, billed or not and whatever its status now: the batch's invoice bills all of them. */
+/** Every order in a batch, billed or not and whatever its status now (the caller drops a sale refunded before billing). */
 async function readBatch(key: string): Promise<FeeRow[]> {
   const { data, error } = await db()
     .from('commerce_orders')
-    .select('id, owner_space_id, platform_fee_cents, currency, metadata')
+    .select('id, owner_space_id, platform_fee_cents, currency, status, metadata')
     .eq('metadata->>fee_batch', key)
   if (error) throw new Error(`[finder-invoice] batch read failed: ${error.message}`)
   return (data ?? []) as FeeRow[]
@@ -152,7 +153,15 @@ export async function invoiceHealthLineFees(opts: { limit: number; exhausted: ()
       if (!batchRows.length) continue
       const ids = batchRows.map((r) => r.id).sort()
       const unbilled = batchRows.filter((r) => !r.metadata?.fee_invoiced).map((r) => r.id)
-      const total = batchRows.reduce((sum, r) => sum + r.platform_fee_cents, 0)
+      // An order refunded before its fee is on an invoice is never billed; one already billed keeps its fee.
+      const billable = batchRows.filter((r) => !!r.metadata?.fee_invoiced || r.status === 'paid' || r.status === 'fulfilled')
+      const total = billable.reduce((sum, r) => sum + r.platform_fee_cents, 0)
+      // A finished invoice billed the batch as it stood when its line went on: all of it, or all but a later refund.
+      const totalAll = batchRows.reduce((sum, r) => sum + r.platform_fee_cents, 0)
+      if (total === 0 && !batchRows.some((r) => r.metadata?.fee_invoiced)) {
+        console.warn('[finder-invoice] every order in a batch was refunded before billing; nothing to bill', { key })
+        continue
+      }
 
       const existing = await stripe.invoices.list({ customer, limit: 100 })
       let invoice = existing.data.find((i) => i.metadata?.health_line_fees === key) ?? null
@@ -185,7 +194,7 @@ export async function invoiceHealthLineFees(opts: { limit: number; exhausted: ()
         invoice = await stripe.invoices.finalizeInvoice(invoice.id as string, { auto_advance: true })
       }
       // Never mark orders against an invoice that does not bill exactly their fees.
-      if (!invoice.id || invoice.total !== total) throw new Error(`invoice total ${invoice.total} is not the fees ${total}; orders left unmarked`)
+      if (!invoice.id || (invoice.total !== total && invoice.total !== totalAll)) throw new Error(`invoice total ${invoice.total} is not the fees ${total}; orders left unmarked`)
       out.invoiced++
       out.ordersBilled += await markBilled(unbilled, invoice.id)
     } catch (err) {

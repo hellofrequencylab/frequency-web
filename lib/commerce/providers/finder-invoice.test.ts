@@ -52,7 +52,7 @@ import { healthLineFeesOverdue, invoiceHealthLineFees } from './finder-invoice'
 
 const run = () => invoiceHealthLineFees({ limit: 100, exhausted: () => false, now: new Date('2027-01-03T00:00:00Z') })
 const KEY = 'space-1:2027-01:usd:b1'
-const order = (id: string, fee: number, batch?: string) => ({ id, owner_space_id: 'space-1', platform_fee_cents: fee, currency: 'usd', metadata: batch ? { fee_batch: batch } : {} })
+const order = (id: string, fee: number, batch?: string) => ({ id, owner_space_id: 'space-1', platform_fee_cents: fee, currency: 'usd', status: 'paid', metadata: batch ? { fee_batch: batch } : {} })
 
 beforeEach(() => {
   H.orders = [order('o1', 200), order('o2', 350)]
@@ -109,6 +109,16 @@ describe('invoiceHealthLineFees', () => {
     const out = await run()
     expect(H.create).toHaveBeenCalledTimes(1)
     expect((H.create.mock.calls[0][0].metadata as Record<string, string>).health_line_fees).not.toBe(KEY)
+    expect(out?.invoiced).toBe(1)
+  })
+
+  it('leaves out a batch order refunded before billing', async () => {
+    H.orders = [order('o1', 200, KEY), { ...order('o2', 350, KEY), status: 'refunded' }]
+    H.invoices = [{ id: 'in_1', status: 'draft', total: 0, metadata: { health_line_fees: KEY } }]
+    H.retrieve.mockResolvedValueOnce({ id: 'in_1', status: 'draft', total: 200 })
+    H.finalize.mockResolvedValueOnce({ id: 'in_1', status: 'open', total: 200 })
+    const out = await run()
+    expect(out?.failed).toBe(0)
     expect(out?.invoiced).toBe(1)
   })
 
