@@ -16,6 +16,7 @@ const profiles = new Map<string, Row>()
 const memberships = new Map<string, Row>()
 const carried: Row[] = []
 const template = { id: 'global', slug: 'wildheart', name: 'Wildheart', isActive: true, ownerSpaceId: null,
+  callouts: [{ anchor: 'rhythm', title: 'Host guide', body: 'Welcome. Ask a question. Close.' }],
   meetup: 'original', members: ['outsider'], contacts: ['private'], posts: ['secret'] }
 const start = (spaceId = 'north', profileId = 'owner', resumeOnly = false) => remixTemplate({
   templateId: 'global', profileId, program: { spaceId, starterSlug: 'wildheart', resumeOnly },
@@ -146,6 +147,12 @@ describe('Space Starter retries and isolation', () => {
 describe('personal Chapter retries', () => {
   const chapter = (key = 'first', profileId = 'owner', channelId = 'north') =>
     remixTemplate({ templateId: template.id, profileId, chapter: { key, channelId } })
+
+  it('copies the ordered host guide to the new host editor without putting it on the public Circle', async () => {
+    const result = await chapter()
+    expect(profiles.get(result.circleId)?.editor_notes).toEqual(template.callouts)
+    expect(circles.get(result.slug)).not.toHaveProperty('editor_notes')
+  })
 
   it('repairs an interrupted profile and channel write without replacing edits', async () => {
     failProfile = true

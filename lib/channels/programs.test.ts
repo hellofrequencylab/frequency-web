@@ -216,6 +216,7 @@ import {
   startChapter,
   createSpaceProgram,
   updateSpaceProgram,
+  readProgramGuide,
   setProgramPaused,
   refreshProgramBlueprint,
   attachProgramBlueprint,
@@ -625,6 +626,24 @@ describe('updateSpaceProgram (ADR-869)', () => {
       }),
     ).rejects.toThrow(/does not run a Program/)
     expect(state.updates).toHaveLength(0)
+  })
+
+  it('preserves launch notes while saving, editing and clearing an ordered host guide only on the owning blueprint', async () => {
+    const blueprint = state.templates.find(t => t.id === TEMPLATE)!
+    const original = { title: 'The invite', body: 'Join us', anchor: 'launch' }
+    blueprint.callouts = [original]
+    const save = (hostGuide: string) => updateSpaceProgram({
+      spaceId: SPACE, profileId: PROFILE, channelId: PROGRAM_CHANNEL, patch: { name: 'Meld' }, hostGuide,
+    })
+    const text = '1. Welcome everyone.\n2. Ask about the week.\n3. Close.'
+    await save(text)
+    expect(await readProgramGuide(SPACE, TEMPLATE)).toBe(text)
+    expect(await readProgramGuide(OTHER_SPACE, TEMPLATE)).toBeNull()
+    await save('New order')
+    expect(blueprint.callouts).toEqual([original, { title: 'Host guide', body: 'New order', anchor: 'rhythm' }])
+    await expect(save('x'.repeat(4001))).rejects.toThrow('too long')
+    await save('')
+    expect(blueprint.callouts).toEqual([original])
   })
 
   it('patches the channel AND the blueprint copy together; the slug never moves', async () => {

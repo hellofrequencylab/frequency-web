@@ -206,6 +206,7 @@ export async function updateSpaceProgramAction(
       profileId,
       channelId,
       patch: { name, oneLiner },
+      ...(formData.has('hostGuide') ? { hostGuide: String(formData.get('hostGuide')) } : {}),
     })
   } catch {
     redirect(`${settingsPath(slug)}?error=failed`)
