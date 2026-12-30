@@ -10,13 +10,18 @@ import { listTasks, listTasksInPlans, type CrmTask } from '@/lib/crm/tasks'
 
 export const dynamic = 'force-dynamic'
 
+const unavailable = () => new NextResponse('Not found', {
+  status: 404,
+  headers: { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' },
+})
+
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params
   if (!token || !/^[a-f0-9]{32}$/i.test(token)) {
-    return new NextResponse('Not found', { status: 404 })
+    return unavailable()
   }
 
   const admin = createAdminClient()
@@ -27,8 +32,13 @@ export async function GET(
     .maybeSingle()
   const row = feed as { space_id: string; revoked_at: string | null } | null
   if (error || !row || row.revoked_at) {
-    return new NextResponse('Not found', { status: 404 })
+    return unavailable()
   }
+
+  // A feed token must not keep granting team access after a Space is suspended.
+  const { data: ownSpace } = await admin.from('spaces').select('time_zone')
+    .eq('id', row.space_id).eq('status', 'active').maybeSingle()
+  if (!ownSpace) return unavailable()
 
   // 🔴 `removed_at is null` IS NOT OPTIONAL HERE (LIVE-536). This read is SERVICE ROLE, so no policy
   // filters it, and the subscriber is a calendar app that caches what it is handed. Deleting an entry
@@ -50,7 +60,6 @@ export async function GET(
 
   const ownTodos = await listTasks({ spaceId: row.space_id, limit: 200 })
   // The Space's own zone: a to-do's start time is a minute of the day on THIS Space's clock.
-  const { data: ownSpace } = await admin.from('spaces').select('time_zone').eq('id', row.space_id).maybeSingle()
   const ownZone = (ownSpace as { time_zone: string | null } | null)?.time_zone ?? null
 
   // SHARED PLANS, SHARED PLANS ONLY (PROG-CAL7 Together, LIVE-546). A co-host team subscribing to
@@ -73,7 +82,7 @@ export async function GET(
     const { data: plans } = await admin.from('space_plans').select('id, space_id').in('id', sharedPlanIds).is('archived_at', null)
     const planRows = (plans as { id: string; space_id: string }[] | null) ?? []
     const hostIds = [...new Set(planRows.map((p) => p.space_id))]
-    const { data: hosts } = hostIds.length ? await admin.from('spaces').select('id, name, time_zone').in('id', hostIds) : { data: [] }
+    const { data: hosts } = hostIds.length ? await admin.from('spaces').select('id, name, time_zone').in('id', hostIds).eq('status', 'active') : { data: [] }
     const hostRows = (hosts as { id: string; name: string; time_zone: string | null }[] | null) ?? []
     const hostName = new Map(hostRows.map((h) => [h.id, h.name]))
     const hostZone = new Map(hostRows.map((h) => [h.id, h.time_zone]))
