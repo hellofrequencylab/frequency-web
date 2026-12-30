@@ -159,3 +159,18 @@ export type ReachWindow = (typeof REACH_WINDOWS)[number]
 export function reachWindow(raw: string | string[] | undefined): ReachWindow {
   return REACH_WINDOWS.find((days) => String(days) === raw) ?? 30
 }
+
+/** Coverage is a share of interactions, never a comparison of distinct people to scans.
+ * Anonymous interactions count in the denominator. No scans means no rate. */
+export function scanCoverage(rows: Pick<ReachRow, 'scans' | 'anonymous'>[]) {
+  let total = 0
+  let identified = 0
+  for (const { scans, anonymous } of rows) {
+    if (!Number.isSafeInteger(scans) || !Number.isSafeInteger(anonymous) || anonymous < 0 || anonymous > scans) return null
+    total += scans
+    identified += scans - anonymous
+  }
+  if (!Number.isSafeInteger(total) || !total) return null
+  const percent = (100 * identified / total).toLocaleString('en-US', { maximumFractionDigits: 1 })
+  return { identified, total, percent }
+}
