@@ -155,7 +155,7 @@ export async function readSellerStatus(merchantId: string): Promise<SellerStatus
   }
 }
 
-function money(cents: number, currency: string) {
+function paypalAmount(cents: number, currency: string) {
   return { currency_code: currency.toUpperCase(), value: (cents / 100).toFixed(2) }
 }
 
@@ -175,7 +175,7 @@ export async function createPayPalOrder(sellerMerchantId: string, input: {
         reference_id: input.orderId,
         custom_id: input.orderId,
         description: input.description.slice(0, 127),
-        amount: money(input.amountCents, input.currency),
+        amount: paypalAmount(input.amountCents, input.currency),
         payee: { merchant_id: sellerMerchantId },
       },
     ],
