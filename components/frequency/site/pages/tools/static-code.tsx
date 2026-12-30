@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Illustration } from './illustration'
+import { intentHref } from '@/lib/apps/intent'
 import Link from 'next/link'
 import Image from 'next/image'
 import { resultCounter } from '@/lib/apps/tool-result'
@@ -170,7 +171,7 @@ export function StaticCode() {
               </p>
             </>
           )}
-          <Link className="btn btn-ghost" href="/apps">
+          <Link className="btn btn-ghost" href={intentHref('qr')}>
             Find managed codes in My apps
           </Link>
         </div>

@@ -9,7 +9,8 @@ import {
   ChartNoAxesCombined, HandHeart, Megaphone, MapPinned, ScanFace, Handshake, Network, Headphones,
   House, Wallet, ReceiptText, UserRoundPlus, CircleHelp, Nfc, GraduationCap, Eclipse, PackageOpen, type LucideIcon,
 } from 'lucide-react'
-import { type Destination, type DestinationId, searchApps, businessGroups, appIds, appSlug } from '@/lib/apps/products'
+import { intentFor, intentHref, type AppIntent } from '@/lib/apps/intent'
+import { PRODUCTS, type Destination, type DestinationId, searchApps, businessGroups, appIds, appSlug } from '@/lib/apps/products'
 import { Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import './studio.css'
@@ -36,7 +37,8 @@ function subscribe(callback: () => void) {
 function readPins(key: string) {
   try { return localStorage.getItem(key) ?? '' } catch { return '' }
 }
-export function AppShelf({ entries, scope, spaces, current, home, embedded = false, showOverviews = false }: {
+export function AppShelf({ intent, entries, scope, spaces, current, home, embedded = false, showOverviews = false }: {
+  intent?: AppIntent
   entries: Destination[]
   scope: string
   spaces: { slug: string; name: string }[]
@@ -77,6 +79,7 @@ export function AppShelf({ entries, scope, spaces, current, home, embedded = fal
       window.dispatchEvent(new Event('frequency-pins'))
     } catch { setSessionPins(next) }
   }
+  const requested = intentFor(entries, intent)
   const currentName = spaces.find(s=>s.slug===current)?.name ?? 'Personal'
   function tile(row:Destination) {
     const Glyph=icons[row.id]
@@ -127,12 +130,29 @@ export function AppShelf({ entries, scope, spaces, current, home, embedded = fal
         {spaces.length>0 && <label className="fq-field fq-scope">
           <CircleUserRound size={18} aria-hidden />
           <Select variant="seamless" aria-label="Choose personal or Space tools" value={current}
-            onChange={e=>{window.location.assign(e.target.value ? '/apps?space='+encodeURIComponent(e.target.value) : '/apps')}}>
+            onChange={e=>{window.location.assign(intentHref(intent, e.target.value))}}>
             <option value="">Personal</option>
             {spaces.map(s=><option key={s.slug} value={s.slug}>{s.name}</option>)}
           </Select>
         </label>}
       </div>
+      {intent && <section className="my-5 border-y border-border py-5" aria-label="Your selected app">
+        <h2>{PRODUCTS[intent][0]} · {currentName}</h2>
+        {requested ? <>
+          <p className="fq-context">{requested.summary}</p>
+          <div className="flex flex-wrap gap-x-5">
+            {(requested.links?.length ? requested.links.slice(0,3) : [{label:requested.name,href:requested.href}]).map((item,index)=>
+              <Link key={item.href} prefetch={false} href={item.href} className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary hover:underline">
+                {index===0 && 'Open '}{item.label} <ArrowUpRight size={16} aria-hidden/>
+              </Link>)}
+          </div>
+        </> : <>
+          <p className="fq-context">This app isn’t available here. {spaces.length ?
+            'Use the account menu above to check another workspace.' :
+            'Check that you signed in with the account that has access.'}</p>
+          <Link prefetch={false} href="/tools" className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">Back to all tools</Link>
+        </>}
+      </section>}
       <div className="fq-pills" role="group" aria-label="Filter tools">
         {['All', 'Apps', 'Built in', 'Pinned'].map(section=>(
           <button type="button" key={section} onClick={()=>setFilter(section)} aria-pressed={filter===section}>

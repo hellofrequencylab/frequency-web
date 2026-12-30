@@ -1,5 +1,6 @@
 import { checklists } from './checklists'
 import { Checklist } from './checklist'
+import { intentHref } from '@/lib/apps/intent'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { PRODUCTS } from '@/lib/apps/products'
@@ -45,7 +46,7 @@ export function ToolGuide({ id }: { id: Exclude<AppId, 'maps' | 'qr'> }) {
               </a>
             )}
             {!restricted && (
-              <Link className={css.link} href="/apps">
+              <Link className={css.link} href={intentHref(id)}>
                 Open My apps
               </Link>
             )}
@@ -89,7 +90,7 @@ export function ToolGuide({ id }: { id: Exclude<AppId, 'maps' | 'qr'> }) {
                 ))}
               </ol>
               <div className={css.actions}>
-                <Link className="btn hot" href={action?.[0] ?? '/apps'}>
+                <Link className="btn hot" href={action?.[0] ?? intentHref(id)}>
                   {action?.[1] ?? 'Open My apps'} <ArrowRight size={18} aria-hidden />
                 </Link>
                 {story.tag !== 'Free' && (
