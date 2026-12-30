@@ -13,7 +13,11 @@ import { intentFor, intentHref, type AppIntent } from '@/lib/apps/intent'
 import { PRODUCTS, type Destination, type DestinationId, searchApps, businessGroups, appIds, appSlug } from '@/lib/apps/products'
 import { Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
+import type { TileStat, TileStats, HomePulse } from '@/lib/apps/tile-stats'
+import { Illustration } from '../tools/illustration'
+import { artFor } from '../tools/app-art'
 import './studio.css'
+import './app-shelf-art.css'
 
 const icons: Record<DestinationId, LucideIcon> = {
   events: CalendarDays, circles: Users, market: Store, messages: MessagesSquare, qr: QrCode, maps: Workflow,
@@ -37,7 +41,51 @@ function subscribe(callback: () => void) {
 function readPins(key: string) {
   try { return localStorage.getItem(key) ?? '' } catch { return '' }
 }
-export function AppShelf({ intent, entries, scope, spaces, current, home, embedded = false, showOverviews = false }: {
+/** Eight weekly bars, the newest lit. Decorative: the number beside it carries the meaning. */
+function Weeks({ weeks }: { weeks: number[] }) {
+  const top = Math.max(1, ...weeks)
+  return (
+    <svg className="fq-weeks" viewBox="0 0 64 24" aria-hidden="true" focusable="false">
+      {weeks.map((v, i) => {
+        const h = v ? Math.max(3, Math.round(v / top * 22)) : 1.5
+        return <rect key={i} x={i * 8 + 1} y={24 - h} width="6" height={h} rx="1.5" data-now={i === weeks.length - 1 || undefined} />
+      })}
+    </svg>
+  )
+}
+function Stat({ stat }: { stat: TileStat }) {
+  return (
+    <span className="fq-stat">
+      <span className="fq-stat-n">{stat.value}</span>
+      <span className="fq-stat-l">{stat.label}</span>
+      {stat.weeks && stat.weeks.some(Boolean) && <Weeks weeks={stat.weeks} />}
+      {stat.meter !== undefined && <span className="fq-meter" aria-hidden="true"><i style={{ inlineSize: stat.meter + '%' }} /></span>}
+    </span>
+  )
+}
+const PULSE = [
+  { key: 'streak', label: 'day practice streak', href: '/practices', tone: 'ember' },
+  { key: 'going', label: 'gatherings you’re going to', href: '/events', tone: 'sun' },
+  { key: 'circles', label: 'circles you’re in', href: '/circles', tone: 'sea' },
+  { key: 'unread', label: 'unread messages', href: '/messages', tone: 'sky' },
+] as const
+/** The member's week at a glance, above the apps. Only real numbers; a missing source hides its card. */
+function Pulse({ pulse }: { pulse: HomePulse }) {
+  const cards = PULSE.filter(c => pulse[c.key] !== null)
+  if (!cards.length) return null
+  return (
+    <section className="fq-pulse" aria-label="Your week">
+      {cards.map(c => (
+        <Link key={c.key} prefetch={false} href={c.href} className="fq-pulse-card" data-tone={c.tone}>
+          <span className="fq-pulse-n">{(pulse[c.key] ?? 0).toLocaleString('en-US')}</span>
+          <span className="fq-pulse-l">{c.label}</span>
+        </Link>
+      ))}
+    </section>
+  )
+}
+
+export function AppShelf({ intent, entries, scope, spaces, current, home, embedded = false, showOverviews = false, stats = {}, pulse }: {
   intent?: AppIntent
   entries: Destination[]
   scope: string
@@ -46,6 +94,9 @@ export function AppShelf({ intent, entries, scope, spaces, current, home, embedd
   home: string | null
   embedded?: boolean
   showOverviews?: boolean
+  /** Live counts per tile (personal launcher only). */
+  stats?: TileStats
+  pulse?: HomePulse
 }) {
   const [term, setTerm] = useState('')
   const [filter, setFilter] = useState('All')
@@ -90,12 +141,16 @@ export function AppShelf({ intent, entries, scope, spaces, current, home, embedd
     const workspaces=row.id==='messages' ? links.filter(item=>['Inbox','Sales Flow'].includes(item.label)) : []
     const tools=links.length>1 ? links.filter(item=>!workspaces.includes(item)) : []
     const searching=!!term.trim()
+    const art=artFor(row.id)
+    const stat=stats[row.id]
     return (
-      <article key={row.id} className="fq-tool" data-family={row.section}>
+      <article key={row.id} className="fq-tool" data-family={row.section} data-art={art ? '' : undefined}>
         <Link href={row.href} prefetch={false} className="fq-main">
+          {art && <span className="fq-art"><Illustration id={art} crop /></span>}
           <span className="fq-icon"><Glyph size={22} strokeWidth={1.7} aria-hidden /></span>
           <span className="fq-title">{row.name}<ArrowUpRight size={16} aria-hidden /></span>
           <span className="fq-sub">{row.summary}</span>
+          {stat && <Stat stat={stat} />}
         </Link>
         <button type="button" className="fq-pin" aria-label={(active?'Unpin ':'Pin ')+row.name}
           aria-pressed={active} title={active?'Unpin from this browser':'Pin in this browser'} onClick={()=>update(row.id)}>
@@ -136,6 +191,7 @@ export function AppShelf({ intent, entries, scope, spaces, current, home, embedd
           </Select>
         </label>}
       </div>
+      {pulse && !intent && !term.trim() && filter==='All' && <Pulse pulse={pulse} />}
       {intent && <section className="my-5 border-y border-border py-5" aria-label="Your selected app">
         <h2>{PRODUCTS[intent][0]} · {currentName}</h2>
         {requested ? <>

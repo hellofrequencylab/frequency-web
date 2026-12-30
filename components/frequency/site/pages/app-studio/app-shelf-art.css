@@ -1,0 +1,76 @@
+/* My apps with the /tools app drawings and live stats (LIVE-5099). Tokens only; the drawings carry
+   their own palette from tools/illustration.tsx so an app looks the same everywhere it appears. */
+
+/* --- Your week ---------------------------------------------------------- */
+.fq-studio .fq-pulse{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;margin:1.25rem 0 .25rem}
+.fq-studio .fq-pulse-card{--t:var(--color-primary);position:relative;overflow:hidden;display:flex;flex-direction:column;gap:.2rem;padding:1rem 1.1rem 1.05rem;border-radius:1.25rem;
+  background:radial-gradient(120% 140% at 100% 0,color-mix(in srgb,var(--t) 26%,transparent),transparent 62%),linear-gradient(160deg,color-mix(in srgb,var(--t) 10%,var(--color-surface)),var(--color-surface));
+  border:1px solid color-mix(in srgb,var(--t) 22%,var(--color-border));transition:transform .18s ease,box-shadow .18s ease}
+.fq-studio .fq-pulse-card::after{content:"";position:absolute;inset:auto -1.5rem -2.2rem auto;width:6rem;height:6rem;border-radius:50%;border:10px solid color-mix(in srgb,var(--t) 16%,transparent)}
+.fq-studio .fq-pulse-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px -14px color-mix(in srgb,var(--t) 60%,transparent)}
+.fq-studio .fq-pulse-card[data-tone=ember]{--t:var(--fq-th-ember,var(--color-danger))}
+.fq-studio .fq-pulse-card[data-tone=sun]{--t:var(--fq-sun,var(--color-signal))}
+.fq-studio .fq-pulse-card[data-tone=sea]{--t:var(--fq-th-teal,var(--color-primary))}
+.fq-studio .fq-pulse-card[data-tone=sky]{--t:var(--fq-uv-cyan,var(--color-info))}
+.fq-studio .fq-pulse-n{font-family:var(--font-display,inherit);font-size:2.1rem;line-height:1;font-weight:700;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--color-text)}
+.fq-studio .fq-pulse-l{font-size:.84rem;line-height:1.3;color:var(--color-text-muted);max-width:16ch}
+@container(max-width:40rem){.fq-studio .fq-pulse{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* --- App cards ---------------------------------------------------------- */
+.fq-studio .fq-apps .fq-tool[data-art]{overflow:hidden;background:var(--color-surface);border:1px solid var(--color-border);border-radius:1.4rem;
+  box-shadow:0 1px 2px color-mix(in srgb,var(--color-text) 5%,transparent);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.fq-studio .fq-apps .fq-tool[data-art]:is(:hover,:focus-within){background:var(--color-surface);transform:translateY(-3px);border-color:color-mix(in srgb,var(--tile) 40%,var(--color-border));
+  box-shadow:0 18px 36px -22px color-mix(in srgb,var(--color-text) 45%,transparent)}
+.fq-studio .fq-apps .fq-tool[data-art] .fq-main{padding:0 1.1rem 1.1rem}
+.fq-studio .fq-tool[data-art] .fq-art{display:block;overflow:hidden;color-scheme:light}
+.fq-studio .fq-apps .fq-tool[data-art] .fq-art{block-size:8.25rem;margin:0 -1.1rem;inline-size:calc(100% + 2.2rem)}
+.fq-studio .fq-apps .fq-tool[data-art] .fq-art svg{transition:transform .5s ease}
+.fq-studio .fq-apps .fq-tool[data-art]:hover .fq-art svg{transform:scale(1.04)}
+.fq-studio .fq-apps .fq-tool[data-art] .fq-icon{position:relative;margin:-1.5rem 0 .7rem;width:3rem;height:3rem;background:var(--color-surface);
+  box-shadow:0 0 0 4px var(--color-surface),0 6px 14px -8px color-mix(in srgb,var(--color-text) 40%,transparent)}
+.fq-studio .fq-tool[data-art] :is(.fq-pin,.fq-overview){background:color-mix(in srgb,var(--color-surface) 86%,transparent);backdrop-filter:blur(6px);color:var(--color-text)}
+.fq-studio .fq-apps .fq-tool[data-art] :is(.fq-pin,.fq-overview){top:.6rem;width:38px;height:38px;min-height:38px}
+.fq-studio .fq-apps .fq-tool[data-art] .fq-pin{right:.6rem}
+.fq-studio .fq-apps .fq-tool[data-art] .fq-overview{right:3.2rem}
+
+/* --- Live stat ---------------------------------------------------------- */
+.fq-studio .fq-stat{display:grid;grid-template-columns:auto 1fr auto;align-items:end;column-gap:.55rem;inline-size:100%;margin-top:.9rem;padding-top:.8rem;border-top:1px dashed color-mix(in srgb,var(--tile) 30%,var(--color-border))}
+.fq-studio .fq-stat-n{font-family:var(--font-display,inherit);font-size:1.55rem;line-height:1;font-weight:700;letter-spacing:-.045em;font-variant-numeric:tabular-nums;color:var(--color-text)}
+.fq-studio .fq-stat-l{font-size:.8rem;line-height:1.25;color:var(--color-text-muted);padding-bottom:.12rem}
+.fq-studio .fq-weeks{inline-size:4rem;block-size:1.5rem}
+.fq-studio .fq-weeks rect{fill:color-mix(in srgb,var(--tile) 30%,var(--color-border))}
+.fq-studio .fq-weeks rect[data-now]{fill:color-mix(in srgb,var(--tile) 80%,var(--color-text))}
+.fq-studio .fq-meter{grid-column:1/-1;display:block;block-size:6px;margin-top:.55rem;border-radius:99px;background:color-mix(in srgb,var(--tile) 14%,var(--color-border))}
+.fq-studio .fq-meter i{display:block;block-size:100%;min-inline-size:6px;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--tile) 55%,var(--color-surface)),var(--tile))}
+
+/* --- Built in: drawing as a thumbnail --------------------------------- */
+.fq-studio .fq-builtin .fq-tool[data-art] .fq-icon{display:none}
+.fq-studio .fq-builtin .fq-tool[data-art] .fq-art{position:absolute;inset:.85rem auto auto 0;inline-size:3.1rem;block-size:3.1rem;border-radius:.9rem;
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--color-text) 8%,transparent)}
+.fq-studio .fq-builtin .fq-tool[data-art] .fq-main{padding-left:4.1rem}
+.fq-studio .fq-builtin .fq-stat{margin-top:.45rem;padding-top:0;border:0;grid-template-columns:auto auto auto;justify-content:start}
+.fq-studio .fq-builtin .fq-weeks{margin-left:.4rem}
+.fq-studio .fq-builtin .fq-stat-n{font-size:1.1rem}
+
+/* --- Phones: the drawing becomes a thumbnail beside the name ---------- */
+@container(max-width:32rem){
+  .fq-studio .fq-apps .fq-tool[data-art] .fq-main{padding:1rem 3.25rem 1rem 4.9rem}
+  .fq-studio .fq-apps .fq-tool[data-art] .fq-art{position:absolute;inset:1rem auto auto .9rem;inline-size:3.4rem;block-size:3.4rem;margin:0;border-radius:1rem}
+  .fq-studio .fq-apps .fq-tool[data-art] .fq-icon{display:none}
+  .fq-studio .fq-apps .fq-tool[data-art] :is(.fq-pin,.fq-overview){background:none;backdrop-filter:none}
+  .fq-studio .fq-apps .fq-tool[data-art] .fq-pin{right:.45rem;top:.55rem}
+  .fq-studio .fq-apps .fq-tool[data-art] .fq-overview{right:.45rem;top:3.35rem}
+  .fq-studio .fq-apps .fq-tool[data-art]:is(:hover,:focus-within){transform:none}
+}
+@container(min-width:32.01rem) and (max-width:35rem){
+  .fq-studio .fq-apps .fq-tool[data-art] .fq-main{padding:1rem 6.7rem 1rem 4.9rem}
+  .fq-studio .fq-apps .fq-tool[data-art] .fq-art{position:absolute;inset:1rem auto auto .9rem;inline-size:3.4rem;block-size:3.4rem;margin:0;border-radius:1rem}
+  .fq-studio .fq-apps .fq-tool[data-art] .fq-icon{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .fq-studio :is(.fq-pulse-card,.fq-apps .fq-tool[data-art],.fq-apps .fq-tool[data-art] .fq-art svg){transition:none}
+  .fq-studio .fq-apps .fq-tool[data-art]:hover .fq-art svg{transform:none}
+}
+.fq-studio .fq-apps .fq-grid:has(.fq-tool[data-art]){align-items:stretch}
+.fq-studio .fq-apps .fq-tool[data-art] .fq-sub{margin-bottom:.9rem}
+.fq-studio .fq-apps .fq-tool[data-art] .fq-stat{margin-top:auto}
