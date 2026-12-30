@@ -122,6 +122,9 @@ function readStored(feature: FeatureId): FeatureDraft | null {
 export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, error, preview, next, seed }: Props) {
   const entry = featureEntry(feature)
   const steps = signedIn ? allSteps.filter((s) => !s.save) : allSteps
+  const optionalTimer = feature === 'event' || feature === 'spotlight'
+  const [timed, setTimed] = useState(!optionalTimer)
+  const started = useRef(false)
   const budgetMs = entry.minutes * 60_000
   const [draft, setDraft] = useState<FeatureDraft>(() => ({ ...cleanDraft(feature, {}), ...cleanSeed(feature, seed) }))
   const [step, setStep] = useState(0)
@@ -181,10 +184,10 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
 
   // The clock ticks only while it runs.
   useEffect(() => {
-    if (!clock.startedAt || clock.endedAt) return
+    if (!timed || !clock.startedAt || clock.endedAt) return
     const t = window.setInterval(() => setNow(wallClock()), 500)
     return () => window.clearInterval(t)
-  }, [clock.startedAt, clock.endedAt])
+  }, [timed, clock.startedAt, clock.endedAt])
 
   const view = clockView(clock, now, budgetMs)
   const current = steps[step]
@@ -226,8 +229,9 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
 
   const edit = (key: string, value: string) => {
     if (clock.startedAt === null) {
-      setClock(startClock(feature))
-      signal('featurebuilder.started')
+      if (timed) setClock(startClock(feature))
+      if (!started.current) signal('featurebuilder.started')
+      started.current = true
     }
     setNow(wallClock())
     setDraft((d) => {
@@ -256,6 +260,7 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
     // A typed value its field's shape refuses ("1" for Where) stops here with a line to fix it, not at the finish.
     const clean = cleanDraft(feature, draft)
     const refused = current ? fieldsOf(current).find((k) => (draft[k] ?? '').trim() && !clean[k]) : undefined
+    if (refused === 'capacity') { setNote('Enter a whole number from 1 to 100,000 or leave the limit blank.'); return }
     if (refused) { setNote(refused === 'place' ? 'Pick a place from the list, type an address, or choose Online.' : 'Check that field and try again.'); return }
     // Once saved, each step keeps the server copy current, so a reminder link opens what they last typed.
     if (savedTo && !signedIn) void keepDraft(savedTo).catch(() => null)
@@ -323,7 +328,7 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
     setPhase('sent')
   })
 
-  const elapsed = view.elapsedMs
+  const elapsed = timed ? view.elapsedMs : 0
   const under = elapsed > 0 && elapsed <= budgetMs
   return (
     <section id="get-started" className="cs-hero fb-hero" aria-labelledby="fb-h1" data-feature={feature} data-phase={phase}>
@@ -336,14 +341,21 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
         <header className="fb-head">
           <div className="fb-head-row">
             <span className="fb-kicker"><FqIcon name={entry.icon} size={14} />{entry.name}<b>{feature === 'spotlight' ? 'Free' : postsEvents(feature) ? POST_EVENT_COST : newSpacePlanLine()}</b></span>
-            <div className={`fb-clock fb-clock-${view.state}`} role="timer" aria-live="off" aria-label={view.aria}>
+            {optionalTimer && phase === 'build' && (
+              <button type="button" className="cs-later" disabled={now === 0} aria-pressed={timed} onClick={() => {
+                if (!timed && started.current && !clock.startedAt) setClock(startClock(feature))
+                setNow(wallClock())
+                setTimed(!timed)
+              }}>{timed ? 'Hide timer' : 'Show optional timer'}</button>
+            )}
+            {timed && <div className={`fb-clock fb-clock-${view.state}`} role="timer" aria-live="off" aria-label={view.aria}>
               <svg viewBox="0 0 36 36" className="fb-ring" aria-hidden="true">
                 <circle cx="18" cy="18" r="15.5" className="fb-ring-bg" />
                 <circle cx="18" cy="18" r="15.5" className="fb-ring-fg" style={{ strokeDashoffset: `${(1 - view.used) * 97.4}` }} />
               </svg>
               <span className="fb-clock-t">{view.state === 'ready' ? `Beat ${formatClock(budgetMs)}` : view.label}</span>
               <span className="fb-clock-k">{view.caption}</span>
-            </div>
+            </div>}
             {copy.saveLine && !signedIn && phase !== 'done' ? <span className="fb-save-pill"><FqIcon name="check" size={12} />{copy.saveLine}</span> : null}
           </div>
           <h1 id="fb-h1" className="cs-h1 fb-h1">
@@ -400,6 +412,11 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
                     {current.save ? (pending ? 'Saving...' : 'Save and keep going') : step < steps.length - 1 ? 'Next' : 'Almost there'} <FqIcon name="arrow" />
                   </button>
                 </div>
+                {feature === 'event' && current.save && !signedIn && (
+                  <button type="button" className="fb-later-link" disabled={pending} onClick={advance}>
+                    Continue without emailing a draft
+                  </button>
+                )}
                 {!signedIn && steps.some((x) => x.save) ? (
                   savedTo ? (
                     <p className="fb-saved" role="status"><FqIcon name="check" size={14} />Draft saved to <b>{savedTo}</b>. Post it now or come back any time.</p>
@@ -453,7 +470,7 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
                 <div className="cs-card-head">
                   <span className="cs-card-eyebrow">Check your inbox</span>
                   <h2 className="cs-card-h">One tap and it&apos;s <em>{entry.doneWord === 'live' ? 'live' : 'saved'}.</em></h2>
-                  <p className="cs-fine">We sent a link to <b>{email}</b>. Open it on any device and your {entry.made} {entry.doneWord === 'live' ? 'goes live' : 'is saved'}. The clock has stopped, so take your time.</p>
+                  <p className="cs-fine">We sent a link to <b>{email}</b>. Open it on any device and your {entry.made} {entry.doneWord === 'live' ? 'goes live' : 'is saved'}. {timed ? 'The clock has stopped, so take your time.' : 'Take your time.'}</p>
                 </div>
                 <button type="button" className="cs-later" onClick={() => setPhase('claim')}>Use a different email</button>
               </div>
@@ -490,7 +507,9 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
 
         <div className="fb-preview" aria-label={`Preview of your ${entry.made}`}>
           <div className="fb-glow" aria-hidden="true" />
+          {feature === 'spotlight' && <p className="cs-fine">Publishing as your personal profile. Your Space website stays separate.</p>}
           {preview(draft)}
+          {feature === 'event' && cleanDraft(feature, draft).capacity && <p className="cs-fine">Guest limit of {draft.capacity}</p>}
           <span className="fb-draft-badge"><span className="cs-dot" />{phase === 'done' ? 'Live' : savedTo ? 'Draft saved. Only you can see it' : 'Draft, only you can see this'}</span>
         </div>
       </div>
