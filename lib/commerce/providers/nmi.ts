@@ -15,6 +15,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 export const COLLECTJS_SRC = 'https://secure.nmi.com/token/Collect.js'
 
 const TRANSACT = 'https://secure.nmi.com/api/transact.php'
+const QUERY = 'https://secure.nmi.com/api/query.php'
 const TIMEOUT_MS = 20_000
 
 type SaleResult =
@@ -128,4 +129,53 @@ export function parseSaleEvent(raw: unknown): { transactionId: string; orderId: 
   const amount = Number(action.amount ?? b.requested_amount)
   if (!txn || !orderId) return null
   return { transactionId: txn, orderId, amountCents: Number.isFinite(amount) ? Math.round(amount * 100) : null }
+}
+
+/** One sale as NMI's Query API reports it (LIVE-4994): its condition and every action taken on it. */
+export interface NmiTransaction {
+  transactionId: string
+  orderId: string
+  /** pending, pendingsettlement, in_progress, abandoned, failed, canceled, complete, unknown */
+  condition: string
+  actions: { type: string; success: boolean; amountCents: number | null }[]
+}
+
+function tag(xml: string, name: string): string {
+  const m = xml.match(new RegExp(`<${name}>([^<]*)</${name}>`))
+  return (m?.[1] ?? '').trim()
+}
+
+/**
+ * Ask NMI what it holds for one order id or one transaction id (POST /api/query.php). Null = no answer we
+ * can trust (network, 5xx, an error body): the caller changes nothing. An empty list = NMI has none.
+ */
+export async function queryNmi(securityKey: string, by: { orderId: string } | { transactionId: string }): Promise<NmiTransaction[] | null> {
+  const fields: Record<string, string> = { security_key: securityKey }
+  if ('orderId' in by) fields.order_id = by.orderId
+  else if (/^\d{4,40}$/.test(by.transactionId)) fields.transaction_id = by.transactionId
+  else return null
+  try {
+    const res = await fetch(QUERY, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(fields).toString(),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      cache: 'no-store',
+    })
+    if (!res.ok) return null
+    const xml = await res.text()
+    if (!xml.includes('<nm_response')) return null
+    if (/<error_response>/.test(xml)) return null
+    return (xml.match(/<transaction>[\s\S]*?<\/transaction>/g) ?? []).map((t) => ({
+      transactionId: tag(t, 'transaction_id'),
+      orderId: tag(t, 'order_id'),
+      condition: tag(t, 'condition').toLowerCase(),
+      actions: (t.match(/<action>[\s\S]*?<\/action>/g) ?? []).map((a) => {
+        const amount = Number(tag(a, 'amount'))
+        return { type: tag(a, 'action_type').toLowerCase(), success: tag(a, 'success') === '1', amountCents: Number.isFinite(amount) && tag(a, 'amount') ? Math.round(amount * 100) : null }
+      }),
+    }))
+  } catch {
+    return null
+  }
 }

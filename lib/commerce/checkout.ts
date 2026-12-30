@@ -1507,12 +1507,22 @@ export async function recordOffStripeRefund(orderId: string, provider: 'nmi' | '
       .eq('id', orderId).eq('payment_provider', provider).eq('status', 'refunded')
     if (error) throw new Error(`[commerce] off-Stripe refunded replay read failed: ${error.message}`)
     for (const row of (data ?? []) as RefundedOrderRow[]) await unwindFullCommerceRefund(row, null)
+    await markRefundUnwound(orderId)
     return
   }
   for (const row of rows) {
     await unwindFullCommerceRefund(row, null)
     await notifyOrderRefund(row.id)
   }
+  await markRefundUnwound(orderId)
+}
+
+/** The unwind finished: the half-hourly match (LIVE-4994) stops replaying this order. Merged onto the row as it is now. */
+async function markRefundUnwound(orderId: string): Promise<void> {
+  const { data } = await db().from('commerce_orders').select('metadata').eq('id', orderId).maybeSingle()
+  const meta = ((data as { metadata?: Record<string, unknown> | null } | null)?.metadata ?? {}) as Record<string, unknown>
+  if (meta.refund_unwound === true) return
+  await db().from('commerce_orders').update({ metadata: { ...meta, refund_unwound: true } }).eq('id', orderId).eq('status', 'refunded')
 }
 
 /** The refund stamp may commit just before a ledger or booking outage. Repair

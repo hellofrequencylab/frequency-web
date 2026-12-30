@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { parseSaleEvent, refundCardSale, saleWithToken, verifyNmiSignature } from './nmi'
+import { parseSaleEvent, queryNmi, refundCardSale, saleWithToken, verifyNmiSignature } from './nmi'
 
 const sign = (key: string, nonce: string, body: string) =>
   `t=${nonce},s=${createHmac('sha256', key).update(`${nonce}.${body}`).digest('hex')}`
@@ -82,5 +82,17 @@ describe('NMI refund (LIVE-4986)', () => {
     vi.stubGlobal('fetch', fetchMock)
     expect(await refundCardSale('sk', '123456', 4200)).toEqual({ kind: 'unknown' })
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('queryNmi (LIVE-4994)', () => {
+  it('reads each transaction, its condition and its actions', async () => {
+    const xml = '<?xml version="1.0"?><nm_response><transaction><transaction_id>123456</transaction_id><order_id>o-1</order_id><condition>complete</condition><action><amount>42.00</amount><action_type>sale</action_type><success>1</success></action><action><amount>42.00</amount><action_type>refund</action_type><success>1</success></action></transaction></nm_response>'
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(xml, { status: 200 }))
+    const list = await queryNmi('sk', { orderId: 'o-1' })
+    expect(list).toEqual([{ transactionId: '123456', orderId: 'o-1', condition: 'complete', actions: [{ type: 'sale', success: true, amountCents: 4200 }, { type: 'refund', success: true, amountCents: 4200 }] }])
+    spy.mockResolvedValue(new Response('oops', { status: 502 }))
+    expect(await queryNmi('sk', { orderId: 'o-1' })).toBeNull()
+    spy.mockRestore()
   })
 })

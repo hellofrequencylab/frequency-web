@@ -85,7 +85,7 @@ The row then shows **Connected** and the last four characters of the key. **Disc
 
 #### How a buyer pays by card
 
-Once NMI is connected, buyers of a health product see card fields on the payment page, after the shipping address. The card fields come from NMI itself, so the card number never reaches Frequency. Pressing **Pay by card** charges the exact total on your NMI account, and the order moves to paid right away, with the usual receipts and stock change. A declined card charges nothing, and the buyer can try another card. If the answer from NMI is ever lost on the way back, the webhook you added in NMI settles the order a moment later, so a charged card is never left with an unpaid order.
+Once NMI is connected, buyers of a health product see card fields on the payment page, after the shipping address. The card fields come from NMI itself, so the card number never reaches Frequency. Pressing **Pay by card** charges the exact total on your NMI account, and the order moves to paid right away, with the usual receipts and stock change. A declined card charges nothing, and the buyer can try another card. If the answer from NMI is ever lost on the way back, the webhook you added in NMI settles the order a moment later, so a charged card is never left with an unpaid order. Frequency also checks with NMI every half hour: a payment NMI approved is finished, and one NMI never charged is let go, so the buyer can pay again.
 
 #### How a buyer pays with Bitcoin
 
@@ -93,7 +93,7 @@ Mark a product as a health product and, once OpenNode is connected, buyers see *
 
 #### Refunding a health product order
 
-Press **Refund** on the order in your Orders tab. A card order goes back in full from your own NMI account, the same day or later. If Frequency cannot get a clear answer from NMI, it says so: check the sale in NMI before you press Refund again, so the buyer is never refunded twice. A Bitcoin order is refunded from your OpenNode account, to an address the buyer gives you, because Frequency cannot send Bitcoin back for you yet.
+Press **Refund** on the order in your Orders tab. A card order goes back in full from your own NMI account, the same day or later. If Frequency cannot get a clear answer from NMI, it says so: check the sale in NMI before you press Refund again, so the buyer is never refunded twice. Within about an hour Frequency checks with NMI or PayPal itself and finishes the order either way. If a buyer pays for the last item a moment after someone else, Frequency refunds the later card or PayPal payment in full on its own. A Bitcoin order is refunded from your OpenNode account, to an address the buyer gives you, because Frequency cannot send Bitcoin back for you yet.
 
 ## Read your rate
 
