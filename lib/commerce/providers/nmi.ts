@@ -150,7 +150,7 @@ function tag(xml: string, name: string): string {
  * can trust (network, 5xx, an error body): the caller changes nothing. An empty list = NMI has none.
  */
 export async function queryNmi(securityKey: string, by: { orderId: string } | { transactionId: string }): Promise<NmiTransaction[] | null> {
-  const fields: Record<string, string> = { security_key: securityKey }
+  const fields: Record<string, string> = { security_key: securityKey, report_type: 'transaction' }
   if ('orderId' in by) fields.order_id = by.orderId
   else if (/^\d{4,40}$/.test(by.transactionId)) fields.transaction_id = by.transactionId
   else return null

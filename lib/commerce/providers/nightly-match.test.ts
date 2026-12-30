@@ -26,7 +26,7 @@ vi.mock('@/lib/supabase/admin', () => ({
         writing = true
         return q
       }
-      q.maybeSingle = async () => ({ data: { metadata: {} }, error: null })
+      q.maybeSingle = async () => ({ data: { metadata: { gateway_refund: { state: 'sending' } } }, error: null })
       q.then = (r: (x: unknown) => void) => r(writing ? { data: [{ id: ORDER }], error: null } : { data: H.reads.shift() ?? [], error: null })
       return q
     },

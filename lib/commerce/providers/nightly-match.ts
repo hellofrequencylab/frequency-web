@@ -96,8 +96,12 @@ async function rows(q: PromiseLike<{ data: unknown; error: { message: string } |
 
 /** Merge one gateway_refund change onto the row as it is now, only while the marker still reads `from`. */
 async function moveMarker(id: string, from: string, to: string | null): Promise<boolean> {
-  const { data: now } = await db().from('commerce_orders').select('metadata').eq('id', id).maybeSingle()
-  const meta = { ...(((now as { metadata?: Record<string, unknown> | null } | null)?.metadata) ?? {}) }
+  // Fail closed: never write a marker over metadata we could not read.
+  const { data: now, error: readError } = await db().from('commerce_orders').select('metadata').eq('id', id).maybeSingle()
+  if (readError || !now) return false
+  const current = (now as { metadata?: Record<string, unknown> | null }).metadata ?? {}
+  if ((current.gateway_refund as { state?: unknown } | undefined)?.state !== from) return false
+  const meta = { ...current }
   if (to) meta.gateway_refund = { state: to, at: new Date().toISOString(), by: 'match' }
   else delete meta.gateway_refund
   const { data, error } = await db().from('commerce_orders').update({ metadata: meta }).eq('id', id).eq('metadata->gateway_refund->>state', from).select('id')

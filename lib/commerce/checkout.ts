@@ -1519,8 +1519,10 @@ export async function recordOffStripeRefund(orderId: string, provider: 'nmi' | '
 
 /** The unwind finished: the half-hourly match (LIVE-4994) stops replaying this order. Merged onto the row as it is now. */
 async function markRefundUnwound(orderId: string): Promise<void> {
-  const { data } = await db().from('commerce_orders').select('metadata').eq('id', orderId).maybeSingle()
-  const meta = ((data as { metadata?: Record<string, unknown> | null } | null)?.metadata ?? {}) as Record<string, unknown>
+  const { data, error } = await db().from('commerce_orders').select('metadata').eq('id', orderId).maybeSingle()
+  // Fail closed: an unread row is left unmarked, and the match replays the (idempotent) unwind next pass.
+  if (error || !data) return
+  const meta = ((data as { metadata?: Record<string, unknown> | null }).metadata ?? {}) as Record<string, unknown>
   if (meta.refund_unwound === true) return
   await db().from('commerce_orders').update({ metadata: { ...meta, refund_unwound: true } }).eq('id', orderId).eq('status', 'refunded')
 }
