@@ -26,7 +26,7 @@ function selectCompiler(args, source) {
   if (!supportsCompilerStartup() || !Array.isArray(args) ||
       typeof args[0] !== 'string' || !/^scripts\/(?:[\w-]+\/)*[\w.-]+\.mjs$/.test(args[0]) ||
       !args.slice(1).every(arg => typeof arg === 'string' && /^[\w./=-]+$/.test(arg)) ||
-      typeof source !== 'string' || !/['"](?:typescript|jsdom)['"]/.test(source) ||
+      typeof source !== 'string' || !/['"](?:typescript|jsdom|\.\.\/lib\/probe-module\.mjs)['"]/.test(source) ||
       /\b(?:child_process|worker_threads|execArgv|fork|cluster)\b/.test(source) ||
       /--(?:import|(?:experimental-)?loader|preserve-symlinks)\b/.test(process.env.NODE_OPTIONS ?? '')) return args
   try {
@@ -42,6 +42,20 @@ function selectCompiler(args, source) {
       return ['--import', './scripts/lib/dom-startup.mjs', ...args]
     }
     const imports = tree.body.filter(item => item.source?.value === 'typescript')
+    // Only static named imports from the direct probe directory. Leave
+    // custom loaders, dynamic imports and other helper graphs with Node.
+    if (!imports.length && /^scripts\/probes\/[\w-]+\.mjs$/.test(args[0]) &&
+        !/\b(?:(?:import|require)\s*(?:\(|\/)|registerHooks\b)/.test(source)) {
+      const helpers = tree.body.filter(node => node.source?.value === '../lib/probe-module.mjs')
+      const entry = helpers[0]
+      if (helpers.length === 1 && entry.type === 'ImportDeclaration' &&
+          entry.specifiers.length && entry.specifiers.every(item => item.type === 'ImportSpecifier' &&
+            ['loadProbeModule', 'loadPureProbeExport'].includes(item.imported.name)) &&
+          tree.body.every(node => !node.source || node === entry ||
+            ['node:assert/strict', 'node:crypto', 'node:fs', 'node:path', 'node:url'].includes(node.source.value))) {
+        return ['--import', './scripts/lib/compiler-startup.mjs', ...args]
+      }
+    }
     // Only plain, direct CommonJS builder loaders using the same isolated TS
     // transform. Never reinterpret a dynamic import or an arbitrary require.
     if (!imports.length && /^scripts\/probes\/builder\/[\w-]+\.mjs$/.test(args[0]) &&

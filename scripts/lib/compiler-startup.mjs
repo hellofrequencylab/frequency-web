@@ -10,6 +10,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readFileSync, realpathSync } from 'node:fs'
 
 const bundleHash = '569177652966bd528c319171c7dd22860dbf72bde116cbc4f644f1d02bb12e39'
+const helperUrl = new URL('./probe-module.mjs', import.meta.url).href
+const helperHash = 'ebddba972f7045bd016aa56bc39e8225721d09c008c09cf45e6061535c6e1e82'
 const namespaceHash = '028c453fdc5379425ba414c85137ab057b010f6617ec62c4fea94e6f781b5122'
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 
@@ -38,11 +40,14 @@ function install() {
     entry = pathToFileURL(realpathSync(process.argv[1])).href
     compiler = import.meta.resolve('typescript')
   } catch { return }
-  let selected = false
+  let selected = false, helperRequested = false, verifiedHelper = false
   const hook = registerHooks({
     resolve(specifier, context, next) {
       const result = next(specifier, context)
-      if (specifier === 'typescript' && result.url === compiler && context.parentURL === entry && context.conditions?.includes('import')) {
+      if (specifier === '../lib/probe-module.mjs' && context.parentURL === entry && result.url === helperUrl &&
+          context.conditions?.includes('import')) helperRequested = true
+      const knownParent = context.parentURL === entry || (verifiedHelper && context.parentURL === helperUrl)
+      if (specifier === 'typescript' && result.url === compiler && knownParent && context.conditions?.includes('import')) {
         selected = true
         // An untyped .js package otherwise incurs a full syntax-detection
         // pass over the compiler before Node loads it again as CommonJS.
@@ -56,6 +61,11 @@ function install() {
     },
     load(url, context, next) {
       const result = next(url, context)
+      if (helperRequested && url === helperUrl) {
+        // Keep the ordinary loader when the repository helper changes.
+        verifiedHelper = result.format === 'module' && !!result.source && digest(result.source) === helperHash
+        return result
+      }
       if (url !== compiler) return result
       // A synchronous createRequire() can use a package.json base. Verify
       // the exact installed bundle before binding at the end of evaluation.
