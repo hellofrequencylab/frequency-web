@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5072",
+  "title": "Exercise membership at two Network locations and after a detach",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/collective/shared-membership.test.ts",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Cover a Network plan with two locations, a waitlist, ownership changes and immediate loss of access.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "shares one Network membership",
+    "paths": [
+      "lib/collective/shared-membership.test.ts"
+    ],
+    "note": "Run the shared membership store tests against local fixtures."
+  },
+  "closed": "2026-12-29"
+}

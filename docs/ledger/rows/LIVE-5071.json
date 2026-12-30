@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5071",
+  "title": "Keep Housing filters through property changes and test free classified posts",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/members/marketplace/marketplace-body.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Switching between rooms and houses lost rent, date and amenity limits. Keep the active filters when changing type and reset form controls after navigation.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "for \\(const amenity of filters.amenities\\)",
+    "paths": [
+      "components/frequency/members/marketplace/marketplace-body.tsx"
+    ],
+    "note": "Exercise the rendered links and the offer, lend and free post actions with a test database adapter."
+  },
+  "closed": "2026-12-29"
+}

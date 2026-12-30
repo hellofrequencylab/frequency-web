@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5064",
+  "title": "Test Airwaves pause and resume across player remounts",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/airwaves/player/link-recovery.test.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Verify progress after unmount and suppress the resume prompt once the listener finishes.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "stores a pause",
+    "paths": [
+      "components/airwaves/player/link-recovery.test.tsx"
+    ],
+    "note": "Simulated audio resumes at 95 seconds, then clears progress one second before completion."
+  },
+  "closed": "2026-12-29"
+}

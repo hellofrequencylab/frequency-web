@@ -37,6 +37,10 @@ it.runIf(Boolean(process.env.PGFIX_DIR))('rechecks actual private delivery, buye
     const decide=(id=buyer.id,key:string|null=null)=>recordingAccessDecision({viewerProfileId:id,spaceId:space,recordingId:recording,price:{mode:'fixed',amountCents:500},requiredEntitlement:key})
     expect((await decide()).allowed).toBe(false)
     await db.sql(`insert into airwaves_access_rules(recording_id,product_id,valid_from) values ('${recording}','${product}',now()-interval '1 day')`)
+    // A binding alone cannot authorize a sale while the bucket is still public.
+    expect((await decide()).allowed).toBe(false)
+    await db.migration('recordings_media_is_private')
+    await db.migration('recordings_media_is_private')
     expect((await decide(owner.id)).allowed).toBe(false)
     const pass=await decide()
     expect(pass).toEqual({allowed:true,expiresAt:null,privatePath:'demo.mp3'})

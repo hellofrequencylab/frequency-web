@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5070",
+  "title": "Require the same verified NFC readback in all QR admin panels",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/qr/nfc-writer.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "All four QR administration tools now wait for explicit overwrite approval and a matching tap. Switching targets invalidates stale confirmation.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "CheckinNfcWriter",
+    "paths": [
+      "app/(main)/admin/qr/nfc-writer.tsx"
+    ],
+    "note": "Test three kinds of destination, including a signed check-in link. Confirm no write on the first press, reject unmarked links and require a fresh read on change."
+  },
+  "closed": "2026-12-29"
+}

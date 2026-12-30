@@ -416,7 +416,7 @@ export default async function ChannelPage({
   ) : isProgramChannel ? (
     // Every published Circle running the Program is a Chapter, and nobody closes it to new ones
     // (ADR-2041). Only a paused Program refuses, and a paused Program's page is not shown at all.
-    <StartChapterButton channelId={channel.id} label="Start the first Chapter" canCreate={canStartCircle} />
+    <StartChapterButton channelId={channel.id} viewerProfileId={myProfileId} label="Start the first Chapter" canCreate={canStartCircle} />
   ) : (
     <NewCircleCompose
       topicalChannelId={channel.id}
@@ -516,6 +516,7 @@ export default async function ChannelPage({
                     // to new Chapters (ADR-2041).
                     <StartChapterButton
                       channelId={channel.id}
+                      viewerProfileId={myProfileId}
                       className={`${HERO_ACTION_CLASS} whitespace-nowrap`}
                       canCreate={canStartCircle}
                     />

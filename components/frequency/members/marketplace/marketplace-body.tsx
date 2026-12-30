@@ -432,10 +432,21 @@ export function FqHousingBody({
       corner: <SaveListingButton listingId={h.id} initialSaved={saved.has(h.id)} signedIn market />,
     }
   })
-  const typeHref = (slug?: string) => (slug ? `/housing?type=${slug}` : '/housing')
+  // Switch only the property type. A new search starts on page one.
+  const typeHref = (slug?: string) => {
+    const query = new URLSearchParams()
+    if (slug) query.set('type', slug)
+    for (const key of ['kind', 'min', 'max', 'beds', 'by'] as const) {
+      if (filters[key]) query.set(key, filters[key])
+    }
+    if (filters.pets) query.set('pets', '1')
+    if (filters.furnished) query.set('furnished', '1')
+    for (const amenity of filters.amenities) query.append('amenity', amenity)
+    return query.size ? `/housing?${query}` : '/housing'
+  }
   const chips = (
     <nav className="mk-chips" aria-label="Property type">
-      <Link href="/housing" className={!selectedType && !savedOnly ? 'chip on' : 'chip'} aria-current={!selectedType && !savedOnly ? 'page' : undefined}>
+      <Link href={typeHref()} className={!selectedType && !savedOnly ? 'chip on' : 'chip'} aria-current={!selectedType && !savedOnly ? 'page' : undefined}>
         All
       </Link>
       {PROPERTY_TYPES.map((t) => (
@@ -469,7 +480,7 @@ export function FqHousingBody({
       />
       <FqAreaTip area="housing" />
 
-      {!savedOnly && <HousingFilters values={filters} kinds={HOUSING_KINDS.map(({ key, label }) => ({ key, label }))} active={hasFacets} />}
+      {!savedOnly && <HousingFilters key={typeHref(selectedType)} values={filters} kinds={HOUSING_KINDS.map(({ key, label }) => ({ key, label }))} active={hasFacets} />}
 
       {items.length === 0 ? (
         <>

@@ -29,7 +29,8 @@ it.runIf(Boolean(process.env.PGFIX_DIR))(
       await w.db.sql(`
       create table stripe_webhook_events(event_id text primary key,type text);
       grant insert,select,delete on stripe_webhook_events to service_role;
-      alter table commerce_orders add column stripe_checkout_session_id text;
+      alter table commerce_orders add column stripe_checkout_session_id text,
+        add column owner_space_id uuid, add column metadata jsonb default '{}'::jsonb;
       insert into commerce_orders(id,status,stripe_checkout_session_id)
         values ('${pending}','pending','cs_expiring'),('${paid}','paid','cs_paid');
       insert into space_bookings (space_id,member_profile_id,order_id,status,starts_at,ends_at)

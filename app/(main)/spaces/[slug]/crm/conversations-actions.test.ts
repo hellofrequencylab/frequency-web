@@ -11,7 +11,11 @@ const appendConversationMessage = vi.fn()
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/lib/auth', () => ({ getCallerProfile: async () => ({ id: operator.id, webRole: null }) }))
-vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }))
+// The Space reply now requires a successful history read before it queues anything.
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: () => ({
+  select() { return this }, eq() { return this }, order() { return this },
+  limit: async () => ({ data: [], error: null }),
+}) }) }))
 vi.mock('@/lib/spaces/store', () => ({
   getVisibleSpaceBySlug: async (slug: string) => ({ id: slug === 'west' ? 'space-2' : 'space-1', status: 'active', type: 'business', name: 'Riverside', brandName: 'Riverside Makers', ownerProfileId: 'owner-1' }),
 }))
