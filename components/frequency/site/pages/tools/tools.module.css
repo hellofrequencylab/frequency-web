@@ -212,13 +212,13 @@
   padding: 1.25rem;
   margin-top: 0.75rem;
   border-radius: 1rem;
-  color: #182342;
-  background: #ccf4fb;
-  background-image: radial-gradient(#1e204024 1px, transparent 1px);
+  color: var(--fq-text-strong);
+  background: color-mix(in srgb, var(--fq-uv-cyan) 21%, var(--fq-bg-canvas));
+  background-image: radial-gradient(color-mix(in srgb, var(--fq-text-strong) 14%, transparent) 1px, transparent 1px);
   background-size: 15px 15px;
 }
 .workspace .tree h2 {
-  color: #182342;
+  color: var(--fq-text-strong);
   font-size: 1.35rem;
   margin: 0 0 0.75rem;
 }
@@ -235,7 +235,7 @@
   line-height: 1.25;
   font-weight: 600;
   padding: 0.25rem 0.6rem;
-  background: #fffdf4;
+  background: var(--fq-surface-card);
   border: 1.5px solid;
   border-radius: 0.62rem;
 }
@@ -248,7 +248,7 @@
   border-top: 2px solid;
 }
 .workspace .tree li:first-child {
-  background: #ccf692;
+  background: color-mix(in srgb, var(--fq-uv-lime) 32%, var(--fq-surface-card));
 }
 .print {
   border-radius: 1rem;
