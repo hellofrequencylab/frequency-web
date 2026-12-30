@@ -214,7 +214,7 @@ export function StarterPlan({ app }: { app: StarterAppId }) {
               }}
             />
           </Field>
-          <input id={`starter-hp-${app}`} name="company" tabIndex={-1} autoComplete="off" aria-hidden className={css.planTrap} />
+          <Input type="text" id={`starter-hp-${app}`} name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" className={css.planTrap} />
           <BotCheck onToken={setToken} />
           <button type="button" className="btn hot" onClick={send} disabled={pending}>
             {pending ? 'Sending' : 'Send my plan'} <Mail size={17} aria-hidden />
