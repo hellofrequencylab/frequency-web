@@ -85,7 +85,7 @@ export function StartASeriesStudio({ signedIn, done, error, next }: { signedIn: 
         headline: START_SERIES_H1.replace(/ in 4 minutes\.$/, ''),
         sub: START_SERIES_SUB,
         publishLabel: 'Start my series',
-        claimLine: 'Sign in with Google or your email and your series goes live straight away.',
+        claimLine: 'Sign in to review your series before publishing.',
       }}
       signedIn={signedIn}
       done={done}

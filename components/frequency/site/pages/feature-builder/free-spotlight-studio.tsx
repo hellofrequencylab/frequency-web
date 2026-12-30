@@ -53,7 +53,7 @@ export function FreeSpotlightStudio({ signedIn, done, error, next, seedName, see
         headline: FREE_SPOTLIGHT_H1.replace(/ in 3 minutes\.$/, ''),
         sub: FREE_SPOTLIGHT_SUB,
         publishLabel: 'Publish my Spotlight',
-        claimLine: 'Sign in with Google or your email and your Spotlight goes live straight away. Free, no card.',
+        claimLine: 'Sign in to review your Spotlight before publishing. Free, no card.',
       }}
       signedIn={signedIn}
       done={done}

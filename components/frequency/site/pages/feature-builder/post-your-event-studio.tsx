@@ -73,7 +73,7 @@ export function PostYourEventStudio({ signedIn, done, error, next, seed }: { sig
         headline: POST_EVENT_H1.replace(/ in 3 minutes\.$/, ''),
         sub: POST_EVENT_SUB,
         publishLabel: 'Post my event',
-        claimLine: 'Sign in with Google or your email and your event goes live straight away.',
+        claimLine: 'Sign in to review your event before publishing.',
         saveLine: 'Save a draft, post later',
         altDoor: { lead: 'Running classes, sessions or a weekly circle?', label: 'Make a Space for all of it', href: '/create-a-space' },
       }}

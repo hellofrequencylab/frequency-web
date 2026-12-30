@@ -16,7 +16,7 @@ import type { FeatureDraft } from '@/lib/feature-builder/draft'
 const FAQ: readonly FaqItem[] = [
   { q: 'What is a Spotlight?', a: 'Your own page on Frequency: your name, one line about what you do and the links that matter. Share one address instead of five.' },
   { q: 'Do I need a business?', a: 'No. A Spotlight is for you as a person. If you run classes, sessions or circles later, add a Space and it gets its own Spotlight too.' },
-  { q: 'What happens when I finish?', a: 'You sign in with Google or your email, and your Spotlight goes live at frequencylocal.com/spotlight/your-handle.' },
+  { q: 'What happens when I finish?', a: 'Sign in and confirm your personal profile before publishing at frequencylocal.com/spotlight/your-handle.' },
   { q: 'Can I come back later?', a: 'Yes. What you type stays in this browser until you finish, so you can close the tab and pick it up again.' },
 ]
 

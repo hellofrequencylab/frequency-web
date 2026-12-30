@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-4997",
+  "title": "Review personal Spotlight and event publishing identities before writing",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/feature-builder/publication.ts",
+    "ref": "Frequency Apps audit 2026-12-29, pages 19–20"
+  },
+  "detail": "Review public posting after sign-in, guard account changes, require a current event host, and verify the published personal Spotlight before offering its link. Leave private drafts, permissions and existing public URLs in place.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "selectEventHost\\(await listOwnedSpaces\\(profileId\\), publishAs\\)",
+    "paths": [
+      "lib/feature-builder/apply.ts"
+    ],
+    "note": "Require a fresh owner lookup at the write boundary. Run lib/feature-builder/publication.test.ts for account switches, guest handoff, revoked hosts, series and profile readback."
+  },
+  "closed": "2026-12-29"
+}
