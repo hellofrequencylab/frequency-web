@@ -84,18 +84,17 @@ export function TimePlanner({ book }: { book: boolean }) {
     setPending(true)
     setError('')
     try {
-      const { renderCalendar, buildVevent } = await import('@/lib/events/ics')
-      const data = renderCalendar({
-        vevents: [
-          buildVevent({
-            uid: crypto.randomUUID() + '@preview.frequencylocal.com',
-            summary: '[Draft] ' + name.trim(),
-            start: new Date(ms),
-            end: new Date(ms + 60000 * duration),
-            description: 'Personal planning copy. No reservation or invitation has been made.',
-          }),
-        ],
+      const { buildVevent } = await import('@/lib/events/ics-fields')
+      const event = buildVevent({
+        uid: crypto.randomUUID(),
+        summary: '[Draft] ' + name.trim(),
+        start: new Date(ms),
+        end: new Date(ms + 60000 * duration),
+        tentative: true,
+        description: 'Personal planning copy. No reservation or invitation has been made.',
       })
+      const data = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Frequency//Planner//EN',
+        ...event, 'END:VCALENDAR', ''].join('\r\n')
       const a = document.createElement('a')
       a.href = URL.createObjectURL(new Blob([data], { type: 'text/calendar;charset=utf-8' }))
       a.download = 'frequency-draft.ics'
