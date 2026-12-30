@@ -1,6 +1,7 @@
 import 'server-only'
 import { createHash } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { stripe } from '@/lib/billing/stripe'
 import { envFlag } from '@/lib/env/string'
@@ -100,6 +101,22 @@ async function readBatch(key: string): Promise<FeeRow[]> {
   return (data ?? []) as FeeRow[]
 }
 
+type InvoiceLike = { id?: string; status?: string | null; total?: number; due_date?: number | null; metadata?: Record<string, string> | null }
+
+/** Walk every page of a customer's invoices until `hit` matches one. Per-batch invoices can pass one page. */
+async function findInvoice(customer: string, status: 'open' | undefined, hit: (i: InvoiceLike) => boolean): Promise<InvoiceLike | null> {
+  if (!stripe) return null
+  let startingAfter: string | undefined
+  for (let page = 0; page < 50; page++) {
+    const res = await stripe.invoices.list({ customer, limit: 100, ...(status ? { status } : {}), ...(startingAfter ? { starting_after: startingAfter } : {}) })
+    const found = (res.data as InvoiceLike[]).find(hit)
+    if (found) return found
+    startingAfter = res.data[res.data.length - 1]?.id
+    if (!res.has_more || !startingAfter) return null
+  }
+  throw new Error('[finder-invoice] too many invoices to search')
+}
+
 export async function invoiceHealthLineFees(opts: { limit: number; exhausted: () => boolean; now?: Date }): Promise<FeeInvoiceRun | null> {
   if (!envFlag('HEALTH_LINE_FEE_INVOICES_ENABLED') || !stripe) return null
   const out: FeeInvoiceRun = { invoiced: 0, ordersBilled: 0, skippedNoCustomer: 0, failed: 0 }
@@ -163,8 +180,7 @@ export async function invoiceHealthLineFees(opts: { limit: number; exhausted: ()
         continue
       }
 
-      const existing = await stripe.invoices.list({ customer, limit: 100 })
-      let invoice = existing.data.find((i) => i.metadata?.health_line_fees === key) ?? null
+      let invoice = (await findInvoice(customer, undefined, (i) => i.metadata?.health_line_fees === key)) as Stripe.Invoice | null
       if (!invoice) {
         invoice = await stripe.invoices.create({
           customer,
@@ -215,9 +231,8 @@ export async function healthLineFeesOverdue(spaceId: string): Promise<boolean> {
     const { data: space } = await db().from('spaces').select('stripe_customer_id').eq('id', spaceId).maybeSingle()
     const customer = (space as { stripe_customer_id?: string | null } | null)?.stripe_customer_id ?? null
     if (!customer) return false
-    const open = await stripe.invoices.list({ customer, status: 'open', limit: 100 })
     const nowSec = Math.floor(Date.now() / 1000)
-    return open.data.some((i) => i.metadata?.space_id === spaceId && !!i.metadata?.health_line_fees && typeof i.due_date === 'number' && i.due_date < nowSec)
+    return !!(await findInvoice(customer, 'open', (i) => i.metadata?.space_id === spaceId && !!i.metadata?.health_line_fees && typeof i.due_date === 'number' && i.due_date < nowSec))
   } catch (err) {
     console.error('[finder-invoice] could not read open fee invoices; checkout stays open', { spaceId, err })
     return false
