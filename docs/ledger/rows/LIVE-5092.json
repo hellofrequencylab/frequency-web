@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-5092",
+  "title": "Require a verified file list before posting a database fallback",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": ".github/workflows/db-tests-fallback.yml",
+    "ref": "PR 6994 fallback run 52681797299"
+  },
+  "detail": "Check out the complete trusted classifier. Require an explicit no-database result before posting success so a module failure cannot certify a migration.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "touchesDb\\(files\\) === false",
+    "paths": [".github/workflows/db-tests-fallback.yml"],
+    "note": "Run scripts/db-fallback-checkout.test.ts against the sparse base checkout. The real database job owns migrations even when a dependency fails."
+  },
+  "closed": "2026-12-30"
+}
