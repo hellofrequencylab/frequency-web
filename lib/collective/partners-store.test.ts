@@ -143,3 +143,38 @@ it('isolates two independently owned stops when one partner leaves the simulated
   expect(await incomingPartnerInvites('p2')).toHaveLength(1)
   expect(state.tables.events).toHaveLength(2)
 })
+
+describe('public events from every partner', () => {
+  const visible = async () => {
+    const view = (await loadPartnersView('hub'))!
+    return loadPartnersCalendarWindow(view, '2026-10-01', '2026-11-01')
+  }
+  it('combines standalone events, including partners with no listings, and attributed listings once', async () => {
+    state.tables.events = [
+      event('class', 'p1', { starts_at: '2026-10-02T10:00:00Z' }),
+      event('gathering', 'p2', { scope_type: 'space', scope_id: 'p2' }),
+      event('listed', 'p1', { scope_type: 'group', scope_id: 'c1', plan_id: 'j1' }),
+      event('pending', 'p3', {}), event('former', 'moved', {}), event('other', 'other', {}),
+      event('unlisted', 'p1', { visibility: 'unlisted' }), event('deleted', 'p1', { removed_at: '2026-10-01' }),
+      event('wrong', 'p2', { scope_type: 'space', scope_id: 'p1' }),
+      event('draft', 'p2', { status: 'draft' }), event('cancel', 'p2', { is_cancelled: true }),
+      event('hidden', 'p2', { plan_id: 'hidden' }), event('private', 'p2', { visibility: 'private' }),
+      event('late', 'p2', { starts_at: '2026-11-01T00:00:00Z' }),
+    ]
+    expect((await visible()).map(i => [i.slug, i.sourceLabel])).toEqual([
+      ['class', 'P1'], ['gathering', 'P2'], ['listed', 'P1'],
+    ])
+  })
+  it('removes standalone events after partner withdrawal, owner changes and suspension', async () => {
+    state.tables.events = [event('yoga', 'p2', {})]
+    expect((await visible()).map(i => i.slug)).toEqual(['yoga'])
+    state.tables.collective_partners[1].status = 'revoked'
+    expect(await visible()).toEqual([])
+    state.tables.collective_partners[1].status = 'accepted'
+    state.tables.spaces[2].owner_profile_id = 'stranger'
+    expect(await visible()).toEqual([])
+    state.tables.spaces[2].owner_profile_id = 'ben'
+    state.tables.spaces[2].status = 'suspended'
+    expect(await visible()).toEqual([])
+  })
+})
