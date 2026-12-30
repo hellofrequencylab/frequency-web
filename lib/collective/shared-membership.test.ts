@@ -104,6 +104,23 @@ describe('resolveSharedMembership (store)', () => {
     expect(await holdsSharedMembership('child', 'viewer')).toEqual({ tier_id: 't1' })
   })
 
+  it('shares one Network membership across two chapters and revokes only the detached chapter', async () => {
+    state.spaces.parent.plan = 'network'
+    state.spaces.second = { ...state.spaces.child, id: 'second', slug: 'studio-c' }
+    for (const id of ['child', 'second']) {
+      expect(await resolveSharedMembership(id, 'viewer')).toMatchObject({ id: 'm1', via: { spaceId: 'parent' } })
+      expect(await resolveSharedMembership(id, 'waiter')).toBeNull()
+    }
+    state.spaces.second.parent_id = null
+    expect(await holdsSharedMembership('second', 'viewer')).toBeNull()
+    expect(await holdsSharedMembership('child', 'viewer')).toEqual({ tier_id: 't1' })
+    state.spaces.second.parent_id = 'parent'
+    state.spaces.second.owner_profile_id = 'another-owner'
+    expect(await resolveSharedMembership('second', 'viewer')).toBeNull()
+    state.spaces.parent.status = 'suspended'
+    expect(await holdsSharedMembership('child', 'viewer')).toBeNull()
+  })
+
   it('does not carry a waitlist spot, and answers null for a stranger', async () => {
     expect(await resolveSharedMembership('child', 'waiter')).toBeNull()
     expect(await resolveSharedMembership('child', 'nobody')).toBeNull()
