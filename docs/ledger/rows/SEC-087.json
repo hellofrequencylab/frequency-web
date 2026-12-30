@@ -1,0 +1,15 @@
+{
+  "id": "SEC-087",
+  "title": "The mobile app no longer ships a node-forge with three known flaws",
+  "status": "done",
+  "priority": "P2",
+  "lane": "hygiene",
+  "size": "S",
+  "detail": "Aikido open-source scan (2026-12-30, group 75661513): mobile/pnpm-lock.yaml resolved node-forge 1.5.0, which carries GHSA-77vm-jqgc-x9wh, GHSA-pfg3-2pqj-6j84 and GHSA-v3vf-h8hh-9hjq, all patched in 1.6.0. The existing pnpm override in mobile/package.json is raised from >=1.4.6 to >=1.6.0 <2 and the lockfile re-resolved; nothing else moved.\n\nThe mobile build tooling pulls a patched node-forge.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-087.mjs"
+  },
+  "closed": "2026-12-30",
+  "wave": "W7"
+}
