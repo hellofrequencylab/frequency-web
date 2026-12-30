@@ -27,3 +27,19 @@ it('sends the stage on screen with a move, and shows why a move was refused', as
   expect(move).toHaveBeenCalledWith('d1', 'talk', 'new')
   expect(document.body.textContent).toContain('Someone moved this deal')
 })
+
+it('shows each inquiry and its value once, including missing stages, without a fake move destination', async () => {
+  const deals = [deal, { ...deal, stage_id: null, title: 'Workshop', value: 20, id: 'd2' },
+    { ...deal, stage_id: 'removed', title: 'Gathering', value: 30, id: 'd3' }]
+  await act(async () => root.render(<DealsBoard stages={stages} deals={deals} moveDeal={move} />))
+  const first = document.querySelector('[aria-label="New, 1 deal"]')
+  const unplaced = document.querySelector('[aria-label="No stage, 2 deals"]')
+  expect(first?.textContent).toContain('Retreat')
+  expect(first?.textContent).toContain('$10')
+  expect(unplaced?.textContent).toContain('Workshop')
+  expect(unplaced?.textContent).toContain('Gathering')
+  expect(unplaced?.textContent).toContain('$50')
+  expect(document.querySelector('[aria-label="Move to No stage"]')).toBeNull()
+  await act(async () => { unplaced!.querySelector<HTMLButtonElement>('[aria-label="Move to New"]')!.click() })
+  expect(move).toHaveBeenCalledWith('d2', 'new', null)
+})

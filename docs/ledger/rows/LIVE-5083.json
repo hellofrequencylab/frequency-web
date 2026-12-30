@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5083",
+  "title": "Include independent events from each accepted partner in the shared calendar",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/collective/partners-store.ts",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Show published public Space events even without a shared Circle or Journey. Keep scoped listings behind their existing approval checks and remove revoked partnerships on reload.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "read\\('partner', partners\\)",
+    "paths": [
+      "lib/collective/partners-store.ts"
+    ],
+    "note": "Test standalone and listed events, mixed visibility and ownership changes across two partners."
+  },
+  "closed": "2026-12-29"
+}

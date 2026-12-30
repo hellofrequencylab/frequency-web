@@ -722,6 +722,28 @@ async function withPlatformClicks(spaceId: string, ids: readonly string[], out: 
   return out
 }
 
+// LIVE-5093. Only the provider ledger is inaccessible under the session role.
+// Recheck the campaign through RLS on every page, even if the app context was
+// cached. A denied page invalidates the report instead of looking like zero events.
+export async function readCampaignProviderPage(
+  slug: string, spaceId: string, campaignId: string, first: number, last: number,
+) {
+  if (!Number.isSafeInteger(first) || first < 0 || first > 100_000 || last !== first + 499
+    || !(await getCallerProfile())?.id) throw new Error('Campaign unavailable')
+  const { resolveEmailApp } = await import('@/lib/spaces/email-app')
+  const app = await resolveEmailApp(slug)
+  if (!app || app.locked || app.readOnly || app.space.status !== 'active' || app.space.id !== spaceId) {
+    throw new Error('Campaign unavailable')
+  }
+  const { createClient } = await import('@/lib/supabase/server')
+  const session = await createClient()
+  const { data: own, error } = await session.from('campaigns').select('id')
+    .eq('space_id', spaceId).eq('id', campaignId).in('status', ['sending', 'sent']).maybeSingle()
+  if (error || !own) throw new Error('Campaign unavailable')
+  return createAdminClient().from('email_events').select('email,event_type')
+    .eq('campaign_id', own.id).order('id').range(first, last)
+}
+
 /** EMAIL-197 (D8 "Results of one email"): one sent email's two ledgers, the Space's own sends and events and the
  *  platform's email_events (the house Space path), plus the names of the people on it. Gated on canReadSpaceEmail
  *  and pinned to a campaign whose space_id is this Space. Bounded reads; fail-safe to null. */

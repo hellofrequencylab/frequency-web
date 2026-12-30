@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5066",
+  "title": "Keep inquiries with a missing stage visible in Sales Flow",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/crm/pipeline-board.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Group every deal once, show unplaced inquiries with their value and permit moves only into real stages.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "const unstaged",
+    "paths": [
+      "app/(main)/admin/crm/pipeline-board.tsx"
+    ],
+    "note": "Rendered the board with one assigned, one null and one deleted stage and checked the values and move request."
+  },
+  "closed": "2026-12-29"
+}

@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-5082",
+  "title": "See delivery, recorded opens and clicks by campaign recipient",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/email/recipient-report.tsx",
+    "ref": "Frequency app verification, December 29"
+  },
+  "detail": "Give the active Space's email editors a searchable recipient list on one sent email. Separate confirmed delivery from recorded opens and clicks. Keep sending, tracking and audience selection unchanged.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "RecipientReportPanel",
+    "paths": ["components/frequency/email/results.tsx"],
+    "note": "Open one sent email on a phone and desktop. Check the report against both ledgers, then remove access and refresh."
+  },
+  "closed": "2026-12-29"
+}

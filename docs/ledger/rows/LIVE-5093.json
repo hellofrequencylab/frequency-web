@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-5093",
+  "title": "Use the signed-in editor's permissions for campaign recipient reads",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/campaign-recipients.ts",
+    "ref": "PR 7006 admin-client guard, run 52820185156"
+  },
+  "detail": "Read the campaign, sends and Space activity under the viewer's row policies. Revalidate access to the active Space and ownership of the sent campaign before reading each page of provider-only activity. Keep delivery and tracking unchanged.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "readCampaignProviderPage\\(slug, spaceId, campaignId, first, last\\)",
+    "paths": ["lib/spaces/campaign-recipients.ts"],
+    "note": "Run the campaign recipient suite and the admin-client guard. Verify the provider never reads a revoked or mismatched campaign."
+  },
+  "closed": "2026-12-30"
+}

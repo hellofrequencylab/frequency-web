@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return spaceProfileMetadata(slug, { segment: 'partners', label: 'Partners', describe: name => `The Spaces working together with ${name}.` })
 }
 
-const listedCount = (n: number) => n === 0 ? 'Nothing shared yet' : n === 1 ? '1 thing shared' : `${n} things shared`
+const listedCount = (n: number) => n === 0 ? 'No shared Circles or Journeys' : n === 1 ? '1 shared Circle or Journey' : `${n} shared Circles and Journeys`
 
 /** The Collective Partners tab (SCAN-982): the partner directory, what partners cross-list, and the
  *  shared calendar of it. No member list across partners, no chapter tree, no control of a partner. */
@@ -86,12 +86,13 @@ export default async function CollectivePartnersPage({ params, searchParams }: {
         </section>
         <section aria-labelledby="partners-calendar">
           <SectionHeader id="partners-calendar" title="Shared calendar" />
+          <p className="mb-4 text-body-sm text-muted">See public events from each partner here. Circles and Journeys appear when their owners share them.</p>
           {events === null ? (
             <p className="text-body-sm text-muted" role="status">
               We couldn’t load the shared calendar. Refresh the page to try again.
             </p>
           ) : (
-            <EventCalendar key={`${year}-${month1}-${JSON.stringify(view.listings)}`} events={events} initialYear={year} initialMonth1={month1}
+            <EventCalendar key={`${year}-${month1}-${JSON.stringify([view.partners.map(p => p.partnershipId), view.listings])}`} events={events} initialYear={year} initialMonth1={month1}
               monthPinned={pinned} audience="member" loadMonth={loadPartnersMonth.bind(null, slug)} />
           )}
         </section>

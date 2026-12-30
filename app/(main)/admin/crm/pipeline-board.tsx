@@ -130,10 +130,22 @@ export function DealsBoard({
   }
 
   const shown = lanes && lane !== 'all' ? deals.filter((d) => d.source === lane) : deals
-  const byStage = (id: string) => shown.filter((d) => d.stage_id === id)
+  // Imported deals can have no stage, or a stage that no longer exists. Keep those
+  // cards and their values visible without exposing a made-up drop destination.
+  const unstaged: CrmStage = { id: 'no-stage', name: 'No stage', kind: 'open', sort_order: -1 }
+  const stageIds = new Set(stages.map(s => s.id))
+  const groups = new Map<string, CrmDeal[]>()
+  for (const deal of shown) {
+    const id = deal.stage_id && stageIds.has(deal.stage_id) ? deal.stage_id : unstaged.id
+    const group = groups.get(id) ?? []
+    group.push(deal)
+    groups.set(id, group)
+  }
+  const columns = groups.has(unstaged.id) ? [unstaged, ...stages] : stages
+  const byStage = (id: string) => groups.get(id) ?? []
   const stageValue = (id: string) => byStage(id).reduce((s, d) => s + (d.value || 0), 0)
   // The biggest column sets the scale for each column's value bar, so the money reads at a glance.
-  const topValue = Math.max(1, ...stages.map((s) => stageValue(s.id)))
+  const topValue = Math.max(1, ...columns.map((s) => stageValue(s.id)))
   const openValue = shown.filter((d) => d.status === 'open').reduce((s, d) => s + (d.value || 0), 0)
   const field = 'px-2.5 py-1.5'
 
@@ -226,17 +238,17 @@ export function DealsBoard({
       {/* The board: one column per stage. At phone width each column fills most of the screen and
           snaps into place as you swipe; on a desk they sit side by side. */}
       <div className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-3 sm:snap-none" role="list" aria-label="Stages">
-        {stages.map((stage, idx) => {
+        {columns.map((stage, idx) => {
           const items = byStage(stage.id)
           const total = stageValue(stage.id)
-          const prev = idx > 0 ? stages[idx - 1] : null
-          const next = idx < stages.length - 1 ? stages[idx + 1] : null
+          const prev = idx > 0 && columns[idx - 1] !== unstaged ? columns[idx - 1] : null
+          const next = stage === unstaged ? stages.find(s => s.kind === 'open') ?? null : columns[idx + 1] ?? null
           return (
             <section
               key={stage.id}
               role="listitem"
               aria-label={`${stage.name}, ${items.length} deal${items.length === 1 ? '' : 's'}`}
-              {...(canMove ? drag.columnProps(stage.id, (dealId) => stageOf(dealId) === stage.id) : {})}
+              {...(canMove && stage !== unstaged ? drag.columnProps(stage.id, (dealId) => stageOf(dealId) === stage.id) : {})}
               className={cn(
                 'flex w-[82%] max-w-80 shrink-0 snap-start flex-col rounded-card border border-border bg-surface-elevated/40 p-3 transition-colors sm:w-72',
                 drag.over === stage.id && 'border-primary bg-primary-bg/40',
