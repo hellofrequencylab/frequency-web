@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { useCallback, useMemo, useDeferredValue, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { resultCounter } from '@/lib/apps/tool-result'
@@ -87,7 +88,7 @@ function BranchPreview({ text }: { text: string }) {
   )
 }
 
-export function GuestStudio({ owner }: { owner: Owner | null }) {
+export function GuestStudio({ owner, features }: { owner: Owner | null; features?: ReactNode }) {
   const [draft, set] = useState<State | null>(null)
   const [past, remember] = useState<State[]>([])
   const [text, preview] = useState('')
@@ -555,6 +556,7 @@ export function GuestStudio({ owner }: { owner: Owner | null }) {
         </label>
         <Link href="/help">Get help</Link>
       </div>
+      {features}
     </section>
   )
 }

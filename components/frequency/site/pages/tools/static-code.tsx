@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Illustration } from './illustration'
 import { intentHref } from '@/lib/apps/intent'
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { resultCounter } from '@/lib/apps/tool-result'
@@ -19,7 +20,7 @@ function record(
 ) {
   observe(kind, { tool: 'qr', sample, format }, { path: '/tools/qr', surface: 'tools' })
 }
-export function StaticCode() {
+export function StaticCode({ features }: { features?: ReactNode }) {
   const [raw, edit] = useState('')
   // Validate the existing field once if a visitor pasted while the scripts loaded.
   const attachDestination = useCallback((el: HTMLInputElement | null) => {
@@ -177,6 +178,7 @@ export function StaticCode() {
         </div>
       </div>
       <Link href="/help">Get help</Link>
+      {features}
     </section>
   )
 }

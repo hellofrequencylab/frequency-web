@@ -1,3 +1,4 @@
+import { StudioFeatures } from '@/components/frequency/site/pages/tools/feature-points'
 import { getCachedViewerProfile } from '@/lib/auth'
 import { GuestStudio } from '@/components/frequency/site/pages/tools/guest-studio'
 
@@ -12,6 +13,7 @@ export default async function PublicMapPage() {
   const viewer = await getCachedViewerProfile()
   return (
     <GuestStudio
+      features={<StudioFeatures id="maps" />}
       owner={
         viewer
           ? {
