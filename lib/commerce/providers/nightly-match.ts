@@ -55,9 +55,21 @@ interface OffStripeMatch {
   failed: number
 }
 
-/** True when NMI shows this sale given back: voided before settling, or a successful refund on it. */
+/** True when NMI shows any money on this sale given back (a void, or any refund or credit). */
 function nmiGivenBack(t: NmiTransaction): boolean {
   return t.condition === 'canceled' || t.actions.some((a) => a.success && (a.type === 'refund' || a.type === 'void' || a.type === 'credit'))
+}
+
+/**
+ * Was this sale given back IN FULL? Voided, or successful refunds and credits that add up to the order.
+ * A partial refund is 'unknown': this match only ever records a full refund, so a person looks.
+ */
+function nmiRefundState(t: NmiTransaction, cents: number): 'refunded' | 'not_refunded' | 'unknown' {
+  if (t.condition === 'canceled' || t.actions.some((a) => a.success && a.type === 'void')) return 'refunded'
+  const back = t.actions.filter((a) => a.success && (a.type === 'refund' || a.type === 'credit'))
+  if (!back.length) return 'not_refunded'
+  const total = back.reduce((sum, a) => sum + (a.amountCents ?? 0), 0)
+  return back.every((a) => a.amountCents != null) && total >= cents ? 'refunded' : 'unknown'
 }
 
 /** An approved sale NMI still stands behind, for exactly this amount. */
@@ -65,6 +77,7 @@ function nmiApprovedSale(list: NmiTransaction[], orderId: string, cents: number)
   return list.find((t) =>
     t.orderId === orderId &&
     /^\d{4,40}$/.test(t.transactionId) &&
+    !nmiGivenBack(t) &&
     !['failed', 'abandoned', 'canceled', 'unknown'].includes(t.condition) &&
     t.actions.some((a) => a.type === 'sale' && a.success && a.amountCents === cents),
   ) ?? null
@@ -159,12 +172,15 @@ export async function reconcileOffStripeOrders(opts: { limit: number; exhausted:
       const key = await nmiKey(r.owner_space_id)
       const list = key ? await queryNmi(key, { transactionId: r.provider_txn_id }) : null
       const t = list?.find((x) => x.transactionId === r.provider_txn_id)
-      if (t) state = nmiGivenBack(t) ? 'refunded' : 'not_refunded'
+      if (t) state = nmiRefundState(t, r.amount_cents)
     } else {
       const merchant = await paypalMerchantFor(r.owner_space_id)
       if (merchant) state = await paypalRefundState(merchant, r.provider_txn_id)
     }
-    if (state === 'unknown') continue
+    if (state === 'unknown') {
+      console.warn('[off-stripe-match] refund still unclear at the gateway (pending or partial); left for a person', { orderId: r.id })
+      continue
+    }
     if (state === 'not_refunded') {
       if (await moveMarker(r.id, 'sending', null)) out.markersCleared++
       continue
