@@ -23,6 +23,7 @@ const CONSOLE_DIRS = ['manage', 'crm', 'settings', 'practices', 'journeys', 'loo
 const INNER_DOORS: Record<string, { file: string; needle: string; why: string }> = {
   'crm/deals/[id]': { file: 'lib/crm/deal-href.ts', needle: '/crm/deals/', why: 'a deal opens from the CRM pipeline' },
   'manage/leadership': { file: 'components/sites/site-page.tsx', needle: '/manage/leadership`', why: 'a Bold website\'s admin footer opens it; it left the console menu (LIVE-3874)' },
+  'settings/payments/paypal': { file: 'lib/commerce/providers/paypal-connect-actions.ts', needle: '/settings/payments/paypal`', why: 'PayPal sends the owner back here after Connect PayPal on Get paid (LIVE-4991)' },
   'manage/mode': { file: 'app/(main)/spaces/[slug]/manage/console.tsx', needle: '/manage/mode', why: 'a Profile & Settings control' },
   'manage/modules': { file: 'app/(main)/spaces/[slug]/manage/console.tsx', needle: '/manage/modules', why: 'a Profile & Settings control' },
   'manage/offer': { file: 'lib/launch/step-screens.ts', needle: '/manage/offer', why: 'a Setup step starts it' },
