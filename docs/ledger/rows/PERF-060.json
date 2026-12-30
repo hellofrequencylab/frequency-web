@@ -1,0 +1,22 @@
+{
+  "id": "PERF-060",
+  "title": "Limit compiler inspection to regular scripts in this checkout",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "scripts/lib/compiler-startup-args.mjs",
+    "ref": "PR 6964 compiler file inspection review"
+  },
+  "detail": "Reject linked directory components, check the opened file identity and retain the ordinary Node launch whenever the path cannot be confirmed. Cover in-tree and external parent links in compiler-scope.test.ts.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "const approved = repoPath\\(file\\)",
+    "paths": [
+      "scripts/lib/compiler-startup-args.mjs"
+    ],
+    "note": "Check containment before opening a script for compiler planning."
+  },
+  "closed": "2026-12-30"
+}

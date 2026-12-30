@@ -2,7 +2,9 @@
 // script that can observe or propagate the added Node argument.
 import { supportsCompilerStartup } from './compiler-startup-node.mjs'
 import { createRequire } from 'node:module'
-import { closeSync, constants, fstatSync, openSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { repoPath } from './repo-file.mjs'
+import { closeSync, constants, fstatSync, openSync, readFileSync, statSync } from 'node:fs'
 import { directNodeArgs } from './direct-node.mjs'
 
 const require = createRequire(import.meta.url)
@@ -75,9 +77,15 @@ export function planCommand(cmd) {
     try {
       // Pin the object for both inspection and reading. A FIFO must never
       // block planning, and a symlink keeps the ordinary Node launch.
-      const fd = openSync(file, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW)
+      const approved = repoPath(file)
+      if (approved !== resolve(file)) return { args, renderBytes: 0 }
+      const fd = openSync(approved, constants.O_RDONLY | constants.O_NONBLOCK | constants.O_NOFOLLOW)
       try {
-        if (!fstatSync(fd).isFile()) return { args, renderBytes: 0 }
+        const opened = fstatSync(fd)
+        if (!opened.isFile() || repoPath(approved) !== approved) return { args, renderBytes: 0 }
+        // The directory may have changed between resolution and open.
+        const expected = statSync(approved)
+        if (opened.dev !== expected.dev || opened.ino !== expected.ino) return { args, renderBytes: 0 }
         const source = readFileSync(fd, 'utf8')
         const launch = compilerArgs(args, source)
         const render = launch !== args && /^scripts\/probes\/builder\//.test(file) &&
