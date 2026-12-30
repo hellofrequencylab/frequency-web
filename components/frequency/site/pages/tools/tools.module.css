@@ -1,18 +1,179 @@
-.wrap{width:min(92%,72rem);margin-inline:auto;color:var(--fq-text-body);overflow-wrap:anywhere}
-.wrap :is(h1,h2){text-wrap:balance;color:var(--fq-text-strong)}
-.wrap h1{margin-block:0.35em!important}
-.wrap :is(input,textarea,select,button,a,summary){max-width:100%;min-width:0}
-.wrap :is(button,summary){cursor:pointer;white-space:normal;height:auto;min-height:44px}
-.wrap :focus-visible{outline:3px solid var(--fq-text-strong);outline-offset:3px}
-.row,.search{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-block:1rem}
-.search{flex-wrap:nowrap;max-width:44rem;padding:.75rem 1rem;border:2px solid var(--fq-border-strong);border-radius:2rem}
-.search input{flex:1;font-size:1.125rem}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem;margin:1rem 0 2rem;align-items:start}
-.card{border:1px solid var(--fq-border-strong);border-radius:1.5rem;padding:clamp(1rem,3vw,1.65rem);min-width:0}
-.card h2{font:600 1.7rem/1.1 var(--fq-font-display);letter-spacing:-.03em;margin:.65rem 0}
-.card p{line-height:1.55;margin:.75rem 0}
-.card summary{padding-top:.65rem;font-weight:600}
-.card ol{padding-left:1.2rem;list-style:decimal}
-.card li{margin-block:.4rem}
-.card a{white-space:normal}
-.row button[aria-pressed=true]{background:var(--fq-text-strong)!important;color:var(--fq-bg-canvas)!important}
+.wrap {
+  width: min(92%, 72rem);
+  margin-inline: auto;
+  color: var(--fq-text-body);
+  overflow-wrap: anywhere;
+}
+.wrap :is(h1, h2) {
+  text-wrap: balance;
+  color: var(--fq-text-strong);
+}
+.wrap h1 {
+  margin-block: 0.35em !important;
+}
+.wrap :is(input, textarea, select, a, summary) {
+  max-width: 100%;
+  min-width: 0;
+}
+.wrap :is(button:not([data-idea]), summary) {
+  cursor: pointer;
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+}
+.wrap :focus-visible {
+  outline: 3px solid var(--fq-text-strong);
+  outline-offset: 3px;
+}
+.row,
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-block: 1rem;
+}
+.search {
+  flex-wrap: nowrap;
+  max-width: 44rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--fq-border-strong);
+  border-radius: 2rem;
+}
+.search input {
+  flex: 1;
+  font-size: 1.125rem;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  margin: 1rem 0 2rem;
+  align-items: start;
+}
+.card {
+  border: 1px solid var(--fq-border-strong);
+  border-radius: 1.5rem;
+  padding: clamp(1rem, 3vw, 1.65rem);
+  min-width: 0;
+}
+.card h2 {
+  font: 600 1.7rem/1.1 var(--fq-font-display);
+  letter-spacing: -0.03em;
+  margin: 0.65rem 0;
+}
+.card p {
+  line-height: 1.55;
+  margin: 0.75rem 0;
+}
+.card summary {
+  padding-top: 0.65rem;
+  font-weight: 600;
+}
+.card ol {
+  padding-left: 1.2rem;
+  list-style: decimal;
+}
+.card li {
+  margin-block: 0.4rem;
+}
+.card a {
+  white-space: normal;
+}
+.row button[aria-pressed='true'] {
+  background: var(--fq-text-strong) !important;
+  color: var(--fq-bg-canvas) !important;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+  margin-block: 1.5rem;
+}
+.split > * {
+  min-width: 0;
+}
+.card ul {
+  list-style: disc;
+  padding-inline-start: 1.4rem;
+}
+.card label,
+.row label {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.card textarea {
+  min-height: 10rem;
+}
+.outline {
+  display: grid;
+  max-height: 18rem;
+  overflow: auto;
+  padding: 0.45rem;
+}
+.outline button {
+  text-align: left;
+  border-radius: 0.75rem;
+  padding: 0.5rem;
+}
+.outline button[aria-pressed='true'] {
+  background: var(--fq-text-strong);
+  color: var(--fq-bg-canvas);
+}
+@media (max-width: 760px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.wrap .board {
+  overflow-wrap: normal;
+}
+.wrap .board :is(button, button:not([data-idea])) {
+  max-width: none;
+  white-space: nowrap;
+}
+.wrap .board [data-idea] {
+  white-space: normal;
+}
+.board > div > div:last-child {
+  width: max-content;
+  max-width: 97%;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.card :is(textarea, input, select) {
+  display: block;
+  width: 100%;
+  color: var(--fq-text-strong);
+  border: 1px solid var(--fq-border-strong);
+  padding: 0.7rem 0.85rem;
+  border-radius: 1rem;
+  min-height: 44px;
+  background: var(--fq-bg-canvas);
+}
+.card select {
+  appearance: auto;
+}
+.card textarea {
+  line-height: 1.6;
+}
+.wrap button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.row input[type='file'] {
+  padding-block: 0.5rem;
+}
+.row input::file-selector-button {
+  border: 1px solid var(--fq-border-strong);
+  border-radius: 2rem;
+  min-height: 44px;
+  padding: 0.45rem 0.9rem;
+  margin-right: 0.5rem;
+}

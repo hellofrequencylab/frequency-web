@@ -260,9 +260,8 @@ function SplashEditor({
   onDone: () => void
 }) {
   const router = useRouter()
-  // The page reads `hasSplash` only (not the full blob), so the editor starts from an empty draft and
-  // the owner fills it. Saving replaces the whole splash, so an empty editor is a clean "no splash".
-  const [draft, setDraft] = useState(() => toSplashDraft(null))
+  // A save replaces the entire splash. Keep every normalized field from the authorized read.
+  const [draft, setDraft] = useState(() => toSplashDraft(code.splash))
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [pending, start] = useTransition()
@@ -287,6 +286,10 @@ function SplashEditor({
     setSaved(false)
     if (!draft.heading.trim()) {
       setError('Add a heading before saving.')
+      return
+    }
+    if (draft.links.some(link => !!link.label.trim() !== !!link.url.trim())) {
+      setError('Complete the label and destination for each link, or remove it.')
       return
     }
     const links: SplashLink[] = draft.links

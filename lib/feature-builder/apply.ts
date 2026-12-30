@@ -154,6 +154,7 @@ async function postEvent(profileId: string, draft: FeatureDraft, startsAt: strin
     fd.set('scopeType', 'public')
   }
   fd.set('startsAt', startsAt)
+  if (!recurrenceRule && draft.capacity) fd.set('capacity', draft.capacity)
   fd.set('visibility', 'public')
   fd.set('timeZone', HOME_TZ)
   if (/^online$/i.test(place)) fd.set('attendanceMode', 'online')

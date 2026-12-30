@@ -1,7 +1,7 @@
 'use client'
 
 import { LocalTime } from '@/components/ui/local-time'
-import { useEffect, useMemo, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { askConfirm } from '@/lib/ui/ask'
 import Link from 'next/link'
@@ -16,6 +16,7 @@ import type { MapSpace, Entry, Head, Request, Summary } from '@/lib/mindmap-stud
 import { MAX_MAP_BYTES, fromPortableFile, branch, editIdea, idea, layout, parseNotes, prune, readMap, relink, reorder, type Mindmap } from '@/lib/mindmap-studio/model'
 import { answersOf, styledMap } from '@/lib/mindmap-studio/guide'
 import type { SpaceColor } from '@/lib/mindmap-studio/space-colors'
+import { mapImage } from '@/lib/mindmap-studio/guest'
 import { Board } from './board'
 import { MapCanvas } from './canvas'
 import { Guide } from './guide'
@@ -92,6 +93,8 @@ export type TeamDoc = { space: MapSpace; mapId: string; map: Mindmap; head: Head
 export function MindmapStudio({ profileId, team, colors = [] }: { profileId: string; team?: TeamDoc; colors?: SpaceColor[] }) {
   const router = useRouter()
   const [doc, setDoc] = useState<Mindmap | null>(team?.map ?? null)
+  const editing = useRef(false)
+  useEffect(() => { editing.current = !!doc }, [doc])
   const [saved, setSaved] = useState<Mindmap | null>(team?.map ?? null)
   const [head, setHead] = useState<Head | null>(team?.head ?? null)
   const [items, list] = useState<Summary[] | null>(null)
@@ -217,10 +220,29 @@ export function MindmapStudio({ profileId, team, colors = [] }: { profileId: str
     } catch { say('Could not reach saved maps. Export a copy before you leave.') }
     finally { wait(false) }
   }
-  function download(map: Mindmap) {
+  async function resumeLast() {
+    if (busy || team || doc) return
+    wait(true)
+    try {
+      const maps = await mapAction(profileId, { type: 'list' })
+      if (maps.type !== 'list') { say(maps.type === 'error' ? maps.message : 'Try My maps again.'); return }
+      const last = maps.items[0]
+      if (!last) { say('Your first saved map will appear here.'); return }
+      const result = await mapAction(profileId, { type: 'read', slot: last.slot, revision: last.revision })
+      if (result.type !== 'read' || result.entry.token !== last.token || result.entry.revision !== last.revision) {
+        say('The saved map changed or is unavailable. Reopen My maps.'); return
+      }
+      // Do not replace a map started while the network request was outstanding.
+      if (editing.current) { say('Your current work is still here. Open My maps to choose another.'); return }
+      setLimits(maps.capacity)
+      start(result.entry.map, headOf(last), true)
+    } catch { say('Could not reach your saved maps. Try again when connected.') }
+    finally { wait(false) }
+  }
+  function download(map: Mindmap, image = false) {
     const link = document.createElement('a')
-    link.download = (map.ideas[0].label.replace(/[^\p{L}\p{N}]+/gu, '-') || 'mindmap') + '.json'
-    const url = URL.createObjectURL(new Blob([JSON.stringify(map)], { type: 'application/json' }))
+    link.download = (map.ideas[0].label.replace(/[^\p{L}\p{N}]+/gu, '-') || 'mindmap') + (image ? '.svg' : '.json')
+    const url = URL.createObjectURL(new Blob([image ? mapImage(map) : JSON.stringify(map)], { type: image ? 'image/svg+xml' : 'application/json' }))
     link.href = url; link.click(); setTimeout(() => URL.revokeObjectURL(url), 3000)
   }
   const leave = async () => !dirty || (await askConfirm('Discard the unsaved changes on this page?'))
@@ -235,6 +257,7 @@ export function MindmapStudio({ profileId, team, colors = [] }: { profileId: str
     <section aria-label="Mindmap workspace" className="space-y-4">
       <div className={line + ' justify-between'}>
         <div className={line}>
+          {!team && !doc && <Button variant="secondary" disabled={busy} onClick={() => void resumeLast()}>Resume last saved map</Button>}
           {!team && <Button variant="secondary" disabled={busy} onClick={() => items ? list(null) : void run({ type: 'list' })}>
             <FolderOpen size={17} />{items ? 'Close maps' : 'My maps'}
           </Button>}
@@ -246,7 +269,8 @@ export function MindmapStudio({ profileId, team, colors = [] }: { profileId: str
         </div>
         {doc && !editor && <div className={line}>
           <span className="text-meta text-muted">{dirty ? 'Unsaved changes' : 'Saved'}{head && ' · v' + head.revision}</span>
-          <Button variant="secondary" aria-label="Export map" onClick={() => download(doc)}><Download size={17} /> Export</Button>
+          <Button variant="secondary" aria-label="Export map" onClick={() => download(doc)}><Download size={17} /> Export editable copy</Button>
+          <Button variant="secondary" onClick={() => download(doc, true)}>Download hierarchy image</Button>
           {head && !team && <Button variant="secondary" disabled={busy} onClick={() => void run({ type: 'save', head: null, map: doc })}>Save copy</Button>}
           <Button disabled={!dirty || busy} onClick={() => void run({ type: 'save', head, map: doc })}>Save map</Button>
         </div>}
@@ -290,6 +314,7 @@ export function MindmapStudio({ profileId, team, colors = [] }: { profileId: str
               <option value="">View history</option>
               {item.revisions.slice(1).map(revision => <option key={revision} value={revision}>Revision {revision}</option>)}
             </Select>}
+            <p className="text-body-sm text-muted">Signed-in members with the view link can see all branch notes and links in your latest saved map until you turn it off.</p>
             {item.shared
               ? <>
                 <Button variant="secondary" disabled={busy} aria-label={'Turn off view link for ' + item.title}

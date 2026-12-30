@@ -3,6 +3,7 @@
 // the three cannot disagree. Every field is a short string; anything unknown is dropped and anything long is cut.
 // PURE and client-safe.
 
+import { parseGroupSize } from '@/lib/events/group-size'
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { slugify } from '@/lib/utils'
 import { NEW_SPACE_THEME, type MegaThemeId } from '@/lib/theme/mega-theme'
@@ -18,7 +19,7 @@ interface DraftField {
   url?: boolean
   /** A shaped field keeps only a value of its shape (a real YYYY-MM-DD date, a 24-hour HH:MM time, a weekday code);
    *  anything else is emptied, so a required one then reads as missing. */
-  shape?: 'date' | 'time' | 'day' | 'cover' | 'place'
+  shape?: 'date' | 'time' | 'day' | 'cover' | 'place' | 'capacity'
 }
 
 export const DRAFT_FIELDS: Readonly<Record<FeatureId, readonly DraftField[]>> = {
@@ -46,6 +47,7 @@ export const DRAFT_FIELDS: Readonly<Record<FeatureId, readonly DraftField[]>> = 
   ],
   // LIVE-3003: one event, posted through createEvent. `place` is an address, a venue or "Online".
   event: [
+    { key: 'capacity', max: 7, shape: 'capacity' },
     { key: 'title', max: 120, required: true },
     { key: 'date', max: 20, required: true, shape: 'date' },
     { key: 'time', max: 10, required: true, shape: 'time' },
@@ -94,6 +96,7 @@ function isRealDate(v: string): boolean {
 
 function shaped(shape: DraftField['shape'], v: string): string {
   if (!shape || !v) return v
+  if (shape === 'capacity') return /^[1-9][0-9]{0,5}$/.test(v) && typeof parseGroupSize(v) === 'number' ? v : ''
   if (shape === 'date') return isRealDate(v) ? v : ''
   if (shape === 'time') return /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : ''
   if (shape === 'cover') return eventCoverSrc(v) ? v : ''
@@ -108,6 +111,8 @@ export function cleanDraft(feature: FeatureId, raw: unknown): FeatureDraft {
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
   const out: FeatureDraft = {}
   for (const f of DRAFT_FIELDS[feature]) {
+    // Existing event drafts omit the optional field entirely.
+    if (f.shape === 'capacity' && !Object.hasOwn(src, f.key)) continue
     const v = typeof src[f.key] === 'string' ? (src[f.key] as string).replace(CONTROL, '').trim().slice(0, f.max) : ''
     out[f.key] = f.url ? cleanLink(v) : shaped(f.shape, v)
   }

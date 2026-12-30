@@ -117,6 +117,8 @@ export const SITE_PAGES: Record<string, SitePageState> = {
   [ROUTES.createSpace]: ACTION_PAGE,
   [ROUTES.launchBusiness]: ACTION_PAGE,
   '/tools': ACTION_PAGE,
+  '/tools/mindmap': ACTION_PAGE,
+  '/tools/qr': ACTION_PAGE,
   '/free-spotlight': ACTION_PAGE,
   '/launch-your-website': ACTION_PAGE,
   '/post-your-event': ACTION_PAGE,

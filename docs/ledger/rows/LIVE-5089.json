@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5089",
+  "title": "Give Spotlight and Events a timer-free start and preview a dated event before saving",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/feature-builder/draft.ts",
+    "ref": "Frequency Apps implementation handoff, December 29"
+  },
+  "detail": "Make the timer opt-in for these two tools. Ask for event details first and preserve an optional guest limit in the existing create-event form.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5089.mjs",
+    "note": "Check the step order, optional timing and capacity connection."
+  },
+  "closed": "2026-12-29"
+}
