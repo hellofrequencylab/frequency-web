@@ -1,4 +1,5 @@
 import { checklists } from './checklists'
+import { DevicePreview } from './device-preview'
 import { Checklist } from './checklist'
 import { intentHref } from '@/lib/apps/intent'
 import Link from 'next/link'
@@ -41,8 +42,8 @@ export function ToolGuide({ id }: { id: Exclude<AppId, 'maps' | 'qr'> }) {
                 {action[1]} <ArrowRight aria-hidden size={18} />
               </Link>
             ) : (
-              <a className="btn hot" href="#example">
-                Use the checklist <ArrowRight size={18} aria-hidden />
+              <a className="btn hot" href={id === 'device' ? '#check-link' : '#example'}>
+                {id === 'device' ? 'Check a link' : 'Use the checklist'} <ArrowRight size={18} aria-hidden />
               </a>
             )}
             {!restricted && (
@@ -57,6 +58,7 @@ export function ToolGuide({ id }: { id: Exclude<AppId, 'maps' | 'qr'> }) {
           <Illustration id={id} />
         </figure>
       </div>
+      {id === 'device' && <DevicePreview />}
       <div className={css.example} id="example">
         <div>
           <span className={css.kicker}>Example</span>
