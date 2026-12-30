@@ -93,8 +93,14 @@ export function TimePlanner({ book }: { book: boolean }) {
         tentative: true,
         description: 'Personal planning copy. No reservation or invitation has been made.',
       })
-      const data = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Frequency//Planner//EN',
-        ...event, 'END:VCALENDAR', ''].join('\r\n')
+      const data = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Frequency//Planner//EN',
+        ...event,
+        'END:VCALENDAR',
+        '',
+      ].join('\r\n')
       const a = document.createElement('a')
       a.href = URL.createObjectURL(new Blob([data], { type: 'text/calendar;charset=utf-8' }))
       a.download = 'frequency-draft.ics'
@@ -112,7 +118,12 @@ export function TimePlanner({ book }: { book: boolean }) {
     </option>
   ))
   return (
-    <section id="openings" className={css.example} aria-label="Plan a time" data-private="true">
+    <section
+      id="openings"
+      className={`${css.example} ${css.planner}`}
+      aria-label="Plan a time"
+      data-private="true"
+    >
       <div>
         <span className={css.kicker}>On this device</span>
         <h2>{book ? 'When can clients book?' : 'Plan a class'}</h2>
@@ -123,11 +134,12 @@ export function TimePlanner({ book }: { book: boolean }) {
         <div className="mt-5 grid min-w-0 gap-3">
           <label>
             {book ? 'Service' : 'Class'}
-            <Input maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+            <Input variant="seamless" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           <label>
             Date
             <Input
+              variant="seamless"
               type="date"
               min="1900-01-01"
               max="9999-12-31"
@@ -137,22 +149,27 @@ export function TimePlanner({ book }: { book: boolean }) {
           </label>
           <label>
             Host time zone
-            <Select value={local} onChange={(e) => setLocal(e.target.value)}>
+            <Select variant="seamless" value={local} onChange={(e) => setLocal(e.target.value)}>
               {choices}
             </Select>
           </label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label>
               Open
-              <Input type="time" value={begin} onChange={(e) => setBegin(e.target.value)} />
+              <Input
+                variant="seamless"
+                type="time"
+                value={begin}
+                onChange={(e) => setBegin(e.target.value)}
+              />
             </label>
             <label>
               Close
-              <Input type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
+              <Input variant="seamless" type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
             </label>
             <label>
               Duration
-              <Select value={duration} onChange={(e) => setLength(+e.target.value)}>
+              <Select variant="seamless" value={duration} onChange={(e) => setLength(+e.target.value)}>
                 {lengths.map((n) => (
                   <option key={n} value={n}>
                     {n} min
@@ -162,7 +179,7 @@ export function TimePlanner({ book }: { book: boolean }) {
             </label>
             <label>
               Break
-              <Select value={buffer} onChange={(e) => setGap(+e.target.value)}>
+              <Select variant="seamless" value={buffer} onChange={(e) => setGap(+e.target.value)}>
                 {[0, 5, 10, 15, 30].map((n) => (
                   <option key={n} value={n}>
                     {n} min
@@ -176,7 +193,7 @@ export function TimePlanner({ book }: { book: boolean }) {
       <div className="min-w-0">
         <label>
           {book ? 'Client' : 'Guest'} time zone
-          <Select value={visitor} onChange={(e) => setVisitor(e.target.value)}>
+          <Select variant="seamless" value={visitor} onChange={(e) => setVisitor(e.target.value)}>
             {choices}
           </Select>
         </label>

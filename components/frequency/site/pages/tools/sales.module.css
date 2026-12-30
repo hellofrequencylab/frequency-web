@@ -406,3 +406,49 @@
     margin: 0.65rem 0 0.4rem;
   }
 }
+
+/* Public tools load the sales theme without the member dashboard's form styles. */
+.planner {
+  align-items: start;
+}
+.planner label {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.3rem;
+  font-weight: 600;
+}
+.planner :is(input, select) {
+  appearance: auto;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid color-mix(in srgb, var(--fq-text-strong) 52%, transparent);
+  border-radius: 0.75rem;
+  background: var(--fq-bg-canvas);
+  color: var(--fq-text-strong);
+  font-size: 1rem;
+  font-weight: 400;
+  padding: 0.5rem 0.625rem;
+}
+.planner ol {
+  gap: 0.75rem;
+}
+.planner li {
+  border-top: 1px solid var(--line);
+  padding-top: 0.85rem;
+}
+.planner strong {
+  font: inherit;
+  font-weight: 650;
+  color: var(--fq-text-strong);
+  letter-spacing: normal;
+  text-wrap: wrap;
+}
+.planner .link {
+  justify-self: start;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  color: var(--tint);
+}

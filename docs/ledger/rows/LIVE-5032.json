@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5032",
+  "title": "Keep calendar and booking controls readable on the public site",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/tools/sales.module.css",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Use the shared seamless inputs with native arrows, legible labels and a visible touch target when member styles are absent.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "planner label",
+    "paths": [
+      "components/frequency/site/pages/tools/sales.module.css"
+    ],
+    "note": "Exercise both planners at phone and desktop widths, inspect the label height, export calendar drafts and check the daylight gap."
+  },
+  "closed": "2026-12-29"
+}
