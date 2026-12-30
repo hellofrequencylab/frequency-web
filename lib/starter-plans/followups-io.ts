@@ -27,7 +27,7 @@ const TIPS: Record<StarterAppId, string> = {
 }
 
 /** The merge-field facts a plan gives its follow-ups. PURE. */
-export function followupContext(app: StarterAppId, answers: Answers, pagePath: string): Record<string, string> {
+function followupContext(app: StarterAppId, answers: Answers, pagePath: string): Record<string, string> {
   const plan = starterPlan(app)
   const open = plan.prompts.filter((p) => !answered(p, answers)).map((p) => p.label.replace(/\?$/, '').toLowerCase())
   return {
