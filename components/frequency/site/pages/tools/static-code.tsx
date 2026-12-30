@@ -1,6 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Illustration } from './illustration'
+import { intentHref } from '@/lib/apps/intent'
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { resultCounter } from '@/lib/apps/tool-result'
@@ -17,7 +20,7 @@ function record(
 ) {
   observe(kind, { tool: 'qr', sample, format }, { path: '/tools/qr', surface: 'tools' })
 }
-export function StaticCode() {
+export function StaticCode({ features }: { features?: ReactNode }) {
   const [raw, edit] = useState('')
   // Validate the existing field once if a visitor pasted while the scripts loaded.
   const attachDestination = useCallback((el: HTMLInputElement | null) => {
@@ -26,7 +29,12 @@ export function StaticCode() {
   const [sample, example] = useState(false)
   const [busy, wait] = useState(false)
   const [error, say] = useState('')
-  const [files, show] = useState<{ href: string; png: string; svg: string; recordDownload: ReturnType<typeof resultCounter> } | null>(null)
+  const [files, show] = useState<{
+    href: string
+    png: string
+    svg: string
+    recordDownload: ReturnType<typeof resultCounter>
+  } | null>(null)
   const dest = staticTarget(raw)
   const seen = useRef(false)
   useEffect(() => {
@@ -50,7 +58,12 @@ export function StaticCode() {
       const options = { errorCorrectionLevel: 'M' as const, margin: 4, width: 1024 }
       const png = await qr.toDataURL(dest.href, options)
       const svg = await qr.toString(dest.href, { ...options, type: 'svg' })
-      show({ href: dest.href, png, recordDownload: resultCounter('qr', sample), svg: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) })
+      show({
+        href: dest.href,
+        png,
+        recordDownload: resultCounter('qr', sample),
+        svg: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg),
+      })
       record('result_ready', sample)
     } catch {
       say('Could not make this code. Try a shorter address or reload the tool.')
@@ -59,7 +72,7 @@ export function StaticCode() {
     }
   }
   return (
-    <section className={'sec ' + style.wrap} data-private="true">
+    <section className={style.wrap + ' ' + style.workspace} data-private="true">
       <Link className="label" href="/tools">
         All tools
       </Link>
@@ -145,7 +158,9 @@ export function StaticCode() {
             </>
           ) : (
             <>
-              <span className="label">Print check</span>
+              <div className={style.print}>
+                <Illustration id="qr" />
+              </div>
               <h2>Will the link change?</h2>
               <p>
                 For an event flyer, a static link goes straight to your event. If the address changes, print a
@@ -157,11 +172,13 @@ export function StaticCode() {
               </p>
             </>
           )}
-          <Link className="btn btn-ghost" href="/apps">
+          <Link className="btn btn-ghost" href={intentHref('qr')}>
             Find managed codes in My apps
           </Link>
         </div>
       </div>
+      <Link href="/help">Get help</Link>
+      {features}
     </section>
   )
 }

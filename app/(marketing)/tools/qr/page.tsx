@@ -1,3 +1,4 @@
+import { StudioFeatures } from '@/components/frequency/site/pages/tools/feature-points'
 import { StaticCode } from '@/components/frequency/site/pages/tools/static-code'
 
 export const metadata = {
@@ -7,5 +8,5 @@ export const metadata = {
   alternates: { canonical: '/tools/qr' },
 }
 export default function QrToolPage() {
-  return <StaticCode />
+  return <StaticCode features={<StudioFeatures id="qr" />} />
 }

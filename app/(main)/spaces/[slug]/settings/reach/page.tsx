@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { ReturnVisits } from './return-visits'
 import { ScanComparison, ScanOutcomes } from './scan-outcomes'
 import { CollectiveNetworkReport } from '@/components/spaces/collective-network-report'
 import { notFound } from 'next/navigation'
@@ -114,6 +115,7 @@ export default async function SpaceReachPage({
       />
       {caller && caller.id === space.ownerProfileId && (
         <Suspense key={days} fallback={<p className="mt-8 text-body-sm text-muted">Loading scan activity…</p>}>
+          <ReturnVisits spaceId={space.id} from={stats.observedFrom} until={stats.observedThrough} days={days} />
           <ScanComparison spaceId={space.id} from={stats.observedFrom} until={stats.observedThrough} days={days} />
           <ScanOutcomes spaceId={space.id} from={stats.observedFrom} until={stats.observedThrough} days={days} />
         </Suspense>

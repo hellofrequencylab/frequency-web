@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5035",
+  "title": "Preserve app restrictions in the member layout sign-in redirect",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/layout.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "The layout can redirect before the app page. Filter unsupported app options there and preserve independent route data.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "appSignInDestination",
+    "paths": [
+      "app/(main)/layout.tsx"
+    ],
+    "note": "Verify the served sign-in headers for all 27 app IDs and repeated or unknown selectors. Test app authorization with current and removed staff."
+  },
+  "closed": "2026-12-29"
+}

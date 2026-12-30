@@ -13,6 +13,8 @@ import { CONSENT_COOKIE, CONSENT_REGION_COOKIE } from '@/lib/consent/cookie-cons
 // lib/consent/cookie-consent.test.ts, the edge cookie in proxy-consent.test.ts — because neither of
 // them is reachable from React at all, which is the whole reason a banner alone was never the fix.
 
+const clearSource = vi.hoisted(() => vi.fn(async () => {}))
+vi.mock('@/lib/consent/clear-booking-source', () => ({ clearBookingSource: clearSource }))
 const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 vi.mock('next/link', () => ({
@@ -49,6 +51,7 @@ function click(label: string): void {
 beforeEach(() => {
   clearCookies()
   refresh.mockClear()
+  clearSource.mockClear()
   ;(window as { __fqGa?: unknown }).__fqGa = undefined
 })
 
@@ -139,4 +142,17 @@ describe('what a click does', () => {
     expect(document.cookie).not.toContain('_ga=')
     expect(banner()).toBeNull()
   })
+})
+
+it('blocks the previous guest booking source immediately, even across a quick regrant', () => {
+  clearSource.mockRejectedValueOnce(new Error('interrupted'))
+  document.cookie = 'fq_consent=granted; path=/'
+  mount()
+  act(() => window.dispatchEvent(new Event(OPEN_COOKIE_CHOICES_EVENT)))
+  click('Decline')
+  expect(document.cookie).toContain('fq_booking_reset=1')
+  act(() => window.dispatchEvent(new Event(OPEN_COOKIE_CHOICES_EVENT)))
+  click('Allow')
+  expect(clearSource).toHaveBeenCalledTimes(1)
+  expect(document.cookie).toContain('fq_booking_reset=1')
 })

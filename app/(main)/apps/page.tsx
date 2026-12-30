@@ -9,6 +9,7 @@ import { chartResonanceMembersOn } from '@/lib/resonance/chart-flag'
 import { listManagedSpaces } from '@/lib/spaces/managed'
 import { isConsoleSpaceType } from '@/lib/spaces/types'
 import { loadSpaceApps } from '@/lib/apps/space-launcher'
+import { publicIntent, intentHref } from '@/lib/apps/intent'
 import { myApps } from '@/lib/apps/products'
 import { FocusTemplate } from '@/components/templates'
 import { tryPlan } from '@/lib/apps/local-plan-action'
@@ -19,11 +20,16 @@ import { AppShelf } from '@/components/frequency/site/pages/app-studio/app-shelf
 export const metadata: Metadata = { title: 'Apps', robots: { index: false, follow: false } }
 
 export default async function AppsPage({ searchParams }: {
-  searchParams: Promise<{ space?: string | string[] }>
+  searchParams: Promise<{ space?: string | string[]; tool?: string | string[] }>
 }) {
-  const caller = await getCallerProfile()
-  if (!caller) redirect('/sign-in?next=/apps')
-  const [{ space: selected }, managed, viewer] = await Promise.all([searchParams, listManagedSpaces(), getBuildViewer()])
+  const [caller, { space: selected, tool }] = await Promise.all([getCallerProfile(), searchParams])
+  const intent = publicIntent(tool)
+  if (!caller) {
+    const next = intentHref(intent, selected)
+    if (next === '/apps') redirect('/sign-in?next=/apps')
+    redirect('/sign-in?next=' + encodeURIComponent(next))
+  }
+  const [managed, viewer] = await Promise.all([listManagedSpaces(), getBuildViewer()])
   const spaces = managed.filter(s=>isConsoleSpaceType(s.type))
   const choices = spaces.map(({slug,name})=>({ slug,name }))
   const selectedSpace = spaces.find(s=>s.slug===selected)
@@ -31,7 +37,7 @@ export default async function AppsPage({ searchParams }: {
   // Only the isolated localhost account may combine the two Build surfaces
   // with the signed-in launcher. All other environments retain the usual page.
   const sample = spaces.length===1 && spaces[0].slug==='sample-studio' ? spaces[0] : null
-  if (planPreview && process.env.NEXT_PUBLIC_SUPABASE_URL==='http://localhost:3000/__sample' &&
+  if (!intent && planPreview && process.env.NEXT_PUBLIC_SUPABASE_URL==='http://localhost:3000/__sample' &&
       sample && (viewer.isStaff || (viewer.openable.has('apps') && viewer.openable.has('app-catalog')))) {
     const { buildGate } = await import('@/app/(brief)/build/_library/gate')
     const [libraryLocked, pricingLocked] = await Promise.all([
@@ -94,7 +100,7 @@ export default async function AppsPage({ searchParams }: {
         </dl>
         <Link className="font-semibold text-primary hover:underline" prefetch={false} href="/pricing#plans">Adjust the plan</Link>
       </details>}
-      <AppShelf showOverviews={viewer.isStaff || viewer.openable.has('apps')} key={scope} entries={view.entries} scope={scope} spaces={choices}
+      <AppShelf intent={intent} showOverviews={viewer.isStaff || viewer.openable.has('apps')} key={scope} entries={view.entries} scope={scope} spaces={choices}
         current={selectedSpace?.slug ?? ''} home={view.home} />
     </FocusTemplate>
   )

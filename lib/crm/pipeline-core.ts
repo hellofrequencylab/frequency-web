@@ -99,12 +99,24 @@ export type SpaceTask = {
 export const MAX_DEAL_VALUE = 1_000_000_000
 export const DEAL_VALUE_TOO_BIG = 'The most a deal can be worth is 1,000,000,000.'
 
-/** Whole-dollar currency for a deal value. Takes DOLLARS, not cents (see the note in
- *  lib/commerce/types.ts). Pure: an Intl call and nothing else. */
+// Deal amounts are in major units. Keep whole amounts compact, but never round
+// a priced inquiry to a different dollar. Keep currencies separate in totals.
 export function formatMoney(value: number, currency = 'USD'): string {
+  const amount = value || 0
+  const options = Number.isInteger(amount) ? { maximumFractionDigits: 0 } : {}
+  if (!/^[A-Z]{3}$/i.test(currency)) return amount.toLocaleString('en-US') + ' (currency unknown)'
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency,
-    maximumFractionDigits: 0,
-  }).format(value || 0)
+    ...options,
+  }).format(amount)
+}
+
+export function pipelineAmounts(deals: readonly Pick<CrmDeal, 'value' | 'currency'>[]) {
+  const totals = new Map<string, number>()
+  for (const deal of deals) {
+    const unit = (deal.currency || 'USD').toUpperCase()
+    totals.set(unit, (totals.get(unit) ?? 0) + (deal.value || 0))
+  }
+  return [...totals].map(([unit, value]) => formatMoney(value, unit)).join(' · ') || formatMoney(0)
 }

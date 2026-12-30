@@ -91,16 +91,34 @@ export async function getStages(spaceId?: string): Promise<CrmStage[]> {
 // All deals + resolved owner/member people, newest activity first within a stage.
 // Optional spaceId scopes to one Space (absent = the global, unscoped admin view).
 export async function getDeals(spaceId?: string): Promise<CrmDeal[]> {
-  // FAIL-SAFE: a read error / missing column yields [] (CRM-STRATEGY P3 fail-safe contract).
+  return (await readPipelineDeals(spaceId)) ?? []
+}
+
+// Read by stable primary key, then apply the board's display order. A deal changing
+// stages while pages load cannot move behind the cursor. A failed page invalidates
+// the whole snapshot so the Space board never presents a partial total.
+export async function readPipelineDeals(spaceId?: string): Promise<CrmDeal[] | null> {
+  if (spaceId !== undefined && !spaceId?.trim()) return null
   try {
-    const { data } = await scopeBySpace(db().from('crm_deals').select('*'), spaceId)
-      .order('sort_order', { ascending: true })
-      .order('updated_at', { ascending: false })
-    const deals = (data as Record<string, unknown>[] | null) ?? []
+    const deals: Record<string, unknown>[] = []
+    let cursor: string | undefined
+    for (;;) {
+      let page = scopeBySpace(db().from('crm_deals').select('*'), spaceId).order('id')
+      if (cursor) page = page.gt('id', cursor)
+      const { data, error } = await page.limit(500)
+      if (error || !data) return null
+      deals.push(...data)
+      if (data.length < 500) break
+      const last = data.at(-1)?.id
+      if (!last || last === cursor) return null
+      cursor = last
+    }
+    deals.sort((a, b) => Number(a.sort_order) - Number(b.sort_order)
+      || String(b.updated_at).localeCompare(String(a.updated_at)))
     const people = await resolvePeople(deals.flatMap((d) => [d.owner_id, d.profile_id]).filter(Boolean) as string[])
     return deals.map((d) => hydrateDeal(d, people))
   } catch {
-    return []
+    return null
   }
 }
 
@@ -251,8 +269,10 @@ async function resolvePeople(ids: string[]): Promise<Map<string, PersonLite>> {
   const unique = [...new Set(ids)]
   const map = new Map<string, PersonLite>()
   if (unique.length === 0) return map
-  const { data } = await db().from('profiles').select(PERSON_COLS).in('id', unique)
-  for (const p of (data as PersonLite[] | null) ?? []) map.set(p.id, p)
+  for (let i = 0; i < unique.length; i += 100) {
+    const { data } = await db().from('profiles').select(PERSON_COLS).in('id', unique.slice(i, i + 100))
+    for (const p of (data as PersonLite[] | null) ?? []) map.set(p.id, p)
+  }
   return map
 }
 

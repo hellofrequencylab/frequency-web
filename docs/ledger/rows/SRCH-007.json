@@ -1,0 +1,22 @@
+{
+  "id": "SRCH-007",
+  "title": "Give each Frequency app an illustrated public start or worked example",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/tools/guide.tsx",
+    "ref": "December 29 local Frequency Apps handoff"
+  },
+  "detail": "Keep the two guest tools, add allowlisted guide pages with access notes, local checklists, next steps and a path back. Exclude unavailable destinations from indexing.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "<Checklist key=",
+    "paths": [
+      "components/frequency/site/pages/tools/guide.tsx"
+    ],
+    "note": "Run guide.test.tsx and directory.test.tsx for full registry coverage, access boundaries and hydration."
+  },
+  "closed": "2026-12-29"
+}

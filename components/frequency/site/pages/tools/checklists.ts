@@ -1,0 +1,155 @@
+import type { AppId } from '../app-studio/app-stories'
+
+type Checklist = [title: string, first: string, second: string, third: string]
+export const checklists: Record<Exclude<AppId, 'maps' | 'qr'>, Checklist> = {
+  spot: [
+    'Profile review',
+    'Choose a name visitors will recognize.',
+    'Open your first link on a phone.',
+    'Check the publishing handle against the profile you intend to share.',
+  ],
+  events: [
+    'Before you invite people',
+    'Check the local time and the meeting point.',
+    'Set a guest limit that fits the venue.',
+    'Confirm which Space will appear as the host.',
+  ],
+  chart: [
+    'Reading guide',
+    'Decide whether you know the exact birth time.',
+    'Leave uncertain details blank.',
+    'Check which sections use a birth time before interpreting them.',
+  ],
+  book: [
+    'Booking link review',
+    'Set the session length and time between appointments.',
+    'Check practitioner hours against room availability.',
+    'Verify the appointment is confirmed before counting a temporary hold.',
+  ],
+  time: [
+    'Weekly calendar review',
+    'Check the time zone for the week.',
+    'Look for room or practitioner overlaps.',
+    'Allow time for setup and cleanup between sessions.',
+  ],
+  circles: [
+    'First meeting plan',
+    'Choose who can find and join the group.',
+    'Name a host and a backup contact.',
+    'Agree on where the next date will be posted.',
+  ],
+  cards: [
+    'Before you show your card',
+    'Review the name and photo on your public profile.',
+    'Check which link opens from a tap.',
+    'Keep a readable copy of the code available offline.',
+  ],
+  door: [
+    'Door team briefing',
+    'Confirm the event, date and location.',
+    'Agree on a way to find guests without a code.',
+    'Decide who can correct a mistaken check-in.',
+  ],
+  members: [
+    'Offer review',
+    'List benefits a new member can use immediately.',
+    'Explain when access starts and ends.',
+    'Check the renewal terms from a member’s perspective.',
+  ],
+  shop: [
+    'First product review',
+    'Photograph the actual item and list its dimensions.',
+    'Count available stock and state how buyers receive it.',
+    'Check payout setup before accepting orders.',
+  ],
+  give: [
+    'Fund review',
+    'Describe where contributions will go.',
+    'State that each gift is made once.',
+    'Check the recipient and payout destination.',
+  ],
+  web: [
+    'Website launch review',
+    'Choose one main action for your home page.',
+    'Follow each menu and booking link on a phone.',
+    'Check page titles, images and contact details before publishing.',
+  ],
+  learn: [
+    'First lesson plan',
+    'Write down one skill learners will practice.',
+    'Choose a short exercise using materials they already have.',
+    'Explain what to do after finishing the exercise.',
+  ],
+  staff: [
+    'Access review',
+    'Match the person to the correct Space.',
+    'Choose the narrowest role that covers their duties.',
+    'Set a date to review or remove access.',
+  ],
+  messages: [
+    'Inbox handoff',
+    'Confirm who is handling the conversation.',
+    'Read the last reply before writing another.',
+    'Agree on one next action and its due date.',
+  ],
+  drive: [
+    'Campaign review',
+    'Check audience consent and exclusions.',
+    'Open each link in the preview and verify its destination.',
+    'Review the sender, reply address and unsubscribe option.',
+  ],
+  insight: [
+    'Attribution review',
+    'Assign a different code to each placement.',
+    'Use the same reporting dates for each code.',
+    'Compare confirmed bookings separately from raw scans.',
+  ],
+  program: [
+    'Host handoff',
+    'Write a short welcome for the host.',
+    'List supplies and timing for each activity.',
+    'Have a second host review the plan without extra instructions.',
+  ],
+  audio: [
+    'Episode review',
+    'Confirm permission to share the recording.',
+    'Listen at the beginning, middle and end.',
+    'Write a title and summary that identify the topic.',
+  ],
+  partner: [
+    'Shared listing review',
+    'Identify which Space owns the event.',
+    'Agree on which partner calendars should show it.',
+    'Decide who communicates a change or cancellation.',
+  ],
+  network: [
+    'Location rollout',
+    'Name the lead for each location.',
+    'Separate shared organization settings from local decisions.',
+    'Review each lead’s scope before inviting them.',
+  ],
+  hunt: [
+    'Trail plan',
+    'Choose three stops with permission to place clues.',
+    'Walk the route and check accessibility.',
+    'Plan a fallback if a code is missing or damaged.',
+  ],
+  guide: [
+    'Answer review',
+    'List the three questions visitors ask most often.',
+    'Write a short answer with a link to the current policy.',
+    'Give visitors a way to reach a person if it does not help.',
+  ],
+  device: [
+    'Tag setup plan',
+    'Choose a public HTTPS address.',
+    'Check that the phone supports NFC writing.',
+    'Plan to test the destination with a second phone before installation.',
+  ],
+  market: [
+    'Lending checklist',
+    'Describe the item and its condition.',
+    'Choose a public meeting place.',
+    'Agree on when the item should come back.',
+  ],
+}

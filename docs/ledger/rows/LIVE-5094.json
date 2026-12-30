@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5094",
+  "title": "Restrict guest inquiry history to verified Inbox and CRM editors",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/relay-history.ts",
+    "ref": "PR 7007 admin-client guard, job 163522468638"
+  },
+  "detail": "Use only Space-scoped thread IDs and reference numbers. Exercise missing and suspended Spaces, membership loss, both feature gates and contact deletion with the Relay sales suite.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export async function guestInquiryRefs",
+    "paths": [
+      "lib/crm/relay-history.ts"
+    ],
+    "note": "Use only Space-scoped thread IDs and reference numbers. Exercise missing and suspended Spaces, membership loss, both feature gates and contact deletion with the Relay sales suite."
+  },
+  "closed": "2026-12-30"
+}

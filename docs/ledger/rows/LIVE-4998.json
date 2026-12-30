@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-4998",
+  "title": "Return to the requested app through sign-in and workspace selection",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/apps/intent.ts",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Carry only a catalog ID, select links from the current menu and keep private pilots out of public shortcuts.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "function intentFor",
+    "paths": [
+      "lib/apps/intent.ts"
+    ],
+    "note": "Exercise every task, repeated parameters, role changes and independent Relay permissions in lib/apps/intent.test.ts."
+  },
+  "closed": "2026-12-29"
+}

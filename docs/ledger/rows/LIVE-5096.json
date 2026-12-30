@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5096",
+  "title": "Record the reviewed guest QR booking source boundary",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/q/[slug]/route.ts",
+    "ref": "PR 7007, LIVE-5081 guest QR review approved on 2026-12-30"
+  },
+  "detail": "Keep the self-scoped verdict pinned to the approved route body. Recheck the cookie and booking consent rules with the printed-code and booking-touch tests.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "\"digest\": \"e43f4cb1d9aea855\"",
+    "paths": [
+      "scripts/authz-route-ledger.json"
+    ],
+    "note": "The authorization test verifies each route body against its reviewed entry."
+  },
+  "closed": "2026-12-30"
+}

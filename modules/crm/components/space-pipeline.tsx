@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { dealsForReview } from '@/lib/crm/deal-review'
 import { Briefcase } from 'lucide-react'
-import { getDeals, getStages } from '@/lib/crm/pipeline'
+import { guestInquiries } from '@/lib/crm/relay-sales'
+import { readPipelineDeals, getStages } from '@/lib/crm/pipeline'
 import { SectionHeader } from '@/components/ui/section-header'
 import { EmptyState } from '@/components/ui/empty-state'
 import { StageEditor } from './stage-editor'
@@ -34,10 +35,13 @@ export async function SpacePipeline({
   /** Mount the owner-only "Edit stages" control (a manager on the board's Pipeline view). */
   editable?: boolean
 }) {
-  const [stages, deals] = await Promise.all([getStages(spaceId), getDeals(spaceId)])
+  const [stages, deals, inquiries] = await Promise.all([
+    getStages(spaceId), readPipelineDeals(spaceId), slug && editable ? guestInquiries(spaceId, slug) : [],
+  ])
+  if (!deals) return <EmptyState icon={Briefcase} title="Sales Flow couldn’t load." description="Refresh to see the full pipeline and its values." />
 
   const review = slug && editable ? dealsForReview(deals) : []
-  const showEditor = editable && !!slug && stages.length > 0
+  const showEditor = editable && !!slug
   const dealCounts: Record<string, number> = {}
   for (const d of deals) if (d.stage_id) dealCounts[d.stage_id] = (dealCounts[d.stage_id] ?? 0) + 1
 
@@ -89,7 +93,9 @@ export async function SpacePipeline({
 
       {/* The early return above already caught a read-only board with no deals, so here there is
           either a deal to show or a manager who can add the first one. */}
+      {inquiries === null && <p role="alert" className="mb-3 text-body-sm text-danger">We couldn’t load guest inquiries. Refresh to try again.</p>}
       <DealsBoard
+        inquiries={inquiries ?? []}
         stages={stages}
         deals={deals}
         // Each deal opens its own page (SCAN-1407), which runs the same CRM gate as this board.

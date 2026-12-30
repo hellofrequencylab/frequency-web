@@ -1,4 +1,5 @@
 import 'server-only'
+import { inquiryDealId } from './relay-sales-key'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ensureSpaceStages, getFirstOpenStage } from '@/lib/crm/pipeline'
 import type { SpaceType } from '@/lib/spaces/types'
@@ -36,6 +37,7 @@ type Loose = {
 interface LeadDealInput {
   spaceId: string
   contactId: string
+  inquiryId?: string
   /** The Space's type + Focus, so a first-ever deal seeds the right Mode preset stages. */
   spaceType?: SpaceType | null
   modeVariant?: string | null
@@ -120,6 +122,8 @@ export async function createDealForCapturedLead(input: LeadDealInput): Promise<s
       .from('crm_deals')
       .insert([
         {
+          // Insert only. A replay cannot overwrite a price or a teammate's stage change.
+          ...(input.inquiryId ? { id: inquiryDealId(spaceId, contactId, input.inquiryId) } : {}),
           space_id: spaceId,
           title,
           // Denormalised on purpose (the column exists for this): the board renders a card without
@@ -128,7 +132,7 @@ export async function createDealForCapturedLead(input: LeadDealInput): Promise<s
           contact_id: contactId,
           // Someone holds every new lead (SCAN-1385): the Space owner, else its first active admin.
           owner_id: ownerId,
-          stage_id: firstOpen?.id ?? null,
+          stage_id: firstOpen?.kind === 'won' || firstOpen?.kind === 'lost' ? null : firstOpen?.id ?? null,
           status: 'open',
           source: input.source ?? null,
         },
