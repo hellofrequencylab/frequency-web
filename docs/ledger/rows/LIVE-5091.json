@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5091",
+  "title": "Read early pastes in Mindmap Studio and QR Studio",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/tools/guest-studio.tsx",
+    "ref": "App release verification on December 29, 2026"
+  },
+  "detail": "Read existing browser field values when the tools attach. Preview a pasted outline and validate an early public link even if the browser accepted the paste before React loaded.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "ref=\\{attachOutline\\}",
+    "paths": [
+      "components/frequency/site/pages/tools/guest-studio.tsx"
+    ],
+    "note": "Run components/frequency/site/pages/tools/early-input.test.tsx for both server-rendered fields, invalid links and later edits. Confirm the outline and QR downloads on a cold page load."
+  },
+  "closed": "2026-12-29"
+}

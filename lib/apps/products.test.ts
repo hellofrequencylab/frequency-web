@@ -102,3 +102,16 @@ describe('Apps uses the member and Space access boundaries',()=>{
     expect(chapters({chapters:true,networkPage:true},menu.filter(m=>m.id!=='space.chapters'))).toBeUndefined()
   })
 })
+
+it('opens Relay Inbox directly even when a Space also has the email app', () => {
+  const modules = resolveSpaceMenu({canUse: () => true, canManageMenu: true})
+  for (const slug of ['older','newer']) {
+    const gates = { chapters: false, partners: false }
+    const findRelay = (ids: string[]) => spaceApps(slug, modules.filter(m => ids.includes(m.id)), gates).find(m => m.id === 'messages')
+    const inbox = '/spaces/' + slug + '/crm/conversations?view=inbox'
+    expect(findRelay(['space.conversations'])?.href).toBe(inbox)
+    expect(findRelay(['space.conversations','space.crm'])?.href).toBe(inbox)
+    expect(findRelay(['space.crm'])?.href).toBe('/spaces/' + slug + '/crm?view=pipeline')
+    expect(findRelay([])).toBeUndefined()
+  }
+})

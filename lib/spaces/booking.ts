@@ -294,73 +294,8 @@ const MAX_SLOTS = 2000
 
 // ── PURE: timezone / UTC conversion (no IO, fully testable) ─────────────────────────────────────
 
-/** The wall-clock parts of a UTC instant AS SEEN in an IANA timezone. Uses Intl (no tz library):
- *  formatToParts gives the local Y/M/D/H/M for `date` in `timezone`. Returns null for an invalid
- *  timezone (fail-safe: the caller falls back to UTC). */
-function wallPartsInZone(
-  date: Date,
-  timezone: string,
-): { year: number; month: number; day: number; hour: number; minute: number } | null {
-  try {
-    const fmt = new Intl.DateTimeFormat('en-US', {
-      timeZone: timezone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    })
-    const parts = fmt.formatToParts(date)
-    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value)
-    let hour = get('hour')
-    // Intl can emit '24' for midnight in some engines; normalize to 0.
-    if (hour === 24) hour = 0
-    const year = get('year')
-    const month = get('month')
-    const day = get('day')
-    const minute = get('minute')
-    if ([year, month, day, hour, minute].some((n) => Number.isNaN(n))) return null
-    return { year, month, day, hour, minute }
-  } catch {
-    return null
-  }
-}
-
-/** The offset (in minutes) `timezone` is ahead of UTC at the instant `date`. Computed by comparing
- *  the zone's wall-clock to the same fields read as UTC. Positive east of UTC (e.g. +120 for
- *  Europe/Athens in summer), negative west (e.g. -300 for America/New_York in winter). Fail-safe to
- *  0 (UTC) on an invalid zone. */
-export function zoneOffsetMinutes(date: Date, timezone: string): number {
-  const parts = wallPartsInZone(date, timezone)
-  if (!parts) return 0
-  // The wall-clock fields interpreted AS IF they were UTC, minus the real instant, is the offset.
-  const asUtc = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute)
-  return Math.round((asUtc - date.getTime()) / 60000)
-}
-
-/** The absolute UTC instant for a LOCAL wall-clock time (a calendar date plus minutes-from-midnight)
- *  in `timezone`. The robust two-pass offset solve: guess the instant as if the wall time were UTC,
- *  read the zone's offset there, correct, then re-read the offset at the corrected instant (handles
- *  DST transitions where the offset itself shifts). Pure. */
-export function zonedTimeToUtc(
-  year: number,
-  month: number,
-  day: number,
-  minutesFromMidnight: number,
-  timezone: string,
-): Date {
-  const hour = Math.floor(minutesFromMidnight / 60)
-  const minute = minutesFromMidnight % 60
-  // First guess: treat the wall time as if it were already UTC.
-  const guess = Date.UTC(year, month - 1, day, hour, minute)
-  const offset1 = zoneOffsetMinutes(new Date(guess), timezone)
-  const corrected = guess - offset1 * 60000
-  // Re-read the offset at the corrected instant; if it changed (a DST edge), apply the new one.
-  const offset2 = zoneOffsetMinutes(new Date(corrected), timezone)
-  const finalMs = offset2 === offset1 ? corrected : guess - offset2 * 60000
-  return new Date(finalMs)
-}
+import { wallPartsInZone, exactSlotTime } from './booking-clock'
+export { zoneOffsetMinutes, zonedTimeToUtc } from './booking-clock'
 
 /** The zone a booking surface actually runs in (BOOK-001). A stored zone the runtime cannot resolve
  *  ("Pacific", "Los Angeles", a typo) made every slot builder skip every day, so the Space showed no open
@@ -456,18 +391,16 @@ function candidateSlots(
     const length = effectiveSlotMinutes(window, opts)
     // BOOK-016: with a start-time step, a slot of the same length starts every `step` minutes.
     const step = startIncrement(opts) ?? length
+    const start = wallPartsInZone(now, window.timezone)
+    if (!start) continue
+    // Advance by civil dates. Adding 24 elapsed hours can skip a whole Sunday.
     for (let dayOffset = 0; dayOffset <= horizonDays; dayOffset++) {
-      const anchor = new Date(now.getTime() + dayOffset * 86400000)
-      const parts = wallPartsInZone(anchor, window.timezone)
-      if (!parts) continue
-      const localWeekday = new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay()
-      if (localWeekday !== window.weekday) continue
-      if (overrideDates.size > 0) {
-        const key = localDateKey(anchor, window.timezone)
-        if (key && overrideDates.has(key)) continue // an override governs this date; skip the weekly hours
-      }
+      const local = new Date(Date.UTC(start.year,start.month-1,start.day+dayOffset))
+      if (local.getUTCDay() !== window.weekday || overrideDates.has(local.toISOString().slice(0,10))) continue
       for (let minute = window.startMinute; minute + length <= window.endMinute; minute += step) {
-        push(zonedTimeToUtc(parts.year, parts.month, parts.day, minute, window.timezone).getTime(), length)
+        const ms = exactSlotTime(local.getUTCFullYear(),local.getUTCMonth()+1,local.getUTCDate(),minute,window.timezone)
+        if (ms === null) continue
+        push(ms, length)
         if (byInstant.size > MAX_SLOTS) return byInstant
       }
     }
@@ -489,8 +422,8 @@ function candidateSlots(
       const month = Number(m[2])
       const day = Number(m[3])
       for (let minute = start; minute + length <= end; minute += step) {
-        const ms = zonedTimeToUtc(year, month, day, minute, overrideTz).getTime()
-        if (ms > horizonMs) continue
+        const ms = exactSlotTime(year, month, day, minute, overrideTz)
+        if (ms === null || ms > horizonMs) continue
         push(ms, length)
         if (byInstant.size > MAX_SLOTS) return byInstant
       }

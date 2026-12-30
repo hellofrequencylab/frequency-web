@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useDeferredValue, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useMemo, useDeferredValue, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { resultCounter } from '@/lib/apps/tool-result'
 import { observe } from '@/lib/analytics/observe'
 import { Board } from '@/components/mindmap-studio/board'
@@ -92,6 +92,11 @@ export function GuestStudio({ owner }: { owner: Owner | null }) {
   const [past, remember] = useState<State[]>([])
   const [text, preview] = useState('')
   const paste = useRef<HTMLTextAreaElement>(null)
+  // A browser can accept a paste before React attaches the change handler.
+  const attachOutline = useCallback((el: HTMLTextAreaElement | null) => {
+    paste.current = el
+    if (el?.value) preview(el.value)
+  }, [])
   const [message, say] = useState('')
   const [busy, wait] = useState(false)
   const [saved, mark] = useState<Mindmap | null>(null)
@@ -237,7 +242,7 @@ export function GuestStudio({ owner }: { owner: Owner | null }) {
               First line for the title. Indent each level with spaces.
               <Textarea
                 rows={7}
-                ref={paste}
+                ref={attachOutline}
                 onChange={(e) => preview(e.target.value)}
                 maxLength={30000}
                 placeholder={workshop}

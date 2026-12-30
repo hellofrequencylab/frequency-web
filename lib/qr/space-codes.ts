@@ -493,9 +493,12 @@ export async function retargetSpaceCode(id: string, target: string, version: str
   const url = typeof target === 'string' ? target.trim() : ''
   if (!validDestination(url) || !isValidTargetUrl(url)) return fail('Use a full web address or a link that starts with /.')
   if (pointsToCode(url, row.slug)) return fail('Choose a destination other than this code’s own link.')
+  // A team seat can be revoked between loading the code and saving the new destination.
+  const latest = await getCurrentTeamAccess(code.row.space_id, 'qr')
+  if (!latest?.canEditProfile || latest.actor !== code.actor) return fail('This code cannot be changed here.')
   const { data, error } = await db.from('qr_codes')
     .update({ target_url: url, updated_at: new Date().toISOString() })
-    .eq('id', id).eq('space_id', code.row.space_id).eq('target_url', version).eq('destination_type', 'url')
+    .eq('id', id).eq('space_id', code.row.space_id).eq('slug', row.slug).eq('target_url', version).eq('destination_type', 'url')
     .is('purpose', null).is('splash', null).is('template_id', null).is('campaign_id', null)
     .is('source_tag', null).is('switch_at', null).is('alt_target_url', null).is('page_path', null).is('partner_id', null)
     .select('id').maybeSingle()

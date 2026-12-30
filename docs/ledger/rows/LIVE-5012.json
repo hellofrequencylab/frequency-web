@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5012",
+  "title": "Keep the donor amount and the guest's product option paired with the open checkout",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/marketplace/payment-continuity.test.tsx",
+    "ref": "Frequency Apps Phase 3 local purchase verification"
+  },
+  "detail": "Exercise guest recovery without charging, prevent a duplicate card form, and never show one option's checkout under a different product or price.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5012.mjs",
+    "note": "Mount the donation and purchase controls with synthetic payment sessions and exercise the fallback, sign-in and retry paths. Also run the full test suite with node node_modules/vitest/vitest.mjs run components/marketplace/payment-continuity.test.tsx."
+  },
+  "closed": "2026-12-29"
+}

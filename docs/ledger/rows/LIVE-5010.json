@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5010",
+  "title": "Recheck QR retarget permissions and printed code identity at save",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/qr/space-codes.ts",
+    "ref": "Frequency Apps Phase 1 local review, December 29"
+  },
+  "detail": "Refuse an edit if access changes or the printed slug is replaced. Keep scan-only updates compatible with destination changes.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5010.mjs",
+    "note": "Simulate revoked permissions and concurrent edits, then verify the old destination stays intact. Also run the full test suite with node node_modules/vitest/vitest.mjs run lib/qr/code-details-actions.test.ts."
+  },
+  "closed": "2026-12-29"
+}

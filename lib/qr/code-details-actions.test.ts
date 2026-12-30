@@ -5,6 +5,7 @@ import { appShortLinkUrl, shortLinkUrl } from './links'
 let caller: string | null
 let allowed: boolean
 let seatActive: boolean
+let revokeAfterRead: boolean
 let spaceStatus: string
 let row: Record<string, unknown>
 let writes: Record<string, unknown>[]
@@ -19,8 +20,11 @@ vi.mock('@/lib/spaces/store', () => ({
 }))
 vi.mock('@/lib/spaces/membership', async orig => ({
   ...await orig<typeof import('@/lib/spaces/membership')>(),
-  readSpaceMembershipFresh: async (id: string, actor: string) =>
-    id === 'studio' && actor === 'owner' && seatActive ? { role: 'admin', status: 'active' } : null,
+  readSpaceMembershipFresh: async (id: string, actor: string) => {
+    const active = id === 'studio' && actor === 'owner' && seatActive
+    if (revokeAfterRead) seatActive = false
+    return active ? { role: 'admin', status: 'active' } : null
+  },
 }))
 vi.mock('@/lib/spaces/functions', () => ({ spaceFunctionAccess: () => allowed }))
 vi.mock('@/lib/supabase/admin', () => ({
@@ -70,6 +74,7 @@ beforeEach(() => {
   allowed = true
   spaceStatus = 'active'
   seatActive = true
+  revokeAfterRead = false
   countError = false
   editDuringSave = null
   writes = []
@@ -165,5 +170,19 @@ it('allows a direct owner with no seat until suspension', async () => {
   expect(await readCodeDetails('code')).toHaveProperty('data')
   spaceStatus = 'suspended'
   expect(await retargetSpaceCode('code', '/new', '/old')).toHaveProperty('error')
+  expect(writes).toEqual([])
+})
+
+it('fails closed when an editor loses their seat during destination validation', async () => {
+  revokeAfterRead = true
+  expect(await retargetSpaceCode('code', '/new', '/old')).toHaveProperty('error')
+  expect(row.target_url).toBe('/old')
+  expect(writes).toEqual([])
+})
+
+it('never retargets a replacement slug, even if its current destination still matches', async () => {
+  editDuringSave = { slug: 'replacement' }
+  expect(await retargetSpaceCode('code', '/new', '/old')).toHaveProperty('error')
+  expect(row.target_url).toBe('/old')
   expect(writes).toEqual([])
 })
