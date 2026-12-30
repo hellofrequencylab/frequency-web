@@ -180,7 +180,11 @@ export async function invoiceHealthLineFees(opts: { limit: number; exhausted: ()
         continue
       }
 
-      let invoice = (await findInvoice(customer, undefined, (i) => i.metadata?.health_line_fees === key)) as Stripe.Invoice | null
+      // A finished invoice for nothing (two overlapping passes: one emptied the draft, the other finalized it)
+      // is passed over, and the batch gets a fresh invoice keyed after it, so the fee is never lost.
+      const emptied = (i: InvoiceLike) => i.status !== 'draft' && (i.total ?? 0) === 0
+      const dead = await findInvoice(customer, undefined, (i) => i.metadata?.health_line_fees === key && emptied(i) && total > 0)
+      let invoice = (await findInvoice(customer, undefined, (i) => i.metadata?.health_line_fees === key && !(emptied(i) && total > 0))) as Stripe.Invoice | null
       if (!invoice) {
         invoice = await stripe.invoices.create({
           customer,
@@ -191,7 +195,7 @@ export async function invoiceHealthLineFees(opts: { limit: number; exhausted: ()
           currency: g.currency,
           description: `Frequency finder's fee on ${ids.length} health-line sale${ids.length === 1 ? '' : 's'} paid before ${month}-01`,
           metadata: { health_line_fees: key, space_id: g.spaceId, orders: String(ids.length) },
-        }, { idempotencyKey: `health-fees-invoice-${key}` })
+        }, { idempotencyKey: `health-fees-invoice-${key}${dead?.id ? `-after-${dead.id}` : ''}` })
       }
       if (!invoice.id) throw new Error('invoice has no id')
       if (invoice.status === 'draft') {
@@ -213,6 +217,9 @@ export async function invoiceHealthLineFees(opts: { limit: number; exhausted: ()
           invoice = await stripe.invoices.retrieve(invoice.id)
         }
         if (invoice.total !== total) throw new Error(`draft total ${invoice.total} is not the fees ${total}; left for a person`)
+        // Re-read right before finalizing: another pass may have changed the line since.
+        const fresh = await stripe.invoices.retrieve(invoice.id)
+        if (fresh.status !== 'draft' || fresh.total !== total) throw new Error(`draft changed under this pass (total ${fresh.total}); retried next pass`)
         invoice = await stripe.invoices.finalizeInvoice(invoice.id as string, { auto_advance: true })
       }
       // Never mark orders against an invoice that does not bill exactly their fees.

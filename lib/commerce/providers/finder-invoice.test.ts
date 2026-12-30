@@ -117,6 +117,7 @@ describe('invoiceHealthLineFees', () => {
     H.orders = [order('o1', 200, KEY), { ...order('o2', 350, KEY), status: 'refunded' }]
     H.invoices = [{ id: 'in_1', status: 'draft', total: 0, metadata: { health_line_fees: KEY } }]
     H.retrieve.mockResolvedValueOnce({ id: 'in_1', status: 'draft', total: 200 })
+    H.retrieve.mockResolvedValueOnce({ id: 'in_1', status: 'draft', total: 200 })
     H.finalize.mockResolvedValueOnce({ id: 'in_1', status: 'open', total: 200 })
     const out = await run()
     expect(out?.failed).toBe(0)
@@ -127,11 +128,21 @@ describe('invoiceHealthLineFees', () => {
     H.orders = [order('o1', 200, KEY), { ...order('o2', 350, KEY), status: 'refunded' }]
     H.invoices = [{ id: 'in_1', status: 'draft', total: 550, metadata: { health_line_fees: KEY } }]
     H.retrieve.mockResolvedValueOnce({ id: 'in_1', status: 'draft', total: 200 })
+    H.retrieve.mockResolvedValueOnce({ id: 'in_1', status: 'draft', total: 200 })
     H.finalize.mockResolvedValueOnce({ id: 'in_1', status: 'open', total: 200 })
     const out = await run()
     expect(H.del).toHaveBeenCalledWith('ii_old')
     expect(H.item).toHaveBeenCalledTimes(1)
     expect(out?.failed).toBe(0)
+  })
+
+  it('passes over a finished invoice left empty by an overlapping pass and bills on a fresh one', async () => {
+    H.orders = [order('o1', 200, KEY), order('o2', 350, KEY)]
+    H.invoices = [{ id: 'in_dead', status: 'paid', total: 0, metadata: { health_line_fees: KEY } }]
+    const out = await run()
+    expect(H.create).toHaveBeenCalledTimes(1)
+    expect(out?.failed).toBe(0)
+    expect(out?.ordersBilled).toBe(2)
   })
 
   it('waits when the Space has no Stripe customer', async () => {
