@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5074",
+  "title": "Verify recorded engagement in the contact panel and after loss of access",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/people/member-viewer/engagement.test.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Expand More about on a local contact and check each engagement count. Clear the pane when access no longer returns contact statistics.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "shows recorded opens and clicks",
+    "paths": [
+      "components/people/member-viewer/engagement.test.tsx"
+    ],
+    "note": "Render the real contact details with a local identity, then remove engagement from the data."
+  },
+  "closed": "2026-12-29"
+}
