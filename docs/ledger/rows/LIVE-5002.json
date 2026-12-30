@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5002",
+  "title": "Discard outdated OneSky chart details after a birth time correction",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/onesky/current-sky.ts",
+    "ref": "Frequency Apps audit 2026-12-29, page 21"
+  },
+  "detail": "Use the saved local minute, date and time zone to check a cached calculation before displaying it in OneSky or on a profile. Suppress a previous timed chart after an edit and leave time-only fields off date-only results.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5002.mjs",
+    "note": "Check that changing or clearing the time cannot resurrect a prior reading or public chip. Keep valid date-only results. Also run the full test suite with node node_modules/vitest/vitest.mjs run --maxWorkers=1 lib/onesky/current-sky.test.ts."
+  },
+  "closed": "2026-12-29"
+}
