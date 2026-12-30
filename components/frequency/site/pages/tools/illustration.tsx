@@ -323,8 +323,9 @@ function Scene({ id }: { id: AppId }) {
 }
 /** The apps that have their own drawing. Anything else borrows a sibling's (see app-art.ts). */
 export const illustrated = Object.keys(palettes) as AppId[]
-/** `crop` fills its box (a banner or a square thumb) instead of keeping 16:9. */
-export const Illustration = memo(function Illustration({ id, crop = false }: { id: AppId; crop?: boolean }) {
+/** `crop` fills its box by cutting the edges (a banner or a square thumb); `fill` fills its height and
+ *  shows the whole scene on the app's own colour (a wide hero). Neither keeps the 16:9 default. */
+export const Illustration = memo(function Illustration({ id, crop = false, fill = false }: { id: AppId; crop?: boolean; fill?: boolean }) {
   return (
     <svg
       aria-hidden="true"
@@ -333,7 +334,7 @@ export const Illustration = memo(function Illustration({ id, crop = false }: { i
       width="320"
       height="180"
       preserveAspectRatio={crop ? 'xMidYMid slice' : undefined}
-      style={{ display: 'block', width: '100%', ...(crop ? { height: '100%' } : { height: 'auto' }), background: palettes[id] }}
+      style={{ display: 'block', width: '100%', ...(crop || fill ? { height: '100%' } : { height: 'auto' }), background: palettes[id] }}
       stroke={ink}
       strokeWidth="3"
       strokeLinejoin="round"

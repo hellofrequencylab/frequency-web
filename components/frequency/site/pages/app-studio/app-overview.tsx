@@ -7,11 +7,13 @@ import { direct } from '@/lib/apps/plan-preview'
 import { catalogItem } from '@/lib/billing/pricing-keys'
 import { NETWORK_PLAN } from '@/lib/pricing/plans'
 import { AppIcon } from './app-icon'
+import { Illustration } from '../tools/illustration'
 import { hasOverview, overviewUrl, relatedApps, screenUrl, stories, type AppId, type Links } from './app-overviews'
 import { SampleUsage } from './sample-usage'
 import { Input } from '@/components/ui/field'
 import './apps-library.css'
 import './app-overview.css'
+import './app-art.css'
 
 export function destinations(id: AppId, links: Links) {
   const actions: { label: string; href: string }[] = []
@@ -114,6 +116,7 @@ export function AppOverview({ id, links, related, order = appIds, inLibrary = fa
     {copy && copy !== 'Copied' && <Input variant="seamless" className="al-copy" aria-label="Page address" readOnly value={copy} onFocus={e => e.target.select()} />}
     <div data-group={group} className="ao-content">
       <header className="ao-hero">
+        <div className="ao-art" aria-hidden="true"><Illustration id={id} fill /></div>
         <div className="ao-brand">
           <AppIcon id={id} />
           <div><span className="ao-kicker">{shelfOf(id)}</span><h1>{name}</h1></div>

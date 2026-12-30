@@ -38,8 +38,8 @@ async function earlyPaste(ui: ReactElement, field: string, value: string) {
   return el
 }
 
-it('previews an outline entered before React starts', async () => {
-  await earlyPaste(<GuestStudio owner={null} />, 'textarea', 'Book club\n  Library')
+it('previews an outline entered before React starts on the Paste notes door', async () => {
+  await earlyPaste(<GuestStudio owner={null} start="notes" />, 'textarea', 'Book club\n  Library')
   expect(Array.from(host.querySelectorAll('h2'), h => h.textContent)).toContain('Book club')
   expect(Array.from(host.querySelectorAll('li'), li => li.textContent)).toContain('Library')
 })
