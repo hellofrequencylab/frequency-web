@@ -7,17 +7,25 @@ import 'server-only'
 
 import { createClient } from '@/lib/supabase/server'
 
-export async function newestPostedEventSlug(profileId: string): Promise<string | null> {
+export async function newestPostedEventSlug({ profileId, series }: { profileId: string; series: boolean }) {
   const supabase = await createClient()
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-  const { data } = await supabase
+  const query = supabase
     .from('events')
-    .select('slug')
+    .select('slug, space_id, host_space_id')
     .eq('host_id', profileId)
+    .eq('status', 'published')
+    .eq('visibility', 'public')
+    .or('is_cancelled.is.null,is_cancelled.eq.false')
+    .is('removed_at', null)
     .is('parent_event_id', null)
     .gte('created_at', since)
+  const { data } = await (series ? query.not('recurrence_rule', 'is', null) : query.is('recurrence_rule', null))
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle()
-  return data?.slug ?? null
+  if (!data) return null
+  // Older imports may have a blank or malformed slug. Only the verified host is a safe fallback.
+  const slug = data.slug && !/[/?#\\]/.test(data.slug) && !/^\.{1,2}$/.test(data.slug) ? data.slug : null
+  return { slug, spaceId: data.space_id ?? data.host_space_id }
 }

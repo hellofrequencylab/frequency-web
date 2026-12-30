@@ -15,7 +15,7 @@ const faq = (): readonly FaqItem[] => [
   { q: 'How does it repeat?', a: 'Every week on the day you pick, at the same time, with no end date. Each week gets its own page. Change the time or end it whenever you like.' },
   { q: 'Do I need a Space?', a: 'No. Your series is yours, with a page for every week. If you already run a Space, it goes on that Space’s calendar too.' },
   { q: 'Does it cost anything?', a: 'Posting a series is always free, and so is joining. You only need Business when you sell tickets, sessions or memberships, and the pricing page has the details.' },
-  { q: 'What happens when I finish?', a: 'You sign in with Google or your email and your series is posted. Share the link. Want a website and bookings too? Launch Your Business is there whenever you are ready.' },
+  { q: 'What happens when I finish?', a: 'Sign in, review who will host and publish your series. Share the link. Want a website and bookings too? Launch Your Business is there whenever you are ready.' },
   { q: 'Can I come back later?', a: 'Yes. What you type stays in this browser until you finish, so you can close the tab and pick it up again.' },
 ]
 

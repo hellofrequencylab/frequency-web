@@ -5,7 +5,7 @@
 // left, the thing being made filling in on the right. The clock is a light challenge (beat 3:00), never a deadline:
 // past it, it counts bonus time and says so kindly. The draft lives in the visitor's own browser until they finish,
 // so they can leave and come back; a member who is signed in saves straight into the feature, a visitor signs in
-// first (lib/feature-builder/actions.ts) and app/finish/[feature] saves it. The finish shows what they made and
+// first (lib/feature-builder/actions.ts) and reviews public posts before publishing. The finish shows what they made and
 // offers the next feature beside "I'm done for now" (NextSteps), so nobody is walked through all four.
 //
 // Each page hands in its own steps and preview; everything else (the clock, the steps bar, saving, the hand-over and
@@ -13,7 +13,10 @@
 // card, field and button classes from create-space.css.
 import { GoogleMark } from '@/components/google-mark'
 import Link from 'next/link'
-import { useEffect, useRef, useState, useTransition } from 'react'
+import { Select } from '@/components/ui/select'
+import { needsPublicationReview } from '@/lib/feature-builder/publication'
+import { PublicationContext } from './publication-context'
+import { useContext, useEffect, useRef, useState, useTransition } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { FqIcon } from '@/components/frequency/icon'
 import { BotCheck } from '@/components/frequency/auth/bot-check'
@@ -110,9 +113,9 @@ function postsEvents(feature: FeatureId): boolean {
   return feature === 'event' || feature === 'series'
 }
 
-function readStored(feature: FeatureId): FeatureDraft | null {
+function readStored(feature: FeatureId, key = draftKey(feature)): FeatureDraft | null {
   try {
-    const raw = window.localStorage.getItem(draftKey(feature))
+    const raw = window.localStorage.getItem(key)
     return raw ? cleanDraft(feature, JSON.parse(raw)) : null
   } catch {
     return null
@@ -121,14 +124,21 @@ function readStored(feature: FeatureId): FeatureDraft | null {
 
 export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, error, preview, next, seed }: Props) {
   const entry = featureEntry(feature)
+  const publisher = useContext(PublicationContext)
+  const review = publisher?.review
+  const publishing = needsPublicationReview(feature)
+  const storageKey = publisher ? draftKey(feature) + '-' + publisher.profileId : draftKey(feature)
+  const [publishAs, setPublishAs] = useState(publisher?.spaces.length ? '' : 'personal')
+  const needsHandle = feature === 'spotlight' && !!publisher && !publisher.handle
+  const missingDestination = publishing && (!publisher || needsHandle || !publishAs)
   const steps = signedIn ? allSteps.filter((s) => !s.save) : allSteps
   const optionalTimer = feature === 'event' || feature === 'spotlight'
   const [timed, setTimed] = useState(!optionalTimer)
   const started = useRef(false)
   const budgetMs = entry.minutes * 60_000
-  const [draft, setDraft] = useState<FeatureDraft>(() => ({ ...cleanDraft(feature, {}), ...cleanSeed(feature, seed) }))
+  const [draft, setDraft] = useState<FeatureDraft>(() => review ?? ({ ...cleanDraft(feature, {}), ...cleanSeed(feature, seed) }))
   const [step, setStep] = useState(0)
-  const [phase, setPhase] = useState<'build' | 'claim' | 'sent' | 'done'>(done ? 'done' : 'build')
+  const [phase, setPhase] = useState<'build' | 'claim' | 'sent' | 'done'>(done ? 'done' : review ? 'claim' : 'build')
   const [clock, setClock] = useState<ClockState>({ startedAt: null, endedAt: null })
   const [now, setNow] = useState(0)
   const [email, setEmail] = useState('')
@@ -163,14 +173,14 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
   useEffect(() => {
     if (restored.current) return
     restored.current = true
-    const stored = readStored(feature)
+    const stored = review ? null : readStored(feature, storageKey)
     const c = readClock(feature)
     // Restoring browser-only state after hydration is what this effect is for (the draft, the saved address, the clock).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (stored && !done) setDraft((d) => ({ ...d, ...Object.fromEntries(Object.entries(stored).filter(([, v]) => v)) }))
     // LIVE-3122: nothing saved for this builder yet, so what the other builders already hold (a Spotlight's name and
     // line) fills the fields still empty. A member's profile seed came from the server and is already in place.
-    else if (!done) setDraft((d) => fillEmpty(d, seedFor(feature, knownFromDrafts((f) => (f === feature ? null : readStored(f))))))
+    else if (!done && !review && !publisher) setDraft((d) => fillEmpty(d, seedFor(feature, knownFromDrafts((f) => (f === feature ? null : readStored(f))))))
     if (!done && !signedIn) {
       try {
         const kept = window.localStorage.getItem(savedKey(feature))
@@ -179,8 +189,8 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
     }
     setClock(done ? stopClock(feature) : c)
     setNow(wallClock())
-    if (done) { try { window.localStorage.removeItem(draftKey(feature)); window.localStorage.removeItem(savedKey(feature)) } catch { /* nothing kept */ } }
-  }, [feature, done, signedIn])
+    if (done && !publishing) { try { window.localStorage.removeItem(storageKey); window.localStorage.removeItem(savedKey(feature)) } catch { /* nothing kept */ } }
+  }, [feature, done, signedIn, publisher, review, storageKey, publishing])
 
   // The clock ticks only while it runs.
   useEffect(() => {
@@ -236,11 +246,11 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
     setNow(wallClock())
     setDraft((d) => {
       const nextDraft = { ...d, [key]: value }
-      try { window.localStorage.setItem(draftKey(feature), JSON.stringify(nextDraft)) } catch { /* private mode: the page still works */ }
+      try { window.localStorage.setItem(storageKey, JSON.stringify(nextDraft)) } catch { /* private mode: the page still works */ }
       return nextDraft
     })
   }
-  const focusCard = () => window.setTimeout(() => cardRef.current?.querySelector<HTMLElement>('input,textarea,button')?.focus({ preventScroll: true }), 60)
+  const focusCard = () => window.setTimeout(() => cardRef.current?.querySelector<HTMLElement>('input,textarea,select,a,button')?.focus({ preventScroll: true }), 60)
   const advance = () => {
     if (step < steps.length - 1) { setStep(step + 1); focusCard(); return }
     setPhase('claim')
@@ -306,12 +316,27 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
   })
   const finish = () => start(async () => {
     setNote(null)
-    const res = await finishSignedIn(form())
+    const data = form()
+    if (publisher) {
+      data.set('reviewedAccount', publisher.profileId)
+      data.set('publishAs', publishAs)
+      if (review) data.set('review', JSON.stringify(review))
+    }
+    const res = await finishSignedIn(data)
     if (!res.ok) { setNote(res.error); return }
     setClock(stopClock(feature))
     setNow(wallClock())
     setLiveHref(res.liveHref)
-    try { window.localStorage.removeItem(draftKey(feature)) } catch { /* nothing kept */ }
+    try {
+      window.localStorage.removeItem(storageKey)
+      if (review) {
+        const previous = readStored(feature)
+        if (previous && JSON.stringify(previous) === JSON.stringify(review)) {
+          window.localStorage.removeItem(draftKey(feature))
+          window.localStorage.removeItem(savedKey(feature))
+        }
+      }
+    } catch { /* nothing kept */ }
     setPhase('done')
   })
   const sendLink = () => start(async () => {
@@ -431,12 +456,45 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
               <div className="cs-card fb-card">
                 <div className="cs-card-head">
                   <h2 className="cs-card-h">{entry.doneWord !== 'live' ? <>Ready? <em>Save it.</em></> : signedIn ? <>Ready? <em>Go live.</em></> : <>Save it and <em>go live.</em></>}</h2>
-                  <p className="cs-fine">{signedIn ? 'It saves to your account right now. You can change anything later.' : copy.claimLine}</p>
+                  <p className="cs-fine">{!signedIn ? copy.claimLine : publishing ? 'Review the preview and the account below before publishing.' : 'It saves to your account right now. You can change anything later.'}</p>
                 </div>
                 {signedIn ? (
-                  <button type="button" className="cs-next fb-wide" disabled={pending} onClick={finish}>
-                    {pending ? 'Saving...' : copy.publishLabel} <FqIcon name="arrow" />
-                  </button>
+                  <>
+                    {publishing && !publisher && <p role="alert">We could not verify your profile. Reload before publishing.</p>}
+                    {publisher && (
+                      <>
+                        <p className="cs-fine">Signed in as <strong>{publisher.name}</strong>{publisher.handle && publisher.name !== '@' + publisher.handle ? ' (@' + publisher.handle + ')' : ''}</p>
+                        {feature === 'spotlight' ? (
+                          needsHandle ? (
+                            <p role="status" className="cs-fine">
+                              <Link href="/settings/profile" target="_blank" rel="noopener">Set your handle in Profile</Link> first. Return here and reload to continue.
+                            </p>
+                          ) : (
+                            <p className="cs-fine">Publishing updates your personal name, bio and link at /spotlight/{publisher.handle}.</p>
+                          )
+                        ) : (
+                          <>
+                            {publisher.spaces.length ? (
+                              <label className="cs-field">
+                                <span>Publish as</span>
+                                <Select required value={publishAs} disabled={pending} emptyLabel="Choose a host"
+                                  onChange={event => setPublishAs(event.target.value)}
+                                  options={[
+                                    { value: 'personal', label: publisher.name + ' (personal)' },
+                                    ...publisher.spaces.map(space => ({ value: space.id, label: space.name + ' / ' + space.slug })),
+                                  ]}
+                                />
+                              </label>
+                            ) : <p className="cs-fine">Publishing as yourself.</p>}
+                            <p className="cs-fine">This {feature} will be public. Times use Pacific time.</p>
+                          </>
+                        )}
+                      </>
+                    )}
+                    <button type="button" className="cs-next fb-wide" disabled={pending || missingDestination} onClick={finish}>
+                      {pending ? 'Saving...' : copy.publishLabel} <FqIcon name="arrow" />
+                    </button>
+                  </>
                 ) : (
                   <>
                     <form action={claimFeatureWithGoogle} onSubmit={() => signal('featurebuilder.claimed', { method: 'google' })}>
@@ -470,7 +528,7 @@ export function FeatureStudio({ feature, steps: allSteps, copy, signedIn, done, 
                 <div className="cs-card-head">
                   <span className="cs-card-eyebrow">Check your inbox</span>
                   <h2 className="cs-card-h">One tap and it&apos;s <em>{entry.doneWord === 'live' ? 'live' : 'saved'}.</em></h2>
-                  <p className="cs-fine">We sent a link to <b>{email}</b>. Open it on any device and your {entry.made} {entry.doneWord === 'live' ? 'goes live' : 'is saved'}. {timed ? 'The clock has stopped, so take your time.' : 'Take your time.'}</p>
+                  <p className="cs-fine">We sent a link to <b>{email}</b>. {publishing ? 'Open it to review your draft and choose when to publish.' : <>Open it on any device and your {entry.made} {entry.doneWord === 'live' ? 'goes live' : 'is saved'}.</>} {timed ? 'The clock has stopped, so take your time.' : 'Take your time.'}</p>
                 </div>
                 <button type="button" className="cs-later" onClick={() => setPhase('claim')}>Use a different email</button>
               </div>

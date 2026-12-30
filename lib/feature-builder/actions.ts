@@ -3,7 +3,7 @@
 // THE FEATURE BUILDER HAND-OVER (LIVE-2481). Three ways to finish a builder, none of them a new sign-in system: a
 // member who is signed in saves straight into the feature; a visitor sends themselves the beta's magic link
 // (sendSignupLink) or continues with Google (signInWithGoogle). For a visitor the draft waits in the hold cookie and
-// app/finish/[feature]/route.ts saves it the moment they are signed in.
+// app/finish/[feature]/route.ts returns public posts for identity review after sign-in.
 
 import { redirect } from 'next/navigation'
 import { signInWithGoogle, sendSignupLink } from '@/app/sign-in/actions'
@@ -11,6 +11,8 @@ import { getMyProfileId } from '@/lib/auth'
 import { BOT_CHECK_FIELD, botCheckToken } from '@/lib/auth/bot-check'
 import { feature as featureEntry, finishHref, isFeatureId, type FeatureId } from './catalog'
 import { cleanDraft, parseDraft } from './draft'
+import { needsPublicationReview, reviewedAccount } from './publication'
+import { finishReview } from './publication-io'
 import { applyFeature } from './apply'
 import { writeFeatureHold } from './hold'
 import { saveFeatureDraft } from './draft-io'
@@ -35,7 +37,16 @@ export async function finishSignedIn(formData: FormData): Promise<FinishResult> 
   if (!profileId) return { ok: false, error: 'Your session ended. Sign in and try again.' }
   const got = read(formData)
   if (!got) return { ok: false, error: LOST }
-  const result = await applyFeature(profileId, got.feature, got.draft)
+  if (needsPublicationReview(got.feature) && !reviewedAccount(profileId, formData)) {
+    return { ok: false, error: 'Your signed-in account changed. Reload and review the account before publishing.' }
+  }
+  const destination = formData.get('publishAs')
+  const result = await applyFeature(profileId, got.feature, got.draft, typeof destination === 'string' ? destination : undefined)
+  const reviewed = parseDraft(got.feature, formData.get('review'))
+  if (result.ok && needsPublicationReview(got.feature) && reviewed) {
+    // A bookkeeping failure must never ask someone to publish the same event a second time.
+    await finishReview(got.feature, reviewed).catch(() => undefined)
+  }
   // SCAN-1368: a signed-in member's build counts as a finish too. Never fails the save.
   if (result.ok) await track('featurebuilder.finished', { feature: got.feature, via: 'signed_in' }, profileId).catch(() => false)
   return result

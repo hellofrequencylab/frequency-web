@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useMemo, useDeferredValue, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { resultCounter } from '@/lib/apps/tool-result'
 import { observe } from '@/lib/analytics/observe'
 import { Board } from '@/components/mindmap-studio/board'
@@ -16,7 +16,13 @@ import style from './tools.module.css'
 
 function measure(
   kind:
-    'tool_view' | 'task_start' | 'result_ready' | 'device_save' | 'save_requested' | 'save_confirmed' | 'map_edit',
+    | 'tool_view'
+    | 'task_start'
+    | 'result_ready'
+    | 'device_save'
+    | 'save_requested'
+    | 'save_confirmed'
+    | 'map_edit',
   sample: boolean,
   action: 'entry' | 'return' | 'edit' | 'svg' | 'json' | 'save' = 'entry',
 ) {
@@ -48,9 +54,43 @@ function download(content: string, type: string, name: string) {
 
 type State = { map: Mindmap; active: string; sample: boolean }
 type Owner = { id: string; name: string }
+function BranchPreview({ text }: { text: string }) {
+  const input = useDeferredValue(text)
+  const sample = !input.trim()
+  const rows = useMemo(() => {
+    try {
+      return outlineRows(outlineMap(sample ? workshop : input))
+    } catch {
+      return null
+    }
+  }, [input, sample])
+  return (
+    <>
+      <span className="label">{sample ? 'Editable example' : 'Your outline'}</span>
+      {rows ? (
+        <div className={style.tree}>
+          <h2>{rows[0].label}</h2>
+          <ul>
+            {rows.slice(1, 9).map((row) => (
+              <li key={row.id} style={{ marginInlineStart: Math.min(4, row.depth - 1) * 1.35 + 'rem' }}>
+                {row.label}
+              </li>
+            ))}
+          </ul>
+          {rows.length > 9 && <p>And {rows.length - 9} more in the editor</p>}
+        </div>
+      ) : (
+        <p>Check the title, line lengths and indentation before making your map.</p>
+      )}
+      {sample && <p>Indent “Find a room” under “Venue” to make it part of that branch.</p>}
+    </>
+  )
+}
+
 export function GuestStudio({ owner }: { owner: Owner | null }) {
   const [draft, set] = useState<State | null>(null)
   const [past, remember] = useState<State[]>([])
+  const [text, preview] = useState('')
   const paste = useRef<HTMLTextAreaElement>(null)
   const [message, say] = useState('')
   const [busy, wait] = useState(false)
@@ -92,7 +132,9 @@ export function GuestStudio({ owner }: { owner: Owner | null }) {
       set({ map, active: map.ideas.some((n) => n.id === active) ? active : 'root', sample })
       say('')
       ask(null)
-      if (!draft) requestAnimationFrame(() => label.current?.focus())
+      if (!draft) preview('')
+      if (!draft)
+        requestAnimationFrame(() => label.current?.focus({ preventScroll: window.innerWidth > 760 }))
       return true
     } catch (e) {
       say(e instanceof Error ? e.message : 'Check your outline.')
@@ -103,7 +145,7 @@ export function GuestStudio({ owner }: { owner: Owner | null }) {
     if (!draft) return
     set({ ...draft, active: id })
     requestAnimationFrame(() => {
-      label.current?.focus()
+      label.current?.focus({ preventScroll: window.innerWidth > 760 })
       label.current?.select()
     })
   }
@@ -159,7 +201,7 @@ export function GuestStudio({ owner }: { owner: Owner | null }) {
   }
   const outline = doc ? outlineRows(doc) : []
   return (
-    <section className={'sec ' + style.wrap} data-private="true">
+    <section className={style.wrap + ' ' + style.workspace} data-private="true">
       <Link className="label" href="/tools">
         All tools
       </Link>
@@ -193,10 +235,19 @@ export function GuestStudio({ owner }: { owner: Owner | null }) {
             <h2>Paste your outline</h2>
             <label>
               First line for the title. Indent each level with spaces.
-              <Textarea rows={7} ref={paste} maxLength={30000} placeholder={workshop} />
+              <Textarea
+                rows={7}
+                ref={paste}
+                onChange={(e) => preview(e.target.value)}
+                maxLength={30000}
+                placeholder={workshop}
+              />
             </label>
             <div className={style.row}>
-              <Button disabled={!hydrated} onClick={() => change(() => outlineMap(paste.current?.value ?? ''))}>
+              <Button
+                disabled={!hydrated}
+                onClick={() => change(() => outlineMap(paste.current?.value ?? ''))}
+              >
                 Make my map
               </Button>
               <Button
@@ -257,24 +308,7 @@ export function GuestStudio({ owner }: { owner: Owner | null }) {
             )}
           </div>
           <div className={style.card}>
-            <span className="label">Editable example</span>
-            <h2>Community workshop</h2>
-            <ul>
-              <li>
-                Venue
-                <ul>
-                  <li>Find a room</li>
-                  <li>Confirm capacity</li>
-                </ul>
-              </li>
-              <li>
-                Invitations
-                <ul>
-                  <li>Invite a cohost</li>
-                </ul>
-              </li>
-            </ul>
-            <p>Indent “Find a room” under “Venue” to make it part of that branch.</p>
+            <BranchPreview text={text} />
             <Button
               variant="secondary"
               className="btn-ghost"
@@ -389,7 +423,10 @@ export function GuestStudio({ owner }: { owner: Owner | null }) {
                     const id = crypto.randomUUID()
                     const parent = editIdea(doc, node.id, { folded: false })
                     if (
-                      change(() => ({ ...parent, ideas: [...parent.ideas, idea(id, node.id, 'New idea')] }), id)
+                      change(
+                        () => ({ ...parent, ideas: [...parent.ideas, idea(id, node.id, 'New idea')] }),
+                        id,
+                      )
                     )
                       requestAnimationFrame(() => {
                         label.current?.focus()
@@ -444,8 +481,9 @@ export function GuestStudio({ owner }: { owner: Owner | null }) {
           {confirm === 'device' && (
             <div className={style.card}>
               <p>
-                Anyone using this browser can reopen this draft, including notes and links. It stays here until
-                deleted or browser data is cleared.{device && ' This replaces the previous device copy.'}
+                Anyone using this browser can reopen this draft, including notes and links. It stays here
+                until deleted or browser data is cleared.
+                {device && ' This replaces the previous device copy.'}
               </p>
               {device && version && version !== device ? (
                 <p>Another tab changed the stored copy. Export this one before reopening.</p>

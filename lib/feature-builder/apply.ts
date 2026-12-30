@@ -10,7 +10,8 @@ import { createEvent } from '@/app/(main)/events/actions'
 import { setMySpotlightEnabled, setSpotlightPublished } from '@/app/(main)/settings/profile/actions'
 import { formatRepeat, type RepeatWeekday } from '@/lib/events/repeat-rule'
 import { copyBuilderCover } from '@/lib/events/store'
-import { personalSpotlightHref } from '@/lib/launch/personal'
+import { selectEventHost } from './publication'
+import { publishedProfileLink } from './publication-io'
 import { loadStoredProfile, savePersonalSpotlight } from '@/lib/launch/personal-io'
 import { publishWebsiteWords } from '@/lib/launch/handoff-io'
 import { listOwnedSpaces } from '@/lib/launch/spaces-io'
@@ -31,6 +32,9 @@ export type ApplyResult = { ok: true; liveHref: string | null } | { ok: false; e
 const RETRY = 'We could not save that. Try again.'
 
 async function applySpotlight(profileId: string, draft: FeatureDraft): Promise<ApplyResult> {
+  const profile = await loadStoredProfile(profileId)
+  if (!profile) return { ok: false, error: RETRY }
+  if (!profile.handle) return { ok: false, error: 'Choose a profile handle in Settings before publishing your Spotlight.' }
   const saved = await savePersonalSpotlight(profileId, { name: draft.name ?? '', line: draft.line ?? '', link: draft.link ?? '' })
   if (!saved) return { ok: false, error: RETRY }
   // Turning the page on and publishing it are the person's own switches (Settings, Profile). Building it here is the
@@ -41,9 +45,9 @@ async function applySpotlight(profileId: string, draft: FeatureDraft): Promise<A
   } catch {
     return { ok: false, error: 'Your Spotlight is saved, but we could not publish it. Open Settings, Profile to switch it on.' }
   }
-  const handle = (await loadStoredProfile(profileId))?.handle
+  const liveHref = await publishedProfileLink(profileId, profile.handle)
   revalidatePath('/free-spotlight')
-  return { ok: true, liveHref: personalSpotlightHref(handle) }
+  return liveHref ? { ok: true, liveHref } : { ok: false, error: 'Your profile is saved. Open Settings to check whether your Spotlight is public.' }
 }
 
 const HANDLE_TRIES = 4
@@ -136,12 +140,11 @@ async function applyEmail(profileId: string, draft: FeatureDraft): Promise<Apply
 /** Post one event through createEvent (LIVE-3003), the ONE event writer, with the fields the event form sends: the
  *  wall clock as typed, Pacific time, public. createEvent meters it and makes the occurrences of a series;
  *  `recurrenceRule` set makes it a series.
- *  WHERE IT LIVES: on the person's newest Space when they run one (createEvent re-checks they do), else as their own
- *  standalone local event. LIVE-3949 (owner 2026-12-15): someone posting an event never gets a Space made for them.
- *  The old quiet Space, named for the event, left three of three real hosts owning a "business" they never asked for. */
-async function postEvent(profileId: string, draft: FeatureDraft, startsAt: string, recurrenceRule: string | null): Promise<ApplyResult> {
-  const newest = (await listOwnedSpaces(profileId)).at(-1)
-  const space = newest ? await getSpaceById(newest.id) : null
+ *  A post belongs to the reviewed personal account or a selected active Space that person still owns. */
+async function postEvent(profileId: string, draft: FeatureDraft, startsAt: string, recurrenceRule: string | null, publishAs?: string): Promise<ApplyResult> {
+  const target = selectEventHost(await listOwnedSpaces(profileId), publishAs)
+  if (!target.ok) return target
+  const { space } = target
   const place = (draft.place ?? '').trim()
   const fd = new FormData()
   fd.set('title', draft.title ?? '')
@@ -170,19 +173,19 @@ async function postEvent(profileId: string, draft: FeatureDraft, startsAt: strin
   return { ok: true, liveHref: `/events/${made.data.slug}` }
 }
 
-async function applyEvent(profileId: string, draft: FeatureDraft): Promise<ApplyResult> {
-  return postEvent(profileId, draft, `${draft.date}T${draft.time}`, null)
+async function applyEvent(profileId: string, draft: FeatureDraft, publishAs?: string): Promise<ApplyResult> {
+  return postEvent(profileId, draft, `${draft.date}T${draft.time}`, null, publishAs)
 }
 
 /** A weekly series with no end: the next date on the picked weekday is its first, the rule repeats it. */
-async function applySeries(profileId: string, draft: FeatureDraft): Promise<ApplyResult> {
+async function applySeries(profileId: string, draft: FeatureDraft, publishAs?: string): Promise<ApplyResult> {
   const startsAt = nextSeriesStart(draft.day ?? '', draft.time ?? '', new Date(), HOME_TZ)
   if (!startsAt) return { ok: false, error: RETRY }
   const rule = formatRepeat({ freq: 'WEEKLY', interval: 1, byDay: [draft.day as RepeatWeekday] })
-  return postEvent(profileId, draft, startsAt, rule)
+  return postEvent(profileId, draft, startsAt, rule, publishAs)
 }
 
-const APPLY: Partial<Record<FeatureId, (profileId: string, draft: FeatureDraft) => Promise<ApplyResult>>> = {
+const APPLY: Partial<Record<FeatureId, (profileId: string, draft: FeatureDraft, publishAs?: string) => Promise<ApplyResult>>> = {
   spotlight: applySpotlight,
   space: applySpace,
   website: applyWebsite,
@@ -191,7 +194,7 @@ const APPLY: Partial<Record<FeatureId, (profileId: string, draft: FeatureDraft) 
   series: applySeries,
 }
 
-export async function applyFeature(profileId: string, feature: FeatureId, draft: FeatureDraft): Promise<ApplyResult> {
+export async function applyFeature(profileId: string, feature: FeatureId, draft: FeatureDraft, publishAs?: string): Promise<ApplyResult> {
   const run = APPLY[feature]
-  return run ? run(profileId, draft) : { ok: false, error: 'This builder is not open yet.' }
+  return run ? run(profileId, draft, publishAs) : { ok: false, error: 'This builder is not open yet.' }
 }
