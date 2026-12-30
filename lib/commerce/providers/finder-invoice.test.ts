@@ -8,6 +8,7 @@ const H = vi.hoisted(() => ({
   invoices: [] as Record<string, unknown>[],
   create: vi.fn(async (p: Record<string, unknown>) => ({ id: 'in_1', status: 'draft', total: 0, ...p })),
   item: vi.fn(async () => ({ id: 'ii_1' })),
+  del: vi.fn(async (_id: string) => ({ deleted: true })),
   retrieve: vi.fn(async () => ({ id: 'in_1', status: 'draft', total: 550 })),
   finalize: vi.fn(async () => ({ id: 'in_1', status: 'open', total: 550 })),
   flag: true,
@@ -23,7 +24,7 @@ vi.mock('@/lib/billing/stripe', () => ({
       finalizeInvoice: () => H.finalize(),
       retrieve: () => H.retrieve(),
     },
-    invoiceItems: { create: () => H.item() },
+    invoiceItems: { create: () => H.item(), list: async () => ({ data: [{ id: 'ii_old' }] }), del: (id: string) => H.del(id) },
   },
 }))
 vi.mock('@/lib/supabase/admin', () => ({
@@ -60,7 +61,7 @@ beforeEach(() => {
   H.marks.length = 0
   H.invoices = []
   H.flag = true
-  for (const f of [H.create, H.item, H.retrieve, H.finalize]) f.mockClear()
+  for (const f of [H.create, H.item, H.del, H.retrieve, H.finalize]) f.mockClear()
 })
 
 describe('invoiceHealthLineFees', () => {
@@ -120,6 +121,17 @@ describe('invoiceHealthLineFees', () => {
     const out = await run()
     expect(out?.failed).toBe(0)
     expect(out?.invoiced).toBe(1)
+  })
+
+  it('replaces a draft line that still bills an order refunded since', async () => {
+    H.orders = [order('o1', 200, KEY), { ...order('o2', 350, KEY), status: 'refunded' }]
+    H.invoices = [{ id: 'in_1', status: 'draft', total: 550, metadata: { health_line_fees: KEY } }]
+    H.retrieve.mockResolvedValueOnce({ id: 'in_1', status: 'draft', total: 200 })
+    H.finalize.mockResolvedValueOnce({ id: 'in_1', status: 'open', total: 200 })
+    const out = await run()
+    expect(H.del).toHaveBeenCalledWith('ii_old')
+    expect(H.item).toHaveBeenCalledTimes(1)
+    expect(out?.failed).toBe(0)
   })
 
   it('waits when the Space has no Stripe customer', async () => {

@@ -196,14 +196,20 @@ export async function invoiceHealthLineFees(opts: { limit: number; exhausted: ()
       if (!invoice.id) throw new Error('invoice has no id')
       if (invoice.status === 'draft') {
         // A draft with no line yet (a fresh one, or one whose line call failed last pass) gets its line now.
-        if ((invoice.total ?? 0) === 0) {
+        // A draft whose line no longer matches (a batch order was refunded before it was sent) has that line
+        // replaced, so a refunded sale is never billed and the rest are never stuck.
+        if ((invoice.total ?? 0) !== total) {
+          if ((invoice.total ?? 0) !== 0) {
+            const lines = await stripe.invoiceItems.list({ invoice: invoice.id, limit: 100 })
+            for (const line of lines.data) await stripe.invoiceItems.del(line.id)
+          }
           await stripe.invoiceItems.create({
             customer,
             invoice: invoice.id,
             amount: total,
             currency: g.currency,
             description: `Finder's fee, ${ids.length} health-line sale${ids.length === 1 ? '' : 's'}`,
-          }, { idempotencyKey: `health-fees-item-${key}` })
+          }, { idempotencyKey: `health-fees-item-${key}-${total}` })
           invoice = await stripe.invoices.retrieve(invoice.id)
         }
         if (invoice.total !== total) throw new Error(`draft total ${invoice.total} is not the fees ${total}; left for a person`)
