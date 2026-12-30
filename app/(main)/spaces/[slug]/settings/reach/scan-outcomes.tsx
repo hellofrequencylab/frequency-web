@@ -12,14 +12,25 @@ import { getSpaceById } from '@/lib/spaces/store'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 
+// Both panels are owner-only. The QR plan check applies only to scan outcomes.
+// Session reads omit other people's visits and have no grants on loyalty stamps.
+// Keep identifiers server-side and return only aggregate counts to the views.
+async function reachOwner(spaceId: string) {
+  const caller = await getCallerProfile()
+  if (!caller?.id || !spaceId) return
+  const space = await getSpaceById(spaceId)
+  if (space?.status !== 'active' || space.id !== spaceId || space.ownerProfileId !== caller.id) return
+  const caps = await getSpaceCapabilities(space, caller.id, { freshMembership: true })
+  if (!caps.canEditProfile) return
+  return { caller, space, caps }
+}
+
 async function readOutcomes(spaceId: string, from: string, until: string) {
   try {
-    const caller = await getCallerProfile()
-    if (!caller || !spaceId) return
-    const space = await getSpaceById(spaceId)
-    if (space?.status !== 'active' || space.id !== spaceId || space.ownerProfileId !== caller.id) return
-    const caps = await getSpaceCapabilities(space, caller.id)
-    if (!caps.canEditProfile || !spaceFunctionAccess(space, 'qr', caps.role)) return
+    const owner = await reachOwner(spaceId)
+    if (!owner) return
+    const { space, caps } = owner
+    if (!spaceFunctionAccess(space, 'qr', caps.role)) return
     const canBook = spaceFunctionAccess(space, 'availability', caps.role)
     const canVisit = loyaltyEnabled() && spaceFunctionAccess(space, 'events', caps.role) && await loyaltyOwnerGate(spaceId)
     // Authenticated clients have no grants on qr_scans or loyalty_stamps. Reads here are
@@ -149,12 +160,8 @@ export async function ScanOutcomes({ spaceId, from, until, days = 30 }: { spaceI
 }
 
 export async function ScanComparison({ spaceId, from, until, days = 30 }: { spaceId:string; from:string; until:string; days?:number }) {
-  const caller = await getCallerProfile()
-  if (!caller || !spaceId) return null
-  const space = await getSpaceById(spaceId)
-  if (space?.status !== 'active' || space.id !== spaceId || space.ownerProfileId !== caller.id) return null
-  const caps = await getSpaceCapabilities(space,caller.id)
-  if (!caps.canEditProfile || !spaceFunctionAccess(space,'qr',caps.role)) return null
+  const owner = await reachOwner(spaceId)
+  if (!owner || !spaceFunctionAccess(owner.space, 'qr', owner.caps.role)) return null
   const trend = await scanTrend(from,until,async(start,end)=>{
     const { count, error } = await createAdminClient().from('qr_scans')
       .select('id,qr_codes!inner(space_id)',{count:'exact',head:true})
@@ -168,4 +175,62 @@ export async function ScanComparison({ spaceId, from, until, days = 30 }: { spac
       <p>{trend.before.toLocaleString('en-US')} in the previous {days} days · {trend.delta===0 ? 'No change' : Math.abs(trend.delta).toLocaleString('en-US')+(trend.delta>0?' more':' fewer')}</p>
       <p className="mt-2 text-muted">{trend.tip}</p></> : <p>Scan comparison unavailable. Try again later.</p>}
   </section>
+}
+
+type Visit = { person: string | null; day: string }
+
+// A repeat means a different day. No identity or raw attendance reaches the page.
+function returningPeople(rows: Visit[] | null) {
+  if (!rows) return null
+  const first = new Map<string, string>()
+  const repeat = new Set<string>()
+  for (const { person, day } of rows) {
+    if (!person) continue
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day)) ||
+        new Date(day).toISOString().slice(0, 10) !== day) return null
+    if (!first.has(person)) first.set(person, day)
+    else if (first.get(person) !== day) repeat.add(person)
+  }
+  return { total: first.size, repeat: repeat.size }
+}
+
+// Independent of the QR feature. Most visits start without a scan.
+export async function readReturningVisitors(spaceId: string, from: string, until: string) {
+  const owner = await reachOwner(spaceId)
+  if (!owner) return
+  const { caller, space, caps } = owner
+  const events = spaceFunctionAccess(space, 'events', caps.role)
+  const regulars = events && loyaltyEnabled() && !!await loyaltyOwnerGate(spaceId)
+  const db = createAdminClient()
+  const [views, stamps, seats, tickets] = await Promise.all([
+    completeReachRows(() => db.from('engagement_events')
+      .select('id, actor_profile_id, created_at', { count: 'exact' })
+      .eq('event_type', 'space.profile_view').eq('context->>spaceId', spaceId)
+      .gte('created_at', from).lt('created_at', until).not('actor_profile_id', 'is', null)),
+    regulars ? completeReachRows(() => db.from('loyalty_stamps')
+      .select('id, profile_id, visit_day', { count: 'exact' }).eq('space_id', spaceId)
+      .eq('kind', 'visit').gte('created_at', from).lt('created_at', until)) : [],
+    events ? completeReachRows(() => db.from('event_rsvps')
+      .select('id, profile_id, attended_at, events!inner(host_space_id)', { count: 'exact' })
+      .eq('events.host_space_id', spaceId).eq('events.status', 'published').or('is_cancelled.is.null,is_cancelled.eq.false', { referencedTable: 'events' })
+      .eq('status', 'going').in('approval_status', ['approved', 'none']).is('from_ticket_id', null)
+      .not('profile_id', 'is', null).gte('attended_at', from).lt('attended_at', until)) : [],
+    events ? completeReachRows(() => db.from('event_tickets')
+      .select('id, buyer_profile_id, attended_at, events!inner(host_space_id)', { count: 'exact' })
+      .eq('events.host_space_id', spaceId).eq('events.status', 'published').or('is_cancelled.is.null,is_cancelled.eq.false', { referencedTable: 'events' })
+      .eq('status', 'succeeded').is('refunded_at', null)
+      .not('buyer_profile_id', 'is', null).gte('attended_at', from).lt('attended_at', until)) : [],
+  ])
+  const page = returningPeople(views?.map(row => ({
+    person: row.actor_profile_id === caller.id ? null : row.actor_profile_id,
+    day: new Date(row.created_at).toISOString().slice(0, 10),
+  })) ?? null)
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: space.timeZone || 'UTC' })
+  const localDay = (value: string | null) => value ? day.format(new Date(value)) : ''
+  const visits = returningPeople(stamps && seats && tickets ? [
+    ...stamps.map(row => ({ person: row.profile_id, day: row.visit_day })),
+    ...seats.map(row => ({ person: row.profile_id, day: localDay(row.attended_at) })),
+    ...tickets.map(row => ({ person: row.buyer_profile_id, day: localDay(row.attended_at) })),
+  ] : null)
+  return { page, visits, regulars, events }
 }
