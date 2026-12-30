@@ -675,3 +675,14 @@ it('prevents staff preview from granting writes without a local seat', async () 
   expect(db.updates).toEqual([])
   expect(db.quotaCalls).toEqual([])
 })
+
+it('keeps a printed slug and splash assets through an operator heading edit',async()=>{
+  const splash={heading:'Before',blurb:'Visit us',imageUrl:'https://example.org/photo.jpg',
+    links:[{label:'Book',url:'https://example.org/book'},{label:'Visit',url:'https://example.org/visit'}]}
+  seedCode({id:'code-a',slug:'printed',splash})
+  const [code]=await listSpaceCodes('space-a')
+  expect(code.splash).toEqual(splash)
+  await setCodeSplash(code.id,{...code.splash!,heading:'After'})
+  expect(db.updates[0].patch).toEqual({splash:{...splash,heading:'After'}})
+  expect(db.codes[0].slug).toBe('printed')
+})

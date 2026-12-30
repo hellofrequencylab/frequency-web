@@ -11,6 +11,7 @@ import { rankedApps } from '../app-studio/ranked-apps'
 import style from './tools.module.css'
 
 const starts: Partial<Record<AppId, [string, string]>> = {
+  qr: ['/tools/qr', 'Make a free static code'],
   maps: ['/tools/mindmap', 'Make a mind map'],
   events: ['/post-your-event', 'Start an event'],
   spot: ['/free-spotlight', 'Create a profile'],
@@ -73,12 +74,14 @@ export function ToolDirectory() {
           return (
             <article key={id} className={style.card}>
               <span className="label">
-                {PRODUCTS[id][0]} · {story.tag}
+                {PRODUCTS[id][0]} · {id === 'qr' ? 'Free static codes · ' + story.tag + ' managed codes' : story.tag}
               </span>
               <h2>{tasks[id][0]}</h2>
               <p>
                 {id === 'chart'
                   ? 'Read one birth chart with OneSky. Comparing two charts is planned.'
+                  : id==='maps' ? 'Turn an outline into a map, edit it and download it without signing in.'
+                  : id==='qr' ? 'Download a permanent code for free. Managed codes let you change the destination later.'
                   : story.does}
               </p>
               {start && !limited && (

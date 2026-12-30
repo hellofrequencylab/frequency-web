@@ -120,6 +120,7 @@ export interface SpaceCode {
   scanCount: number
   /** Whether this code has a splash landing (the resolver renders it / redirects via its CTA). */
   hasSplash: boolean
+  splash: Splash | null
   createdAt: string
 }
 
@@ -184,6 +185,7 @@ function codesTable(): {
 /** Map a DB code row to the app's SpaceCode. A splash is "present" when it normalizes to a valid
  *  Splash (a malformed/cleared blob reads as no splash). */
 function mapCodeRow(r: CodeRow): SpaceCode {
+  const splash = normalizeSplash(r.splash)
   const dt = (['url', 'node', 'circle', 'event'] as const).includes(r.destination_type as DestinationType)
     ? (r.destination_type as DestinationType)
     : 'url'
@@ -195,7 +197,8 @@ function mapCodeRow(r: CodeRow): SpaceCode {
     targetUrl: r.target_url ?? null,
     active: r.active !== false,
     scanCount: typeof r.scan_count === 'number' ? r.scan_count : 0,
-    hasSplash: normalizeSplash(r.splash) !== null,
+    hasSplash: splash !== null,
+    splash,
     createdAt: r.created_at,
   }
 }

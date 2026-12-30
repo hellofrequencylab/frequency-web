@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5087",
+  "title": "Print a static QR code and retain artwork on managed edits",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/qr/static-target.ts",
+    "ref": "Frequency Apps implementation handoff, December 29"
+  },
+  "detail": "Generate device-only SVG and PNG files. Load the existing normalized splash into the authorized editor so a heading edit preserves assets. Keep managed code limits unchanged.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node --experimental-strip-types scripts/probes/LIVE-5087.mjs",
+    "note": "Check public HTTPS destinations and reject credentials, invalid schemes and local targets."
+  },
+  "closed": "2026-12-29"
+}
