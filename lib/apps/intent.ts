@@ -27,3 +27,14 @@ export function intentFor(entries: readonly Destination[], requested: unknown) {
   const id = publicIntent(requested)
   return id && entries.find((row) => row.id === id)
 }
+
+// The proxy runs before the Apps page. A pasted URL must follow the same
+// rules as a library link without discarding independent query parameters.
+export function appSignInDestination(pathname: string, search: string) {
+  if (pathname !== '/apps') return pathname + search
+  const params = new URLSearchParams(search)
+  const tools = params.getAll('tool')
+  if (!tools.length || (tools.length === 1 && publicIntent(tools[0]))) return pathname + search
+  params.delete('tool')
+  return params.size ? '/apps?' + params : '/apps'
+}

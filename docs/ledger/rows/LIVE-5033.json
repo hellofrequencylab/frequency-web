@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5033",
+  "title": "Filter pilot and duplicate app requests before sign-in",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/apps/intent.ts",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Apply the same app allowlist before and after authentication. Preserve the selected Space and unrelated routes.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "appSignInDestination",
+    "paths": [
+      "lib/apps/intent.ts"
+    ],
+    "note": "Check the sign-in redirect for all 27 tools, duplicate options and unrelated queries."
+  },
+  "closed": "2026-12-29"
+}

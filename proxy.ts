@@ -7,6 +7,7 @@ import {
   buildFirstTouch,
   encodeFirstTouch,
 } from '@/lib/attribution/first-touch'
+import { appSignInDestination } from '@/lib/apps/intent'
 import { isProfileRef } from '@/lib/qr/public-url'
 import { hasPublicTwin, publicIndexTwin } from '@/lib/nav/public-twin'
 import { memberEventRewrite } from '@/lib/nav/member-event-rewrite'
@@ -583,7 +584,7 @@ export async function proxy(request: NextRequest) {
     // rather than inherited: `clone()` keeps the original page's params, which would otherwise arrive
     // on /sign-in as stray input (a `?ref` is already banked in a cookie above, and an `?error` would
     // render someone else's error banner on the form).
-    const destination = `${pathname}${request.nextUrl.search}`
+    const destination = appSignInDestination(pathname, request.nextUrl.search)
     signInUrl.search = ''
     signInUrl.searchParams.set('next', destination)
     // Copy any refreshed session cookies onto the redirect response so they
