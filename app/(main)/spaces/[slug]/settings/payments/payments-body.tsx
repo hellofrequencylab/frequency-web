@@ -8,7 +8,9 @@ import { resolveSpaceManageAccess, getSpaceCapabilities } from '@/lib/spaces/ent
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { getConnectStatus, payoutsLive } from '@/lib/billing/connect'
 import { loadAccountCapabilities, paymentWaysFromCapabilities } from '@/lib/billing/payment-ways'
-import { listHealthLineAccounts } from '@/lib/commerce/providers/accounts'
+import { listHealthLineAccounts, paypalAccountStatus } from '@/lib/commerce/providers/accounts'
+import { paypalReady } from '@/lib/commerce/providers/paypal'
+import { PayPalConnect } from '@/components/commerce/paypal-connect'
 import { HealthLineConnect } from '@/components/commerce/health-line-connect'
 import { envFlag } from '@/lib/env/string'
 import { resolvedNetworkRate, spaceNetworkBps } from '@/lib/billing/fees'
@@ -308,11 +310,14 @@ async function CardFeeBand({ space, slug, viewerProfileId }: { space: Space; slu
 }
 
 /** BAND 2b (LIVE-4987). Layer 1 reads the owner's Stripe capabilities, so a way shows as on only when
- *  Stripe has switched it on for this account. Layer 2 (PayPal) is one row until it is built. Layer 3
+ *  Stripe has switched it on for this account. Layer 2 (LIVE-4991) connects the Space's own PayPal once
+ *  PAYPAL_PAYMENTS_ENABLED and the partner credentials are set. Layer 3
  *  (LIVE-4983) connects the Space's OWN NMI and OpenNode accounts once HEALTH_LINE_PAYMENTS_ENABLED is on.
  *  Exported because the live Get paid page is the Frequency economy body, which renders this band. */
 export async function PaymentWaysBand({ space }: { space: Space }) {
   const healthLineOn = envFlag('HEALTH_LINE_PAYMENTS_ENABLED')
+  const paypalOn = paypalReady()
+  const paypal = paypalOn ? await paypalAccountStatus(space.id) : null
   const ownerId = space.ownerProfileId ?? null
   const owner = ownerId ? await getConnectStatus(ownerId) : null
   const caps = owner?.ready ? await loadAccountCapabilities(owner.accountId) : null
@@ -338,10 +343,14 @@ export async function PaymentWaysBand({ space }: { space: Space }) {
           <p className="mt-2 text-body-sm text-muted">These switch on once your payout account is set up.</p>
         )}
       </li>
-      <li className="flex items-center justify-between gap-3 px-4 py-3">
-        <span className="text-body-sm font-semibold text-text">PayPal and Venmo</span>
-        <span className="text-body-sm text-muted">Coming soon</span>
-      </li>
+      {paypalOn ? (
+        <PayPalConnect slug={space.slug} live={paypal?.status === 'live'} hint={paypal?.hint ?? null} />
+      ) : (
+        <li className="flex items-center justify-between gap-3 px-4 py-3">
+          <span className="text-body-sm font-semibold text-text">PayPal and Venmo</span>
+          <span className="text-body-sm text-muted">Coming soon</span>
+        </li>
+      )}
       {healthLineOn ? (
         <HealthLineConnect slug={space.slug} accounts={await listHealthLineAccounts(space.id)} />
       ) : (
