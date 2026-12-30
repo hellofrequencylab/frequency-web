@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5084",
+  "title": "Help visitors choose and use each app with 27 specific answers and plan details",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/tools/buying-guide.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Visit all 27 pages and test both questions and each start action at small and large widths.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "function BuyingGuide",
+    "paths": [
+      "components/frequency/site/pages/tools/buying-guide.tsx"
+    ],
+    "note": "Visit all 27 pages and test both questions and each start action at small and large widths."
+  },
+  "closed": "2026-12-29"
+}

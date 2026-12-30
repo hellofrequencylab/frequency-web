@@ -1,3 +1,4 @@
+import { BuyingGuide } from './buying-guide'
 import { stories, type AppId } from '../app-studio/app-stories'
 import css from './sales.module.css'
 
@@ -26,6 +27,7 @@ export function StudioFeatures({ id }: { id: 'maps' | 'qr' }) {
           : 'The static code above keeps its original address. Create a managed code in your Space to change its destination and see scan counts.'}
       </p>
       <FeaturePoints id={id} />
+      <BuyingGuide id={id} />
     </aside>
   )
 }

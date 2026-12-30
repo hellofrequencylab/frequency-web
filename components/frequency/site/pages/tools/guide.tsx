@@ -1,3 +1,4 @@
+import { BuyingGuide } from './buying-guide'
 import { FeaturePoints } from './feature-points'
 import { TimePlanner } from './time-planner'
 import { checklists } from './checklists'
@@ -65,13 +66,14 @@ export function ToolGuide({ id }: { id: Exclude<AppId, 'maps' | 'qr'> }) {
       {id === 'device' && <DevicePreview />}
       <div className={css.example} id="example">
         <div>
-          <span className={css.kicker}>Example</span>
+          <span className={css.kicker}>Try the workflow</span>
           <h2>{name} in practice</h2>
           <p>{scenario}</p>
         </div>
         <Checklist key={id} items={checklists[id]} />
       </div>
       <FeaturePoints id={id} />
+      <BuyingGuide id={id} />
       <div className={css.foot}>
         <div>
           <h2>{restricted ? 'Availability' : 'Get started with ' + name}</h2>
