@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { PLACEHOLDER_METER_LIMITS } from '@/lib/pricing/feature-meters'
+import { allocationGrantsForPlan } from '@/lib/pricing/allocation-plan'
 import { summarizeScans } from './analytics'
 
 // SPACE-SCOPED CODES (ENTITY-SPACES-BUILD §C, Phase 2). All network-free (the supabase admin client +
@@ -79,10 +80,18 @@ type CodeRow = {
   created_by?: string | null
 }
 type ScanRow = { qr_code_id: string; profile_id: string | null; scanned_at: string; medium: string }
-type SpaceRow = { id: string; plan: string | null }
+type SpaceRow = { id: string; plan: string | null; limits_waived?: boolean }
+type AllocationRow = {
+  space_id: string
+  feature_key: string
+  quantity: number
+  effective_from: string
+  effective_to: string | null
+}
 
 const db = {
   codes: [] as CodeRow[],
+  allocations: [] as AllocationRow[],
   scans: [] as ScanRow[],
   spaces: [] as SpaceRow[],
   inserts: [] as Record<string, unknown>[],
@@ -90,6 +99,21 @@ const db = {
   quotaCalls: [] as { cap: number | null }[],
   rpcError: false,
   scanReadFails: false,
+}
+
+function allocationBuilder() {
+  let rows = db.allocations
+  const query = {
+    select() { return query },
+    eq(column: 'space_id' | 'feature_key', value: string) {
+      rows = rows.filter(row => row[column] === value)
+      return query
+    },
+    // Return even out-of-date rows to exercise the reader's independent validity check.
+    lte() { return query },
+    async or() { return { data: rows, error: null } },
+  }
+  return query
 }
 
 function codesBuilder() {
@@ -209,6 +233,7 @@ vi.mock('@/lib/supabase/admin', () => ({
       if (table === 'qr_codes') return codesBuilder()
       if (table === 'qr_scans') return scansBuilder()
       if (table === 'spaces') return spacesBuilder()
+      if (table === 'space_plan_allocations') return allocationBuilder()
       throw new Error(`unexpected table ${table}`)
     },
     // Stands in for qr_codes_create_within_cap. The real function, and its lock, are proven on Postgres in
@@ -237,8 +262,10 @@ import {
   listSpaceScanRows,
   createSpaceCode,
   setCodeSplash,
+  spaceCodeCap,
   spaceCodeLimit,
 } from './space-codes'
+import { addSpaceCodeBatch } from './code-batch-actions'
 import { limits, startPlan } from '@/lib/apps/plan-preview'
 
 beforeEach(() => {
@@ -247,6 +274,7 @@ beforeEach(() => {
   editableSpaceId = 'space-a'
   spaceStatus = 'active'
   db.codes = []
+  db.allocations = []
   db.scans = []
   db.spaces = [
     // space-a is on Business so the create path has room (3 editable codes); the cap tests below
@@ -556,8 +584,7 @@ describe('listSpaceScanRows (read gating + tenancy)', () => {
 
 // ── The cap, one below, at and above (round 4) ──────────────────────────────────────────────────
 //
-// The number is the server's current one (space_qr in lib/pricing/meter-limits.ts): Business 3,
-// Collective 5. The planner is NOT read here: see the last test for the gap between the two.
+// Base caps are distinct from settled allocations. A quote alone grants no extra codes.
 describe('the code cap at its edges', () => {
   const AT_LIMIT = (n: number) => `Your plan allows ${n} codes. Remove one or upgrade to add more.`
   const add = () => createSpaceCode('space-a', { title: 'One more', targetUrl: 'https://example.test/door' })
@@ -641,15 +668,81 @@ describe('the code cap at its edges', () => {
     expect(db.inserts).toHaveLength(4)
   })
 
-  // REQUEST FOR PATH A, as its smallest failing example. The planner offers a Business Space at $99 on
-  // the Balanced mix 51 codes; the server allows 3, because spaces.plan is a label and no price or mix is
-  // stored. `it.fails` passes while the two disagree. When the planner allowance is connected at
-  // allowanceAt (lib/pricing/feature-meters.ts), reached from spaceAllowanceVerdict
-  // (lib/pricing/space-allowance.ts), which spaceCodeLimit calls, this turns red: delete `.fails` then.
-  it.fails('the server allows a $99 Balanced Business Space the 51 codes the planner shows', async () => {
-    const planned = limits(startPlan()).codes
-    expect(planned).toBe(51)
+  function studioCap(id: string) {
+    const space = { ...spacesById[id]!, plan: db.spaces.find(row => row.id === id)?.plan }
+    return spaceCodeCap(space)
+  }
+
+  function grant(quantity: number, overrides: Partial<AllocationRow> = {}) {
+    db.allocations.push({
+      space_id: 'space-a', feature_key: 'space_qr', quantity,
+      effective_from: '2025-01-01T00:00:00Z', effective_to: null, ...overrides,
+    })
+  }
+
+  it('honors a settled $99 Balanced mix in the studio and the writer, never a quote alone', async () => {
+    const plan = startPlan()
+    expect(plan.price).toBe(99)
+    const planned = limits(plan).codes
+    expect(planned).toBe(62)
+    const purchase = allocationGrantsForPlan(plan).find(row => row.featureKey === 'space_qr')!
+    expect(purchase.quantity).toBe(planned)
+    expect(await studioCap('space-a')).toBe(3)
+    grant(purchase.quantity)
+    expect(await studioCap('space-a')).toBe(planned)
     expect(await spaceCodeLimit('space-a', 'owner-a')).toBe(planned)
+    for (let i = 0; i < planned - 1; i++) seedCode()
+    expect(await add()).toHaveProperty('data')
+    expect(await add()).toEqual({ error: AT_LIMIT(planned) })
+    expect(db.quotaCalls).toEqual([{ cap: planned }, { cap: planned }])
+    expect(db.codes).toHaveLength(planned)
+  })
+
+  it('uses a settled allowance for the entire batch and leaves no partial codes when it would overflow', async () => {
+    grant(51)
+    for (let i = 0; i < 49; i++) seedCode()
+    const text = 'Studio,https://example.org/studio\nVisit,https://example.org/visit'
+    const batch = (id: string) => addSpaceCodeBatch('space-a', text, id)
+    expect(await batch('1234567890abcdef')).toEqual({ data: ['code-49', 'code-50'] })
+    expect(await batch('0123456789abcdef')).toEqual({ error: 'This batch exceeds your code allowance. Remove some rows and try again.' })
+    expect(db.quotaCalls).toEqual([{ cap: 51 }, { cap: 51 }])
+    expect(db.codes).toHaveLength(51)
+  })
+
+  it('keeps a saved 51-code purchase without stacking smaller grants or repricing to the current mix', async () => {
+    grant(51)
+    grant(25)
+    for (let i = 0; i < 50; i++) seedCode()
+    expect(await studioCap('space-a')).toBe(51)
+    expect(await spaceCodeLimit('space-a', 'owner-a')).toBe(51)
+    expect(await add()).toHaveProperty('data')
+    expect(await add()).toEqual({ error: AT_LIMIT(51) })
+    db.allocations.forEach(row => { row.effective_to = '2025-12-31T23:59:59Z' })
+    expect(await studioCap('space-a')).toBe(3)
+    expect(await add()).toEqual({ error: AT_LIMIT(51) })
+    expect(db.codes).toHaveLength(51)
+    expect(db.quotaCalls.map(call => call.cap)).toEqual([51, 51, 3])
+  })
+
+  it('isolates paid capacity by Space, meter and effective dates, ignoring invalid grants', async () => {
+    db.spaces[1]!.plan = 'business'
+    grant(51, { space_id: 'space-b' })
+    grant(500, { feature_key: 'space_contacts' })
+    grant(70, { effective_from: '2100-01-01T00:00:00Z' })
+    grant(-1)
+    expect(await studioCap('space-b')).toBe(51)
+    expect(await studioCap('space-a')).toBe(3)
+    for (let i = 0; i < 3; i++) seedCode()
+    expect(await add()).toEqual({ error: AT_LIMIT(3) })
+    expect(db.inserts).toHaveLength(0)
+  })
+
+  it('keeps a waived Space unmetered in both studio and writer', async () => {
+    db.spaces[0]!.limits_waived = true
+    for (let i = 0; i < 3; i++) seedCode()
+    expect(await studioCap('space-a')).toBeNull()
+    expect(await add()).toHaveProperty('data')
+    expect(db.quotaCalls).toEqual([{ cap: null }])
   })
 })
 

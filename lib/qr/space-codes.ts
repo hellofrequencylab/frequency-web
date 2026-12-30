@@ -87,12 +87,10 @@ export function codeCapForPlan(plan: string | null | undefined): number {
  *  so the floor lifts the free rung only. */
 const CREW_CODE_FLOOR = CREW_SPACE_METER_FLOORS[QR_METER_KEY] ?? 0
 
-/** The code cap for THIS Space: its plan's number, lifted to Crew's floor when it is a free Space whose
- *  owner pays for Crew (any member while the beta exception holds). FAIL-CLOSED to the plan's number. */
-export async function spaceCodeCap(space: { plan?: string | null; ownerProfileId?: string | null }): Promise<number> {
-  const planCap = codeCapForPlan(space.plan)
-  if (planCap >= CREW_CODE_FLOOR || asSpacePlan(space.plan ?? null) !== 'free') return planCap
-  return (await profilePaysForCrew(space.ownerProfileId ?? null)) ? CREW_CODE_FLOOR : planCap
+/** Resolve the studio from the same effective allowance as single and batch creation.
+ *  A Space's projected plan alone cannot describe settled grants, inheritance or waived limits. */
+export async function spaceCodeCap(space: { id: string; ownerProfileId?: string | null }): Promise<number | null> {
+  return spaceCodeLimit(space.id, space.ownerProfileId)
 }
 
 /** The number the quota writer enforces for this Space, or null when nothing is enforced (the platform root
@@ -101,8 +99,10 @@ export async function spaceCodeCap(space: { plan?: string | null; ownerProfileId
 export async function spaceCodeLimit(spaceId: string, ownerProfileId: string | null | undefined): Promise<number | null> {
   const verdict = await spaceAllowanceVerdict(spaceId, QR_METER_KEY, 0, { alwaysOn: true })
   if (!verdict.enforced) return null
-  const crewLift = await spaceCodeCap({ plan: verdict.plan, ownerProfileId })
-  return Math.max(verdict.allowance ?? 0, crewLift)
+  const allowance = verdict.allowance ?? 0
+  const crewLift = verdict.plan === 'free' && allowance < CREW_CODE_FLOOR &&
+    await profilePaysForCrew(ownerProfileId ?? null)
+  return crewLift ? CREW_CODE_FLOOR : allowance
 }
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────
