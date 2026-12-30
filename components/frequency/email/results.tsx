@@ -11,6 +11,7 @@ import { useSendQueue } from './send-queue'
 import { startSpaceConversationAction } from '@/app/(main)/spaces/[slug]/crm/conversations-actions'
 import { useDialogFocusTrap } from '@/components/ui/use-dialog-focus-trap'
 import { KitInput, KitTextarea } from './kit-field'
+import { RecipientReportPanel } from './recipient-report'
 import { useIsPhone } from './use-phone'
 import { emailResultHref, emailTabHref, emailWriteHref } from '@/lib/spaces/email-app-core'
 import { personInitials } from '@/lib/spaces/email-audiences-core'
@@ -499,6 +500,7 @@ export function EmailResultScreen({ spaceId, slug, view, readOnly, canFollowUp, 
           <Links view={view} link={link} pick={setLink} />
           <div className="v em-g40">
             {people(false)}
+            {!readOnly && !phone && <RecipientReportPanel key={spaceId + view.id} slug={slug} spaceId={spaceId} campaignId={view.id} />}
             <p className="t2">{OPENS_NOTE}</p>
           </div>
         </div>
@@ -513,6 +515,7 @@ export function EmailResultScreen({ spaceId, slug, view, readOnly, canFollowUp, 
           <section className="card"><dl className="rows em-rpsmall">{small.map((x) => <div key={x.k} className="f sb"><dt>{x.k}</dt><dd className="t1">{fmt(x.v)}</dd></div>)}</dl></section>
           <Links view={view} link={link} pick={setLink} />
           {people(true)}
+          {!readOnly && phone && <RecipientReportPanel key={spaceId + view.id} slug={slug} spaceId={spaceId} campaignId={view.id} />}
           <p className="t2">{OPENS_NOTE}</p>
         </div>
         {!readOnly && (
