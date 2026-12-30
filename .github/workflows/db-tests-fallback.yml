@@ -180,6 +180,7 @@ jobs:
           sparse-checkout: |
             scripts/db-paths.mjs
             scripts/workflow-paths.mjs
+            scripts/lib/invoked-directly.mjs
             .github/workflows/db-tests.yml
           sparse-checkout-cone-mode: false
 
@@ -275,14 +276,12 @@ jobs:
           echo "Changed files in this pull request:"
           sed 's/^/  /' /tmp/changed.txt
 
-          # Exit 0 = at least one file can change the database, so db-tests ran and posts its own
-          # check. Exit 1 = none can, so db-tests was skipped and this job must post it.
-          #
-          # 🔴 THE SCRIPT READS THE FILE. DO NOT PUT `xargs` BACK. xargs reports 123 for any command
-          # that exits 1–125, so the exit-1 arm below would be unreachable and this job would fail on
-          # every no-migration PR — the only PRs it exists for. That shipped once already, in the
-          # pr-compare fallback, and nothing noticed until PR #2116.
-          # Base-commit copy, run without the token in its environment (SEC-076).
+          # A missing or blank list cannot establish that this PR is safe to skip.
+          if ! grep -q '[^[:space:]]' /tmp/changed.txt; then
+            echo "::error::Missing changed files. Refusing to post db-tests."
+            exit 1
+          fi
+          # Only run the base commit's classifier, with no status token (SEC-076).
           if (cd .trusted-base && env -u GH_TOKEN node scripts/db-paths.mjs --files /tmp/changed.txt); then
             echo "db=true" >> "$GITHUB_OUTPUT"
             echo "::notice::A changed file can change the database. db-tests.yml owns this PR; posting nothing."
@@ -291,6 +290,18 @@ jobs:
             if [ "$rc" -ne 1 ]; then
               echo "::error::db-paths.mjs failed with ${rc}. Refusing to post a status on a guess."
               exit "$rc"
+            fi
+            # Node also exits 1 for an import failure. Confirm the negative result with
+            # the same trusted classifier and require both a clean exit and explicit output.
+            verdict=$(cd .trusted-base && env -u GH_TOKEN node --input-type=module -e '
+              import { touchesDb } from "./scripts/db-paths.mjs"
+              import { changedFiles } from "./scripts/workflow-paths.mjs"
+              const { files } = changedFiles(["--files", process.argv[1]], "db-paths")
+              if (files.length && touchesDb(files) === false) console.log("no-db")
+            ' /tmp/changed.txt)
+            if [ "$verdict" != "no-db" ]; then
+              echo "::error::Database classification was inconclusive. Refusing to post db-tests."
+              exit 1
             fi
             echo "db=false" >> "$GITHUB_OUTPUT"
             echo "::notice::No changed file can change the database. Posting db-tests on its behalf."
