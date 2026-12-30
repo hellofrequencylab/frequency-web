@@ -288,3 +288,14 @@ describe('QR attribution consent', () => {
     }
   })
 })
+
+it('resolves the same printed address before and after its scheduled change',async()=>{
+  const saved={...CODE}
+  try {
+    Object.assign(CODE,{destination_type:'url',event_id:null,target_url:'/early',alt_target_url:'/later',
+      switch_at:new Date(Date.now()+60000).toISOString()})
+    expect((await scan()).pathname).toBe('/early')
+    Object.assign(CODE,{switch_at:new Date(Date.now()-60000).toISOString()})
+    expect((await scan()).pathname).toBe('/later')
+  } finally { Object.assign(CODE,saved) }
+})

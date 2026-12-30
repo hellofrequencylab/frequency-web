@@ -21,6 +21,7 @@
 // VOICE: the owner-facing error strings obey CONTENT-VOICE (plain, no narrated feelings, no em/en
 // dashes). The owner types code titles/targets; the form + §10 checklist guard those.
 
+import { boundRpc } from '@/lib/supabase/bound-rpc'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getCallerProfile } from '@/lib/auth'
 import { getSpaceById, loadRootSpaceId } from '@/lib/spaces/store'
@@ -445,6 +446,7 @@ export interface CodeDetails {
   active: boolean
   qr: number | null
   nfc: number | null
+  schedule?: { from: string; to: string; at: string; version: string }
   redirect: { target: string; version: string } | null
 }
 
@@ -469,7 +471,11 @@ export async function readCodeDetails(id: string): Promise<ActionResult<CodeDeta
     if (!latest?.canEditProfile || latest.actor !== code.actor)
       return fail('This code is unavailable or you no longer manage it.')
   }
+  const version = code.actor && row.switch_at && row.alt_target_url ? await runSwitch(code,{op:'inspect'}) : null
+  const schedule = version && /^[a-f0-9-]{36}$/i.test(version) && row.target_url && row.alt_target_url && row.switch_at
+    ? { from:row.target_url,to:row.alt_target_url,at:row.switch_at,version } : undefined
   return ok({
+    ...(schedule ? {schedule} : {}),
     printLink: shortLinkUrl(row.slug),
     tagLink: withMedium(appShortLinkUrl(row.slug), 'nfc'),
     active: row.active,
@@ -503,5 +509,53 @@ export async function retargetSpaceCode(id: string, target: string, version: str
     .is('source_tag', null).is('switch_at', null).is('alt_target_url', null).is('page_path', null).is('partner_id', null)
     .select('id').maybeSingle()
   if (error || !data) return fail('Could not change the destination. Refresh the details and try again.')
+  return ok()
+}
+
+type SpaceCodeAccess = NonNullable<Awaited<ReturnType<typeof ownedCode>>>
+type SwitchOperation =
+  | { op: 'schedule'; target: string; at: string; cap: number | null }
+  | { op: 'clear'; version: string }
+  | { op: 'inspect' }
+
+async function runSwitch({row, actor, db}: SpaceCodeAccess, request: SwitchOperation) {
+  if (!actor || !row.space_id) return null
+  const latest = await getCurrentTeamAccess(row.space_id, 'qr')
+  if (!latest?.canEditProfile || latest.actor !== actor) return null
+  try {
+    const rpc = boundRpc<(name: 'space_qr_switch', args: Record<string,unknown>) =>
+      Promise<{data:string|null; error:unknown}>>(db)
+    const scheduled = request.op === 'schedule' ? request : null
+    const result = await rpc('space_qr_switch', {
+      _space:row.space_id, _actor:actor, _code:row.id, _slug:row.slug,
+      _before:row.target_url, _op:request.op, _after:scheduled?.target ?? null,
+      _at:scheduled?.at ?? null, _version:request.op === 'clear' ? request.version : null,
+      _cap:scheduled?.cap ?? null,
+    })
+    return result.error ? null : result.data
+  } catch { return null }
+}
+
+export async function scheduleCodeSwitch(id:string, version:string, target:string, at:string):Promise<ActionResult> {
+  const code = await ownedCode(id)
+  if (!code?.editable || !code.row.active || !code.row.space_id || version !== code.row.target_url)
+    return fail('Refresh the code details and check your access.')
+  const url = typeof target === 'string' ? target.trim() : ''
+  if (url === version || !validDestination(url) || !isValidTargetUrl(url) || pointsToCode(url,code.row.slug))
+    return fail('Enter a new web address that does not point back to this code.')
+  const when = typeof at === 'string' ? Date.parse(at) : NaN
+  if (!Number.isFinite(when) || new Date(when).toISOString() !== at || when <= Date.now())
+    return fail('Choose a future date and time.')
+  const limit = await spaceAllowanceVerdict(code.row.space_id, 'space_qr_scheduled_redirects', 0)
+  const result = await runSwitch(code, {op:'schedule',target:url,at,cap:limit.enforced ? limit.allowance ?? 0 : null})
+  if (result === 'full') return fail('All scheduled redirects on this plan are in use. Clear a pending switch or wait for one to finish.')
+  if (result === 'invalid') return fail('Choose a time inside the active dates of this code.')
+  return result === 'ok' ? ok() : fail('This switch could not be saved. Refresh the code details and check for competing changes.')
+}
+
+export async function clearCodeSwitch(id:string, version:string):Promise<ActionResult> {
+  const code = await ownedCode(id)
+  if (!code?.actor || typeof version !== 'string' || !version ||
+      await runSwitch(code,{op:'clear',version}) !== 'ok') return fail('Refresh the details before trying again.')
   return ok()
 }

@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { readCodeDetails, retargetSpaceCode } from './code-details-actions'
+import { scheduleDestination, clearDestinationSchedule, readCodeDetails, retargetSpaceCode } from './code-details-actions'
 import { appShortLinkUrl, shortLinkUrl } from './links'
 
+const switchCall = vi.hoisted(()=>vi.fn())
+vi.mock('@/lib/pricing/space-allowance',()=>({spaceAllowanceVerdict: async()=>({enforced:true,allowance:1})}))
 let caller: string | null
 let allowed: boolean
 let seatActive: boolean
@@ -29,6 +31,7 @@ vi.mock('@/lib/spaces/membership', async orig => ({
 vi.mock('@/lib/spaces/functions', () => ({ spaceFunctionAccess: () => allowed }))
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
+    rpc:switchCall,
     from(table: string) {
       const filters: Record<string, unknown> = {}
       let patch: Record<string, unknown> | null = null
@@ -70,6 +73,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 }))
 
 beforeEach(() => {
+  switchCall.mockReset()
   caller = 'owner'
   allowed = true
   spaceStatus = 'active'
@@ -185,4 +189,40 @@ it('never retargets a replacement slug, even if its current destination still ma
   expect(await retargetSpaceCode('code', '/new', '/old')).toHaveProperty('error')
   expect(row.target_url).toBe('/old')
   expect(writes).toEqual([])
+})
+
+describe('Space-managed scheduled switches',()=>{
+  const future = new Date(Date.now()+3600000).toISOString()
+  const token = '01234567-89ab-cdef-0123-456789abcdef'
+  it('preserves the date and effective cap and never falls back to an immediate write',async()=>{
+    switchCall.mockResolvedValueOnce({data:'full'}).mockResolvedValueOnce({data:'ok'})
+    expect(await scheduleDestination('code','/old','/new',future)).toHaveProperty('error')
+    expect(await scheduleDestination('code','/old','/new',future)).toHaveProperty('data')
+    expect(switchCall).toHaveBeenCalledWith('space_qr_switch',expect.objectContaining({
+      _space:'studio',_actor:'owner',_slug:'stable',_op:'schedule',_cap:1,_at:future,_after:'/new',
+    }))
+    expect(writes).toEqual([])
+  })
+  it('refuses self-links, unsafe schemes, invalid dates, stale versions and removed editors',async()=>{
+    for(const value of ['javascript:alert(1)', '//other.example','/old',shortLinkUrl('stable')])
+      expect(await scheduleDestination('code','/old',value,future)).toHaveProperty('error')
+    for(const value of ['2000-01-01T00:00:00.000Z','bad date'])
+      expect(await scheduleDestination('code','/old','/new',value)).toHaveProperty('error')
+    expect(await scheduleDestination('code','/other','/new',future)).toHaveProperty('error')
+    revokeAfterRead=true
+    expect(await scheduleDestination('code','/old','/new',future)).toHaveProperty('error')
+    expect(await clearDestinationSchedule('code',token)).toHaveProperty('error')
+    expect(switchCall).not.toHaveBeenCalled()
+  })
+  it('only returns a matching schedule and requires its version to clear it',async()=>{
+    Object.assign(row,{switch_at:future,alt_target_url:'/next'})
+    switchCall.mockResolvedValueOnce({data:'stale'}).mockResolvedValueOnce({data:token})
+      .mockResolvedValueOnce({data:'ok'})
+    expect((await readCodeDetails('code'))).not.toHaveProperty('data.schedule')
+    expect((await readCodeDetails('code'))).toMatchObject({data:{redirect:null,schedule:{
+      from:'/old',to:'/next',at:future,version:token,
+    }}})
+    expect(await clearDestinationSchedule('code',token)).toHaveProperty('data')
+    expect(switchCall).toHaveBeenLastCalledWith('space_qr_switch',expect.objectContaining({_op:'clear',_version:token}))
+  })
 })
