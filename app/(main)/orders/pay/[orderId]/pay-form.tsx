@@ -4,20 +4,38 @@ import { useActionState, useRef, useState, startTransition } from 'react'
 import Script from 'next/script'
 import { Input } from '@/components/ui/field'
 import { buttonClasses } from '@/components/ui/button'
-import { payHealthLineOrder, type PayState } from './actions'
+import { capturePayPal, payHealthLineOrder, startPayPalOrder, type PayState } from './actions'
 
 // The pay step's form (LIVE-4985, card LIVE-4984): the shipping address when the order ships, then one
 // way to pay per gateway this shop offers. Card fields are NMI Collect.js iframes: the card number never
 // touches this page's DOM or our servers; Collect.js hands back a one-time token that the server sells.
+// PayPal and Venmo (LIVE-4992) are PayPal's own buttons (JS SDK): the server creates the PayPal order on the
+// Space's account and captures it once the buyer approves.
 
 interface CollectJs {
   configure(opts: Record<string, unknown>): void
   startPaymentRequest(): void
 }
+interface PayPalSdk {
+  Buttons(opts: Record<string, unknown>): { render(selector: string): Promise<void>; isEligible(): boolean }
+}
 declare global {
   interface Window {
     CollectJS?: CollectJs
+    paypal?: PayPalSdk
   }
+}
+
+function paypalSdkSrc(p: { clientId: string; merchantId: string }, currency: string): string {
+  const q = new URLSearchParams({
+    'client-id': p.clientId,
+    'merchant-id': p.merchantId,
+    currency: currency.toUpperCase(),
+    intent: 'capture',
+    components: 'buttons',
+    'enable-funding': 'venmo',
+  })
+  return `https://www.paypal.com/sdk/js?${q.toString()}`
 }
 
 const CARD_FIELDS = [
@@ -41,11 +59,15 @@ export function HealthPayForm({
   needsShipping,
   providers,
   card,
+  paypal,
+  currency,
 }: {
   orderId: string
   needsShipping: boolean
   providers: string[]
   card: { src: string; tokenizationKey: string } | null
+  paypal: { clientId: string; bnCode: string; merchantId: string } | null
+  currency: string
 }) {
   const [state, action, pending] = useActionState<PayState | null, FormData>(payHealthLineOrder.bind(null, orderId), null)
   const formRef = useRef<HTMLFormElement>(null)
@@ -53,6 +75,36 @@ export function HealthPayForm({
   const [cardBusy, setCardBusy] = useState(false)
   const [cardError, setCardError] = useState<string | null>(null)
   const offersCard = !!card && providers.includes('nmi')
+  const offersPayPal = !!paypal && providers.includes('paypal')
+  const [paypalError, setPaypalError] = useState<string | null>(null)
+
+  function renderPayPal() {
+    const sdk = window.paypal
+    if (!sdk) return setPaypalError('PayPal could not load. Refresh the page and try again.')
+    sdk
+      .Buttons({
+        style: { layout: 'vertical', shape: 'rect', label: 'pay' },
+        createOrder: async () => {
+          setPaypalError(null)
+          const form = formRef.current
+          if (!form?.reportValidity()) throw new Error('form')
+          const res = await startPayPalOrder(orderId, new FormData(form))
+          if (!res.paypalOrderId) {
+            setPaypalError(res.error ?? 'Could not start PayPal. Try again.')
+            throw new Error('start')
+          }
+          return res.paypalOrderId
+        },
+        onApprove: async (data: { orderID?: string }) => {
+          const res = await capturePayPal(orderId, data.orderID ?? '')
+          if (res.url) window.location.assign(res.url)
+          else setPaypalError(res.error ?? 'We could not confirm the PayPal payment. Check this page in a few minutes.')
+        },
+        onError: () => setPaypalError((e) => e ?? 'PayPal stopped before the payment went through. You were not charged.'),
+      })
+      .render('#fq-paypal')
+      .catch(() => setPaypalError('PayPal could not load. Refresh the page and try again.'))
+  }
 
   function configureCard() {
     const cj = window.CollectJS
@@ -117,6 +169,18 @@ export function HealthPayForm({
           {cardError && (
             <p role="alert" className="text-body-sm text-danger">
               {cardError}
+            </p>
+          )}
+        </fieldset>
+      )}
+      {offersPayPal && paypal && (
+        <fieldset className="space-y-3">
+          <legend className="mb-2 text-body-sm font-semibold text-text">Pay with PayPal or Venmo</legend>
+          <Script src={paypalSdkSrc(paypal, currency)} data-partner-attribution-id={paypal.bnCode} strategy="afterInteractive" onReady={renderPayPal} />
+          <div id="fq-paypal" className="min-h-12" />
+          {paypalError && (
+            <p role="alert" className="text-body-sm text-danger">
+              {paypalError}
             </p>
           )}
         </fieldset>

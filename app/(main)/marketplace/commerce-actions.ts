@@ -200,6 +200,26 @@ export async function startCheckoutAction(
   return { url: r.url }
 }
 
+/** PAY WITH PAYPAL OR VENMO (LIVE-4992). The PayPal button beside Buy: the same one-item order, written for
+ *  the Space's OWN PayPal account and paid on /orders/pay/<id>, never Stripe. Signed-in buyers only; the
+ *  control sends a signed-out visitor to sign in first, as Buy does. */
+// authz-ok: the buyer comes from the session (never an argument) and createCommerceCheckout re-validates the product, its Space and that Space's live PayPal account.
+export async function startPayPalCheckoutAction(
+  productId: string,
+  variantId?: string | null,
+): Promise<{ url?: string; error?: string; signInRequired?: true }> {
+  const buyerProfileId = await getMyProfileId()
+  if (!buyerProfileId) return { error: 'Sign in to buy.', signInRequired: true }
+  if (!(await rateLimitOk('paypal_checkout', buyerProfileId, 10, '10 m'))) return { error: 'Easy there. Try again in a moment.' }
+  const r = await createCommerceCheckout({
+    buyerProfileId,
+    items: [{ productId, variantId: variantId ?? null, qty: 1 }],
+    paymentProvider: 'paypal',
+  })
+  if (r.error) return { error: r.error }
+  return r.url ? { url: r.url } : { error: 'Could not start PayPal. Please try again.' }
+}
+
 /** Local, and deliberately the same shape the other guest doors use (subscribe, rsvp, start).
  *  UX validation only: the SQL and Stripe both re-validate, and this never echoes anything but the
  *  reader's own input back to them. */

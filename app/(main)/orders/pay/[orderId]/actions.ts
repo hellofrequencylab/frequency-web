@@ -6,7 +6,7 @@
 
 import { redirect } from 'next/navigation'
 import { getCallerProfile } from '@/lib/auth'
-import { startHealthLinePayment } from '@/lib/commerce/health-pay'
+import { finishPayPalPayment, startHealthLinePayment, startPayPalPayment } from '@/lib/commerce/health-pay'
 
 export interface PayState {
   error: string
@@ -19,4 +19,18 @@ export async function payHealthLineOrder(orderId: string, _prev: PayState | null
   const result = await startHealthLinePayment(orderId, caller.id, provider, formData)
   if ('error' in result) return { error: result.error }
   redirect(result.url)
+}
+
+// PAYPAL AND VENMO (LIVE-4992). The PayPal buttons' two calls. Same authority: the signed-in buyer of
+// that order only. The capture is checked against the order's own amount before anything settles.
+export async function startPayPalOrder(orderId: string, formData: FormData): Promise<{ paypalOrderId?: string; error?: string }> {
+  const caller = await getCallerProfile()
+  if (!caller) return { error: 'Sign in to pay for this order.' }
+  return startPayPalPayment(orderId, caller.id, formData)
+}
+
+export async function capturePayPal(orderId: string, paypalOrderId: string): Promise<{ url?: string; error?: string }> {
+  const caller = await getCallerProfile()
+  if (!caller) return { error: 'Sign in to pay for this order.' }
+  return finishPayPalPayment(orderId, caller.id, String(paypalOrderId ?? ''))
 }

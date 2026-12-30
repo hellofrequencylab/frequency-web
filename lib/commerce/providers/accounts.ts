@@ -1,6 +1,7 @@
 import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { openPaymentKeys, sealPaymentKeys } from './seal'
+import { paypalReady } from './paypal'
 
 // HEALTH-LINE GATEWAY ACCOUNTS (LIVE-4983). One row per Space per gateway in
 // commerce_payment_accounts, the Space's OWN NMI or OpenNode account. The table is service-role only
@@ -144,4 +145,11 @@ export async function paypalAccountStatus(spaceId: string): Promise<{ status: He
   } catch {
     return null
   }
+}
+
+/** The Space's connected PayPal merchant id, when PayPal is switched on and the account is live (LIVE-4992). */
+export async function paypalMerchantFor(spaceId: string | null): Promise<string | null> {
+  if (!spaceId || !paypalReady()) return null
+  const keys = await openHealthLineKeys(spaceId, 'paypal')
+  return keys?.merchantId && /^[A-Z0-9]{8,20}$/.test(keys.merchantId) ? keys.merchantId : null
 }

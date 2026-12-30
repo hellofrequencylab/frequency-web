@@ -4,7 +4,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { appUrl } from '@/lib/billing/stripe'
 import { receiptEmailFor } from '@/lib/billing/receipt-address'
 import { SHIP_TO_COUNTRIES, cartNeedsShipping } from './shipping'
-import { liveHealthLineProviders, openHealthLineKeys, type HealthLineProvider } from './providers/accounts'
+import { liveHealthLineProviders, openHealthLineKeys, paypalMerchantFor, type HealthLineProvider } from './providers/accounts'
+import { capturePayPalOrder, createPayPalOrder, paypalBrowserConfig } from './providers/paypal'
 import { createCharge, fetchCharge } from './providers/opennode'
 import { saleWithToken } from './providers/nmi'
 import { settleHealthLineOrder } from './health-settle'
@@ -13,7 +14,8 @@ import { envFlag } from '@/lib/env/string'
 // THE HEALTH-LINE PAY PAGE'S READS AND ITS ONE WRITE (LIVE-4985). A health-line order is written
 // pending by createCommerceCheckout and paid on /orders/pay/<id>: the buyer confirms the address (for
 // physical goods) and pays on the Space's OWN gateway: OpenNode (Bitcoin, hosted page) or NMI (card,
-// Collect.js fields on this page, a sale from the server, LIVE-4984).
+// Collect.js fields on this page, a sale from the server, LIVE-4984). An ordinary order the buyer chose to
+// pay with PayPal or Venmo (LIVE-4992) is paid here too, on the Space's OWN PayPal account.
 //
 // Service role, because the pay step writes provider_txn_id and the address on the order, and the
 // buyer has no update right on commerce_orders. AUTHORITY: every call names the signed-in buyer and
@@ -42,10 +44,14 @@ interface HealthPayOrder {
   needsShipping: boolean
   lines: { title: string; qty: number; subtotalCents: number }[]
   /** The gateways the buyer may pay with right now. */
-  providers: HealthLineProvider[]
+  providers: PayProvider[]
   /** The Space's PUBLIC NMI tokenization key, for Collect.js. Null when card is not offered. */
   nmiTokenizationKey: string | null
+  /** What the PayPal JS SDK needs (all public), when PayPal is offered. */
+  paypal: { clientId: string; bnCode: string; merchantId: string } | null
 }
+
+type PayProvider = HealthLineProvider | 'paypal'
 
 interface OrderRow {
   id: string
@@ -64,7 +70,7 @@ async function readOrder(orderId: string, buyerId: string): Promise<OrderRow | n
     .select('id, status, amount_cents, currency, owner_space_id, payment_provider, provider_txn_id')
     .eq('id', orderId)
     .eq('buyer_profile_id', buyerId)
-    .in('payment_provider', ['nmi', 'opennode'])
+    .in('payment_provider', ['nmi', 'opennode', 'paypal'])
     .maybeSingle()
   return (data as OrderRow | null) ?? null
 }
@@ -83,7 +89,11 @@ export async function loadHealthPayOrder(orderId: string, buyerId: string): Prom
       // an order written while it was on.
       envFlag('HEALTH_LINE_PAYMENTS_ENABLED') ? liveHealthLineProviders(order.owner_space_id) : Promise.resolve([] as HealthLineProvider[]),
     ])
-    const providers = live.filter((p) => PAYABLE.includes(p))
+    const isPayPal = order.payment_provider === 'paypal'
+    const providers = isPayPal ? [] : live.filter((p) => PAYABLE.includes(p))
+    // A PayPal order is paid with PayPal only; a health-line order never with PayPal.
+    const merchantId = isPayPal ? await paypalMerchantFor(order.owner_space_id) : null
+    const browser = merchantId ? paypalBrowserConfig() : null
     const nmiKeys = providers.includes('nmi') && order.owner_space_id ? await openHealthLineKeys(order.owner_space_id, 'nmi') : null
     // The product join is one row, but the client types it as a list; read either shape.
     type Kind = { product_kind: string | null }
@@ -100,8 +110,11 @@ export async function loadHealthPayOrder(orderId: string, buyerId: string): Prom
       needsShipping: cartNeedsShipping(rows.map((r) => r.product?.product_kind ?? null)),
       lines: rows.map((r) => ({ title: r.title, qty: r.qty, subtotalCents: r.subtotal_cents })),
       // Card needs the signing key too: without it the webhook could not recover a sale the pay step lost.
-      providers: nmiKeys?.tokenizationKey && nmiKeys.signingKey ? providers : providers.filter((p) => p !== 'nmi'),
+      providers: isPayPal
+        ? browser ? ['paypal'] : []
+        : nmiKeys?.tokenizationKey && nmiKeys.signingKey ? providers : providers.filter((p) => p !== 'nmi'),
       nmiTokenizationKey: nmiKeys?.tokenizationKey && nmiKeys.signingKey ? nmiKeys.tokenizationKey : null,
+      paypal: browser && merchantId ? { ...browser, merchantId } : null,
     }
   } catch {
     return null
@@ -279,6 +292,81 @@ async function payByCard(
     await settleHealthLineOrder({ orderId: row.id, provider: 'nmi', txnId: sale.transactionId, paidCents: order.amountCents, buyerEmail: email })
   } catch (err) {
     console.error('[health-pay] card sale settled with an error; the webhook will resume it', { orderId: row.id, err })
+  }
+  return { url: `${appUrl()}/orders/pay/${row.id}?paid=1` }
+}
+
+// ── PAYPAL AND VENMO (LIVE-4992) ─────────────────────────────────────────────────────────────────
+// The PayPal buttons call these two in turn. createOrder: a PayPal order on the Space's own account, its id
+// written on ours. onApprove: capture it, check it is this order's money, settle. Money only moves on our
+// capture, and only for the PayPal order the row names, so a stale or second PayPal order can never pay.
+
+/** Start (or resume) a PayPal payment. Returns PayPal's order id for the buttons. */
+export async function startPayPalPayment(orderId: string, buyerId: string, formData: FormData): Promise<{ paypalOrderId: string } | { error: string }> {
+  const order = await loadHealthPayOrder(orderId, buyerId)
+  if (!order) return { error: 'We could not find that order.' }
+  if (order.status !== 'pending') return { error: 'This order is no longer waiting for payment.' }
+  if (!order.paypal || !order.providers.includes('paypal')) return { error: 'This shop does not take PayPal right now.' }
+  const row = await readOrder(orderId, buyerId)
+  if (!row || row.payment_provider !== 'paypal') return { error: 'We could not find that order.' }
+
+  let shipping: Record<string, unknown> | null = null
+  if (order.needsShipping) {
+    const parsed = addressFrom(formData)
+    if ('error' in parsed) return { error: parsed.error as string }
+    shipping = parsed
+  }
+
+  // PayPal-Request-Id is the order id, so a second click resumes the same PayPal order.
+  const paypalOrderId = await createPayPalOrder(order.paypal.merchantId, {
+    orderId: order.id,
+    amountCents: order.amountCents,
+    currency: order.currency,
+    description: `${order.spaceName ?? 'Frequency'} order ${order.id.slice(0, 8).toUpperCase()}`,
+  })
+  if (!paypalOrderId) return { error: 'Could not reach PayPal. Try again in a minute.' }
+
+  // Guarded on what the order held, so two clicks at once cannot both attach a PayPal order.
+  const write = db()
+    .from('commerce_orders')
+    .update({ provider_txn_id: paypalOrderId, ...(shipping ? { shipping } : {}) })
+    .eq('id', row.id)
+    .eq('status', 'pending')
+    .eq('payment_provider', 'paypal')
+  const { data: saved, error } = await (row.provider_txn_id ? write.eq('provider_txn_id', row.provider_txn_id) : write.is('provider_txn_id', null)).select('id')
+  if (error || !saved?.length) return { error: 'Could not start PayPal. Refresh the page and try again.' }
+  return { paypalOrderId }
+}
+
+/** The buyer approved in PayPal: capture on the Space's account and settle. Returns where to send them. */
+export async function finishPayPalPayment(orderId: string, buyerId: string, paypalOrderId: string): Promise<{ url: string } | { error: string }> {
+  const row = await readOrder(orderId, buyerId)
+  if (!row || row.payment_provider !== 'paypal' || !row.owner_space_id) return { error: 'We could not find that order.' }
+  if (row.status !== 'pending') return { url: `${appUrl()}/orders/pay/${row.id}?paid=1` }
+  if (!paypalOrderId || row.provider_txn_id !== paypalOrderId) return { error: 'This PayPal payment is not the one on this order. Press the PayPal button again.' }
+  const merchantId = await paypalMerchantFor(row.owner_space_id)
+  if (!merchantId) return { error: 'This shop does not take PayPal right now. You were not charged.' }
+
+  const result = await capturePayPalOrder(merchantId, paypalOrderId)
+  if (result.kind === 'declined') return { error: 'PayPal did not take the payment. You were not charged. Try again, or pick another way to pay in PayPal.' }
+  if (result.kind === 'unknown') return { error: 'We could not confirm the PayPal payment. Do not pay again yet: check this page in a few minutes.' }
+  const { capture } = result
+  if (capture.status === 'PENDING') return { url: `${appUrl()}/orders/pay/${row.id}?paid=1` }
+  if (capture.status !== 'COMPLETED') return { error: 'PayPal did not take the payment. You were not charged.' }
+  if (capture.orderId !== row.id || capture.amountCents !== row.amount_cents || capture.currency !== row.currency.toLowerCase()) {
+    console.error('[health-pay] PayPal capture does not match its order', { orderId: row.id, paypalOrderId })
+    return { error: 'We could not confirm the PayPal payment. Do not pay again yet: check this page in a few minutes.' }
+  }
+  try {
+    await settleHealthLineOrder({
+      orderId: row.id,
+      provider: 'paypal',
+      txnId: paypalOrderId,
+      paidCents: row.amount_cents,
+      buyerEmail: (await receiptEmailFor(buyerId)) ?? null,
+    })
+  } catch (err) {
+    console.error('[health-pay] PayPal capture settled with an error; the webhook will resume it', { orderId: row.id, err })
   }
   return { url: `${appUrl()}/orders/pay/${row.id}?paid=1` }
 }

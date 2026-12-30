@@ -105,6 +105,9 @@ export interface CheckoutInput {
   /** `'elements'` asks for an ON-PAGE card form and returns `clientSecret` instead of `url`
    *  (LIVE-359). Hosted stays the default, so no existing caller changes behaviour. */
   ui?: CheckoutUi
+  /** `'paypal'` (LIVE-4992): pay this cart with PayPal or Venmo on the Space's OWN PayPal account, on
+   *  /orders/pay/<id>, instead of Stripe. One Space's physical or digital goods, a signed-in buyer, no fee. */
+  paymentProvider?: 'paypal'
   /** How long the Checkout session stays open, in seconds (Stripe's minimum is 30 minutes). A
    *  HOLD-FIRST caller (a service booking) sets it so an abandoned Checkout frees its slot through
    *  the expired-session path instead of holding it for Stripe's 24-hour default (SCAN-715).
