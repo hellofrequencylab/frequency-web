@@ -222,7 +222,7 @@ export function ItemForm({
   }
 
   /** Build the sanitized VariantInput[] the actions expect. A blank price = inherit (null); a blank
-   *  stock = untracked (null). Nameless rows are dropped. Option values map onto the two dimension names. */
+   *  stock = untracked (null). Only untouched empty rows are dropped. Option values map onto the two dimension names. */
   function buildVariants(): VariantInput[] {
     const d1 = optName1.trim()
     const d2 = optName2.trim()
@@ -299,6 +299,18 @@ export function ItemForm({
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    // A dropped size can turn a capped listing into an unlimited one. A saved
+    // variant must be removed explicitly, even if every field was cleared.
+    if (kind === 'product') {
+      const missing = variantRows.findIndex((row) =>
+        !row.name.trim() && Boolean(row.id || row.opt1.trim() || row.opt2.trim() || row.price.trim() || row.stock.trim() || row.sku.trim()),
+      )
+      if (missing >= 0) {
+        setError(`Name variant ${missing + 1} or remove it before saving.`)
+        e.currentTarget.querySelector<HTMLInputElement>(`[data-variant-name="${missing}"]`)?.focus()
+        return
+      }
+    }
     const fd = new FormData(e.currentTarget)
     // Gallery paths + tags are React state (not native inputs), so attach them for the create action.
     fd.set('images', JSON.stringify(images))
@@ -670,6 +682,7 @@ export function ItemForm({
                 {variantRows.map((row, idx) => (
                   <div key={idx} className="grid grid-cols-2 gap-2 rounded-control border border-border/70 p-2 sm:grid-cols-[1.4fr_1fr_1fr_0.8fr_0.7fr_0.9fr_auto] sm:items-center">
                     <Input
+                      data-variant-name={idx}
                       aria-label={`Variant ${idx + 1} name`}
                       placeholder="Name, e.g. Small / Blue"
                       value={row.name}
