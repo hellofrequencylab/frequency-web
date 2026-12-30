@@ -5,6 +5,7 @@ import { getCallerProfile } from '@/lib/auth'
 import { loyaltyEnabled, loyaltyOwnerGate } from '@/lib/loyalty/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
+import { BOOKING_TOUCH_EVENT } from '@/lib/qr/booking-touch'
 import { completeReachRows } from '@/lib/spaces/reach-pages'
 import { reachOutcomesInWindow, reachPeriod, reachTotalsOnly, scanCoverage } from '@/lib/spaces/reach-outcomes'
 import { getSpaceById } from '@/lib/spaces/store'
@@ -25,7 +26,7 @@ async function readOutcomes(spaceId: string, from: string, until: string) {
     // owner-only, feature-gated, and aggregate before anything reaches the browser.
     const db = createAdminClient()
     const scans = await completeReachRows(() => db.from('qr_scans')
-      .select('id, profile_id, scanned_at, medium, qr_codes!inner(space_id, slug, title)', { count: 'exact' })
+      .select('id, qr_code_id, profile_id, scanned_at, medium, qr_codes!inner(space_id, slug, title)', { count: 'exact' })
       .eq('qr_codes.space_id', spaceId).gte('scanned_at', from).lt('scanned_at', until))
     if (!scans) {
       // Too many scans to match to people. The totals can still be counted exactly.
@@ -39,7 +40,7 @@ async function readOutcomes(spaceId: string, from: string, until: string) {
     }
     if (!scans.length) return { rows: [], totalsOnly: false }
     const session = canBook ? await createClient().catch(() => null) : null
-    const [bookings, stamps] = await Promise.all([
+    const [bookings, stamps, receipts] = await Promise.all([
       session ? completeReachRows(() => session.from('space_bookings')
         .select('id, member_profile_id, created_at, status', { count: 'exact' })
         .eq('space_id', spaceId).eq('status', 'confirmed')
@@ -48,8 +49,12 @@ async function readOutcomes(spaceId: string, from: string, until: string) {
         .select('id, profile_id, visit_day, created_at, kind', { count: 'exact' })
         .eq('space_id', spaceId).eq('kind', 'visit')
         .gte('created_at', from).lt('created_at', until)) : null,
+      session && scans.some(row => !row.profile_id) ? completeReachRows(() => db.from('engagement_events')
+        .select('id, source, context', { count: 'exact' })
+        .eq('event_type', BOOKING_TOUCH_EVENT).eq('context->>spaceId', spaceId)
+        .gte('created_at', from).lt('created_at', until)) : [],
     ])
-    return { rows: reachOutcomesInWindow(scans, bookings, stamps, from, until), totalsOnly: false }
+    return { rows: reachOutcomesInWindow(scans, receipts ? bookings : null, stamps, from, until, receipts ?? []), totalsOnly: false }
   } catch {
     return { rows: null, totalsOnly: false }
   }
@@ -88,7 +93,7 @@ export async function ScanOutcomes({ spaceId, from, until, days = 30 }: { spaceI
             <p className="mb-3 text-body-sm text-muted">
               {coverage.identified.toLocaleString('en-US')} of {coverage.total.toLocaleString('en-US')} scans and taps
               {' '}({coverage.percent}%) came from signed-in visitors. Each interaction counts, including repeat scans.
-              Only signed-in activity can be matched to a booking or visit.
+              Guest bookings can also match a scan when the visitor agrees to analytics and books in the same browser within 24 hours.
             </p>
           )}
           <table className="w-full text-right text-body-sm tabular-nums" aria-labelledby="scan-outcomes">
@@ -131,10 +136,10 @@ export async function ScanOutcomes({ spaceId, from, until, days = 30 }: { spaceI
             >Download scan report (CSV)</a>
           )}
           <p className="mt-3 text-meta text-muted">
-            We match each booking or Regulars visit to the same signed-in member’s most recent scan or tap in this period.
+            Bookings use the latest matching scan or tap in this period. Regulars visits use the latest scan by that member.
             If both channels were recorded at that moment, neither gets credit. Changing a QR destination does not change earlier scans.
             A return counts on their second distinct visit day. A person can use both channels.
-            Anonymous interactions count separately. A scan can precede a booking without causing it.
+            We count anonymous scans separately and never use guest names or emails to match activity. A scan can precede a booking without causing it.
             A dash or an empty CSV cell means a tool is off or a full count is unavailable. Reports support up to 25,000 rows per source.
           </p>
         </>

@@ -20,6 +20,7 @@ import { log } from '@/lib/log'
 import { listActiveVariants, pickVariant } from '@/lib/entry-points/ab'
 import { referralsEnabled } from '@/lib/platform-flags'
 import { normalizeSplash, splashRedirectLink } from '@/lib/qr/splash'
+import { BOOKING_TOUCH, BOOKING_TOUCH_SECONDS, bookingTouchReceipt } from '@/lib/qr/booking-touch'
 import { scanConsent, scanIsInvite } from '@/lib/qr/scan-attribution'
 import { ASKED_PARAM, confirmPath, huntsToAskAbout, recordMemberScan } from '@/lib/qr/scan-ask'
 import { isOfferCode, readOfferAsk } from '@/lib/qr/offer-ask'
@@ -241,6 +242,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   let pendingLeadGrab: string | null = null
   const withReferral = (res: NextResponse) => {
     if (!mayAttribute) return res
+    // Separate the latest guest scan from first-touch signup attribution.
+    if (!profileId && code.space_id && !outreach && !alreadyLogged) {
+      const receipt = bookingTouchReceipt(code.space_id, code.id, medium)
+      if (receipt) res.cookies.set(BOOKING_TOUCH, receipt, {
+        httpOnly: true, secure: SECURE_COOKIE, sameSite: 'lax', path: '/', maxAge: BOOKING_TOUCH_SECONDS,
+      })
+    }
     // Mark the channel for any anonymous scan (ADR-095) — attribution at signup.
     if (!profileId) {
       res.cookies.set(CHANNEL_COOKIE, 'qr_scan', { path: '/', maxAge: FIRST_TOUCH_MAX_AGE, sameSite: 'lax' })

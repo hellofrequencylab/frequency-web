@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-5081",
+  "title": "Count return visits without a scan and match consenting guest bookings to their code",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/reach/page.tsx",
+    "ref": "Original app promises, December 29"
+  },
+  "detail": "Report repeat page visitors and event or Regulars attendees independently of scan activity. Match confirmed bookings to a consented guest scan or tap through a signed, Space-bound receipt, with no names or email matching. Exclude ambiguous, unconfirmed and revoked activity.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "guestBookingTouches",
+    "paths": ["lib/spaces/reach-outcomes.ts"],
+    "note": "Exercise guest scans, consent removal, guest-to-member bookings, signed receipt expiry, missing sources, event access and distinct days in the reach and printed code suites."
+  },
+  "closed": "2026-12-29"
+}

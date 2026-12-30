@@ -164,3 +164,25 @@ describe('what an anonymous scan hands on to an RSVP', () => {
     for (const value of [undefined, null, '', '%', 'direct']) expect(decodeFirstTouch(value)).toBeNull()
   })
 })
+
+it('carries a signed guest booking receipt only for an opted-in Space scan or tap', async () => {
+  const { BOOKING_TOUCH, verifiedBookingTouch } = await import('@/lib/qr/booking-touch')
+  vi.stubEnv('EVENT_INVITE_SECRET', 'local-source-test')
+  try {
+    const yes = 'fq_consent=granted'
+    for (const cookie of ['', 'fq_consent=denied', yes + '; fq_ga_optout=1', yes + '; ' + yes]) {
+      expect((await open('/q/door-west', { cookie })).cookies.get(BOOKING_TOUCH)).toBeUndefined()
+    }
+    for (const medium of ['nfc', 'qr']) {
+      const receipt = (await open('/q/door-west?m=' + medium, { cookie: yes })).cookies.get(BOOKING_TOUCH)
+      expect(receipt).toMatchObject({ httpOnly: true, sameSite: 'lax', maxAge: 86400 })
+      expect(verifiedBookingTouch(receipt!.value, 'studio')).toEqual({
+        spaceId: 'studio', codeId: 'code-1', at: NOW.getTime(), medium,
+      })
+    }
+    fx.profileId = 'member'
+    expect((await open('/q/door-west', { cookie: yes })).cookies.get(BOOKING_TOUCH)).toBeUndefined()
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})
