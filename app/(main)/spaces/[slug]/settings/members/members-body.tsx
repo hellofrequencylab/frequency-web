@@ -84,8 +84,9 @@ export async function MembersBody({ slug }: { slug: string }) {
   // Space does not manage it, so they see the roster read-only without the invite controls. The
   // pending-invite list is gated the same way inside listInvites (fail-safe to []), so this only
   // decides whether to mount the section.
+  let invitationsUnavailable = false
   const [pendingInvites, history] = caps.canManageMembers && !staffViewing
-    ? await Promise.all([listInvites(space.id), listInvitationHistory(space.id)]) : [[], null]
+    ? await Promise.all([listInvites(space.id, { onUnreadable: () => { invitationsUnavailable = true } }), listInvitationHistory(space.id)]) : [[], null]
 
   // SEAT USAGE (Phase D, ADR-465). A manager (owner / admin) sees a "X of Y operator seats used"
   // counter + an "add a seat" link to the plan and billing page. While the seat wall is not enforced
@@ -113,10 +114,8 @@ export async function MembersBody({ slug }: { slug: string }) {
   }
   const profileIds = [...facts.keys()]
 
-  // Resolve each person's public profile card (handle + name + avatar). A row with no handle/name (an
-  // incomplete profile) is dropped so every row has a valid link. Suspended members are NOT gated on
-  // is_active here — that flag is the profile's own account state, unrelated to space membership — so a
-  // suspended teammate still resolves and shows in the roster.
+  // A seated person can still hold a role before choosing a public handle.
+  // Keep active profiles on the team and link only those with a handle.
   const { rows: profileData, failed } = await readInBatches(profileIds, (batch) =>
     createAdminClient()
       .from('profiles')
@@ -138,12 +137,13 @@ export async function MembersBody({ slug }: { slug: string }) {
   const rows: RosterRow[] = profileData
     .flatMap((p) => {
       const f = facts.get(p.id as string)
-      if (!f || !p.handle || !p.display_name) return []
+      if (!f) return []
+      const handle = p.handle?.trim() || ''
       return [
         {
           profileId: p.id as string,
-          handle: p.handle as string,
-          displayName: p.display_name as string,
+          handle,
+          displayName: p.display_name?.trim() || (handle ? '@' + handle : 'Unnamed teammate'),
           avatarUrl: (p.avatar_url as string | null) ?? null,
           isOwner: f.isOwner,
           role: f.role,
@@ -185,7 +185,13 @@ export async function MembersBody({ slug }: { slug: string }) {
       {caps.canManageMembers && !staffViewing && (
         <section className="mb-10">
           <SectionHeader title="Invite a teammate" />
-          <InviteForm spaceId={space.id} initialInvites={pendingInvites} />
+          {invitationsUnavailable ? (
+            <p role="alert" className="text-body-sm text-danger">
+              We could not load pending invites. Refresh before inviting another teammate.
+            </p>
+          ) : (
+            <InviteForm spaceId={space.id} initialInvites={pendingInvites} />
+          )}
           <TeamAccessPreview space={space} history={history} />
         </section>
       )}
@@ -210,7 +216,15 @@ export async function MembersBody({ slug }: { slug: string }) {
         ) : (
           // A staff janitor previewing the Space reads the roster only (no management controls).
           <div className="grid gap-4 sm:grid-cols-2">
-            {rows.map((r) => (
+            {rows.map((r) => !r.handle ? (
+              <div key={r.profileId}>
+                <p className="font-semibold">{r.displayName}</p>
+                <p className="text-body-sm text-muted">
+                  {r.isOwner ? 'Owner' : ROLE_LABEL[r.role]}
+                  {r.status === 'suspended' && ' · Suspended'}
+                </p>
+              </div>
+            ) : (
               <PersonCard
                 key={r.profileId}
                 handle={r.handle}
