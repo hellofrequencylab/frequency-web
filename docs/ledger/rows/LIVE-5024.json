@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5024",
+  "title": "Keep identifiers and credentials out of Concierge handoffs",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/concierge/question-review.ts",
+    "ref": "Frequency Apps implementation handoff, 2026-12-29"
+  },
+  "detail": "Offer a blank handoff instead of including a personal question in answer suggestions or message drafts.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "passcode",
+    "paths": [
+      "lib/concierge/question-review.ts"
+    ],
+    "note": "Offer a blank handoff instead of including a personal question in answer suggestions or message drafts."
+  },
+  "closed": "2026-12-29"
+}
