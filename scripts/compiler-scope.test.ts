@@ -22,3 +22,18 @@ for (const kind of ['internal', 'external']) {
     }
   })
 }
+
+it('declines a hard link even after its directory has been inventoried', async () => {
+  const { linkSync } = await import('node:fs')
+  const dir = mkdtempSync('scripts/scope-')
+  const path = dir + '/input.mjs'
+  try {
+    writeFileSync(path, "import ts from 'typescript'")
+    const command = 'node ' + path
+    planCommand(command)
+    linkSync(path, dir + '/second.mjs')
+    expect(planCommand(command)).toEqual({ args: process.platform === 'win32' ? null : [path], renderBytes: 0 })
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
