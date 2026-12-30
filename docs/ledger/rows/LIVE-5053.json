@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5053",
+  "title": "Verify a teacher page can be added without replacing Home",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/sites/editor/shell.new-page.test.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Drive the Pages tab and About template and inspect saved labels, section types and publication state.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "our-teachers",
+    "paths": [
+      "components/sites/editor/shell.new-page.test.tsx"
+    ],
+    "note": "Run shell.new-page.test.tsx against the editor with simulated persistence."
+  },
+  "closed": "2026-12-29"
+}
