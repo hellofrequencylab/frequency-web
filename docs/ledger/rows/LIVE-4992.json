@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-4992",
+  "title": "PayPal and Venmo checkout: buttons on the pay page, capture on the Space's PayPal account, signed webhook",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "open",
+  "source": {
+    "file": "lib/billing/payment-ways.ts",
+    "ref": "Owner 2026-12-29: 'best practice payment strategy', 'ROBUST and super simple'; card pick 'Yes, all three layers' (strategy https://claude.ai/artifact/UcRYRmsyeZQAM3skoAkbzj, layer 2)"
+  },
+  "detail": "A cart whose Space has a live PayPal account offers PayPal and Venmo beside Stripe. The PayPal JS SDK (merchant-id = the Space's merchant id, enable-funding=venmo) renders the buttons; createOrder runs Orders v2 server-side with payee.merchant_id and the PayPal-Auth-Assertion header, writing provider_txn_id = PayPal order id; onApprove captures server-side and settles the order (receipt, delivery) once. PAYMENT.CAPTURE.COMPLETED is verified with POST /v1/notifications/verify-webhook-signature and settles idempotently on provider_txn_id. CSP adds www.paypal.com and the SDK hosts. No platform fee (revenue split hold).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4992.mjs"
+  },
+  "wave": "W7"
+}
