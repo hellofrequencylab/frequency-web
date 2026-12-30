@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest'
-import { appSignInDestination } from './intent'
+import { appSignInDestination, appSignInSearch } from './intent'
+
+it('only filters the search portion and keeps the caller in charge of the pathname', () => {
+  expect(appSignInSearch('/apps', '?tool=hunt&space=alpha')).toBe('?space=alpha')
+  expect(appSignInSearch('/apps', '?tool=hunt')).toBe('')
+  expect(appSignInSearch('/spaces/alpha/manage', '?tab=bookings')).toBe('?tab=bookings')
+})
 
 it.each(['hunt', 'guide', 'device', 'market', 'unknown', 'qr&tool=maps', 'https%3A%2F%2Fexample.org'])(
   'withholds unsupported or ambiguous app intent %s from sign-in',

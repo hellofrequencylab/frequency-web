@@ -289,7 +289,11 @@ export default async function MainLayout({
     // the home page with no idea why, and the visitor feed's Marketplace button did the same. Sign-in
     // re-validates `next` as a same-origin path, so nothing new is trusted here.
     // The query goes along: a booking email links to `?tab=bookings`, and the path alone opened the wrong tab.
-    const asked = currentPath ? appSignInDestination(currentPath, (await headers()).get('x-search') ?? '') : ''
+    if (currentPath === '/apps') {
+      const destination = appSignInDestination(currentPath, (await headers()).get('x-search') ?? '')
+      redirect('/sign-in?next=' + encodeURIComponent(destination))
+    }
+    const asked = currentPath ? currentPath + ((await headers()).get('x-search') ?? '') : ''
     redirect(asked ? `/sign-in?next=${encodeURIComponent(asked)}` : '/sign-in')
   }
 
