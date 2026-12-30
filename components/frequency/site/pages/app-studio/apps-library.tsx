@@ -19,6 +19,7 @@ import type { AppNote, AppNotes } from '@/app/(marketing)/build/apps/app-notes'
 import { appSlug as slug, toolSlug as toolHash, allBuiltIns, audience, builtIns, businessGroups, type BuiltIn, PRODUCTS, PRODUCT_GROUPS, appIds, productIds, isFeature, inGroup, appAliases, sharedApp, featureHomes, type RelayWorkspace, type ProductId, type ProductGroup } from '@/lib/apps/products'
 import { amountText, direct, expansions } from '@/lib/apps/plan-preview'
 import { AppIcon, icons } from './app-icon'
+import { Illustration } from '../tools/illustration'
 import { findOverview, hasOverview, overviewUrl, stories, type AppId, type Links } from './app-overviews'
 import { Signal } from './signal'
 import { estimates } from './app-estimates'
@@ -29,6 +30,7 @@ import { Input } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import './apps-library.css'
 import './app-index.css'
+import './app-art.css'
 
 type Props = { notes: AppNotes; links: Links }
 const synonyms: Partial<Record<ProductId, string>> = {
@@ -146,7 +148,8 @@ export function featureResults(notes:AppNotes,query:string,group:ProductGroup,sc
 function AppCard({id}:{id:AppId}) {
   const [name,group]=PRODUCTS[id]
   const {does,tag}=stories[id]
-  return <div className="ai-product" data-group={group}><a href={overviewUrl(id,true)} className="al-card">
+  return <div className="ai-product" data-group={group}><a href={overviewUrl(id,true)} className="al-card" data-art="">
+    <span className="al-banner" aria-hidden="true"><Illustration id={id} crop/></span>
     <AppIcon id={id}/>
     <div className="al-name">
       <h3>{name}</h3>
