@@ -213,7 +213,7 @@ export async function invoiceHealthLineFees(opts: { limit: number; exhausted: ()
             amount: total,
             currency: g.currency,
             description: `Finder's fee, ${ids.length} health-line sale${ids.length === 1 ? '' : 's'}`,
-          }, { idempotencyKey: `health-fees-item-${key}-${total}` })
+          }, { idempotencyKey: `health-fees-item-${invoice.id}-${total}` })
           invoice = await stripe.invoices.retrieve(invoice.id)
         }
         if (invoice.total !== total) throw new Error(`draft total ${invoice.total} is not the fees ${total}; left for a person`)
