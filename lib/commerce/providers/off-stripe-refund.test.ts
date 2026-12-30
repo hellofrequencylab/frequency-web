@@ -42,7 +42,7 @@ vi.mock('./paypal', () => ({ refundPayPalOrder: () => H.paypal() }))
 import { refundOffStripeOrder } from './off-stripe-refund'
 
 beforeEach(() => {
-  row = { id: ORDER, owner_space_id: 'space-1', payment_provider: 'nmi', provider_txn_id: '123456', status: 'paid', amount_cents: 4200, metadata: {} }
+  row = { id: ORDER, owner_space_id: 'space-1', payment_provider: 'nmi', provider_txn_id: '123456', status: 'paid', amount_cents: 4200, metadata: { health_settled: true } }
   H.updates.length = 0
   H.claimOk = true
   H.card.mockClear()
@@ -61,6 +61,12 @@ describe('refundOffStripeOrder', () => {
     row = { ...row, payment_provider: 'paypal', provider_txn_id: '5O190127TN364715T' }
     expect(await refundOffStripeOrder(ORDER)).toEqual({ ok: true })
     expect(H.paypal).toHaveBeenCalledTimes(1)
+  })
+
+  it('waits for settlement before any refund moves money', async () => {
+    row = { ...row, metadata: {} }
+    expect(await refundOffStripeOrder(ORDER)).toHaveProperty('error')
+    expect(H.card).not.toHaveBeenCalled()
   })
 
   it('sends nothing when another press already holds the order', async () => {

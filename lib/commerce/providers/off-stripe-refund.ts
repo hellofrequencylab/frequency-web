@@ -64,34 +64,50 @@ export async function refundOffStripeOrder(orderId: string): Promise<Outcome> {
     return { ok: true }
   }
   if (marked) return { error: UNSURE }
+  // Settlement (finance, stock, delivery) must finish before a refund unwinds it, or the refund's
+  // negative entry and stock give-back can land before the sale's own.
+  if (row.metadata?.health_settled !== true) return { error: 'This order is still being set up. Try again in a minute.' }
 
   // CLAIM, before any money moves.
   const metadata = { ...(row.metadata ?? {}), gateway_refund: { state: 'sending', at: new Date().toISOString() } }
-  let claim = db().from('commerce_orders').update({ metadata }).eq('id', row.id).in('status', ['paid', 'fulfilled']).is('metadata->gateway_refund', null)
+  let claim = db().from('commerce_orders').update({ metadata }).eq('id', row.id).in('status', ['paid', 'fulfilled']).is('metadata->gateway_refund', null).eq('metadata->>health_settled', 'true')
   const stock = row.metadata?.inventory_decremented
   claim = stock == null ? claim.is('metadata->>inventory_decremented', null) : claim.eq('metadata->>inventory_decremented', String(stock))
   const { data: claimed, error: claimError } = await claim.select('id')
   if (claimError || !claimed?.length) return { error: 'This order changed while you were looking. Reload the page and try again.' }
 
   const result = await sendRefund(row, provider)
-  const set = (state: string | null) =>
-    db()
-      .from('commerce_orders')
-      .update({ metadata: state ? { ...metadata, gateway_refund: { state, at: new Date().toISOString() } } : { ...(row.metadata ?? {}) } })
-      .eq('id', row.id)
-      .eq('metadata->gateway_refund->>state', 'sending')
+  // Merge onto the row as it is now (other steps write their own markers), only while ours says sending.
+  const set = async (state: string | null): Promise<boolean> => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const { data: now } = await db().from('commerce_orders').select('metadata').eq('id', row.id).maybeSingle()
+      const fresh = { ...(((now as { metadata?: Record<string, unknown> | null } | null)?.metadata) ?? metadata) }
+      if (state) fresh.gateway_refund = { state, at: new Date().toISOString() }
+      else delete fresh.gateway_refund
+      const { data: done, error: writeError } = await db()
+        .from('commerce_orders')
+        .update({ metadata: fresh })
+        .eq('id', row.id)
+        .eq('metadata->gateway_refund->>state', 'sending')
+        .select('id')
+      if (!writeError && done?.length) return true
+    }
+    console.error('[off-stripe-refund] could not record the refund marker', { orderId: row.id, state })
+    return false
+  }
 
   if (result === 'declined') {
-    await set(null)
+    const cleared = await set(null)
+    if (!cleared) return { error: 'The payment provider would not refund this order, and we could not unlock it here. Refund it from your account there instead.' }
     return { error: 'The payment provider would not refund this order. Refund it from your account there instead.' }
   }
   if (result === 'unknown') return { error: UNSURE }
-  await set('sent')
+  if (!(await set('sent'))) return { error: 'The refund was sent, but the order did not finish updating. Frequency finishes it on its own. Do not refund again.' }
   try {
     await recordOffStripeRefund(row.id, provider)
   } catch (err) {
-    console.error('[off-stripe-refund] refund sent, order unwind failed; press Refund again to finish it', { orderId: row.id, err })
-    return { error: 'The refund was sent, but the order did not finish updating. Press Refund again to finish it. No second refund is sent.' }
+    console.error('[off-stripe-refund] refund sent, order unwind failed; the nightly match finishes it', { orderId: row.id, err })
+    return { error: 'The refund was sent, but the order did not finish updating. Frequency finishes it on its own. Do not refund again.' }
   }
   return { ok: true }
 }
