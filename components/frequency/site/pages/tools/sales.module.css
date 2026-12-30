@@ -1,7 +1,7 @@
 .sales {
   --line: color-mix(in srgb, var(--fq-text-strong) 19%, transparent);
   --sheet: color-mix(in srgb, var(--fq-bg-canvas) 95%, var(--fq-text-strong));
-  --tint: color-mix(in srgb, var(--fq-text-strong) 74%, #499bfa);
+  --tint: color-mix(in srgb, var(--fq-text-strong) 74%, var(--fq-uv-sky, var(--color-info)));
   color: var(--fq-text-body);
   width: min(91%, 74rem);
   margin: auto;
@@ -58,7 +58,7 @@
   background: var(--sheet);
   border-radius: 1.3rem;
   padding: 0.85rem 1.15rem;
-  box-shadow: 0 12px 26px #060a1612;
+  box-shadow: 0 12px 26px color-mix(in srgb, var(--fq-uv-void, var(--color-ink)) 7%, transparent);
 }
 .search svg {
   flex: none;
