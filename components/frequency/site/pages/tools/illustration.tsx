@@ -333,7 +333,7 @@ export const Illustration = memo(function Illustration({ id, crop = false }: { i
       width="320"
       height="180"
       preserveAspectRatio={crop ? 'xMidYMid slice' : undefined}
-      style={{ display: 'block', width: '100%', height: crop ? '100%' : 'auto', background: palettes[id] }}
+      style={{ display: 'block', width: '100%', ...(crop ? { height: '100%' } : { height: 'auto' }), background: palettes[id] }}
       stroke={ink}
       strokeWidth="3"
       strokeLinejoin="round"
