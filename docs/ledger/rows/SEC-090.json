@@ -1,0 +1,15 @@
+{
+  "id": "SEC-090",
+  "title": "A feed photo with a long file name still shows after it is posted",
+  "status": "done",
+  "priority": "P2",
+  "lane": "hygiene",
+  "size": "S",
+  "detail": "Aikido PR review on #6997 (2026-12-30): the photo route accepts path parts of at most 200 characters, but the composer uploaded `<ms>-<name>` with no length cap, so a photo whose file name ran past ~186 characters uploaded and posted, then 404'd for everyone. Now one builder, postPhotoObjectPath in lib/feed/post-photo-path.ts, cleans and cuts the name (keeping a short extension) and the composer uses it. Tested in lib/feed/post-photo-path.test.ts. Prod posts bucket on 2026-12-30: 7 objects, all well under the cap, so no stored photo is broken today. Daniel's card 2026-12-30 'Fix everything I can, even the noise'.\n\nLong photo names no longer break a post.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-090.mjs"
+  },
+  "closed": "2026-12-30",
+  "wave": "W7"
+}
