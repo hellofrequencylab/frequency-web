@@ -5,7 +5,7 @@ category: getting-started
 order: 3
 group: Start here
 published: 2026-11-18
-updated: 2026-12-22
+updated: 2026-12-30
 audience: member
 featureKeys: [onboarding, search]
 keywords: [navigation, menu, where is, left rail, right rail, collapse rail, bottom bar, keyboard shortcut, create button, app layout]
@@ -45,6 +45,10 @@ Below the shortcuts, **Your Circles** lists the Circles you belong to, so each o
 ## The right rail
 
 Member pages carry a right rail with extras for the page you are on. It starts folded to a thin strip of icons, so the page gets the full width. Press the round arrow on its edge (or any icon in the strip) to open it. If you leave it open, it stays open next time; fold it again and it stays folded. At its foot sits the **Ask Vera** orb, next to your Vault. See [Get help when you are stuck](/help/getting-started/get-help).
+
+## My apps
+
+**My apps** (at /apps) gathers every app and built-in tool you can open, each with its picture and a live number from your own account: gatherings you are going to, Circles you are in, card taps and Spotlight link clicks over the last 30 days, Journeys finished, unread messages and purchases. The small bars beside a number show the last eight weeks, newest on the right. Across the top, **Your week** shows your practice streak, your upcoming gatherings, your Circles and your unread messages; tap any of them to go straight there. Pin the apps you use most to keep them under **Pinned**.
 
 ## Search
 

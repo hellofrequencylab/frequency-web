@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-5099",
+  "title": "My apps shows each app's drawing and live numbers from the member's own account",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/app-studio/app-shelf.tsx",
+    "ref": "owner 2026-12-30: \"Do a design pass at all the apps on the member login page. Spruce them up with all the graphics and stats\", then \"use all those graphics for the member pages\" and \"Use the app graphics throughout the site anywhere the app is featured\" (thread \"Spruce up the member home apps\")"
+  },
+  "detail": "FOUND 2026-12-30 on production /apps signed in: the twelve personal tiles were a grey icon, a name and a sentence, with no picture and no number, while /tools draws a full illustration for every app. Fix: one shared table (components/frequency/site/pages/tools/app-art.ts) gives every app its /tools drawing and every built-in tool a sibling's; My apps draws it as a banner on app cards and a thumbnail on built-in rows. lib/apps/tile-stats.ts reads real counts for the signed-in member only (upcoming going RSVPs, active Circles, live Market listings and theirs, card taps and Spotlight link clicks in 30 days with eight weekly bars, Journeys finished as a meter, credentials, purchases, unread messages, practice streak); a failed or slow read (2.5s) drops that number instead of blanking the page. A Your week strip leads the page with streak, going, Circles and unread. Space launchers keep their tiles with drawings and no numbers.\n\nMy apps draws every app and live member numbers (PR for LIVE-5099)",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5099.mjs",
+    "note": "Passes once My apps draws the shared app drawing on every tile and the /apps page passes the member's live counts and Your week strip."
+  },
+  "closed": "2026-12-30",
+  "wave": "W7"
+}
