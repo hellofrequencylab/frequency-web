@@ -66,8 +66,9 @@ export function storageObjectFromUrl(url: string, base: string): { bucket: strin
 }
 
 /** Our buckets that serve every object at /object/public/. A file sold from one of these is copied
- *  to a private bucket before it is signed (SCAN-1658). Mirrors storage.buckets.public in production. */
-const PUBLIC_BUCKETS: ReadonlySet<string> = new Set(['avatars', 'event-media', 'library-media', 'page-media', 'posts', 'site-media'])
+ *  to a private bucket before it is signed (SCAN-1658). Mirrors storage.buckets.public in production;
+ *  `posts` left it when SEC-083 made feed photos private (20270406090000), so it is signed in place (SCAN-1705). */
+const PUBLIC_BUCKETS: ReadonlySet<string> = new Set(['avatars', 'event-media', 'library-media', 'page-media', 'site-media'])
 
 /** The private bucket that takes a sold copy of each kind of file, by the limits each bucket allows:
  *  library-private takes images (20270345009550), recordings-media audio and video, library-files
