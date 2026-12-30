@@ -12,6 +12,8 @@ import { openPaymentKeys, sealPaymentKeys } from './seal'
 // Fails safe: [] or false on any error.
 
 export type HealthLineProvider = 'nmi' | 'opennode'
+/** Every gateway a Space connects its own account for: the health line plus PayPal (LIVE-4991). */
+type GatewayProvider = HealthLineProvider | 'paypal'
 
 export interface HealthLineAccount {
   provider: HealthLineProvider
@@ -48,7 +50,7 @@ export async function liveHealthLineProviders(spaceId: string | null): Promise<H
 }
 
 /** The opened keys of the Space's LIVE account for one gateway. Server only; never sent to a browser. */
-export async function openHealthLineKeys(spaceId: string, provider: HealthLineProvider): Promise<Record<string, string> | null> {
+export async function openHealthLineKeys(spaceId: string, provider: GatewayProvider): Promise<Record<string, string> | null> {
   try {
     const { data, error } = await createAdminClient()
       .from('commerce_payment_accounts')
@@ -66,7 +68,7 @@ export async function openHealthLineKeys(spaceId: string, provider: HealthLinePr
 /** Seals the keys and writes the Space's one row for this gateway. False when the seal key is missing. */
 export async function saveHealthLineAccount(input: {
   spaceId: string
-  provider: HealthLineProvider
+  provider: GatewayProvider
   keys: Record<string, string>
   keyHint: string
   createdBy: string
@@ -98,7 +100,7 @@ export async function saveHealthLineAccount(input: {
 }
 
 /** Disconnect: the row and its sealed keys are deleted, not kept switched off. */
-export async function removeHealthLineAccount(spaceId: string, provider: HealthLineProvider): Promise<boolean> {
+export async function removeHealthLineAccount(spaceId: string, provider: GatewayProvider): Promise<boolean> {
   try {
     const { error } = await createAdminClient()
       .from('commerce_payment_accounts')
@@ -112,7 +114,7 @@ export async function removeHealthLineAccount(spaceId: string, provider: HealthL
 }
 
 /** Pending orders that already carry a payment on this gateway. Null when unreadable (callers refuse). */
-export async function pendingHealthLineOrderCount(spaceId: string, provider: HealthLineProvider): Promise<number | null> {
+export async function pendingHealthLineOrderCount(spaceId: string, provider: GatewayProvider): Promise<number | null> {
   try {
     const { count, error } = await createAdminClient()
       .from('commerce_orders')
@@ -122,6 +124,23 @@ export async function pendingHealthLineOrderCount(spaceId: string, provider: Hea
       .eq('status', 'pending')
       .not('provider_txn_id', 'is', null)
     return error ? null : (count ?? 0)
+  } catch {
+    return null
+  }
+}
+
+/** The Space's PayPal connection as the Get paid page shows it: status and the merchant id's last four. */
+export async function paypalAccountStatus(spaceId: string): Promise<{ status: HealthLineAccount['status']; hint: string | null } | null> {
+  try {
+    const { data, error } = await createAdminClient()
+      .from('commerce_payment_accounts')
+      .select('status, key_hint')
+      .eq('space_id', spaceId)
+      .eq('provider', 'paypal')
+      .maybeSingle()
+    if (error || !data) return null
+    const status = (['pending', 'live', 'failed', 'off'].includes(data.status) ? data.status : 'off') as HealthLineAccount['status']
+    return { status, hint: data.key_hint }
   } catch {
     return null
   }
