@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5075",
+  "title": "Explain full app features alongside both public studio editors",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/tools/feature-points.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Use the same three features from the library on all 27 tools. Keep the guest editors first. Clarify the difference between a static code and a managed code and explain which map tools require sign-in.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "Full app features",
+    "paths": [
+      "components/frequency/site/pages/tools/feature-points.tsx"
+    ],
+    "note": "Both guest pages must render all three titles and descriptions. Check all 81 in a browser."
+  },
+  "closed": "2026-12-29"
+}

@@ -10,6 +10,16 @@
   overflow-wrap: anywhere;
   line-height: 1.55;
 }
+.sales.studio {
+  width: 100%;
+  padding: 1.75rem 0 0;
+  margin-top: 2rem;
+  border-top: 1px solid var(--line);
+}
+.studio .points {
+  padding-block: 1.25rem 0;
+  border: 0;
+}
 .sales :is(h1, h2, strong) {
   font-family: var(--fq-font-display);
   font-weight: 600;
