@@ -1,0 +1,23 @@
+{
+  "id": "LIVE-5100",
+  "title": "Rebuild the public Mindmap Studio page around the system map renderer",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/tools/guest-studio.tsx",
+    "ref": "Owner 2026-12-30: the public Mindmap page graphic is lame; bring the /build page groove to it"
+  },
+  "detail": "/tools/mindmap showed guests a plain indented tree, while members and the /build system map get the Exchange, Cycle, Orbit and Tree renderer. The renderer was behind sign-in (/apps/mindmap-studio/canvas answers 401 to guests). Now a public, static copy of the same empty renderer document serves at /tools/mindmap/canvas, the page opens on a finished example map drawn by it, guests answer the same guided questions members do (with any brand color), and a finished guided map is drawn by the renderer with Change my answers. Pasting notes stays as the second door.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "const canvas = '/tools/mindmap/canvas'",
+    "paths": [
+      "components/frequency/site/pages/tools/guest-studio.tsx"
+    ],
+    "note": "Run components/frequency/site/pages/tools/guest-studio.test.tsx and app/(marketing)/tools/mindmap/canvas/route.test.ts. Open /tools/mindmap signed out: the hero map draws, the style bar switches views, and Finish my map draws your own map."
+  },
+  "wave": "W7",
+  "closed": "2026-12-30"
+}

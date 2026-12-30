@@ -1,4 +1,5 @@
 import { parseNotes, readMap, type Mindmap } from './model.ts'
+import type { Answers } from './guide.ts'
 
 export const workshop = `Community workshop
   Venue
@@ -94,4 +95,27 @@ export function mapImage(input: Mindmap) {
     shapes.filter((x) => !x.startsWith('<path')).join('') +
     '</svg>'
   )
+}
+
+/** The finished example on /tools/mindmap: a guided map with every question answered, so a visitor sees what
+ *  the questions make before answering any. Built through buildMap like any guest's map. */
+export const showcase: Answers = {
+  kind: 'business',
+  name: 'Moonlight Supper Club',
+  about: 'A monthly long-table dinner where neighbors cook together and leave as friends.',
+  sides: ['Guests', 'Our hosts'],
+  parts: [
+    { name: 'Get found', icon: 'compass', story: 'A neighbor hears about the next supper.',
+      left: 'Hear about it', leftSteps: ['See the flyer at the market', 'Get a friend’s invite'],
+      right: 'Share the date', rightSteps: ['Post the menu', 'Hand out flyers'] },
+    { name: 'Save a seat', icon: 'ticket', story: 'They pick a night and save a seat.',
+      left: 'Choose a night', leftSteps: ['Pick a date', 'Pay for a seat'],
+      right: 'Open the table', rightSteps: ['Set the seat count', 'Send the address'] },
+    { name: 'The supper', icon: 'sparkles', story: 'Everyone cooks, eats and talks.',
+      left: 'Cook and share', leftSteps: ['Bring one dish', 'Meet the table'],
+      right: 'Hold the night', rightSteps: ['Welcome each guest', 'Start the first course'] },
+    { name: 'Stay close', icon: 'messages-square', story: 'They come back next month with a friend.',
+      left: 'Keep in touch', leftSteps: ['Join the group chat', 'Bring a friend'],
+      right: 'Follow up', rightSteps: ['Send the photos', 'Announce the next date'] },
+  ],
 }

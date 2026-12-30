@@ -6,13 +6,15 @@ import { useCallback, useMemo, useDeferredValue, useEffect, useRef, useState, us
 import { resultCounter } from '@/lib/apps/tool-result'
 import { observe } from '@/lib/analytics/observe'
 import { Board } from '@/components/mindmap-studio/board'
+import { MapCanvas } from '@/components/mindmap-studio/canvas'
+import { Guide } from '@/components/mindmap-studio/guide'
 import { Button } from '@/components/ui/button'
 import { Input, Textarea } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { mapAction } from '@/app/(main)/apps/mindmap-studio/actions'
 import { branch, editIdea, idea, prune, readMap, reorder, type Mindmap } from '@/lib/mindmap-studio/model'
-import { buildMap, starter } from '@/lib/mindmap-studio/guide'
-import { mapImage, outlineMap, outlineRows, workshop } from '@/lib/mindmap-studio/guest'
+import { answersOf, buildMap, styledMap, type Answers } from '@/lib/mindmap-studio/guide'
+import { mapImage, outlineMap, outlineRows, showcase, workshop } from '@/lib/mindmap-studio/guest'
 import style from './tools.module.css'
 
 function measure(
@@ -53,6 +55,10 @@ function download(content: string, type: string, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 30000)
 }
 
+// The public copy of the renderer (app/(marketing)/tools/mindmap/canvas): guests have no session to frame the member one.
+const canvas = '/tools/mindmap/canvas'
+const example = styledMap(buildMap(showcase))!
+
 type State = { map: Mindmap; active: string; sample: boolean }
 type Owner = { id: string; name: string }
 function BranchPreview({ text }: { text: string }) {
@@ -88,7 +94,13 @@ function BranchPreview({ text }: { text: string }) {
   )
 }
 
-export function GuestStudio({ owner, features }: { owner: Owner | null; features?: ReactNode }) {
+export function GuestStudio({ owner, features, start = 'questions' }: {
+  owner: Owner | null
+  features?: ReactNode
+  /** Which door is open on arrival. /tools/mindmap?start=notes opens Paste notes, server-rendered, so an early paste
+   *  is read (early-input.test.tsx). */
+  start?: 'questions' | 'notes'
+}) {
   const [draft, set] = useState<State | null>(null)
   const [past, remember] = useState<State[]>([])
   const [text, preview] = useState('')
@@ -103,9 +115,10 @@ export function GuestStudio({ owner, features }: { owner: Owner | null; features
   const [saved, mark] = useState<Mindmap | null>(null)
   const [confirm, ask] = useState<'device' | 'discard' | 'account' | null>(null)
   const [version, track] = useState<string | null>(null)
-  const [guided, guide] = useState(false)
-  const [topic, name] = useState('')
-  const [parts, plan] = useState('')
+  // Questions first: they make the styled map. Notes make a plain outline map.
+  const [door, open] = useState<'questions' | 'notes'>(start)
+  // Set while a finished guided map is being answered again.
+  const [redo, answer] = useState<Answers | null>(null)
   const label = useRef<HTMLInputElement>(null)
   const hydrated = useSyncExternalStore(listen, ready, initial)
   const seen = useRef(false)
@@ -206,13 +219,21 @@ export function GuestStudio({ owner, features }: { owner: Owner | null; features
     }
   }
   const outline = doc ? outlineRows(doc) : []
+  // A map made from the questions is drawn by the system map's renderer. Notes and hand-grown maps stay a board.
+  const styled = doc ? styledMap(doc) : null
+  const answers = doc ? answersOf(doc) : null
   return (
     <section className={style.wrap + ' ' + style.workspace} data-private="true">
       <Link className="label" href="/tools">
         All tools
       </Link>
-      <h1 className="h-l">Mindmap Studio</h1>
-      <p className="body-l">Turn notes into a mind map. Edit and download without an account.</p>
+      <h1 className={'h-l ' + style.title}>
+        Mindmap <em>Studio</em>
+      </h1>
+      <p className="body-l">
+        Answer a few questions and watch your business, product or project draw itself as a map. Use your own
+        colors and download it. No account needed.
+      </p>
       {device && (
         <div className={style.row}>
           <Button variant="secondary" className="btn-ghost" onClick={openDevice} disabled={busy}>
@@ -236,95 +257,88 @@ export function GuestStudio({ owner, features }: { owner: Owner | null; features
         {message}
       </div>
       {!draft && (
-        <div className={style.split}>
-          <div className={style.card}>
-            <h2>Paste your outline</h2>
-            <label>
-              First line for the title. Indent each level with spaces.
-              <Textarea
-                rows={7}
-                ref={attachOutline}
-                onChange={(e) => preview(e.target.value)}
-                maxLength={30000}
-                placeholder={workshop}
-              />
-            </label>
-            <div className={style.row}>
-              <Button
-                disabled={!hydrated}
-                onClick={() => change(() => outlineMap(paste.current?.value ?? ''))}
-              >
-                Make my map
-              </Button>
-              <Button
-                variant="secondary"
-                className="btn-ghost"
-                disabled={!hydrated}
-                onClick={() => change(() => outlineMap('New map'))}
-              >
-                Start blank
-              </Button>
-              <Button
-                variant="secondary"
-                className="btn-ghost"
-                disabled={!hydrated}
-                onClick={() => guide(!guided)}
-                aria-expanded={guided}
-              >
-                Guide me
-              </Button>
-            </div>
-            {guided && (
-              <div>
-                <label>
-                  What are you planning?
-                  <Input value={topic} maxLength={100} onChange={(e) => name(e.target.value)} />
-                </label>
-                <label>
-                  Which parts does it have? One per line.
-                  <Textarea value={parts} onChange={(e) => plan(e.target.value)} />
-                </label>
-                <Button
-                  disabled={!topic.trim() || !parts.trim()}
-                  onClick={() =>
-                    change(() => {
-                      const a = starter('project'),
-                        list = parts.split('\n').filter((s) => s.trim())
-                      if (list.length > 5) throw Error('Choose up to five parts or paste a longer outline.')
-                      return buildMap({
-                        ...a,
-                        name: topic,
-                        about: '',
-                        parts: list.map((s) => ({
-                          ...a.parts[0],
-                          name: s.trim(),
-                          story: '',
-                          leftSteps: [],
-                          rightSteps: [],
-                          left: '',
-                          right: '',
-                        })),
-                      })
-                    })
-                  }
-                >
-                  Build project map
-                </Button>
-              </div>
-            )}
-          </div>
-          <div className={style.card}>
-            <BranchPreview text={text} />
+        <>
+          <figure className={style.stage}>
+            <MapCanvas map={example} src={canvas} className={style.canvas} />
+            <figcaption>
+              <span className="label">A finished map</span> Moonlight Supper Club, made from the questions below.
+              Choose a part to open it, or switch between Exchange, Cycle, Orbit and Tree.
+            </figcaption>
+          </figure>
+          <div className={style.doors} role="group" aria-label="How do you want to start?">
             <Button
-              variant="secondary"
-              className="btn-ghost"
-              disabled={!hydrated}
-              onClick={() => change(() => outlineMap(workshop), 'n2', true)}
+              variant={door === 'questions' ? 'primary' : 'secondary'}
+              className={door === 'questions' ? undefined : 'btn-ghost'}
+              aria-pressed={door === 'questions'}
+              onClick={() => open('questions')}
             >
-              Try the workshop map
+              Answer questions
+            </Button>
+            <Button
+              variant={door === 'notes' ? 'primary' : 'secondary'}
+              className={door === 'notes' ? undefined : 'btn-ghost'}
+              aria-pressed={door === 'notes'}
+              onClick={() => open('notes')}
+            >
+              Paste notes
             </Button>
           </div>
-        </div>
+          {door === 'questions' && (
+            <div className={style.guide}>
+              <Guide
+                colors={[]}
+                anyColor
+                canvas={canvas}
+                onNotes={() => open('notes')}
+                onDone={(doc) => change(() => doc)}
+              />
+            </div>
+          )}
+          {door === 'notes' && (
+            <div className={style.split}>
+              <div className={style.card}>
+                <h2>Paste your outline</h2>
+                <label>
+                  First line for the title. Indent each level with spaces.
+                  <Textarea
+                    rows={7}
+                    ref={attachOutline}
+                    onChange={(e) => preview(e.target.value)}
+                    maxLength={30000}
+                    placeholder={workshop}
+                  />
+                </label>
+                <div className={style.row}>
+                  <Button
+                    disabled={!hydrated}
+                    onClick={() => change(() => outlineMap(paste.current?.value ?? ''))}
+                  >
+                    Make my map
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    className="btn-ghost"
+                    disabled={!hydrated}
+                    onClick={() => change(() => outlineMap('New map'))}
+                  >
+                    Start blank
+                  </Button>
+                </div>
+              </div>
+              <div className={style.card}>
+                <BranchPreview text={text} />
+                <Button
+                  variant="secondary"
+                  className="btn-ghost"
+                  disabled={!hydrated}
+                  onClick={() => change(() => outlineMap(workshop), 'n2', true)}
+                >
+                  Try the workshop map
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
       )}
       {doc && node && draft && (
         <>
@@ -369,6 +383,36 @@ export function GuestStudio({ owner, features }: { owner: Owner | null; features
               Save editable copy
             </Button>
           </div>
+          {redo ? (
+            <div className={style.guide}>
+              <Guide
+                first={redo}
+                colors={[]}
+                anyColor
+                canvas={canvas}
+                onCancel={() => answer(null)}
+                onDone={(next) => {
+                  if (change(() => next)) answer(null)
+                }}
+              />
+            </div>
+          ) : (
+            styled && (
+              <figure className={style.stage}>
+                <MapCanvas map={styled} src={canvas} className={style.canvas} />
+                <figcaption>
+                  Switch styles with the bar at the top of the map. Export, in its corner, downloads a picture, an
+                  editable diagram or the outline.{' '}
+                  {answers && (
+                    <Button variant="secondary" className="btn-ghost" size="sm" onClick={() => answer(answers)}>
+                      Change my answers
+                    </Button>
+                  )}
+                </figcaption>
+              </figure>
+            )
+          )}
+          {styled && !redo && <h2 className={style.subhead}>Fine-tune the branches</h2>}
           <div className={style.split}>
             <div className={style.board}>
               <Board doc={doc} active={node.id} onFocus={select} onChange={(m) => change(() => m, node.id)} />
@@ -521,8 +565,7 @@ export function GuestStudio({ owner, features }: { owner: Owner | null; features
             onClick={() => {
               set(null)
               remember([])
-              name('')
-              plan('')
+              answer(null)
               ask(null)
               say('Tab draft cleared.')
               mark(null)
