@@ -7,6 +7,7 @@ import { SHIP_TO_COUNTRIES, cartNeedsShipping } from './shipping'
 import { liveHealthLineProviders, openHealthLineKeys, paypalMerchantFor, type HealthLineProvider } from './providers/accounts'
 import { capturePayPalOrder, createPayPalOrder, paypalBrowserConfig } from './providers/paypal'
 import { createCharge, fetchCharge } from './providers/opennode'
+import { healthLineFeesOverdue } from './providers/finder-invoice'
 import { saleWithToken } from './providers/nmi'
 import { settleHealthLineOrder } from './health-settle'
 import { envFlag } from '@/lib/env/string'
@@ -160,6 +161,11 @@ export async function startHealthLinePayment(
   }
   const row = await readOrder(orderId, buyerId)
   if (!row?.owner_space_id) return { error: 'We could not find that order.' }
+  // LIVE-4986: an overdue finder's fee invoice pauses this Space's health-line payments, an order made
+  // before the pause included. A payment that already went through still settles by its webhook.
+  if (await healthLineFeesOverdue(row.owner_space_id)) {
+    return { error: 'This shop cannot take health-product payments right now. Please check back soon.' }
+  }
 
   let shipping: Record<string, unknown> | null = null
   if (order.needsShipping) {

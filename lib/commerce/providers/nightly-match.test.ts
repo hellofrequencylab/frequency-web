@@ -104,8 +104,21 @@ describe('reconcileOffStripeOrders', () => {
   it('never binds a sale NMI has since refunded', async () => {
     H.reads = [[], [row({ status: 'pending', provider_txn_id: `claim:${Date.now() - 20 * 60_000}:x` })], [], [], []]
     H.query.mockResolvedValue([sale('42.00', 'complete', [{ type: 'refund', success: true, amountCents: 4200 }])])
-    expect((await run()).claimsBound).toBe(0)
+    const out = await run()
+    expect(out.claimsBound).toBe(0)
+    expect(out.claimsReleased).toBe(1)
     expect(H.settle).not.toHaveBeenCalled()
+  })
+
+  it('keeps the claim when another sale for the order still stands', async () => {
+    H.reads = [[], [row({ status: 'pending', provider_txn_id: `claim:${Date.now() - 20 * 60_000}:x` })], [], [], []]
+    H.query.mockResolvedValue([
+      sale('42.00', 'complete', [{ type: 'refund', success: true, amountCents: 4200 }]),
+      { ...sale('10.00'), transactionId: '555555' },
+    ])
+    const out = await run()
+    expect(out.claimsReleased + out.claimsBound).toBe(0)
+    expect(H.updates).toHaveLength(0)
   })
 
   it('leaves a partial gateway refund for a person', async () => {

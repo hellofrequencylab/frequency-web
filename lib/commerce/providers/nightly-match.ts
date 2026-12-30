@@ -153,8 +153,15 @@ export async function reconcileOffStripeOrders(opts: { limit: number; exhausted:
       } catch (err) {
         fail('claim settle', r.id, err)
       }
-    } else if (!list.some((t) => t.orderId === r.id && t.actions.some((a) => a.type === 'sale' && a.success))) {
-      // NMI holds no approved sale for this order: the card was never charged, so the buyer may pay again.
+    } else if (
+      list
+        .filter((t) => t.orderId === r.id && t.actions.some((a) => a.type === 'sale' && a.success))
+        .every((t) => t.actions
+          .filter((a) => a.type === 'sale' && a.success)
+          .every((a) => a.amountCents != null && nmiRefundState(t, a.amountCents) === 'refunded'))
+    ) {
+      // NMI holds no approved sale for this order, or EVERY approved sale was given back in full: no money
+      // is held, so the buyer may pay again. Any sale still standing keeps the claim for a person.
       const { data: freed } = await db().from('commerce_orders').update({ provider_txn_id: null }).eq('id', r.id).eq('provider_txn_id', claim).eq('status', 'pending').select('id')
       if (freed?.length) out.claimsReleased++
     } else {

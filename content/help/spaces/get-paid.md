@@ -91,6 +91,10 @@ Once NMI is connected, buyers of a health product see card fields on the payment
 
 Mark a product as a health product and, once OpenNode is connected, buyers see **Pay with Bitcoin** at checkout. Frequency asks for the shipping address, then opens OpenNode's payment page for that exact dollar amount. The buyer has an hour to pay. When OpenNode confirms the payment, the order moves to paid, your stock goes down, and both of you get the usual receipt. If the buyer never pays, the order is cancelled on its own. A buyer needs to be signed in, and health products check out on their own, separately from the rest of a cart.
 
+#### How Frequency's fee works on health products
+
+A card or Bitcoin payment goes straight to your own account, so Frequency's finder's fee can't come out as the sale happens. Early each month, Frequency instead sends one invoice for the fees on last month's health-product sales, by email to your plan's billing contact. You have 14 days to pay it. If it is still unpaid after that, health-product checkout for your shop pauses until the invoice is paid. PayPal sales carry no Frequency fee.
+
 #### Refunding a health product order
 
 Press **Refund** on the order in your Orders tab. A card order goes back in full from your own NMI account, the same day or later. If Frequency cannot get a clear answer from NMI, it says so: check the sale in NMI before you press Refund again, so the buyer is never refunded twice. Within about an hour Frequency checks with NMI or PayPal itself and finishes the order either way. If a buyer pays for the last item a moment after someone else, Frequency refunds the later card or PayPal payment in full on its own. A Bitcoin order is refunded from your OpenNode account, to an address the buyer gives you, because Frequency cannot send Bitcoin back for you yet.

@@ -18,6 +18,8 @@
  * Then the missed ticket refunds (LIVE-4623): a paid ticket on a cancelled event with no refund queued gets one.
  * Then the match for orders paid on a Space's own gateway (LIVE-4994, lib/commerce/providers/nightly-match.ts):
  * unfinished settlements, unanswered card claims, unread refunds, cut-short unwinds and oversold sales.
+ * Then the health-line finder's fee invoice (LIVE-4986, lib/commerce/providers/finder-invoice.ts): last
+ * month's unbilled card and Bitcoin fees per Space on one Stripe invoice. Off until HEALTH_LINE_FEE_INVOICES_ENABLED.
  * Idempotent and bounded; safe to run at any time. Requires CRON_SECRET.
  */
 
@@ -35,6 +37,7 @@ import { reconcilePartnerSplits } from '@/lib/billing/partner-split'
 import { reconcileStartupSplit } from '@/lib/billing/startup-split'
 import { queueMissingTicketRefunds } from '@/lib/events/cancellation'
 import { reconcileOffStripeOrders } from '@/lib/commerce/providers/nightly-match'
+import { invoiceHealthLineFees } from '@/lib/commerce/providers/finder-invoice'
 import { log, briefError } from '@/lib/log'
 
 export const dynamic = 'force-dynamic'
@@ -88,9 +91,14 @@ async function handler(req: NextRequest) {
       log.error('cron.reconcile_transfers.own_gateway_failed', { error: briefError(err) })
       return null
     })
+    // LIVE-4986: bill last month's health-line finder's fees. Dark until its switch; never fatal.
+    const healthFees = await invoiceHealthLineFees({ limit: budget.items, exhausted: budget.exhausted }).catch((err) => {
+      log.error('cron.reconcile_transfers.health_fees_failed', { error: briefError(err) })
+      return null
+    })
     const summary = budget.summary(result.orders + reversals.orders, result.remainingOrders + reversals.remainingOrders)
-    log.info('cron.reconcile_transfers', { ...result, reversals, disputeReversals, sales, partnerSplit, startupSplit, ticketRefunds, ownGateway, ...summary })
-    return NextResponse.json({ ok: true, ...result, reversals, disputeReversals, hunts, sponsors, sales, partnerSplit, startupSplit, ticketRefunds, ownGateway, budget: summary })
+    log.info('cron.reconcile_transfers', { ...result, reversals, disputeReversals, sales, partnerSplit, startupSplit, ticketRefunds, ownGateway, healthFees, ...summary })
+    return NextResponse.json({ ok: true, ...result, reversals, disputeReversals, hunts, sponsors, sales, partnerSplit, startupSplit, ticketRefunds, ownGateway, healthFees, budget: summary })
   } catch (err) {
     log.error('cron.reconcile_transfers.failed', { error: briefError(err) })
     return NextResponse.json({ error: 'transfer reconcile failed' }, { status: 500 })
