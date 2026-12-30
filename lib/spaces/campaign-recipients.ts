@@ -2,7 +2,8 @@
 
 import { getCallerProfile } from '@/lib/auth'
 import { resolveEmailApp } from '@/lib/spaces/email-app'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@/lib/supabase/server'
+import { readCampaignProviderPage } from '@/lib/spaces/email-analytics'
 
 // Read only. Delivery, an open signal and a clicked link are independent observations.
 // Keep the provider payload, raw links and unrelated recipients off the client.
@@ -50,7 +51,7 @@ export async function campaignRecipients(
     if (!(await getCallerProfile())?.id) return null
     const app = await resolveEmailApp(slug)
     if (!app || app.readOnly || app.locked || app.space.id !== spaceId || app.space.status !== 'active') return null
-    const db = createAdminClient()
+    const db = await createClient()
     const { data: own, error } = await db.from('campaigns').select('id')
       .eq('space_id', spaceId).eq('id', campaignId).in('status', ['sending', 'sent']).maybeSingle()
     if (error || !own) return null
@@ -90,8 +91,7 @@ export async function campaignRecipients(
     // House campaigns may also have provider events without a Space event. The campaign ID is
     // unique and has already been checked against the active Space above.
     await walk(
-      (first, last) => db.from('email_events').select('email,event_type')
-        .eq('campaign_id', campaignId).order('id').range(first, last),
+      (first, last) => readCampaignProviderPage(slug, spaceId, campaignId, first, last),
       row => record(row.email, row.event_type),
     )
 

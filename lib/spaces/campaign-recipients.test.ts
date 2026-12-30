@@ -1,10 +1,14 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { readCampaignProviderPage } from './email-analytics'
 import { campaignRecipients } from './campaign-recipients'
 
-const m = vi.hoisted(() => ({ from: vi.fn(), app: vi.fn(), caller: vi.fn() }))
+const m = vi.hoisted(() => ({ from: vi.fn(), provider: vi.fn(), app: vi.fn(), caller: vi.fn() }))
 vi.mock('@/lib/auth', () => ({ getCallerProfile: m.caller }))
 vi.mock('@/lib/spaces/email-app', () => ({ resolveEmailApp: m.app }))
-vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: m.from }) }))
+vi.mock('@/lib/spaces/store', () => ({ getSpaceById: vi.fn() }))
+vi.mock('@/lib/spaces/entitlements', () => ({ getSpaceCapabilities: vi.fn() }))
+vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ from: m.from }) }))
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: m.provider }) }))
 
 type Row = Record<string, unknown>
 const space = { id: 's', status: 'active' }
@@ -43,7 +47,7 @@ beforeEach(() => {
       { campaign_id: 'b', event_type: 'clicked', email },
     ],
   }
-  m.from.mockClear().mockImplementation((name: string) => {
+  const query = (name: string) => {
     let rows = tables[name]!
     const q = {
       select: () => q,
@@ -57,6 +61,14 @@ beforeEach(() => {
       range: (a: number, b: number) => ({ data: rows.slice(a, b + 1), error: name === blocked ? 'unavailable' : null }),
     }
     return q
+  }
+  m.from.mockClear().mockImplementation((name: string) => {
+    if (name === 'email_events') throw new Error('Provider data is private')
+    return query(name)
+  })
+  m.provider.mockClear().mockImplementation((name: string) => {
+    if (name !== 'email_events') throw new Error('Use the editor session')
+    return query(name)
   })
 })
 
@@ -100,4 +112,25 @@ it('checks campaign ownership and status before querying the ledgers and rejects
   expect(m.from.mock.calls).toEqual([['campaigns'], ['campaigns']])
   tables.campaigns![0]!.status = 'sent'
   for (blocked of ['email_events', 'outreach_sends', 'space_email_events']) expect(await load()).toBeNull()
+})
+
+it('limits provider reads to a fresh session-visible campaign, including on later pages', async () => {
+  expect(await load()).not.toBeNull()
+  expect(m.provider.mock.calls).toEqual([['email_events']])
+  expect(m.from.mock.calls.map(([table]) => table)).toEqual(['campaigns', 'outreach_sends', 'space_email_events', 'campaigns'])
+  tables.campaigns = []
+  await expect(readCampaignProviderPage('studio', 's', 'a', 500, 999)).rejects.toThrow()
+  expect(m.provider).toHaveBeenCalledTimes(1)
+})
+
+it('denies direct provider reads by read-only, locked, inactive or anonymous callers', async () => {
+  const read = () => readCampaignProviderPage('studio', 's', 'a', 0, 499)
+  for (const ctx of [null, { space, readOnly: true }, { space, locked: true }, { space: { ...space, id: 'other' } }, { space: { ...space, status: 'suspended' } }]) {
+    m.app.mockResolvedValueOnce(ctx)
+    await expect(read()).rejects.toThrow()
+  }
+  m.caller.mockResolvedValueOnce(null)
+  await expect(read()).rejects.toThrow()
+  expect(m.provider).not.toHaveBeenCalled()
+  expect(m.from).not.toHaveBeenCalled()
 })
