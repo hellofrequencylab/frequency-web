@@ -227,7 +227,8 @@ export function spaceApps(slug: string, modules: LaunchModule[], access: LaunchA
   const network=visible.has('space.chapters') && access.chapters
   const listings=access.owner && access.profile ? tool('listings','Listing invitations',undefined,'cross listing collective partners') : []
   const team=[...tool('people','Staff & roles',undefined,'seats invitations roster'),...tool('collaborators','Collaborators')]
-  const inbox=tool('conversations','Inbox',undefined,'team conversations email')
+  // The bare conversations route can open Email. Relay's explicit Inbox choice must stay in Relay.
+  const inbox=tool('conversations','Inbox','/crm/conversations?view=inbox','team conversations email')
   const flow=tool('crm','Sales Flow','/crm?view=pipeline','pipeline deals')
   const leads=tool('leads','Lead capture',undefined,'source consent follow-up')
   const emails=[...tool('comms','Campaigns',undefined,'segments sender verification email'),...tool('marketing','Email designer'),...tool('emailstyle','Brand & style')]
