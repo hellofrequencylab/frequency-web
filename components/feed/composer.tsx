@@ -21,7 +21,7 @@ import { Select } from '@/components/ui/select'
 import { DISPATCH_SCOPE_LABEL, POLL_LIMITS, type DispatchScope } from '@/lib/feed/compose-kinds'
 import { Button } from '@/components/ui/button'
 import { useEditBeforeUpload } from '@/components/image-edit/use-edit-before-upload'
-import { postPhotoUrl } from '@/lib/feed/post-photo-path'
+import { postPhotoObjectPath, postPhotoUrl } from '@/lib/feed/post-photo-path'
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024 // 5 MB (post-prep; raw camera shots are converted + downscaled first)
 
@@ -275,8 +275,8 @@ export function Composer({
       return null
     }
 
-    const safeName = imageFile.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-    const path = `${user.id}/${Date.now()}-${safeName}`
+    // SEC-090: the same bounded builder the photo route accepts, so a long file name still serves.
+    const path = postPhotoObjectPath(user.id, imageFile.name)
 
     const { error } = await supabase.storage
       .from('posts')

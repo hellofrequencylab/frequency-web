@@ -23,6 +23,24 @@ export function isPostPhotoUrl(src: string): boolean {
 const SAFE_PART = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/
 
 /**
+ * The posts-bucket object path the composer uploads to: `<uid>/<ms>-<name>`, with the name cleaned
+ * to [A-Za-z0-9._-] and cut so the file part always passes SAFE_PART (200 characters). The
+ * extension is kept when it is short, so a long camera or download name still serves.
+ */
+export function postPhotoObjectPath(userId: string, fileName: string, now: number = Date.now()): string {
+  const clean = fileName.replace(/[^a-zA-Z0-9._-]/g, '_') || 'photo'
+  const prefix = `${now}-`
+  const room = 200 - prefix.length
+  let name = clean
+  if (name.length > room) {
+    const dot = name.lastIndexOf('.')
+    const ext = dot > 0 && name.length - dot <= 10 ? name.slice(dot) : ''
+    name = name.slice(0, room - ext.length) + ext
+  }
+  return `${userId}/${prefix}${name}`
+}
+
+/**
  * The storage object path from route segments, or null when they could escape the bucket
  * folder layout (`<uid>/<file>`): anything but plain names (no dot segments, slashes,
  * backslashes or encoded characters).
