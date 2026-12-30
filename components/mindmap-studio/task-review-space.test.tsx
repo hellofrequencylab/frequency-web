@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { observe } from '@/lib/analytics/observe'
 import { TaskReview, outcome } from './task-review'
 import { removeToDoAction, sendToDoAction } from '@/app/(main)/apps/mindmap-studio/actions'
 
@@ -9,6 +10,7 @@ import { removeToDoAction, sendToDoAction } from '@/app/(main)/apps/mindmap-stud
 // the member has picked a Space AND confirmed it, the chosen id travels with the send, and Undo asks
 // for the same branch. What the server does with the choice is proven in lib/calendar/mindmap-tasks.test.ts.
 vi.mock('@/app/(main)/apps/mindmap-studio/actions', () => ({ sendToDoAction: vi.fn(), removeToDoAction: vi.fn() }))
+vi.mock('@/lib/analytics/observe', () => ({ observe: vi.fn() }))
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }))
 const send = vi.mocked(sendToDoAction)
 const remove = vi.mocked(removeToDoAction)
@@ -21,6 +23,7 @@ let root: ReturnType<typeof createRoot>
 const mount = (spaces: { id: string; name: string }[]) => act(() => root.render(<TaskReview profileId="current" map={map} branches={branches} connected spaces={spaces} />))
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.mocked(observe).mockClear()
   send.mockReset()
   remove.mockReset()
   host = document.createElement('div')
@@ -62,6 +65,7 @@ describe('Choosing the Space on the to-do review screen', () => {
 
   it('with exactly one Space it is already selected, and the member still confirms', async () => {
     mount([studio])
+    expect(host.textContent).toContain('New to-dos in Sample Studio are assigned to you with no due date.')
     expect(select().value).toBe(studio.id)
     expect(confirm().checked).toBe(false)
     expect(host.textContent).toContain('Yes, add my to-dos to the Calendar of Sample Studio')
@@ -117,6 +121,7 @@ describe('Choosing the Space on the to-do review screen', () => {
     // Send it again (a duplicate), then a clean removal.
     send.mockResolvedValue({ type: 'sent', status: 'duplicate' })
     await submit()
+    expect(vi.mocked(observe).mock.calls).toEqual([['calendar_handoff', { tool: 'maps' }, { surface: 'tools', path: '/apps/mindmap-studio/to-dos' }]])
     remove.mockResolvedValue({ type: 'removed' })
     await act(async () => { undoButton()!.click() })
     expect(note().textContent).toBe(outcome.removed)

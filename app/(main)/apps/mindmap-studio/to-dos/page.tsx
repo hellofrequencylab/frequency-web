@@ -39,15 +39,23 @@ export default async function MindmapToDosPage({ searchParams }: {
   const toMaps = { href: here, label: 'Choose a map' }
 
   if (review.state === 'ready') {
+    // Narrow before the client boundary. A stale or repeated selection never widens to all branches.
+    const branches = idea === undefined ? review.branches : review.branches.filter(branch => branch.id === idea)
+    if (idea !== undefined && !branches.length) {
+      return frame('Branch unavailable', 'Nothing was sent to Calendar.', toStudio,
+        <EmptyState variant="no-results" title="Choose a saved branch"
+          description="This selection no longer matches a branch. Check your map and try again."
+          action={ways(<Button asChild><Link href={here + '?map=' + review.map.slot}>Review all branches</Link></Button>)} />)
+    }
     const connected = taskReceiver !== heldTaskReceiver
     // The Spaces this member may send to, read on the server for the signed-in person. Only a choice
     // comes back from the screen, and Calendar checks it again when the to-do is written.
-    const spaces = connected && review.branches.length ? await listTaskSpaces() : undefined
+    const spaces = connected && branches.length ? await listTaskSpaces() : undefined
     return frame('To-dos from ' + review.map.title,
-      <>Pick the branches that are real work, word each one, and send it. Revision {review.map.revision}, saved <LocalTime iso={review.map.savedAt} />.</>,
+      <>{idea ? 'Check the title and destination before sending this branch.' : 'Choose a branch and check its title before sending.'} Revision {review.map.revision}, saved <LocalTime iso={review.map.savedAt} />.</>,
       toMaps,
-      review.branches.length
-        ? <TaskReview key={review.map.mapId + ':' + review.map.revision} profileId={profileId} branches={review.branches}
+      branches.length
+        ? <TaskReview key={review.map.mapId + ':' + review.map.revision + ':' + (idea ?? '')} profileId={profileId} branches={branches}
           map={{ slot: review.map.slot, mapId: review.map.mapId, title: review.map.title }}
           focus={typeof idea === 'string' ? idea : undefined} connected={connected} spaces={spaces} />
         : <EmptyState title="This map has no branches yet"

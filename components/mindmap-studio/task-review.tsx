@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { observe } from '@/lib/analytics/observe'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -57,6 +58,9 @@ export function TaskReview({ profileId, map, branches, focus, connected, spaces 
     set(id, { status: 'sending' })
     try {
       const reply = await sendToDoAction(profileId, { slot: map.slot, mapId: map.mapId, ideaId: id, title, ...(chosen ? { spaceId: chosen.id } : {}) })
+      if (reply.type === 'sent' && reply.status === 'created') {
+        observe('calendar_handoff', { tool: 'maps' }, { surface: 'tools', path: '/apps/mindmap-studio/to-dos' })
+      }
       set(id, reply.type === 'sent' ? { status: reply.status } : { status: 'error', reason: reply.reason, message: reply.message })
     } catch {
       set(id, { status: 'error', reason: 'unavailable', message: outcome.offline })
@@ -93,6 +97,9 @@ export function TaskReview({ profileId, map, branches, focus, connected, spaces 
           <Select id="todo-space" name="space" required value={spaceId} emptyLabel={spaces.length > 1 ? 'Choose a Space' : undefined}
             options={spaces.map(s => ({ value: s.id, label: s.name }))}
             onChange={e => { setSpaceId(e.target.value); setConfirmed(false) }} />
+          <p role="status" className="text-body-sm">
+            {chosen ? <>New to-dos in {chosen.name} are assigned to you with no due date. You can set a date in Calendar.</> : 'Choose a Space to review the destination.'}
+          </p>
           <Checkbox name="confirm-space" checked={confirmed} disabled={!chosen} onChange={e => setConfirmed(e.target.checked)}
             label={chosen ? 'Yes, add my to-dos to the Calendar of ' + chosen.name : 'Yes, add my to-dos to this Calendar'}
             hint="Its team can see each title you send. Nothing else from your map goes with it." />
