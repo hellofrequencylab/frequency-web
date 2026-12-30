@@ -22,6 +22,7 @@ vi.mock('@/lib/supabase/admin', () => ({
         eq: () => q,
         in: () => q,
         is: () => q,
+        or: () => q,
         maybeSingle: async () => ({ data: row, error: null }),
         update: (v: Record<string, unknown>) => {
           H.updates.push(v)
@@ -67,6 +68,18 @@ describe('refundOffStripeOrder', () => {
     row = { ...row, metadata: {} }
     expect(await refundOffStripeOrder(ORDER)).toHaveProperty('error')
     expect(H.card).not.toHaveBeenCalled()
+  })
+
+  it('refunds an oversold order that settlement stopped on purpose', async () => {
+    row = { ...row, metadata: { oversold: true } }
+    expect(await refundOffStripeOrder(ORDER)).toEqual({ ok: true })
+    expect(H.card).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not finish a sent refund before settlement lands', async () => {
+    row = { ...row, metadata: { gateway_refund: { state: 'sent' } } }
+    expect(await refundOffStripeOrder(ORDER)).toHaveProperty('error')
+    expect(H.record).not.toHaveBeenCalled()
   })
 
   it('sends nothing when another press already holds the order', async () => {

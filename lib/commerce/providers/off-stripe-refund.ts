@@ -35,6 +35,7 @@ interface Row {
 
 type Outcome = { ok: true } | { error: string }
 
+const NOT_YET = 'This order is still being set up. Try again in a minute.'
 const UNSURE = 'We could not confirm the refund with the payment provider. Do not refund again: check your account there first, then reload this page.'
 
 export async function refundOffStripeOrder(orderId: string): Promise<Outcome> {
@@ -58,19 +59,22 @@ export async function refundOffStripeOrder(orderId: string): Promise<Outcome> {
   }
   if (row.status !== 'paid' && row.status !== 'fulfilled') return { error: 'Only a paid order can be refunded.' }
   if (!row.provider_txn_id || row.provider_txn_id.startsWith('claim:')) return { error: 'This order has no payment to refund yet.' }
+  // Settlement (finance, stock, delivery) must finish before a refund unwinds it, or the refund's
+  // negative entry and stock give-back can land before the sale's own. An oversold order stops
+  // settlement on purpose (finance in, stock never taken) and is exactly the one to refund.
+  const settled = row.metadata?.health_settled === true || row.metadata?.oversold === true
   const marked = row.metadata?.gateway_refund as { state?: string } | undefined
   if (marked?.state === 'sent') {
+    if (!settled) return { error: NOT_YET }
     await recordOffStripeRefund(row.id, provider)
     return { ok: true }
   }
   if (marked) return { error: UNSURE }
-  // Settlement (finance, stock, delivery) must finish before a refund unwinds it, or the refund's
-  // negative entry and stock give-back can land before the sale's own.
-  if (row.metadata?.health_settled !== true) return { error: 'This order is still being set up. Try again in a minute.' }
+  if (!settled) return { error: NOT_YET }
 
   // CLAIM, before any money moves.
   const metadata = { ...(row.metadata ?? {}), gateway_refund: { state: 'sending', at: new Date().toISOString() } }
-  let claim = db().from('commerce_orders').update({ metadata }).eq('id', row.id).in('status', ['paid', 'fulfilled']).is('metadata->gateway_refund', null).eq('metadata->>health_settled', 'true')
+  let claim = db().from('commerce_orders').update({ metadata }).eq('id', row.id).in('status', ['paid', 'fulfilled']).is('metadata->gateway_refund', null).or('metadata->>health_settled.eq.true,metadata->>oversold.eq.true')
   const stock = row.metadata?.inventory_decremented
   claim = stock == null ? claim.is('metadata->>inventory_decremented', null) : claim.eq('metadata->>inventory_decremented', String(stock))
   const { data: claimed, error: claimError } = await claim.select('id')
