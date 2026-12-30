@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5001",
+  "title": "Recover a missing profile handle inside Membership Card and Your codes",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/apps/membership-card/recovery.tsx",
+    "ref": "Frequency Apps audit 2026-12-29, page 25"
+  },
+  "detail": "Replace two missing-handle 404s with an inline first claim. Compare the signed-in owner and original blank value at the write, preserve all other fields, handle name conflicts, keep lost-card controls available and retry failed profile reads separately.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5001.mjs",
+    "note": "Check recovery, disabled physical cards, name conflicts, stale tabs, account changes and the signed-in owner boundary. Also run the full test suite with node node_modules/vitest/vitest.mjs run --maxWorkers=1 'app/(main)/apps/membership-card/'."
+  },
+  "closed": "2026-12-29"
+}
