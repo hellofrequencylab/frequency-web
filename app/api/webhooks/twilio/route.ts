@@ -22,6 +22,7 @@
 import { NextResponse } from 'next/server'
 import { recordGlobalStop, recordSmsRestart } from '@/lib/crm/contact-consent'
 import { verifyTwilioSignature } from '@/lib/webhook-verify'
+import { log } from '@/lib/log'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -80,9 +81,11 @@ export async function POST(req: Request) {
   if (messageStatus && inboundBody === undefined) {
     // Best-effort: log the delivery status. A richer ledger (per-message status) can
     // hang off the message SID later; for now we surface it without failing the ack.
-    console.info(
-      `[twilio-webhook] status callback sid=${params.MessageSid ?? 'unknown'} status=${messageStatus}`,
-    )
+    // Structured fields are JSON-escaped, so a crafted value cannot forge a log line.
+    log.info('webhook.twilio.status', {
+      sid: (params.MessageSid ?? 'unknown').slice(0, 64),
+      status: messageStatus.slice(0, 32),
+    })
     return NextResponse.json({ ok: true })
   }
 
@@ -96,9 +99,11 @@ export async function POST(req: Request) {
     try {
       await recordGlobalStop({ phone: from, reason: 'stop_reply', source: 'sms_webhook' })
     } catch (err) {
-      console.error(
-        `[twilio-webhook] recordGlobalStop failed for ${from}: ${err instanceof Error ? err.message : String(err)}`,
-      )
+      // Only the last four digits: a phone number is personal data and the runtime log is not the CRM.
+      log.error('webhook.twilio.global_stop_failed', {
+        phone_tail: from.replace(/\D/g, '').slice(-4),
+        error: err instanceof Error ? err.message : String(err),
+      })
     }
     return twiml('stop')
   }

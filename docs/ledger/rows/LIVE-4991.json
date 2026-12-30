@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-4991",
+  "title": "PayPal connect: a Space links its own PayPal business account through PayPal seller onboarding",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/billing/payment-ways.ts",
+    "ref": "Owner 2026-12-29: 'best practice payment strategy', 'ROBUST and super simple'; card pick 'Yes, all three layers' (strategy https://claude.ai/artifact/UcRYRmsyeZQAM3skoAkbzj, layer 2)"
+  },
+  "detail": "On Get paid, Connect PayPal calls the Partner Referrals API (POST /v2/customer/partner-referrals, products PPCP, operations API_INTEGRATION THIRD_PARTY with PAYMENT + REFUND, tracking_id = space id, return_url back to Get paid). The return reads merchantIdInPayPal, then GET /v1/customer/partners/<partner>/merchant-integrations/<merchant> must show payments_receivable and primary_email_confirmed before the row goes live in commerce_payment_accounts (provider paypal, sealed merchant id). MERCHANT.PARTNER-CONSENT.REVOKED turns it off. Behind PAYPAL_PAYMENTS_ENABLED (off). Owner gate: Frequency must be an approved PayPal partner (PAYPAL_CLIENT_ID / PAYPAL_CLIENT_SECRET / PAYPAL_PARTNER_MERCHANT_ID / PAYPAL_BN_CODE), sandbox first.\n\nBuilt: lib/commerce/providers/paypal.ts (partner token, createSellerReferral, readSellerStatus; paypal.test.ts 4 tests), paypal-connect-actions.ts (start, finish, disconnect; authority shared with the health line in gateway-authority.ts), the return page app/(main)/spaces/[slug]/settings/payments/paypal, the Get paid row components/commerce/paypal-connect.tsx. MERCHANT.PARTNER-CONSENT.REVOKED handling lands with the webhook in LIVE-4992. Gate in docs/RUNBOOKS.md 'PayPal and Venmo'.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4991.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-29"
+}

@@ -1,7 +1,7 @@
 'use client'
 
-// /post-your-event, the builder (LIVE-3003, owner 2026-12-02). One event in three quick steps: what it is and where,
-// a save (their email, so the draft is kept and they can post now or later), when, and one line. At the finish it is posted through createEvent on the person's Space when they run one, else as
+// /post-your-event, the builder (LIVE-3003, owner 2026-12-02). One event in three quick steps: what, when and where,
+// a save (their email, so the draft is kept and they can post now or later), and one line. At the finish it is posted through createEvent on the person's Space when they run one, else as
 // their own event (LIVE-3949: no Space is made for it), so first outreach to a local host ends on a real event page they
 // can share. Three minutes on the clock. Start a Series is the weekly twin.
 import type { ReactNode } from 'react'
@@ -19,9 +19,11 @@ const STEPS: readonly StudioStep[] = [
     id: 'what',
     label: 'What',
     title: <>What are you <em>hosting?</em></>,
-    sub: 'The name people see, and where it happens.',
+    sub: 'Choose a date and start time in Pacific time. You can add an end time later.',
     fields: [
       { key: 'title', label: 'Event name', placeholder: 'Full moon sound bath' },
+      { key: 'date', label: 'Date', kind: 'date' },
+      { key: 'time', label: 'Start time', kind: 'time' },
       { key: 'place', label: 'Where', hint: '(search a venue or address, or pick Online)', kind: 'venue', placeholder: 'Moonlight Beach, Encinitas', examples: ['Online'] },
     ],
   },
@@ -31,19 +33,9 @@ const STEPS: readonly StudioStep[] = [
     id: 'save',
     label: 'Save',
     title: <>Save your <em>draft.</em></>,
-    sub: 'Add your email and your event is saved. Post it in a minute, or finish later from the link we send you.',
+    sub: 'Email yourself a private link to finish later, or continue here. Sign in to publish.',
     fields: [],
     save: true,
-  },
-  {
-    id: 'when',
-    label: 'When',
-    title: <>When is <em>it?</em></>,
-    sub: 'Pacific time. You can add an end time later.',
-    fields: [
-      { key: 'date', label: 'Date', kind: 'date' },
-      { key: 'time', label: 'Start time', kind: 'time' },
-    ],
   },
   {
     id: 'line',
@@ -51,6 +43,11 @@ const STEPS: readonly StudioStep[] = [
     title: <>Show what it&apos;s <em>like.</em></>,
     sub: 'One line and a cover photo for your event page. Skip either one.',
     fields: [{
+      key: 'capacity',
+      label: 'Guest limit',
+      hint: '(optional, leave blank for unlimited)',
+      placeholder: '25',
+    }, {
       key: 'line',
       label: 'One line',
       kind: 'textarea',
@@ -76,7 +73,7 @@ export function PostYourEventStudio({ signedIn, done, error, next, seed }: { sig
         headline: POST_EVENT_H1.replace(/ in 3 minutes\.$/, ''),
         sub: POST_EVENT_SUB,
         publishLabel: 'Post my event',
-        claimLine: 'Sign in with Google or your email and your event goes live straight away.',
+        claimLine: 'Sign in to review your event before publishing.',
         saveLine: 'Save a draft, post later',
         altDoor: { lead: 'Running classes, sessions or a weekly circle?', label: 'Make a Space for all of it', href: '/create-a-space' },
       }}

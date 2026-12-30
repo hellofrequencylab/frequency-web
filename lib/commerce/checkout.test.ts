@@ -1098,7 +1098,7 @@ import { sendOrderReceipts } from './order-receipt'
 
 describe('LIVE-882 retries the ordinary verified-session dispatcher', () => {
   const session = { id: 'cs_resume', metadata: { kind: 'commerce_order' }, payment_status: 'paid', payment_intent: 'pi_resume', amount_total: 1000, currency: 'usd' } as unknown as Stripe.Checkout.Session
-  function recoveringOrder(initialSteps: Record<string, unknown> = {}) {
+  function recoveringOrder(initialSteps: Record<string, unknown> = {}, failFirstDelivery = false) {
     let paid = false
     let lease: string | null = null
     const steps = { ...initialSteps }
@@ -1108,6 +1108,17 @@ describe('LIVE-882 retries the ordinary verified-session dispatcher', () => {
         if (paid) return { data: [] }
         paid = true
         return { data: [row] }
+      }
+      if (c.table === 'commerce_orders' && c.op === 'select' && c.single) {
+        if (failFirstDelivery) {
+          failFirstDelivery = false
+          return { error: { message: 'delivery read offline' } }
+        }
+        return { data: { ...row, status: 'paid', fulfillment_status: 'delivered' } }
+      }
+      if (c.table === 'commerce_order_items' && c.op === 'select') {
+        return { data: [{ id: 'i1', title: 'Course', qty: 1, unit_cents: 1000,
+          commerce_products: { product_kind: 'digital', metadata: { delivery: { mode: 'link', url: 'https://example.org/course' } } } }] }
       }
       if (c.table === 'commerce_orders' && c.op === 'select') return { data: [row] }
       const args = c.payload as Record<string, unknown>
@@ -1127,6 +1138,22 @@ describe('LIVE-882 retries the ordinary verified-session dispatcher', () => {
     })
     return steps
   }
+
+  it('retries a failed digital handover without losing the link or repeating successful settlement steps', async () => {
+    const steps = recoveringOrder({}, true)
+    await expect(recordCommerceOrderFromSession(session)).rejects.toThrow('delivery read offline')
+    expect(steps).toEqual({ inventory: true, finance: true, booking: true, journey: true })
+    expect(sendOrderReceipts).not.toHaveBeenCalled()
+    await recordCommerceOrderFromSession(session)
+    await recordCommerceOrderFromSession(session)
+    expect(sendOrderReceipts).toHaveBeenCalledTimes(1)
+    expect(sendOrderReceipts).toHaveBeenCalledWith(expect.objectContaining({
+      deliveries: [{ mode: 'link', title: 'Course', url: 'https://example.org/course' }],
+    }), { strict: true })
+    expect(ledger.recordFinancialTransaction).toHaveBeenCalledTimes(1)
+    expect(state.calls.filter(c => c.table === 'rpc:decrement_commerce_stock_atomic')).toHaveLength(1)
+    expect(steps.receipts).toBe(true)
+  })
 
   it('recovers access after a paid Journey failure, without repeating successful stock or finance steps', async () => {
     const steps = recoveringOrder()

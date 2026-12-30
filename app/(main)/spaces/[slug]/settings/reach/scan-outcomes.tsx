@@ -6,7 +6,7 @@ import { loyaltyEnabled, loyaltyOwnerGate } from '@/lib/loyalty/store'
 import { getSpaceCapabilities } from '@/lib/spaces/entitlements'
 import { spaceFunctionAccess } from '@/lib/spaces/functions'
 import { completeReachRows } from '@/lib/spaces/reach-pages'
-import { reachOutcomesInWindow, reachPeriod, reachTotalsOnly } from '@/lib/spaces/reach-outcomes'
+import { reachOutcomesInWindow, reachPeriod, reachTotalsOnly, scanCoverage } from '@/lib/spaces/reach-outcomes'
 import { getSpaceById } from '@/lib/spaces/store'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -59,6 +59,7 @@ export async function ScanOutcomes({ spaceId, from, until, days = 30 }: { spaceI
   const report = await readOutcomes(spaceId, from, until)
   if (!report) return null
   const { rows, totalsOnly } = report
+  const coverage = rows && scanCoverage(rows)
   const period = reachPeriod(from, until)
   const measures = [
     ['Scans or taps', 'scans'], ['Signed-in people', 'signedIn'], ['Anonymous interactions', 'anonymous'],
@@ -81,6 +82,13 @@ export async function ScanOutcomes({ spaceId, from, until, days = 30 }: { spaceI
             <p role="status" className="mb-3 text-body-sm text-warning">
               Totals only. The scan list for this period could not be read in full or has more than 25,000 rows, so we
               cannot match it to people, bookings or visits. The totals below are exact counts.
+            </p>
+          )}
+          {coverage && (
+            <p className="mb-3 text-body-sm text-muted">
+              {coverage.identified.toLocaleString('en-US')} of {coverage.total.toLocaleString('en-US')} scans and taps
+              {' '}({coverage.percent}%) came from signed-in visitors. Each interaction counts, including repeat scans.
+              Only signed-in activity can be matched to a booking or visit.
             </p>
           )}
           <table className="w-full text-right text-body-sm tabular-nums" aria-labelledby="scan-outcomes">

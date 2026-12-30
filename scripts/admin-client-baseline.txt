@@ -805,6 +805,9 @@ app/api/webhooks/aikido/route.ts
 app/api/webhooks/flowweb-link/route.ts
 app/api/webhooks/flowweb-outcomes/route.ts
 app/api/webhooks/flowweb-site-health/route.ts
+app/api/webhooks/nmi/route.ts
+app/api/webhooks/opennode/route.ts
+app/api/webhooks/paypal/route.ts
 app/api/webhooks/resend/route.ts
 app/api/webhooks/stripe/route.ts
 app/api/zap-prompt/route.ts
@@ -1043,10 +1046,16 @@ lib/commerce/cart-store.ts
 lib/commerce/checkout.ts
 lib/commerce/disputes.ts
 lib/commerce/fulfilment.ts
+lib/commerce/health-pay.ts
+lib/commerce/health-settle.ts
 lib/commerce/journey-fulfilment.ts
 lib/commerce/order-receipt.ts
 lib/commerce/orders.ts
 lib/commerce/products.ts
+lib/commerce/providers/accounts.ts
+lib/commerce/providers/finder-invoice.ts
+lib/commerce/providers/nightly-match.ts
+lib/commerce/providers/off-stripe-refund.ts
 lib/commerce/reports.ts
 lib/commerce/reviews.ts
 lib/commerce/seller-audience.ts

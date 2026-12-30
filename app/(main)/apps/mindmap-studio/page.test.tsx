@@ -35,7 +35,7 @@ const { default: TeamPage } = await import('./team/page')
 const { default: Loading } = await import('./loading')
 const { default: ErrorFace } = await import('./error')
 const view = async (shared?: string | string[]) => renderToStaticMarkup(await MindmapPage({ searchParams: Promise.resolve(shared === undefined ? {} : { shared }) }))
-const todos = async (review: Review, params: { map?: string | string[]; idea?: string } = {}) => {
+const todos = async (review: Review, params: { map?: string | string[]; idea?: string | string[] } = {}) => {
   state.review = review
   return renderToStaticMarkup(await ToDosPage({ searchParams: Promise.resolve(params) }))
 }
@@ -88,6 +88,18 @@ describe('The to-do review page', () => {
     expect(html).toContain('data-focus="n1"')
     expect(html).toContain('data-connected="false"')
     expect(hrefs(html)).toContain('/apps/mindmap-studio/to-dos')
+  })
+  it('passes only the intended branch to the client and never broadens a stale selection', async () => {
+    const multiple = { ...ready, branches: [...ready.branches, { id: 'n2', label: 'Private', depth: 1, under: 'Plan' }] }
+    expect(await todos(multiple, { map: '2' })).toContain('data-count="2"')
+    const single = await todos(multiple, { map: '2', idea: 'n2' })
+    expect(single).toContain('data-count="1"')
+    expect(single).toContain('data-focus="n2"')
+    for (const idea of ['deleted', '', ['n1', 'n2']]) {
+      const html = await todos(multiple, { map: '2', idea })
+      expect(html).toContain('Branch unavailable')
+      expect(html).not.toContain('data-testid="review"')
+    }
   })
   it('has an empty state for no saved maps and for a map with no branches, each with a way back', async () => {
     const none = await todos({ state: 'choose', maps: [] })

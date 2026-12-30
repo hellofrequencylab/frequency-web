@@ -11,6 +11,7 @@ import { isError } from '@/lib/action-result'
 import { createSpaceCode, setCodeSplash } from '@/lib/qr/space-codes-actions'
 import { emptySplash, type Splash, type SplashLink } from '@/lib/qr/splash'
 import type { SpaceCode } from '@/lib/qr/space-codes'
+import { BATCH_LIMIT } from '@/lib/qr/code-batch'
 import { shortLinkUrl } from '@/lib/qr/links'
 import { IconButton } from '@/components/ui/icon-button'
 
@@ -18,7 +19,7 @@ import { IconButton } from '@/components/ui/icon-button'
 // Two jobs, both behind canEditProfile-gated server actions:
 //   1. CREATE a code: a small form (title + link) that calls createSpaceCode. The server enforces the
 //      per-plan cap + validates, so this form is convenience, not the gate. When the cap is reached
-//      (capReached), the create form is replaced with a plain note instead of a failing button.
+//      (no slots left), the create form is replaced with a plain note instead of a failing button.
 //   2. EDIT a code's SPLASH: each code row opens a constrained splash editor (heading + blurb + image
 //      url + up to 5 links). Save calls setCodeSplash; "Remove splash" clears it (null). The shape is
 //      a fixed block list (lib/qr/splash.ts), NOT a free-form page builder.
@@ -52,7 +53,6 @@ export function QrSplashForm({
   spaceId,
   slug,
   codes,
-  capReached,
   codeCap,
   readOnly = false,
 }: {
@@ -60,20 +60,19 @@ export function QrSplashForm({
   spaceId: string
   slug: string
   codes: SpaceCode[]
-  /** True when the Space is at its plan's code cap (the create form is hidden). */
-  capReached: boolean
-  /** The plan's code cap, for the cap note copy. */
-  codeCap: number
+  /** Effective code allowance, or null for an unmetered Space. */
+  codeCap: number | null
   /** Staff-preview read-only: the create form + splash editors are hidden (writes stay server-gated). */
   readOnly?: boolean
 }) {
+  const slots = codeCap === null ? BATCH_LIMIT : Math.max(0, codeCap - codes.length)
   return (
     <div className="space-y-8">
       {!readOnly && (
         <section>
-          {capReached ? (
+          {slots === 0 && codeCap !== null ? (
             <p className="rounded-card border border-dashed border-border bg-surface/50 px-4 py-3 text-body-sm text-muted">
-              Your plan allows {codeCap} codes. You can update existing links below or upgrade for more codes.
+              Your plan allows {codeCap} {codeCap === 1 ? 'code' : 'codes'}. You can update existing links below.
             </p>
           ) : (
             <CreateCodeForm spaceId={spaceId} />
@@ -83,7 +82,7 @@ export function QrSplashForm({
 
       <section>
         {!readOnly && viewerId && (
-          <CodeLibrary key={viewerId + ':' + spaceId} spaceId={spaceId} viewerId={viewerId} codes={codes} slots={Math.max(0, codeCap - codes.length)}>
+          <CodeLibrary key={viewerId + ':' + spaceId} spaceId={spaceId} viewerId={viewerId} codes={codes} slots={slots}>
             {code => <CodeRow code={code} slug={slug} readOnly={false} />}
           </CodeLibrary>
         )}
@@ -260,9 +259,8 @@ function SplashEditor({
   onDone: () => void
 }) {
   const router = useRouter()
-  // The page reads `hasSplash` only (not the full blob), so the editor starts from an empty draft and
-  // the owner fills it. Saving replaces the whole splash, so an empty editor is a clean "no splash".
-  const [draft, setDraft] = useState(() => toSplashDraft(null))
+  // A save replaces the entire splash. Keep every normalized field from the authorized read.
+  const [draft, setDraft] = useState(() => toSplashDraft(code.splash))
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [pending, start] = useTransition()
@@ -287,6 +285,10 @@ function SplashEditor({
     setSaved(false)
     if (!draft.heading.trim()) {
       setError('Add a heading before saving.')
+      return
+    }
+    if (draft.links.some(link => !!link.label.trim() !== !!link.url.trim())) {
+      setError('Complete the label and destination for each link, or remove it.')
       return
     }
     const links: SplashLink[] = draft.links

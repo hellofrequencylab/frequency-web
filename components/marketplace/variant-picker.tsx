@@ -76,7 +76,14 @@ export function VariantPicker({
         <p className="text-body-sm font-medium text-subtle">This option is sold out.</p>
       ) : (
         <>
-          <BuyButton productId={productId} variantId={selectedId} disabled={!selectedId} />
+          {/* A card session belongs to exactly one option, including its displayed price. */}
+          <BuyButton
+            key={JSON.stringify([productId, selectedId])}
+            productId={productId}
+            variantId={selectedId}
+            priceLabel={usd(selectedPrice, currency)}
+            disabled={!selectedId}
+          />
           {/* Keyed by option, so "In your cart" is never shown for an option that was not added. */}
           {cart && selectedId ? <AddToCartButton key={selectedId} productId={productId} variantId={selectedId} /> : null}
         </>

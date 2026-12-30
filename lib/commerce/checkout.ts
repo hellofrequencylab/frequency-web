@@ -61,6 +61,12 @@ import { cartCheckoutEnabled } from './cart-checkout-flag'
 import { takePaidOutOfStoredCart } from './cart-store'
 import { huntsAfterOrderReturn } from '@/lib/hunts/merch-hooks'
 import { routeCart } from './providers'
+import { liveHealthLineProviders, paypalMerchantFor } from './providers/accounts'
+import { healthLineFeesOverdue } from './providers/finder-invoice'
+import { envFlag } from '@/lib/env/string'
+
+/** Health-line gateways whose checkout is built: NMI card (LIVE-4984) and OpenNode Bitcoin (LIVE-4985). */
+const HEALTH_LINE_BUILT: readonly ('nmi' | 'opennode')[] = ['nmi', 'opennode']
 
 function db(): SupabaseClient {
   return createAdminClient()
@@ -178,7 +184,7 @@ type ResolvedCharge =
   | { platformFeeCents: number; sellerStripeAccountId: string | null; source: OrderSource; guestCoversCardFee?: boolean }
   | { error: string }
 
-async function resolveCharge(seller: ProductRow, grossCents: number, source: OrderSource): Promise<ResolvedCharge> {
+async function resolveCharge(seller: ProductRow, grossCents: number, source: OrderSource, healthLine = false): Promise<ResolvedCharge> {
   if (seller.owner_kind === 'platform') {
     return { platformFeeCents: 0, sellerStripeAccountId: null, source }
   }
@@ -238,8 +244,11 @@ async function resolveCharge(seller: ProductRow, grossCents: number, source: Ord
   // LIVE-3782: a practice sandbox never takes money (shop, bookings, Journeys sold from it).
   const sandbox = await sandboxRefusal(seller.owner_space_id)
   if (sandbox) return { error: sandbox }
-  const status = await getConnectStatus(owner.owner_profile_id)
-  if (!status.accountId || !status.ready) return { error: 'This storefront can’t take payment yet.' }
+  // A HEALTH-LINE sale (LIVE-4985) is paid on the Space's OWN gateway account, never a Stripe destination,
+  // so it needs no Stripe payout account. Frequency's fee is the same rung, recorded on the order and
+  // invoiced to the Space monthly (LIVE-4986), because no application fee can ride a non-Stripe charge.
+  const status = healthLine ? null : await getConnectStatus(owner.owner_profile_id)
+  if (status && (!status.accountId || !status.ready)) return { error: 'This storefront can’t take payment yet.' }
   // A standalone (disconnected) Space has left the graph, so it can have NO network-sourced revenue —
   // its source collapses to self (ADR-811 §3), guaranteeing 0% even if a stray referral cookie was set.
   const effective = effectiveOrderSource(source, owner.network_connected)
@@ -247,9 +256,9 @@ async function resolveCharge(seller: ProductRow, grossCents: number, source: Ord
     // A space store's take-rate is 0% on its OWN booking (the hard promise) and the tier's network rate
     // on a sale the collective sourced (ADR-811), keyed on the space plan (Business 5% → Collective 3% → …).
     platformFeeCents: await spaceTakeRateCents(grossCents, owner.plan ?? 'free', effective, seller.owner_space_id),
-    sellerStripeAccountId: status.accountId,
+    sellerStripeAccountId: status?.accountId ?? null,
     source: effective,
-    guestCoversCardFee: guestCardFeeApplies(owner.preferences),
+    guestCoversCardFee: !healthLine && guestCardFeeApplies(owner.preferences),
   }
 }
 
@@ -281,11 +290,51 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
   const products = (data ?? []) as ProductRow[]
   if (products.length !== ids.length) return { error: 'Some items are no longer available.' }
   if (products.some((p) => p.status !== 'active')) return { error: 'Some items are no longer on sale.' }
-  // LIVE-4982: a health-line product never goes to Stripe. Until the Space's own health-line gateway
-  // checkout exists (LIVE-4984, LIVE-4985) a health-line cart refuses here rather than reach Stripe.
-  const route = routeCart(products)
+  // LIVE-4982: a health-line product never goes to Stripe. It is paid on the Space's OWN gateway, picked
+  // on /orders/pay/<id> (LIVE-4985). Only gateways whose checkout is built are offered: OpenNode
+  // (Bitcoin) today; NMI (card) joins with LIVE-4984. No live gateway = the cart refuses, never Stripe.
+  const healthSpaceId = products.find((p) => p.health_line === true)?.owner_space_id ?? null
+  // Off switch first: with HEALTH_LINE_PAYMENTS_ENABLED off, no gateway is live and a health cart refuses.
+  const liveHealth = healthSpaceId && envFlag('HEALTH_LINE_PAYMENTS_ENABLED')
+    ? (await liveHealthLineProviders(healthSpaceId)).filter((p) => HEALTH_LINE_BUILT.includes(p))
+    : []
+  const route = routeCart(products, liveHealth)
   if (!route.ok) return { error: route.error }
-  if (route.provider !== 'stripe') return { error: 'This shop cannot take payment for these items yet.' }
+  const healthLine = route.provider === 'stripe' ? null : route.provider
+  if (healthLine) {
+    // What the health-line checkout takes today: a signed-in buyer, one Space's own products, physical
+    // or digital, no gift card. Each refusal is a plain sentence before any order is written.
+    if (!buyerProfileId) return { error: 'Sign in to buy this.' }
+    if (products.some((p) => p.owner_kind !== 'space' || p.owner_space_id !== healthSpaceId)) {
+      return { error: 'Please check out health items from one shop at a time.' }
+    }
+    if (products.some((p) => p.product_kind !== 'physical' && p.product_kind !== 'digital')) {
+      return { error: 'This item cannot be bought with this checkout yet.' }
+    }
+    if ((input.giftCode || '').trim()) return { error: 'Gift cards cannot be used on health products yet.' }
+    // LIVE-4986: a finder's fee invoice past due pauses this Space's health-line checkout until it is paid.
+    if (healthSpaceId && (await healthLineFeesOverdue(healthSpaceId))) {
+      return { error: 'This shop cannot take health-product orders right now. Please check back soon.' }
+    }
+  }
+  // PAYPAL AND VENMO (LIVE-4992): the buyer picked PayPal over Stripe. The same narrow scope as the health
+  // line, on the Space's OWN PayPal account (paid on /orders/pay/<id>), and no Frequency fee rides it.
+  const paypal = input.paymentProvider === 'paypal'
+  if (paypal) {
+    if (healthLine) return { error: 'Health items are paid by card or Bitcoin here, not PayPal.' }
+    if (!buyerProfileId) return { error: 'Sign in to pay with PayPal.' }
+    const paypalSpaceId = products[0]?.owner_space_id ?? null
+    if (!paypalSpaceId || products.some((p) => p.owner_kind !== 'space' || p.owner_space_id !== paypalSpaceId)) {
+      return { error: 'PayPal works for one shop at a time.' }
+    }
+    if (products.some((p) => p.product_kind !== 'physical' && p.product_kind !== 'digital')) {
+      return { error: 'This item cannot be bought with PayPal yet.' }
+    }
+    if ((input.giftCode || '').trim()) return { error: 'Gift cards cannot be used with PayPal yet.' }
+    if (!(await paypalMerchantFor(paypalSpaceId))) return { error: 'This shop does not take PayPal right now.' }
+  }
+  /** The gateway that is not Stripe, when there is one: the order is then paid on /orders/pay/<id>. */
+  const offStripe = healthLine ?? (paypal ? 'paypal' : null)
 
   // 🔴 WHAT A GUEST MAY BUY (LIVE-396, widened by SCAN-1462). A Journey opens on sign-in through
   // `claim_guest_orders` + `enrolByOrder`. A shop product (physical or digital) is now a guest sale
@@ -472,7 +521,7 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
       sellerSpaceId: g.seller.owner_kind === 'space' ? g.seller.owner_space_id ?? null : null,
     })
     // A gift card's value was already paid for when it was sold, so Frequency's fee is on what the card pays.
-    const charge = await resolveCharge(g.seller, g.grossCents - giftCents, source)
+    const charge = await resolveCharge(g.seller, g.grossCents - giftCents, source, !!offStripe)
     if ('error' in charge) return charge
     priced.push({ seller: g.seller, grossCents: g.grossCents, charge, attributionRef: attributionRef ?? null })
   }
@@ -551,7 +600,8 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
       // A destination order's fee is its one seller's. A split order's is the SUM of the per-seller
       // fees, each at its own rung, never one rate on the total; the platform keeps it by transferring
       // less (LIVE-622).
-      platform_fee_cents: head ? head.charge.platformFeeCents : splitFee.platformFeeCents,
+      // PayPal carries no Frequency fee (LIVE-4992: "Frequency takes no fee on it").
+      platform_fee_cents: paypal ? 0 : head ? head.charge.platformFeeCents : splitFee.platformFeeCents,
       // Persist the EFFECTIVE source the fee was billed at (a disconnected space collapses to self, ADR-811
       // §3), and drop the provenance tag when it collapsed — a self order carries no network attribution.
       source: head ? head.charge.source : networkShare ? 'network' : 'self',
@@ -562,6 +612,8 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
         : networkShare?.attributionRef ?? null,
       currency: cartCurrency,
       status: 'pending',
+      // LIVE-4985: which gateway takes this order. A health-line order is paid on /orders/pay/<id>.
+      payment_provider: offStripe ?? 'stripe',
       shipping: input.shipping ?? {},
       // One destination account on a destination order; none on a split order, whose sellers are paid
       // by transfer against the charge.
@@ -639,6 +691,10 @@ export async function createCommerceCheckout(input: CheckoutInput): Promise<Comm
     }
   }
   const giftBack = () => giveGiftCardBack(gift?.spaceId ?? null, gift, orderId)
+
+  // A HEALTH-LINE ORDER (LIVE-4985) is paid on Frequency's own pay page, which collects the address and
+  // hands the buyer to the Space's own gateway. No Stripe session is ever made for it.
+  if (offStripe) return { url: `${appUrl()}/orders/pay/${orderId}`, orderId }
 
   // Stripe's own receipt, as a backstop (LIVE-344). The first-party order receipt is what a buyer is
   // meant to read (lib/commerce/order-receipt.ts); this is what still reaches them when that message
@@ -991,15 +1047,9 @@ async function settleCommerceSession(session: Stripe.Checkout.Session): Promise<
 
       // Stable recipient keys dedupe the existing notification/outbox writes even if a checkpoint fails.
       await runStep('receipts', async () => {
-        // SCAN-1463: issue gift card codes and gather download and link hand-overs BEFORE the
-        // receipt, so the receipt carries them. Idempotent; a failure costs the automatic hand-over
-        // (logged, the seller can still send it by hand), never the receipt or the settle.
-        let deliveries: OrderDelivery[] = []
-        try {
-          deliveries = (await deliverDigitalOrder(db(), row.id)) ?? []
-        } catch (err) {
-          console.error('[commerce] digital delivery failed; the receipt goes without it', { orderId: row.id, err })
-        }
+        // Keep the checkpoint open on transient hand-over failure. Retrying reuses issued gift
+        // codes and completed settlement steps, and avoids a permanent receipt without the goods.
+        const deliveries = await deliverDigitalOrder(db(), row.id)
         await sendOrderReceipts({
           id: row.id,
           ownerKind: row.owner_kind,
@@ -1010,7 +1060,7 @@ async function settleCommerceSession(session: Stripe.Checkout.Session): Promise<
           currency: row.currency,
           // The address Stripe collected is the only way to reach a buyer with no account.
           buyerEmail: session.customer_details?.email ?? null,
-          ...(deliveries.length ? { deliveries } : {}),
+          ...(deliveries?.length ? { deliveries } : {}),
         }, { strict: true })
       })
     } finally {
@@ -1435,9 +1485,50 @@ async function recordFullCommerceRefund(paymentIntentId: string, notify = true):
   }
 }
 
+/**
+ * A FULL refund the Space's own gateway already made (LIVE-4986): NMI card, PayPal. Off-Stripe orders have
+ * no PaymentIntent, so the flip is by order id and gateway; the unwind after it is the same one a Stripe
+ * refund runs (finance reversal, booking, Journey access, stock, gift card), each idempotent, so a replay
+ * repairs what an outage left. Throws on a database error so the caller can say so and try again.
+ */
+export async function recordOffStripeRefund(orderId: string, provider: 'nmi' | 'paypal'): Promise<void> {
+  const { data: updated, error: flipError } = await db()
+    .from('commerce_orders')
+    .update({ status: 'refunded', refunded_at: new Date().toISOString(), refund_notice_due: true })
+    .eq('id', orderId)
+    .eq('payment_provider', provider)
+    .in('status', ['paid', 'fulfilled'])
+    .select(REFUND_ROW_COLS)
+  if (flipError) throw new Error(`[commerce] off-Stripe refunded flip failed: ${flipError.message}`)
+  const rows = (updated ?? []) as RefundedOrderRow[]
+  if (rows.length === 0) {
+    const { data, error } = await db().from('commerce_orders').select(REFUND_ROW_COLS)
+      .eq('id', orderId).eq('payment_provider', provider).eq('status', 'refunded')
+    if (error) throw new Error(`[commerce] off-Stripe refunded replay read failed: ${error.message}`)
+    for (const row of (data ?? []) as RefundedOrderRow[]) await unwindFullCommerceRefund(row, null)
+    await markRefundUnwound(orderId)
+    return
+  }
+  for (const row of rows) {
+    await unwindFullCommerceRefund(row, null)
+    await notifyOrderRefund(row.id)
+  }
+  await markRefundUnwound(orderId)
+}
+
+/** The unwind finished: the half-hourly match (LIVE-4994) stops replaying this order. Merged onto the row as it is now. */
+async function markRefundUnwound(orderId: string): Promise<void> {
+  const { data, error } = await db().from('commerce_orders').select('metadata').eq('id', orderId).maybeSingle()
+  // Fail closed: an unread row is left unmarked, and the match replays the (idempotent) unwind next pass.
+  if (error || !data) return
+  const meta = ((data as { metadata?: Record<string, unknown> | null }).metadata ?? {}) as Record<string, unknown>
+  if (meta.refund_unwound === true) return
+  await db().from('commerce_orders').update({ metadata: { ...meta, refund_unwound: true } }).eq('id', orderId).eq('status', 'refunded')
+}
+
 /** The refund stamp may commit just before a ledger or booking outage. Repair
  * that exact increment on replay or before a subsequent amount replaces it. */
-async function finishPartialRefund(row: RefundedOrderRow, paymentIntentId: string, refund: PartialRefundRecord): Promise<void> {
+async function finishPartialRefund(row: RefundedOrderRow, paymentIntentId: string | null, refund: PartialRefundRecord): Promise<void> {
   const delta = refund.ledger_delta_cents
   if (delta == null) return // older records contain only cumulative amounts
   if (!Number.isSafeInteger(delta) || delta < 0 || delta > recordedRevenueCents(row))
@@ -1457,7 +1548,7 @@ async function finishPartialRefund(row: RefundedOrderRow, paymentIntentId: strin
 }
 
 /** Replay the same idempotent unwind after the refund status has committed. */
-async function unwindFullCommerceRefund(row: RefundedOrderRow, paymentIntentId: string): Promise<void> {
+async function unwindFullCommerceRefund(row: RefundedOrderRow, paymentIntentId: string | null): Promise<void> {
   const revenue = recordedRevenueCents(row)
   // A partial refund recorded earlier already reversed part of this revenue (L6-08); reverse the rest.
   const partial = (row.metadata?.refund ?? null) as PartialRefundRecord | null

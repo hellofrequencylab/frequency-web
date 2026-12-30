@@ -1,8 +1,9 @@
 import { Suspense } from 'react'
 import { FqIcon } from '@/components/frequency/icon'
+import { SectionHeader } from '@/components/ui/section-header'
 import { SpacePayoutSetupPrompt } from '@/components/billing/payout-setup-prompt'
 import { StaffPreviewBanner } from '@/components/spaces/staff-preview-banner'
-import { PATHS, RateBand, loadMoneyPaths, type MoneyPathState } from '@/app/(main)/spaces/[slug]/settings/payments/payments-body'
+import { PATHS, PaymentWaysBand, RateBand, loadMoneyPaths, type MoneyPathState } from '@/app/(main)/spaces/[slug]/settings/payments/payments-body'
 import type { Space } from '@/lib/spaces/types'
 import { AdminHead, AdminPageBody, EMPTY, Kpi, WeekBars, n, trendOf, usd } from '../shared'
 import { loadEarnRates } from '../earn-rates'
@@ -233,6 +234,14 @@ export async function FqEconomyBody({
             whenReady="status"
           />
         </Suspense>
+        {/* Every way a buyer can pay, and the Space's own health-line accounts (LIVE-4987, LIVE-4983). */}
+        <section className="mb-10">
+          <SectionHeader title="Ways people can pay you" />
+          <p className="-mt-2 mb-4 text-body-sm text-muted">Buyers see one checkout and pick how to pay. Every sale lands in the same Orders list.</p>
+          <Suspense fallback={null}>
+            <PaymentWaysBand space={space} />
+          </Suspense>
+        </section>
         <Suspense fallback={null}>
           <RateBand space={space} />
         </Suspense>

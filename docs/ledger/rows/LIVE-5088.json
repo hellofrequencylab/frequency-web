@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5088",
+  "title": "Honor a Space donation link when it also offers appointments",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/give-intent.ts",
+    "ref": "Frequency Apps implementation handoff, December 29"
+  },
+  "detail": "Forward a single give flag to the existing fund widget. Keep explicit service URLs and the ordinary booking defaults.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node --experimental-strip-types scripts/probes/LIVE-5088.mjs",
+    "note": "Distinguish fund, service and ambiguous query requests."
+  },
+  "closed": "2026-12-29"
+}

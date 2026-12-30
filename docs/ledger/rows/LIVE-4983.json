@@ -4,15 +4,16 @@
   "lane": "live",
   "priority": "P2",
   "size": "M",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "lib/commerce/checkout.ts",
     "ref": "Owner 2026-12-29: sell health, holistic and nutraceutical products beside Stripe, with crypto; card pick 'Every Space's shop too'"
   },
-  "detail": "Phase 2 (plan https://claude.ai/artifact/4Zf6QAXbML9TQGG4ooLAKq). Shop settings > Health-line payments: paste NMI security key + Collect.js tokenization key and the OpenNode API key; the server validates (NMI validate call, OpenNode account read) before saving to commerce_payment_accounts; the owner confirms the account is in their own business's name (one MID per seller; running others' sales through it is factoring, a MATCH/VMSS reason). The product editor shows the health-line tick only when a working account is connected.",
+  "detail": "Phase 2 (plan https://claude.ai/artifact/4Zf6QAXbML9TQGG4ooLAKq). Shop settings > Health-line payments: paste NMI security key + Collect.js tokenization key and the OpenNode API key; the server validates (NMI validate call, OpenNode account read) before saving to commerce_payment_accounts; the owner confirms the account is in their own business's name (one MID per seller; running others' sales through it is factoring, a MATCH/VMSS reason). The product editor shows the health-line tick only when a working account is connected.\n\nGet paid 'Ways people can pay you' connects the Space's own NMI (security + tokenization key, NMI Query API test_mode_status $0 check) and OpenNode (API key, GET /v1/charges $0 check); keys sealed with COMMERCE_KEYS_ENCRYPTION_KEY (lib/commerce/providers/seal.ts) into commerce_payment_accounts via accounts.ts; owner/admin only; Disconnect deletes; behind HEALTH_LINE_PAYMENTS_ENABLED. Also fixes LIVE-4987's band, which only lived in the unrendered DAWN body: the Frequency economy body now renders PaymentWaysBand.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/LIVE-4983.mjs"
   },
+  "closed": "2026-12-29",
   "wave": "W7"
 }

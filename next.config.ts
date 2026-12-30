@@ -33,15 +33,20 @@ const csp = [
   // maps.googleapis.com + maps.gstatic.com: the Google Maps JS API loader and the chunks it
   // pulls in, used ONLY when NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY is set (ADR-901). With no
   // browsable key nothing from those hosts is ever requested — the maps run on MapLibre.
+  // secure.nmi.com: NMI Collect.js (LIVE-4984), the health-line card fields on /orders/pay/<id>. The
+  // script, its card-field iframes (frame-src) and its tokenize call (connect-src) are all this one host.
+  // *.paypal.com, *.paypalobjects.com, *.venmo.com: the PayPal JS SDK (LIVE-4992), the PayPal and Venmo
+  // buttons on /orders/pay/<id>. PayPal's own published CSP list (developer.paypal.com/sdk/js/csp) names
+  // these three wildcards for script, style, frame and connect; the SDK picks its hosts at runtime.
   // js.stripe.com: Stripe.js, the ONLY script Stripe puts on our page — it appends its own further
   // chunks from that same host. The full Stripe audit sits below the Maps one.
   // vercel.live is listed TWICE on purpose, here and below. A CSP wildcard matches
   // sub-domains ONLY: `https://*.vercel.live` does not cover the apex, and the preview
   // toolbar serves its feedback bundle from `https://vercel.live/_next-live/...`. The
   // smoke suite caught this as a console error on every preview deployment.
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ''} https://www.googletagmanager.com https://va.vercel-scripts.com https://vercel.live https://*.vercel.live https://maps.googleapis.com https://maps.gstatic.com https://js.stripe.com https://challenges.cloudflare.com`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ''} https://www.googletagmanager.com https://va.vercel-scripts.com https://vercel.live https://*.vercel.live https://maps.googleapis.com https://maps.gstatic.com https://js.stripe.com https://challenges.cloudflare.com https://secure.nmi.com https://*.paypal.com https://*.paypalobjects.com https://*.venmo.com`,
   // fonts.googleapis.com: the Maps JS API injects a Roboto stylesheet link at runtime.
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.paypal.com https://*.paypalobjects.com https://*.venmo.com",
   "img-src 'self' data: blob: https:",
   // fonts.gstatic.com serves the font files that stylesheet references.
   "font-src 'self' data: https://fonts.gstatic.com",
@@ -59,7 +64,7 @@ const csp = [
   // GA4 sign_up key event needs no Ads pixel host. www.googletagmanager.com is added for the tag's own /td diagnostics call, which prod blocked in about 2 of 20 loads (2026-11-10). test/contract/csp-google-hosts.test.ts holds them.
   // Browser error envelopes use this exact configured organization ingest origin.
   // No Sentry wildcard: keep unrelated organizations outside the connection policy.
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.frequencylocal.com wss://api.frequencylocal.com https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net https://www.google.com/g/collect https://www.googletagmanager.com https://vercel.live https://*.vercel.live https://tiles.openfreemap.org https://maps.googleapis.com https://maps.gstatic.com https://photon.komoot.io https://ipapi.co https://api.stripe.com https://merchant-ui-api.stripe.com https://o4512171150934016.ingest.us.sentry.io",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.frequencylocal.com wss://api.frequencylocal.com https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net https://www.google.com/g/collect https://www.googletagmanager.com https://vercel.live https://*.vercel.live https://tiles.openfreemap.org https://maps.googleapis.com https://maps.gstatic.com https://photon.komoot.io https://ipapi.co https://api.stripe.com https://merchant-ui-api.stripe.com https://o4512171150934016.ingest.us.sentry.io https://secure.nmi.com https://*.paypal.com https://*.paypalobjects.com https://*.venmo.com",
   // frame-src — the only hosts we may embed. Spotlight media embeds (lib/spotlight/embeds.ts)
   // reconstruct iframe srcs ONLY for these allowlisted players; keep the two lists in sync.
   // Bandcamp, Apple Music and Twitch (two player hosts: clips have their own) joined on
@@ -68,7 +73,7 @@ const csp = [
   // every Element, hooks.stripe.com carries the 3DS / redirect authentication frame (ADR-1369).
   // challenges.cloudflare.com (SEC-047): the invisible Turnstile bot check on the sign-in forms. Its
   // api.js is a script-src, and it runs the check inside its own iframe (frame-src). Nothing else.
-  "frame-src 'self' https://vercel.live https://*.vercel.live https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://open.spotify.com https://w.soundcloud.com https://bandcamp.com https://embed.music.apple.com https://player.twitch.tv https://clips.twitch.tv https://js.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com",
+  "frame-src 'self' https://vercel.live https://*.vercel.live https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://open.spotify.com https://w.soundcloud.com https://bandcamp.com https://embed.music.apple.com https://player.twitch.tv https://clips.twitch.tv https://js.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com https://secure.nmi.com https://*.paypal.com https://*.paypalobjects.com https://*.venmo.com",
   "media-src 'self' blob: https:",
   "worker-src 'self' blob:",
   'report-uri /api/csp-report', // keep reporting even while enforcing — catch any miss

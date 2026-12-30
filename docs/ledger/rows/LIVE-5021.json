@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5021",
+  "title": "Revalidate private calendar feeds on every read",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/events/calendar/[token]/route.ts",
+    "ref": "Frequency Apps implementation handoff, 2026-12-29"
+  },
+  "detail": "Reject invalid and rotated feed links and suspended Spaces. Keep active empty calendars usable. Disable shared caching of private feeds.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "private, no-store",
+    "paths": [
+      "app/events/calendar/[token]/route.ts"
+    ],
+    "note": "Reject invalid and rotated feed links and suspended Spaces. Keep active empty calendars usable. Disable shared caching of private feeds."
+  },
+  "closed": "2026-12-29"
+}

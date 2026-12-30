@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5022",
+  "title": "Open Relay in the chosen Space Inbox",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/apps/products.ts",
+    "ref": "Frequency Apps implementation handoff, 2026-12-29"
+  },
+  "detail": "Route the launcher to the Inbox view for each selected Space and preserve access checks.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "conversations[?]view=inbox",
+    "paths": [
+      "lib/apps/products.ts"
+    ],
+    "note": "Route the launcher to the Inbox view for each selected Space and preserve access checks."
+  },
+  "closed": "2026-12-29"
+}

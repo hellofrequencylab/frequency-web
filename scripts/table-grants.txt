@@ -551,3 +551,5 @@ vera_memory_epochs  internal
 fifth_seats  internal
 fifth_seat_events  internal
 commerce_payment_accounts  internal
+# LIVE-5085: only the server may access pending QR destination changes.
+space_qr_switches  internal

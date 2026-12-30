@@ -16,7 +16,8 @@ import {
 import { ANNUAL_MONTHS_FREE } from '@/lib/billing/pricing-keys'
 import { FEBRUARY_METER_LIMITS } from '@/lib/pricing/meter-limits'
 import { notOnSale, previewAnnual, previewNetwork } from '@/lib/apps/preview-copy'
-import { allBuiltIns, PRODUCTS, PRODUCT_GROUPS, appIds, appSlug, inGroup, appAliases } from '@/lib/apps/products'
+import { allBuiltIns, PRODUCTS, PRODUCT_GROUPS, appIds, appSlug, inGroup } from '@/lib/apps/products'
+import { rankedApps } from './ranked-apps'
 import { hasOverview, stories } from './app-overviews'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/field'
@@ -193,7 +194,7 @@ type Destination = 'addons'|'app-usage'|'standalone'
 export function AppDirectory({jump,libraryHref}:{libraryHref?:string;jump:(dest:Destination,id:string)=>void}){
   const [filter,setFilter]=useState('All')
   const [search,setSearch]=useState('')
-  const ids=appIds.filter(hasOverview).filter(k=>(filter==='All'||inGroup(k,filter))&&[...PRODUCTS[k],appAliases[k],stories[k].does].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
+  const ids=rankedApps(search,appIds.filter(hasOverview).filter(k=>filter==='All'||inGroup(k,filter)))
   return <section id="app-catalog" className="pc-directory">
     <div className="pc-line">
       <h2>App catalog <small role="status">{ids.length} of {appIds.length}</small></h2>
@@ -210,6 +211,7 @@ export function AppDirectory({jump,libraryHref}:{libraryHref?:string;jump:(dest:
         return <details key={k}>
           <summary><span><small>{story.tag}</small>{title}</span><Plus/></summary>
           <p>{story.does}</p>
+          {k==='chart'&&<p>Read one chart today. Comparing two charts is planned.</p>}
           <p>{story.access}</p>
           {allBuiltIns.some(t=>t.hosts.includes(k))&&<p>Built in · {allBuiltIns.filter(t=>t.hosts.includes(k)).map(t=>t.label).join(' · ')}</p>}
           {directPrice?<a href="#standalone" onClick={e=>{e.preventDefault();jump('standalone',k)}}>{cash(directPrice)}/mo on its own · {notOnSale} <ArrowRight/></a>:
@@ -220,6 +222,7 @@ export function AppDirectory({jump,libraryHref}:{libraryHref?:string;jump:(dest:
       })}
     </div>
     {!ids.length&&<p role="status">No matches in this category. <button className="pc-link" onClick={()=>{setFilter('All');setSearch('')}}>Show all apps</button></p>}
+    <p><Link href="/tools">Find a tool by task</Link></p>
     <p>How much you can use depends on your plan.</p>
   </section>
 }

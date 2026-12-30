@@ -1,7 +1,8 @@
 import { fork } from 'node:child_process'
-import { accessSync, constants, readFileSync, realpathSync, statSync } from 'node:fs'
+import { accessSync, constants, realpathSync, statSync } from 'node:fs'
 import { delimiter, resolve } from 'node:path'
 import { eligible } from './probe-eligibility.mjs'
+import { readRepoText } from './repo-file.mjs'
 
 // Only replace a literal 'node' when the shell would launch this exact
 // executable. Missing PATH entries and custom loaders stay on the shell.
@@ -40,7 +41,7 @@ export function readProgram(cmd) {
   if (!args) return null
   try {
     if (script && !statSync(args[0]).isFile()) return null
-    const source = script ? readFileSync(args[0], 'utf8') : args[1]
+    const source = script ? readRepoText(args[0]) : args[1]
     return eligible(args, source) ? { args, source } : null
   } catch { return null }
 }

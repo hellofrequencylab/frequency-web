@@ -10,11 +10,13 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { getMyProfileId } from '@/lib/auth'
 import { feature as featureEntry, finishHref, isFeatureId } from '@/lib/feature-builder/catalog'
+import { needsPublicationReview } from '@/lib/feature-builder/publication'
 import { applyFeature } from '@/lib/feature-builder/apply'
 import { clearFeatureHold, readFeatureHold } from '@/lib/feature-builder/hold'
 import { markFeatureDraftFinished, readOpenFeatureDraft } from '@/lib/feature-builder/draft-io'
 import { createClient } from '@/lib/supabase/server'
 import { track } from '@/lib/analytics/track'
+import { safeNextPath } from '@/lib/auth/safe-next'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,7 +35,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { feature } = await params
   if (!isFeatureId(feature)) return NextResponse.redirect(new URL('/', request.url))
   if (!profileId) return NextResponse.redirect(new URL(`/sign-in?next=${encodeURIComponent(finishHref(feature))}`, request.url))
-  const page = featureEntry(feature).href
+  // Registry hrefs are in-app paths; safeNextPath holds that, so every redirect below stays on this
+  // site even if a registry entry is ever mistyped (Aikido 1597246493).
+  const page = safeNextPath(featureEntry(feature).href) || '/'
   const hold = await readFeatureHold()
   const email = await sessionEmail()
   const held = hold && hold.feature === feature ? hold.draft : null
@@ -43,6 +47,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const partial = !held && email ? await readOpenFeatureDraft(email, feature, { partial: true }) : null
     return NextResponse.redirect(new URL(partial ? `${page}?resume=1` : page, request.url))
   }
+  // Signing in confirms an account. Public posts need a separate decision under that identity.
+  if (needsPublicationReview(feature)) return NextResponse.redirect(new URL(`${page}?review=1`, request.url))
   const result = await applyFeature(profileId, feature, draft)
   if (!result.ok) return NextResponse.redirect(new URL(`${page}?e=save`, request.url))
   if (held) await clearFeatureHold()

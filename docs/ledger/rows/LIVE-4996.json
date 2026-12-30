@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-4996",
+  "title": "Separate repeat exports from first local tool results",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/apps/tool-result.ts",
+    "ref": "Frequency Apps implementation handoff, December 29"
+  },
+  "detail": "One completion per attempt for Mindmap Studio and QR Studio. Separate demo and real work. Track an initiated download only as a proxy.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4996.mjs",
+    "note": "Check the output measurement contract and both guest callers."
+  },
+  "closed": "2026-12-29"
+}

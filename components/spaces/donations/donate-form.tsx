@@ -57,6 +57,8 @@ export function DonateForm({
   // typed. An empty field falls back to the selected chip.
   const customCents = custom.trim() ? Math.round(Number(custom) * 100) : null
   const cents = customCents ?? selected
+  // Keep the amount shown beside the card and the hosted fallback tied to the same gift.
+  const locked = pending || !!clientSecret
 
   /**
    * The LAST line of defence. If the on-page form cannot mount or confirm at all, the donor must
@@ -74,6 +76,7 @@ export function DonateForm({
   }
 
   function give() {
+    if (locked) return
     setError(null)
     warmStripeBrowser()
     if (!cents || !Number.isFinite(cents) || cents < MIN_CENTS) {
@@ -106,6 +109,7 @@ export function DonateForm({
               <button
                 key={amount}
                 type="button"
+                disabled={locked}
                 aria-pressed={active}
                 onClick={() => {
                   setSelected(amount)
@@ -134,7 +138,8 @@ export function DonateForm({
             type="number"
             inputMode="decimal"
             min={MIN_CENTS / 100}
-            step="1"
+            step="0.01"
+            disabled={locked}
             value={custom}
             onChange={(e) => {
               setCustom(e.target.value)
@@ -152,7 +157,7 @@ export function DonateForm({
           Add a note (optional)
         </label>
         {/* 280 is what the server keeps (lib/billing/space-donation-checkout.ts). */}
-        <Textarea id={`${idPrefix}-note`} rows={2} maxLength={280} value={note} onChange={(e) => setNote(e.target.value)} />
+        <Textarea id={`${idPrefix}-note`} rows={2} maxLength={280} disabled={locked} value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
 
       <Button
@@ -161,7 +166,7 @@ export function DonateForm({
         onPointerEnter={warmStripeBrowser}
         onFocus={warmStripeBrowser}
         onTouchStart={warmStripeBrowser}
-        disabled={pending}
+        disabled={locked}
         size="lg"
       >
         {pending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}

@@ -17,7 +17,7 @@ const faq = (): readonly FaqItem[] => [
   { q: 'Who can see it?', a: 'Anyone with the link. It gets its own page you can share, and it shows on the local events calendar.' },
   { q: 'Do I need a Space?', a: 'No. Your event is yours, with its own page. If you already run a Space, it goes on that Space’s calendar too.' },
   { q: 'Does it cost anything?', a: 'Posting an event is always free, and so is joining. You only need Business when you sell tickets, and the pricing page has the details.' },
-  { q: 'What happens when I finish?', a: 'You sign in with Google or your email and your event is posted. Then send the link to a few people who would come.' },
+  { q: 'What happens when I finish?', a: 'Sign in, review who will host and publish your event. Then send the link to a few people who would come.' },
   { q: 'Can I save it and post later?', a: 'Yes. Add your email on the second step and your draft is saved. We send you a link back to it, so you can post it from any device whenever you are ready. It stays private until you do.' },
 ]
 

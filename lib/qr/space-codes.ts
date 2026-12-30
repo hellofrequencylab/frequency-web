@@ -87,12 +87,10 @@ export function codeCapForPlan(plan: string | null | undefined): number {
  *  so the floor lifts the free rung only. */
 const CREW_CODE_FLOOR = CREW_SPACE_METER_FLOORS[QR_METER_KEY] ?? 0
 
-/** The code cap for THIS Space: its plan's number, lifted to Crew's floor when it is a free Space whose
- *  owner pays for Crew (any member while the beta exception holds). FAIL-CLOSED to the plan's number. */
-export async function spaceCodeCap(space: { plan?: string | null; ownerProfileId?: string | null }): Promise<number> {
-  const planCap = codeCapForPlan(space.plan)
-  if (planCap >= CREW_CODE_FLOOR || asSpacePlan(space.plan ?? null) !== 'free') return planCap
-  return (await profilePaysForCrew(space.ownerProfileId ?? null)) ? CREW_CODE_FLOOR : planCap
+/** Resolve the studio from the same effective allowance as single and batch creation.
+ *  A Space's projected plan alone cannot describe settled grants, inheritance or waived limits. */
+export async function spaceCodeCap(space: { id: string; ownerProfileId?: string | null }): Promise<number | null> {
+  return spaceCodeLimit(space.id, space.ownerProfileId)
 }
 
 /** The number the quota writer enforces for this Space, or null when nothing is enforced (the platform root
@@ -101,8 +99,10 @@ export async function spaceCodeCap(space: { plan?: string | null; ownerProfileId
 export async function spaceCodeLimit(spaceId: string, ownerProfileId: string | null | undefined): Promise<number | null> {
   const verdict = await spaceAllowanceVerdict(spaceId, QR_METER_KEY, 0, { alwaysOn: true })
   if (!verdict.enforced) return null
-  const crewLift = await spaceCodeCap({ plan: verdict.plan, ownerProfileId })
-  return Math.max(verdict.allowance ?? 0, crewLift)
+  const allowance = verdict.allowance ?? 0
+  const crewLift = verdict.plan === 'free' && allowance < CREW_CODE_FLOOR &&
+    await profilePaysForCrew(ownerProfileId ?? null)
+  return crewLift ? CREW_CODE_FLOOR : allowance
 }
 
 // ── Types ────────────────────────────────────────────────────────────────────────────────────────
@@ -120,6 +120,7 @@ export interface SpaceCode {
   scanCount: number
   /** Whether this code has a splash landing (the resolver renders it / redirects via its CTA). */
   hasSplash: boolean
+  splash: Splash | null
   createdAt: string
 }
 
@@ -184,6 +185,7 @@ function codesTable(): {
 /** Map a DB code row to the app's SpaceCode. A splash is "present" when it normalizes to a valid
  *  Splash (a malformed/cleared blob reads as no splash). */
 function mapCodeRow(r: CodeRow): SpaceCode {
+  const splash = normalizeSplash(r.splash)
   const dt = (['url', 'node', 'circle', 'event'] as const).includes(r.destination_type as DestinationType)
     ? (r.destination_type as DestinationType)
     : 'url'
@@ -195,7 +197,8 @@ function mapCodeRow(r: CodeRow): SpaceCode {
     targetUrl: r.target_url ?? null,
     active: r.active !== false,
     scanCount: typeof r.scan_count === 'number' ? r.scan_count : 0,
-    hasSplash: normalizeSplash(r.splash) !== null,
+    hasSplash: splash !== null,
+    splash,
     createdAt: r.created_at,
   }
 }
@@ -490,9 +493,12 @@ export async function retargetSpaceCode(id: string, target: string, version: str
   const url = typeof target === 'string' ? target.trim() : ''
   if (!validDestination(url) || !isValidTargetUrl(url)) return fail('Use a full web address or a link that starts with /.')
   if (pointsToCode(url, row.slug)) return fail('Choose a destination other than this code’s own link.')
+  // A team seat can be revoked between loading the code and saving the new destination.
+  const latest = await getCurrentTeamAccess(code.row.space_id, 'qr')
+  if (!latest?.canEditProfile || latest.actor !== code.actor) return fail('This code cannot be changed here.')
   const { data, error } = await db.from('qr_codes')
     .update({ target_url: url, updated_at: new Date().toISOString() })
-    .eq('id', id).eq('space_id', code.row.space_id).eq('target_url', version).eq('destination_type', 'url')
+    .eq('id', id).eq('space_id', code.row.space_id).eq('slug', row.slug).eq('target_url', version).eq('destination_type', 'url')
     .is('purpose', null).is('splash', null).is('template_id', null).is('campaign_id', null)
     .is('source_tag', null).is('switch_at', null).is('alt_target_url', null).is('page_path', null).is('partner_id', null)
     .select('id').maybeSingle()

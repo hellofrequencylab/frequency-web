@@ -1,3 +1,4 @@
+import { fundRequested } from '@/lib/spaces/give-intent'
 import { collectiveSpaceLink } from '@/lib/sites/shear-collective'
 import { publishedWebsiteSnapshot } from '@/lib/sites/editor/state'
 import { readWebsitePublished } from '@/lib/spaces/website'
@@ -70,6 +71,7 @@ export default async function SpaceActionPage({
   const query = await searchParams
   const serviceId = serviceParam(query.service)
   const startsAt = startsAtParam(query.at)
+  const give = fundRequested(query.give, serviceId)
   // THE WALKTHROUGH PAGE (LIVE-3027, owner 2026-12-02): every Book link to the walkthrough service, on the root
   // Space (the first founder links) or on hq, opens Daniel's /walkthrough page, with ?at and utm_* carried over.
   if (serviceId === CREATOR_CALL_SERVICE_ID) redirect(walkthroughRedirect(query))
@@ -84,7 +86,7 @@ export default async function SpaceActionPage({
   if (!space) notFound()
   // BOOK-036: only the plain Book door moves to the Collective calendar. A link that names one service
   // (`?service=<id>`, BOOK-013) still opens that service here, with any `?at` time it carried.
-  if (!serviceId && space.slug === 'shearkarma' && readWebsitePublished(space.preferences)) {
+  if (!give && !serviceId && space.slug === 'shearkarma' && readWebsitePublished(space.preferences)) {
     const href = collectiveSpaceLink(space.slug, publishedWebsiteSnapshot(space.preferences), 'practitioners')
     if (href) redirect(href)
   }
@@ -93,7 +95,7 @@ export default async function SpaceActionPage({
   return (
     <>
       <Suspense fallback={<ProfileBodySkeleton />}>
-        <EntityCta serviceId={serviceId} startsAt={startsAt} />
+        {give ? <EntityCta give /> : <EntityCta serviceId={serviceId} startsAt={startsAt} />}
       </Suspense>
       {/* The quiet mark that lets a customer find Frequency (LIVE-804). */}
       <p className="mt-8 text-center text-2xs text-muted">

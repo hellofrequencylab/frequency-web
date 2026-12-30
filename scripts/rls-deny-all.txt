@@ -360,3 +360,5 @@ fifth_seat_events
 # LIVE-4885 printed member cards: read and written only by lib/member-cards (staff queue + facts reader) through the service role.
 member_card_prints
 commerce_payment_accounts
+# LIVE-5085: QR destination snapshots are server-only. The switch transaction verifies current Space rights.
+space_qr_switches

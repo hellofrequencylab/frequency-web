@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5023",
+  "title": "Explain signed-in scan coverage in Insights",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/reach-outcomes.ts",
+    "ref": "Frequency Apps implementation handoff, 2026-12-29"
+  },
+  "detail": "Show the signed-in scan share with its denominator and handle absent or empty scan data.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "export function scanCoverage",
+    "paths": [
+      "lib/spaces/reach-outcomes.ts"
+    ],
+    "note": "Show the signed-in scan share with its denominator and handle absent or empty scan data."
+  },
+  "closed": "2026-12-29"
+}

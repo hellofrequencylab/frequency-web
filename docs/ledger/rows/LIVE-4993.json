@@ -1,0 +1,18 @@
+{
+  "id": "LIVE-4993",
+  "title": "Refund health-line card and PayPal orders from the Space's Orders tab, on the Space's own account",
+  "size": "S",
+  "status": "done",
+  "detail": "Split from LIVE-4986 (2026-12-30). The Orders tab Refund button sends a full refund from the Space's own gateway: NMI refund (void when not yet settled) or PayPal capture refund, guarded by a compare-and-set metadata.gateway_refund marker so two presses cannot send two refunds; then recordOffStripeRefund flips the order by id and runs the same unwind a Stripe refund runs (finance reversal, booking, Journey, stock, gift card). Bitcoin (OpenNode) is refused with a plain way to refund it in OpenNode. Partial refunds of off-Stripe orders are refused.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4993.mjs"
+  },
+  "lane": "live",
+  "priority": "P2",
+  "source": {
+    "file": "lib/commerce/checkout.ts",
+    "ref": "Owner 2026-12-29: sell health, holistic and nutraceutical products beside Stripe, with crypto; card pick 'Every Space's shop too'"
+  },
+  "wave": "W7"
+}

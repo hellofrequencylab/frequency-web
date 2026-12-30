@@ -4,15 +4,16 @@
   "lane": "live",
   "priority": "P2",
   "size": "M",
-  "status": "open",
+  "status": "done",
   "source": {
     "file": "lib/commerce/checkout.ts",
     "ref": "Owner 2026-12-29: sell health, holistic and nutraceutical products beside Stripe, with crypto; card pick 'Every Space's shop too'"
   },
-  "detail": "Phase 4 (plan https://claude.ai/artifact/4Zf6QAXbML9TQGG4ooLAKq). The health-line checkout offers Pay with Bitcoin (Lightning or on-chain) through the seller's OpenNode key; OpenNode settles to the seller in USD or BTC. The charge webhook (HMAC with the seller's key) marks the order paid once; expired or underpaid invoices cancel it. Crypto has no chargebacks; refunds are done by the seller in OpenNode and recorded here.",
+  "detail": "Phase 4 (plan https://claude.ai/artifact/4Zf6QAXbML9TQGG4ooLAKq). The health-line checkout offers Pay with Bitcoin (Lightning or on-chain) through the seller's OpenNode key; OpenNode settles to the seller in USD or BTC. The charge webhook (HMAC with the seller's key) marks the order paid once; expired or underpaid invoices cancel it. Crypto has no chargebacks; refunds are done by the seller in OpenNode and recorded here.\n\nBuilt: createCommerceCheckout routes a health-line cart (live + built gateways only) to /orders/pay/<id>; lib/commerce/health-pay.ts takes the address and creates/resumes the OpenNode charge on the Space's own key (provider_txn_id, guarded swap); app/api/webhooks/opennode verifies order<->charge, hashed_order HMAC and an OpenNode re-read before lib/commerce/health-settle.ts settles (finance, stock, receipts; idempotent) or cancels on expired/failed. Scope: signed-in buyer, one Space, physical/digital, no gift card. Tests: route.test.ts (6), opennode.test.ts.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/LIVE-4985.mjs"
   },
-  "wave": "W7"
+  "wave": "W7",
+  "closed": "2026-12-29"
 }

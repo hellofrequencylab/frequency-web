@@ -8,6 +8,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 // lib/astrology/chart.ts, which only the save action imports (ADR-1138).
 import { parseStoredChart, type NatalChart } from '@/lib/astrology/chart-data'
 import { parseBirthSky, type BirthSky } from '@/lib/astrology/sky-data'
+import { currentSky } from '@/lib/onesky/current-sky'
 import { chartChip, chipLine, type StableUnderWindow, type TimeConfidence } from '@/lib/astrology/chart-chip'
 
 export interface BirthData {
@@ -130,5 +131,5 @@ export async function getMatchPrefsFor(profileIds: string[]): Promise<Map<string
 export async function profileChartChip(profileId: string): Promise<string | null> {
   const p = await getMyMatchPrefs(profileId)
   if (!p.astrologyOptIn || !p.chartPublic) return null
-  return chipLine(chartChip(p.birthSky, p.birthData))
+  return chipLine(chartChip(currentSky(p.birthData, p.birthSky), p.birthData))
 }

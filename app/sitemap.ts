@@ -308,6 +308,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(SITE_DESIGN === "frequency"
       ? ([
           { url: `${SITE_URL}/launch-your-business`, changeFrequency: "monthly", priority: 0.7 },
+          { url: `${SITE_URL}/tools`, changeFrequency: "monthly", priority: 0.7 },
+          { url: `${SITE_URL}/tools/mindmap`, changeFrequency: "monthly", priority: 0.7 },
+          { url: `${SITE_URL}/tools/qr`, changeFrequency: "monthly", priority: 0.7 },
           { url: `${SITE_URL}/free-spotlight`, changeFrequency: "monthly", priority: 0.7 },
           { url: `${SITE_URL}/create-a-space`, changeFrequency: "monthly", priority: 0.7 },
           { url: `${SITE_URL}/launch-your-website`, changeFrequency: "monthly", priority: 0.7 },

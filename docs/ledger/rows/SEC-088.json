@@ -1,0 +1,15 @@
+{
+  "id": "SEC-088",
+  "title": "The photo, pay and finish redirects only ever send people to our site, our Storage or a chosen gateway",
+  "status": "done",
+  "priority": "P2",
+  "lane": "hygiene",
+  "size": "S",
+  "detail": "Aikido code scan (2026-12-30): 1597246490 and 1597246488 (open redirect and path traversal in app/api/post-photo), 1597246484 (open redirect in the health-line pay action), 1597246493 (open redirect in /finish/<feature>). None was reachable with a stranger's input today (the photo route signs a bucket path, the pay URL is built server-side, the finish page comes from the feature registry), but each redirect trusted its value. Now: post photo path parts must be plain names ([A-Za-z0-9._-], allow-list), and the route redirects only when the signed URL is on the project's own Storage origin under the posts bucket, else 404; the pay action redirects only to our own origin or a listed gateway host (checkout.opennode.com), else an error; the finish route passes the registry href through safeNextPath. Guards tested in lib/feed/post-photo-path.test.ts and lib/commerce/pay-redirect.test.ts. Daniel's card 2026-12-30 'Fix everything I can, even the noise'.\n\nRedirects check their destination instead of trusting it.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-088.mjs"
+  },
+  "closed": "2026-12-30",
+  "wave": "W7"
+}

@@ -11,12 +11,17 @@ import { htmlToText } from '@/lib/ai/web'
 /** Max characters kept, matching the parser's body cap. */
 const MAX_BODY_CHARS = 20_000
 
-// Where a client's quoted history starts inside an html body. String-level, no DOM.
+// Where a client's quoted history starts inside an html body. String-level, no DOM. Every run inside a
+// tag is bounded and stops at the next < (SEC-085): an open-ended [^>]* before class= let a crafted body of many unclosed <div
+// tags cost quadratic time, and the html comes from anyone who can email us.
+const MAX_ATTRS = 2_000
 const HTML_QUOTE_START: RegExp[] = [
-  /<div[^>]*class="[^"]*\bgmail_quote(?:_container)?\b[^"]*"[^>]*>/i,
+  new RegExp(`<div[^<>]{0,${MAX_ATTRS}}?class="[^"<>]{0,${MAX_ATTRS}}?\\bgmail_quote(?:_container)?\\b`, 'i'),
   /<blockquote[\s>]/i,
-  /<div[^>]*id="(?:divRplyFwdMsg|appendonsend)"[^>]*>/i,
+  new RegExp(`<div[^<>]{0,${MAX_ATTRS}}?id="(?:divRplyFwdMsg|appendonsend)"`, 'i'),
 ]
+/** Quote markers are looked for in this much of the body; a quote starting later is kept as text. */
+const QUOTE_SCAN_CHARS = 200_000
 
 /** True when a string is markup rather than prose: a whole document, or a body built of tags. */
 export function looksLikeHtml(s: string): boolean {
@@ -33,8 +38,9 @@ export function looksLikeHtml(s: string): boolean {
  */
 export function inboundHtmlToText(html: string): string {
   let cut = html.length
+  const scan = html.slice(0, QUOTE_SCAN_CHARS)
   for (const re of HTML_QUOTE_START) {
-    const m = html.match(re)
+    const m = scan.match(re)
     if (m && m.index !== undefined && m.index < cut) cut = m.index
   }
   const head = cut < html.length ? htmlToText(html.slice(0, cut), MAX_BODY_CHARS) : ''

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { recoverCard } from './recovery'
 import { FocusTemplate } from '@/components/templates'
 import { ProfileQrCard } from '@/components/settings/profile-qr-card'
 import { MyCardSection } from '@/components/member-cards/my-card-section'
@@ -17,9 +17,9 @@ export const metadata = { title: 'Membership Card', robots: { index: false, foll
 export default async function MembershipCardPage() {
   const profileId = await requireProfileId()
   const supabase = await createClient()
-  const { data: me } = await supabase.from('profiles').select('handle, display_name, avatar_url')
+  const { data: me, error } = await supabase.from('profiles').select('handle, display_name, avatar_url')
     .eq('id', profileId).maybeSingle()
-  if (!me?.handle) notFound()
+  if (error || !me?.handle?.trim()) return recoverCard(profileId, '/apps/membership-card', !!me && !error)
   const codes = await ensureMemberCodes(profileId, me.handle)
   const connect = codes.find(code => code.purpose === 'connect')
   const link = connect ? shortLinkUrl(connect.slug) : ''

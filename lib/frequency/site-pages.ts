@@ -116,6 +116,9 @@ export const SITE_PAGES: Record<string, SitePageState> = {
   // The builders and the walkthrough booking: the page is the action (SCAN-1622).
   [ROUTES.createSpace]: ACTION_PAGE,
   [ROUTES.launchBusiness]: ACTION_PAGE,
+  '/tools': ACTION_PAGE,
+  '/tools/mindmap': ACTION_PAGE,
+  '/tools/qr': ACTION_PAGE,
   '/free-spotlight': ACTION_PAGE,
   '/launch-your-website': ACTION_PAGE,
   '/post-your-event': ACTION_PAGE,

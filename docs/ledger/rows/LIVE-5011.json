@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5011",
+  "title": "Retry digital order handover before completing the receipt step",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/commerce/digital-delivery.ts",
+    "ref": "Frequency Apps Phase 3 local review, December 29"
+  },
+  "detail": "Do not finalize receipts on failed digital delivery. Reuse issued codes on retry and prevent write-through after a refund.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5011.mjs",
+    "note": "Simulate failed delivery and a retry after settlement, then race a refunded order against gift redemption. Also run the full test suite with node node_modules/vitest/vitest.mjs run --maxWorkers=1 lib/commerce/checkout.test.ts lib/commerce/digital-delivery.test.ts."
+  },
+  "closed": "2026-12-29"
+}

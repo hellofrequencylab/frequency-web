@@ -44,17 +44,20 @@ interface OrderRow {
   status: string
 }
 
-async function readOrder(client: SupabaseClient, orderId: string): Promise<{ order: OrderRow; items: ItemRow[] } | null> {
-  const { data: order } = await client
+async function readOrder(client: SupabaseClient, orderId: string, strict = false): Promise<{ order: OrderRow; items: ItemRow[] } | null> {
+  const { data: order, error: orderError } = await client
     .from('commerce_orders')
     .select('id, currency, metadata, fulfillment_status, status')
     .eq('id', orderId)
     .maybeSingle()
-  if (!order) return null
-  const { data: items } = await client
+  if (strict && orderError) throw new Error(`[commerce] delivery order read failed: ${orderError.message}`)
+  if (orderError || !order) return null
+  const { data: items, error: itemsError } = await client
     .from('commerce_order_items')
     .select('id, title, qty, unit_cents, commerce_products(product_kind, metadata)')
     .eq('order_id', orderId)
+  if (strict && itemsError) throw new Error(`[commerce] delivery items read failed: ${itemsError.message}`)
+  if (itemsError) return null
   return { order: order as OrderRow, items: ((items ?? []) as unknown as ItemRow[]) }
 }
 
@@ -94,10 +97,10 @@ export function orderIsAllDigital(items: ItemRow[]): boolean {
 
 /**
  * Issue codes and mark delivered, then return what the buyer gets. Safe to run more than once.
- * Throws only on a failed write, so the settle step that calls it can retry.
+ * Failed reads and writes leave the settlement step open for a retry.
  */
 export async function deliverDigitalOrder(client: SupabaseClient, orderId: string, now: Date = new Date()): Promise<OrderDelivery[]> {
-  const read = await readOrder(client, orderId)
+  const read = await readOrder(client, orderId, true)
   if (!read) return []
   const { order, items } = read
   if (order.status !== 'paid' && order.status !== 'fulfilled') return []
@@ -115,22 +118,28 @@ export async function deliverDigitalOrder(client: SupabaseClient, orderId: strin
     // Merge over the row's own metadata (refund records, split shares and checkout markers live
     // beside it). Two settles cannot race here: the caller holds the order's settlement lease
     // (claim_commerce_settlement), and planGiftCards keeps every code already stored.
-    const { data, error } = await client
+    let issue = client
       .from('commerce_orders')
       .update({ metadata: { ...(order.metadata ?? {}), giftCards: cards } })
       .eq('id', orderId)
-      .select('metadata')
+      .in('status', ['paid', 'fulfilled'])
+    // Refund and redemption writes are independent of the settlement lease.
+    issue = order.metadata == null ? issue.is('metadata', null) : issue.eq('metadata', JSON.stringify(order.metadata))
+    const { data, error } = await issue.select('metadata')
     if (error) throw new Error(`[commerce] gift card issue failed: ${error.message}`)
     if (!data?.length) throw new Error('[commerce] gift card issue wrote nothing; retry')
   }
 
   if (orderIsAllDigital(items) && (order.fulfillment_status === 'none' || order.fulfillment_status === 'pending')) {
-    const { error } = await client
+    const { data, error } = await client
       .from('commerce_orders')
       .update({ fulfillment_status: 'delivered' })
       .eq('id', orderId)
+      .in('status', ['paid', 'fulfilled'])
       .in('fulfillment_status', ['none', 'pending'])
-    if (error) console.error('[commerce] could not mark a digital order delivered', { orderId, error: error.message })
+      .select('id')
+    if (error) throw new Error(`[commerce] delivery write failed: ${error.message}`)
+    if (!data?.length) throw new Error('[commerce] order changed during delivery; retry')
   }
 
   // Downloads in our Storage go out as links that expire (SCAN-1495), signed here and never stored.
@@ -219,6 +228,8 @@ export async function redeemSpaceGiftCard(
     .from('commerce_orders')
     .update({ metadata: { ...(order.metadata ?? {}), giftCards: cards.map((c) => (c.code === card.code ? next.card : c)) } })
     .eq('id', order.id)
+    .in('status', ['paid', 'fulfilled'])
+    .eq('metadata', JSON.stringify(order.metadata))
     .contains('metadata', { giftCards: [{ code: card.code, balanceCents: card.balanceCents }] })
     .select('id')
   if (error) {

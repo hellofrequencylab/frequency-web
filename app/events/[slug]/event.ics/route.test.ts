@@ -70,3 +70,31 @@ describe('the calendar file follows the event', () => {
     expect(await download()).toBe('Event not found')
   })
 })
+
+it('excludes non-public occurrences and preserves local time across the spring clock change', async () => {
+  vi.useFakeTimers({ now: new Date('2027-03-01T00:00:00Z'), toFake: ['Date'] })
+  try {
+    const anchor = fx.tables.events[0]
+    Object.assign(anchor, { starts_at: '2027-03-07T19:00:00Z', ends_at: null, recurrence_type: 'weekly', recurrence_until: '2027-04-12T00:00:00Z' })
+    const date = (day: string, extra: Record<string, string> = {}) => ({
+      ...anchor, id: day, slug: day, starts_at: day + 'T19:00:00Z', recurrence_type: 'none', recurrence_until: null, parent_event_id: 'event-1', ...extra,
+    })
+    fx.tables.events.push(date('2027-03-14'), date('2027-03-21', { status: 'draft' }),
+      date('2027-03-28', { visibility: 'circle_only' }), date('2027-04-04', { visibility: 'unlisted' }),
+      date('2027-04-05', { title: 'Secret meeting', visibility: 'unlisted', location: 'A private home' }))
+    const file = await download()
+    expect(file).toContain('DTSTART;TZID=America/Los_Angeles:20270307T190000')
+    expect(file).not.toContain('Secret meeting')
+    expect(file).not.toContain('A private home')
+    const dates = file.match(/^EXDATE.*$/gm) ?? []
+    expect(dates).toEqual(['20270321', '20270328', '20270404', '20270411'].map(day => expect.stringContaining(day + 'T190000')))
+  } finally { vi.useRealTimers() }
+})
+
+it('masks the event if its publication state is unavailable', async () => {
+  Object.assign(fx.tables.events[0], { status: null, location: 'Private address', description: 'Private description' })
+  const file = await download()
+  expect(file).toContain('SUMMARY:Private event')
+  expect(file).not.toContain('Private address')
+  expect(file).not.toContain('Sample Studio night')
+})

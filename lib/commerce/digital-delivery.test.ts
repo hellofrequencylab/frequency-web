@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deliveriesFor, lookupSpaceGiftCard, orderIsAllDigital, redeemSpaceGiftCard } from './digital-delivery'
+import { deliverDigitalOrder, deliveriesFor, lookupSpaceGiftCard, orderIsAllDigital, redeemSpaceGiftCard } from './digital-delivery'
 import type { GiftCardRecord } from './gift-cards'
 
 const NOW = '2026-12-02T00:00:00.000Z'
@@ -79,6 +79,55 @@ function fakeClient(reply: (call: { table: string; op: string; filters: unknown[
 describe('gift card desk (SCAN-1464)', () => {
   const stored = { code: 'GIFT-AAAA-BBBB-CCCC', itemId: 'i1', unit: 0, initialCents: 2000, balanceCents: 2000, currency: 'usd', issuedAt: NOW, redemptions: [] }
   const order = { id: 'o1', status: 'paid', metadata: { refunds: [], giftCards: [stored] }, guest_email: 'b@x.com', buyer_profile_id: null }
+
+  it('keeps a failed item read distinct from an order with no downloads', async () => {
+    const { client, calls } = fakeClient(c => c.table === 'commerce_order_items'
+      ? { error: { message: 'items offline' } }
+      : { data: order })
+    await expect(deliverDigitalOrder(client, order.id)).rejects.toThrow('items offline')
+    expect(calls.filter(c => c.op === 'update')).toHaveLength(0)
+  })
+
+  it('does not issue codes over a newer refund or overwrite a concurrent metadata change', async () => {
+    const before = { refunds: [], settlement: 'first' }
+    const { client, calls } = fakeClient(c => {
+      if (c.table === 'commerce_order_items') return { data: [item('i1', 'digital', { mode: 'gift_card' })] }
+      if (c.op !== 'update') return { data: { ...order, metadata: before, fulfillment_status: 'pending' } }
+      return { data: [] }
+    })
+    await expect(deliverDigitalOrder(client, order.id)).rejects.toThrow('gift card issue wrote nothing')
+    const writes = calls.filter(c => c.op === 'update')
+    expect(writes).toHaveLength(1)
+    expect(writes[0].filters).toContainEqual(['in', 'status', ['paid', 'fulfilled']])
+    expect(writes[0].filters).toContainEqual(['eq', 'metadata', JSON.stringify(before)])
+  })
+
+  it('refuses redemption when a refund lands after the initial balance read', async () => {
+    const { client } = fakeClient(c => {
+      if (c.op !== 'update') return { data: [order] }
+      const guarded = c.filters.some(([op, key, statuses]) =>
+        op === 'in' && key === 'status' && Array.isArray(statuses) && !statuses.includes('refunded'))
+      return { data: guarded ? [] : [{ id: order.id }] }
+    })
+    expect(await redeemSpaceGiftCard(client, { spaceId: 's1', code: stored.code, cents: 500, by: 'p1' })).toMatchObject({ ok: false })
+  })
+
+  it('keeps a fulfillment failure retryable and reuses the gift code issued before the failure', async () => {
+    let attempts = 0
+    const { client, calls } = fakeClient(c => {
+      if (c.table === 'commerce_order_items') return { data: [item('i1', 'digital', { mode: 'gift_card' })] }
+      if (c.op !== 'update') return { data: { ...order, fulfillment_status: 'pending' } }
+      return ++attempts === 1 ? { error: { message: 'fulfillment offline' } } : { data: [{ id: 'o1' }] }
+    })
+    await expect(deliverDigitalOrder(client, order.id)).rejects.toThrow('fulfillment offline')
+    expect(await deliverDigitalOrder(client, order.id)).toMatchObject([{ codes: [{ code: stored.code }] }])
+    const writes = calls.filter(c => c.op === 'update')
+    expect(writes).toHaveLength(2)
+    for (const write of writes) {
+      expect(write.payload).toEqual({ fulfillment_status: 'delivered' })
+      expect(write.filters).toContainEqual(['in', 'status', ['paid', 'fulfilled']])
+    }
+  })
 
   it('takes value off a code, keeps the rest of the metadata, and guards on the balance it read', async () => {
     const { client, calls } = fakeClient((c) => (c.op === 'update' ? { data: [{ id: 'o1' }], error: null } : { data: [order], error: null }))
