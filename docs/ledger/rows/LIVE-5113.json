@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-5113",
+  "title": "Send three short follow-ups after someone emails themselves a starter plan, switched off until the owner turns them on",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/starter-plans/followups-io.ts",
+    "ref": "Owner card 2026-12-30: Build them, off until Jan 5"
+  },
+  "detail": "Emailing a plan enrolls the new lead in the Frequency root Space sequence \"Starter plan follow-ups\" (day 2, 5 and 10, from Daniel Tyack, personal mode). The sequence was created switched off in production on 2026-12-30, so nobody is enrolled until the owner reads the words and switches it on in Automations. New drip merge fields {{plan_name}}, {{plan_link}}, {{plan_left}} and {{plan_tip}} carry the plan; the drip runner owns suppression and unsubscribe.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5113.mjs",
+    "note": "Unit tests: lib/spaces/drip-merge.test.ts. Production: space_drip_sequences row e6b53dfd-88c2-4180-80da-1def90384931, enabled false, 3 steps."
+  },
+  "closed": "2026-12-30",
+  "wave": "W7"
+}
