@@ -9,10 +9,12 @@ export const metadata = {
   alternates: { canonical: '/tools/mindmap' },
 }
 
-export default async function PublicMapPage() {
-  const viewer = await getCachedViewerProfile()
+export default async function PublicMapPage(props: { searchParams?: Promise<{ start?: string | string[] }> } = {}) {
+  const [viewer, query] = await Promise.all([getCachedViewerProfile(), props.searchParams])
+  const start = query?.start
   return (
     <GuestStudio
+      start={start === 'notes' ? 'notes' : 'questions'}
       features={<StudioFeatures id="maps" />}
       owner={
         viewer

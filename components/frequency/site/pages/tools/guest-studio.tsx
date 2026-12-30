@@ -94,7 +94,13 @@ function BranchPreview({ text }: { text: string }) {
   )
 }
 
-export function GuestStudio({ owner, features }: { owner: Owner | null; features?: ReactNode }) {
+export function GuestStudio({ owner, features, start = 'questions' }: {
+  owner: Owner | null
+  features?: ReactNode
+  /** Which door is open on arrival. /tools/mindmap?start=notes opens Paste notes, server-rendered, so an early paste
+   *  is read (early-input.test.tsx). */
+  start?: 'questions' | 'notes'
+}) {
   const [draft, set] = useState<State | null>(null)
   const [past, remember] = useState<State[]>([])
   const [text, preview] = useState('')
@@ -110,7 +116,7 @@ export function GuestStudio({ owner, features }: { owner: Owner | null; features
   const [confirm, ask] = useState<'device' | 'discard' | 'account' | null>(null)
   const [version, track] = useState<string | null>(null)
   // Questions first: they make the styled map. Notes make a plain outline map.
-  const [door, open] = useState<'questions' | 'notes'>('questions')
+  const [door, open] = useState<'questions' | 'notes'>(start)
   // Set while a finished guided map is being answered again.
   const [redo, answer] = useState<Answers | null>(null)
   const label = useRef<HTMLInputElement>(null)
