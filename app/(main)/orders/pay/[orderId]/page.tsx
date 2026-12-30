@@ -13,7 +13,9 @@ import { HealthPayForm } from './pay-form'
 // sends the buyer here: one page that lists what they are buying, takes the shipping address when it
 // ships, and pays on the Space's OWN gateway: Bitcoin on OpenNode's hosted page, or card in NMI's
 // Collect.js fields right here (LIVE-4984). Bitcoin settles from app/api/webhooks/opennode; a card settles
-// as soon as NMI approves the sale, with app/api/webhooks/nmi as the backstop.
+// as soon as NMI approves the sale, with app/api/webhooks/nmi as the backstop. An ordinary order the buyer
+// chose to pay with PayPal or Venmo (LIVE-4992) shows PayPal's own buttons instead, on the Space's own
+// PayPal account, settled on capture with app/api/webhooks/paypal as the backstop.
 //
 // Focus shell: a single task. Buyer only; anyone else gets a 404, so an order id leaks nothing.
 
@@ -44,7 +46,7 @@ export default async function HealthPayPage({
           {paid
             ? 'Your receipt is in your email and your order is in Orders.'
             : justPaid
-              ? 'Your payment is confirming. Bitcoin takes a few minutes. Your receipt arrives by email as soon as it is done, and the order shows in Orders.'
+              ? 'Your payment is confirming. Bitcoin, and some PayPal payments, take a few minutes. Your receipt arrives by email as soon as it is done, and the order shows in Orders.'
               : 'It is no longer waiting for payment. Add the items to your cart again to start a new order.'}
         </p>
         <Link href="/orders" className={`mt-4 inline-block ${buttonClasses('secondary', 'sm')}`}>
@@ -79,6 +81,8 @@ export default async function HealthPayPage({
           needsShipping={order.needsShipping}
           providers={order.providers}
           card={order.nmiTokenizationKey ? { src: COLLECTJS_SRC, tokenizationKey: order.nmiTokenizationKey } : null}
+          paypal={order.paypal}
+          currency={order.currency}
         />
       )}
     </FocusTemplate>

@@ -9,7 +9,9 @@ import { envFlag, envStringOrNull } from '@/lib/env/string'
 // Calls, all under Frequency's partner app credentials (PAYPAL_CLIENT_ID / PAYPAL_CLIENT_SECRET):
 //   createSellerReferral   POST /v2/customer/partner-referrals                  the onboarding link
 //   readSellerStatus       GET  /v1/customer/partners/<partner>/merchant-integrations/<merchant>
-// Checkout (orders, capture, the webhook check) lands with LIVE-4992.
+//   createPayPalOrder      POST /v2/checkout/orders            (acting for the seller: auth assertion)
+//   capturePayPalOrder     POST /v2/checkout/orders/<id>/capture
+//   verifyPayPalSignature  POST /v1/notifications/verify-webhook-signature   PayPal's own check
 // https://developer.paypal.com/docs/multiparty/seller-onboarding/before-payment/ and
 // https://developer.paypal.com/docs/multiparty/checkout/immediate-capture
 //
@@ -41,6 +43,12 @@ export function paypalReady(): boolean {
   return envFlag('PAYPAL_PAYMENTS_ENABLED') && partnerConfig() !== null
 }
 
+/** What the browser SDK needs: the public client id and the partner attribution (BN) code. Neither is a secret. */
+export function paypalBrowserConfig(): { clientId: string; bnCode: string } | null {
+  const cfg = paypalReady() ? partnerConfig() : null
+  return cfg ? { clientId: cfg.clientId, bnCode: cfg.bnCode } : null
+}
+
 async function accessToken(cfg: PartnerConfig): Promise<string | null> {
   try {
     const res = await fetch(`${cfg.api}/v1/oauth2/token`, {
@@ -66,7 +74,11 @@ function authAssertion(clientId: string, sellerMerchantId: string): string {
   return `${b64({ alg: 'none' })}.${b64({ iss: clientId, payer_id: sellerMerchantId })}.`
 }
 
-async function call(path: string, init: { method: 'GET' | 'POST'; body?: unknown; seller?: string; requestId?: string }): Promise<unknown | null> {
+/** One partner call. Null when PayPal could not be reached or answered 5xx (the outcome is unknown). */
+async function request(
+  path: string,
+  init: { method: 'GET' | 'POST'; body?: unknown; seller?: string; requestId?: string },
+): Promise<{ status: number; json: unknown } | null> {
   const cfg = partnerConfig()
   if (!cfg) return null
   const token = await accessToken(cfg)
@@ -84,11 +96,16 @@ async function call(path: string, init: { method: 'GET' | 'POST'; body?: unknown
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
-    if (!res.ok) return null
-    return await res.json()
+    if (res.status >= 500) return null
+    return { status: res.status, json: await res.json().catch(() => null) }
   } catch {
     return null
   }
+}
+
+async function call(path: string, init: { method: 'GET' | 'POST'; body?: unknown; seller?: string; requestId?: string }): Promise<unknown | null> {
+  const out = await request(path, init)
+  return out && out.status >= 200 && out.status < 300 ? out.json : null
 }
 
 /** The single-use onboarding link for a Space. tracking_id = the Space id, so the return can be matched. */
@@ -136,4 +153,103 @@ export async function readSellerStatus(merchantId: string): Promise<SellerStatus
     ready: out.payments_receivable === true && out.primary_email_confirmed === true,
     email: typeof out.primary_email === 'string' ? out.primary_email : null,
   }
+}
+
+function money(cents: number, currency: string) {
+  return { currency_code: currency.toUpperCase(), value: (cents / 100).toFixed(2) }
+}
+
+/** An order on the seller's account, paid by PayPal or Venmo. Returns PayPal's order id. */
+export async function createPayPalOrder(sellerMerchantId: string, input: {
+  orderId: string
+  amountCents: number
+  currency: string
+  description: string
+}): Promise<string | null> {
+  const body = {
+    intent: 'CAPTURE',
+    // The pay page takes the address itself, and the buyer pays at once (no review step back here).
+    application_context: { shipping_preference: 'NO_SHIPPING', user_action: 'PAY_NOW' },
+    purchase_units: [
+      {
+        reference_id: input.orderId,
+        custom_id: input.orderId,
+        description: input.description.slice(0, 127),
+        amount: money(input.amountCents, input.currency),
+        payee: { merchant_id: sellerMerchantId },
+      },
+    ],
+  }
+  const out = (await call('/v2/checkout/orders', { method: 'POST', body, seller: sellerMerchantId, requestId: `create-${input.orderId}` })) as { id?: unknown } | null
+  return typeof out?.id === 'string' && /^[A-Z0-9]{8,40}$/.test(out.id) ? out.id : null
+}
+
+interface PayPalCapture {
+  status: string
+  captureId: string | null
+  orderId: string | null
+  amountCents: number | null
+  currency: string | null
+}
+
+function parseCapture(raw: unknown): PayPalCapture | null {
+  const o = raw as { status?: unknown; purchase_units?: { custom_id?: unknown; payments?: { captures?: { id?: unknown; status?: unknown; amount?: { value?: unknown; currency_code?: unknown } }[] } }[] } | null
+  if (!o || typeof o.status !== 'string') return null
+  const unit = o.purchase_units?.[0]
+  const cap = unit?.payments?.captures?.[0]
+  const value = typeof cap?.amount?.value === 'string' ? Math.round(Number(cap.amount.value) * 100) : null
+  return {
+    status: typeof cap?.status === 'string' ? cap.status : o.status,
+    captureId: typeof cap?.id === 'string' ? cap.id : null,
+    orderId: typeof unit?.custom_id === 'string' ? unit.custom_id : null,
+    amountCents: Number.isFinite(value) ? value : null,
+    currency: typeof cap?.amount?.currency_code === 'string' ? cap.amount.currency_code.toLowerCase() : null,
+  }
+}
+
+/**
+ * Capture an approved PayPal order on the seller's account. Idempotent on PayPal's side (PayPal-Request-Id).
+ * 'declined' = PayPal refused it (4xx): nothing was taken. 'unknown' = no answer: the money may have moved,
+ * so the caller never retries blindly; the webhook settles a capture that did go through.
+ */
+export async function capturePayPalOrder(
+  sellerMerchantId: string,
+  paypalOrderId: string,
+): Promise<{ kind: 'captured'; capture: PayPalCapture } | { kind: 'declined' } | { kind: 'unknown' }> {
+  if (!/^[A-Z0-9]{8,40}$/.test(paypalOrderId)) return { kind: 'declined' }
+  const out = await request(`/v2/checkout/orders/${paypalOrderId}/capture`, { method: 'POST', body: {}, seller: sellerMerchantId, requestId: `capture-${paypalOrderId}` })
+  if (!out) return { kind: 'unknown' }
+  if (out.status >= 400) return { kind: 'declined' }
+  const capture = parseCapture(out.json)
+  return capture ? { kind: 'captured', capture } : { kind: 'unknown' }
+}
+
+/** A PAYMENT.CAPTURE.COMPLETED event's capture: our order id, PayPal's order id, the amount. Null otherwise. */
+export function readCaptureEvent(event: unknown): { orderId: string; paypalOrderId: string; amountCents: number; currency: string } | null {
+  const e = event as { event_type?: unknown; resource?: { status?: unknown; custom_id?: unknown; amount?: { value?: unknown; currency_code?: unknown }; supplementary_data?: { related_ids?: { order_id?: unknown } } } } | null
+  if (e?.event_type !== 'PAYMENT.CAPTURE.COMPLETED' || e.resource?.status !== 'COMPLETED') return null
+  const r = e.resource
+  const cents = typeof r.amount?.value === 'string' ? Math.round(Number(r.amount.value) * 100) : NaN
+  const paypalOrderId = r.supplementary_data?.related_ids?.order_id
+  if (typeof r.custom_id !== 'string' || typeof paypalOrderId !== 'string' || !Number.isFinite(cents) || typeof r.amount?.currency_code !== 'string') return null
+  return { orderId: r.custom_id, paypalOrderId, amountCents: cents, currency: r.amount.currency_code.toLowerCase() }
+}
+
+/** PayPal verifies its own webhook signature; we pass the headers through and trust only SUCCESS. */
+export async function verifyPayPalSignature(headers: Headers, event: unknown): Promise<boolean> {
+  const webhookId = envStringOrNull('PAYPAL_WEBHOOK_ID')
+  if (!webhookId) return false
+  const h = (k: string) => headers.get(k) ?? ''
+  const body = {
+    auth_algo: h('paypal-auth-algo'),
+    cert_url: h('paypal-cert-url'),
+    transmission_id: h('paypal-transmission-id'),
+    transmission_sig: h('paypal-transmission-sig'),
+    transmission_time: h('paypal-transmission-time'),
+    webhook_id: webhookId,
+    webhook_event: event,
+  }
+  if (!body.transmission_id || !body.transmission_sig) return false
+  const out = (await call('/v1/notifications/verify-webhook-signature', { method: 'POST', body })) as { verification_status?: unknown } | null
+  return out?.verification_status === 'SUCCESS'
 }

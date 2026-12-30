@@ -117,3 +117,13 @@ describe('CSP — NMI Collect.js, the health-line card fields (LIVE-4984)', () =
     expect(sources('frame-src').some((s) => s.includes('*.nmi.com'))).toBe(false)
   })
 })
+
+describe('CSP — the PayPal JS SDK, the PayPal and Venmo buttons (LIVE-4992)', () => {
+  it('loads the SDK, mounts its button and checkout frames and lets it call PayPal and Venmo', () => {
+    for (const host of ['https://*.paypal.com', 'https://*.paypalobjects.com', 'https://*.venmo.com']) {
+      expect(sources('script-src')).toContain(host)
+      expect(sources('frame-src')).toContain(host)
+      expect(sources('connect-src')).toContain(host)
+    }
+  })
+})
