@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5042",
+  "title": "Recover a project handoff when the connection drops",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/calendar/plan-owner-field.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "A dropped connection should restore the previous owner and allow retry in place. After a successful first assignment the empty choice should disappear.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "tellConnectionLost",
+    "paths": [
+      "app/(main)/spaces/[slug]/settings/calendar/plan-owner-field.tsx"
+    ],
+    "note": "plan-owner-field.recovery.test.tsx covers offline, declined and successful owner changes in a mounted drawer field."
+  },
+  "closed": "2026-12-29"
+}
