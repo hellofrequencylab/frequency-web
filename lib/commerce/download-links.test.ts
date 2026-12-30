@@ -101,6 +101,9 @@ describe('soldObjectHome (SCAN-1658)', () => {
     expect(soldObjectHome({ bucket: 'library-files', path: 'a.pdf' })).toEqual({ bucket: 'library-files', path: 'a.pdf', copy: false })
     expect(soldObjectHome({ bucket: 'site-media', path: 'pack.zip' })).toBeNull()
   })
+  it('signs a feed photo in place now that the posts bucket is private (SCAN-1705)', () => {
+    expect(soldObjectHome({ bucket: 'posts', path: 'u/p.jpg' })).toEqual({ bucket: 'posts', path: 'u/p.jpg', copy: false })
+  })
 })
 
 describe('signDownloadDeliveries + hasExpiringDownload (SCAN-1495)', () => {

@@ -1,0 +1,20 @@
+{
+  "id": "SCAN-1705",
+  "title": "Sold downloads stop treating the private feed photo bucket as public",
+  "lane": "live",
+  "priority": "P3",
+  "size": "XS",
+  "status": "done",
+  "source": {
+    "file": "lib/commerce/download-links.ts",
+    "ref": "Backwards validation of PRs #6790-#6987, December 30"
+  },
+  "detail": "SEC-083 (#6966) made the posts bucket private in production, but PUBLIC_BUCKETS in lib/commerce/download-links.ts still listed it, so a file sold from it would be copied to a second private bucket for no reason. The list now mirrors storage.buckets.public in production (avatars, event-media, library-media, page-media, site-media).",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SCAN-1705.mjs",
+    "note": "posts is not in PUBLIC_BUCKETS while the SEC-083 migration makes it private"
+  },
+  "closed": "2026-12-30",
+  "wave": "W7"
+}
