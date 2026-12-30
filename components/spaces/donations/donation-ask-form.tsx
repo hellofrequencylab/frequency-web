@@ -69,7 +69,9 @@ export function DonationAskForm({
     }
 
     startSave(async () => {
-      const result = await setDonationAsk(spaceId, ask)
+      const result = await setDonationAsk(spaceId, ask).catch(() => ({
+        error: 'We could not confirm the save. Try again.',
+      }))
       if (isError(result)) {
         setError(result.error)
         return
@@ -89,6 +91,7 @@ export function DonationAskForm({
     >
       <div className="space-y-4 rounded-card border border-border bg-surface p-5 lift-1">
         <PriceModeEditor
+          disabled={pending}
           value={offering}
           onChange={(next) => {
             setOffering(next)
@@ -111,6 +114,7 @@ export function DonationAskForm({
         />
 
         <Checkbox
+          disabled={pending}
           checked={isActive}
           onChange={(e) => {
             setIsActive(e.target.checked)
