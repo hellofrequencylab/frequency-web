@@ -32,7 +32,7 @@ export const tasks = {
   market: ['Find local listings', 'local marketplace;classifieds;roommates'],
 } satisfies Record<Primary, [string, string]>
 
-export const plannedChart = ['astrology matching','synastry','compare two charts','chart comparison','astrology compatibility']
+const plannedChart = ['astrology matching','synastry','compare two charts','chart comparison','astrology compatibility']
 export const taskOrder = Object.keys(tasks) as Primary[]
 const taskRanks = new Map<string, number>(taskOrder.map((id, rank) => [id, rank]))
 
@@ -41,7 +41,7 @@ export function compareTaskOrder(a: string, b: string) {
   return (taskRanks.get(a) ?? taskOrder.length) - (taskRanks.get(b) ?? taskOrder.length)
 }
 
-export function normalize(value: string) {
+function normalize(value: string) {
   return value.normalize('NFKD').toLowerCase().replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ')
     .trim().replace(/\b(mindmap|checkin|onesky|q r)\b/g, x => ({mindmap:'mind map',checkin:'check in',onesky:'one sky','q r':'qr'})[x] ?? x)
     .replace(/\b(code|map|calendar|appointment|chart|booking|tier|event|podcast|location|task|link|course|group|product|invitation|donation|teammate|member|guest)s\b/g,'$1').replace(/\s+/g,' ')
