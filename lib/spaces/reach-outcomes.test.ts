@@ -53,3 +53,19 @@ it('withholds only malformed sources and never counts a return after the exclusi
   expect(fold([scan(1)], [book(2)], [{ ...visit(3), visit_day: '2027-02-29' }])?.[0])
     .toMatchObject({ bookings: 1, visits: null, returned: null })
 })
+
+it('credits the most recent named code once per booking, never guesses a tie or identifies guests', () => {
+  const code = (n: number, slug: string, profile: string | null = 'member-a') =>
+    ({ ...scan(n, 'qr', profile), qr_codes: { title: slug.toUpperCase(), slug } })
+  const scans = [code(1, 'street'), code(2, 'desk'), code(2, 'desk'), code(3, 'street', null),
+    code(5, 'desk'), code(5, 'street')]
+  const rows = reachOutcomes(scans, [4, 6].map(n =>
+    ({ status: 'confirmed', member_profile_id: 'member-a', created_at: day(n) })), null)
+  expect(rows[0].bookings).toBe(2)
+  expect(rows[0].codes).toEqual([
+    { title: 'DESK', slug: 'desk', scans: 3, bookings: 1 },
+    { title: 'STREET', slug: 'street', scans: 3, bookings: 0 },
+  ])
+  expect(JSON.stringify(rows)).not.toContain('member-a')
+  expect(reachOutcomes(scans, null, null)[0].codes?.[0].bookings).toBeNull()
+})

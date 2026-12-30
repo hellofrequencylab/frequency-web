@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5003",
+  "title": "Resume the same personal Chapter when starting a Program is interrupted",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/circles/remix.ts",
+    "ref": "Frequency Apps audit 2026-12-29, Programs and Chapters"
+  },
+  "detail": "Keep a per-tab attempt across both signed-in launch buttons. Recheck the member and Program on retry and reuse the existing draft slug mechanism. Repair missing profile, Host and Channel records without replacing edits or reopening a published or transferred draft.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5003.mjs",
+    "note": "Cover concurrent and interrupted requests, account changes, paused Programs and changed drafts. A later deliberate start can create a separate Chapter. Also run the full test suite with node node_modules/vitest/vitest.mjs run --maxWorkers=1 lib/circles/program-remix.test.ts lib/channels/programs.test.ts 'app/(main)/channels/actions.test.ts' components/channels/start-chapter-button.test.tsx."
+  },
+  "closed": "2026-12-29"
+}

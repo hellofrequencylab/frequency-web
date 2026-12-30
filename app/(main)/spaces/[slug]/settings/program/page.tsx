@@ -24,7 +24,7 @@ import { ConsoleFocusTemplate } from '@/components/templates/console-templates'
 import { SectionHeader } from '@/components/ui/section-header'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Button, buttonClasses } from '@/components/ui/button'
-import { Field, Input } from '@/components/ui/field'
+import { Field, Input, Textarea } from '@/components/ui/field'
 import { Select } from '@/components/ui/select'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug } from '@/lib/spaces/store'
@@ -34,7 +34,7 @@ import { UpsellTease } from '@/components/upsell/upsell-tease'
 import { resolveSpaceTeaseGate } from '@/lib/pricing/tease-gate'
 import { programTeaseBody, programTeaseCta, programWallHref } from '@/lib/spaces/program-wall'
 import { listCirclesForSpace } from '@/lib/circles/store'
-import { readSpacePrograms, readChapters } from '@/lib/channels/programs'
+import { readSpacePrograms, readChapters, readProgramGuide } from '@/lib/channels/programs'
 import { ProgramUnreadState } from './program-screen'
 import { getSpacePlan } from '@/lib/calendar/plans-store'
 import {
@@ -113,6 +113,9 @@ export default async function SpaceProgramPage({
     )
   }
   const programs = programsRead.programs
+  const guides = new Map(await Promise.all(programs.map(async p =>
+    [p.id, staffViewing ? null : await readProgramGuide(space.id, p.templateId)] as const,
+  )))
   const chaptersByProgram = Object.fromEntries(
     await Promise.all(programs.map(async (p) => [p.id, await readChapters(p.id)] as const)),
   )
@@ -251,6 +254,13 @@ export default async function SpaceProgramPage({
                     <Field label="One liner" hint="One plain sentence on what a Chapter does together.">
                       <Input name="oneLiner" required maxLength={160} defaultValue={program.description ?? ''} />
                     </Field>
+                    {!staffViewing && (guides.get(program.id) == null ? (
+                      <p role="alert" className="text-body-sm text-muted">We could not load your host guide. Reload to edit it. Other changes leave it in place.</p>
+                    ) : (
+                      <Field label="Host guide" hint="Write your welcome, prompts and steps in order. New hosts see this in their Circle editor. Existing Chapters keep their guide.">
+                        <Textarea name="hostGuide" rows={7} maxLength={4000} defaultValue={guides.get(program.id) ?? ''} />
+                      </Field>
+                    ))}
                     <Button type="submit">Save changes</Button>
                   </form>
 
@@ -311,9 +321,14 @@ export default async function SpaceProgramPage({
             title="Your Program starts with a circle"
             description="A Program turns your flagship circle into a blueprint members can start Chapters from. Create a circle in this space first, then come back."
             action={
-              <Link href={`/spaces/${slug}/manage/circles`} className={buttonClasses('secondary', 'sm')}>
-                Go to Circles
-              </Link>
+              <div className="flex flex-wrap gap-3">
+                <Link href={`/academy?space=${encodeURIComponent(slug)}#programs`} className={buttonClasses('primary', 'sm')}>
+                  Choose a Frequency starter
+                </Link>
+                <Link href={`/spaces/${slug}/manage/circles`} className={buttonClasses('secondary', 'sm')}>
+                  Go to Circles
+                </Link>
+              </div>
             }
           />
         ) : (

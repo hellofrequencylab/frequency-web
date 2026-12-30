@@ -157,12 +157,15 @@ export async function sendSpaceConversationReplyAction(
   }
 
   const thread = await readReplyThread(conv.id)
-  // The first request got through and its answer was lost. It is on the thread already.
-  if (isRepeatedReply(thread, gate.viewerProfileId, body)) {
+  // Space replies are sent as one brand. A second operator can be rescuing a
+  // teammate's failed save. Keep the actual author's ID on the recorded message,
+  // but compare the most recent public reply regardless of which seat wrote it.
+  if (!thread) return fail('Could not check previous replies. Nothing was sent. Try again.')
+  if (isRepeatedReply(thread, thread.latest?.author_id ?? gate.viewerProfileId, body)) {
     revalidatePath(`/spaces/${slug}/crm/conversations`)
     return ok()
   }
-  const attempt = replyAttemptKey(thread, conv.id, gate.viewerProfileId, body)
+  const attempt = replyAttemptKey(thread, conv.id, 'space:' + gate.spaceId, body)
 
   let from: string
   let identityId: string | null

@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5062",
+  "title": "Verify per-contact engagement stays inside the Space",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/crm/contact-engagement.test.ts",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Test deduplication, denied access and signals from another Space without changing email delivery or designer code.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "getSpaceContactEngagement",
+    "paths": [
+      "lib/crm/contact-engagement.test.ts"
+    ],
+    "note": "Local CRM test injects duplicate opens and clicks, suppressed attempts and a revoked operator."
+  },
+  "closed": "2026-12-29"
+}

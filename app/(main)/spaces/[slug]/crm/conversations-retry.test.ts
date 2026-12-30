@@ -2,14 +2,14 @@ import { beforeEach, expect, it, vi } from 'vitest'
 
 // The reply action over ONE in-memory thread and outbox: what reaches the guest when a request repeats.
 type Message = Record<string, unknown> & { id: string }
-const state = vi.hoisted(() => ({ messages: [] as Message[], jobs: new Map<string, Record<string, unknown>>(), failSaves: 0, inquiry: false }))
+const state = vi.hoisted(() => ({ messages: [] as Message[], jobs: new Map<string, Record<string, unknown>>(), failSaves: 0, inquiry: false, actor: 'me', readFailed: false }))
 
 vi.mock('server-only', () => ({}))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
-vi.mock('@/lib/auth', () => ({ getCallerProfile: async () => ({ id: 'me', webRole: null }) }))
+vi.mock('@/lib/auth', () => ({ getCallerProfile: async () => ({ id: state.actor, webRole: null }) }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: () => ({
   select() { return this }, eq() { return this }, order() { return this },
-  limit: async () => ({ data: [...state.messages].reverse(), error: null }),
+  limit: async () => state.readFailed ? { data: null, error: { message: 'offline' } } : { data: [...state.messages].reverse(), error: null },
 }) }) }))
 vi.mock('@/lib/spaces/store', () => ({ getVisibleSpaceBySlug: async () => ({ id: 'space', slug: 'studio', status: 'active', type: 'business', name: 'Studio', brandName: 'Studio', ownerProfileId: 'me' }) }))
 vi.mock('@/lib/spaces/entitlements', () => ({ resolveSpaceManageAccess: async () => ({ canManage: true }), getSpaceCapabilities: async () => ({ role: 'admin', canEditProfile: true }) }))
@@ -49,7 +49,7 @@ import { sendSpaceConversationReplyAction as send } from './conversations-action
 const reply = { conversationId: 'conv', body: 'Use the east lot.' }
 const question = (id: string) => ({ id, direction: 'inbound', is_internal: false, author_id: null, body: 'Parking?',
   external_message_id: `<${id}@mail.test>`, delivery_status: 'received', created_at: new Date().toISOString() })
-beforeEach(() => { state.messages = [question('guest-1')]; state.jobs.clear(); state.failSaves = 0; state.inquiry = false })
+beforeEach(() => { state.messages = [question('guest-1')]; state.jobs.clear(); state.failSaves = 0; state.inquiry = false; state.actor = 'me'; state.readFailed = false })
 
 it('threads the reply under the guest email and records what it answered', async () => {
   expect(await send('studio', reply)).not.toHaveProperty('error')
@@ -88,4 +88,42 @@ it('tells someone who asked through Concierge that a person replied, and adds no
   expect(inquiry.text).toContain('A person at Studio wrote this reply.')
   expect(state.messages.at(-1)?.metadata).toEqual({ answered_by: 'person' })
   expect(state.messages.at(-1)?.body).toBe('Come at nine.')
+})
+
+it('queues a single branded reply for simultaneous operators and a later retry from either seat', async () => {
+  const first = send('studio', reply)
+  state.actor = 'teammate'
+  const results = await Promise.all([first, send('studio', reply)])
+  expect(results.every(r => !('error' in r))).toBe(true)
+  expect(state.messages).toHaveLength(2)
+  const author = state.messages.at(-1)?.author_id
+  expect(['me', 'teammate']).toContain(author)
+  state.actor = author === 'me' ? 'teammate' : 'me'
+  expect(await send('studio', reply)).not.toHaveProperty('error')
+  expect(state.messages.at(-1)?.author_id).toBe(author)
+  expect(state.jobs.size).toBe(1)
+  state.messages.push(question('guest-2'))
+  expect(await send('studio', reply)).not.toHaveProperty('error')
+  expect(state.jobs.size).toBe(2)
+  expect(state.messages.at(-1)?.author_id).toBe(state.actor)
+})
+
+it('allows a teammate to recover a lost thread save without a second job', async () => {
+  state.failSaves = 2
+  expect(await send('studio', reply)).toHaveProperty('error')
+  state.actor = 'teammate'
+  expect(await send('studio', reply)).not.toHaveProperty('error')
+  expect(state.jobs.size).toBe(1)
+  const [sent] = [...state.jobs.values()] as { headers: Record<string, string> }[]
+  expect(state.messages.at(-1)?.external_message_id).toBe(sent.headers['Message-ID'])
+})
+
+it('stops on unreadable history instead of issuing a reply without a deduplication key', async () => {
+  state.readFailed = true
+  expect(await send('studio', reply)).toHaveProperty('error', expect.stringContaining('Nothing was sent'))
+  expect(state.jobs.size).toBe(0)
+  expect(state.messages).toHaveLength(1)
+  state.readFailed = false
+  expect(await send('studio', reply)).not.toHaveProperty('error')
+  expect(state.jobs.size).toBe(1)
 })

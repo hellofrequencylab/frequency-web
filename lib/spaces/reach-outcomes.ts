@@ -1,15 +1,18 @@
 // Aggregate only. An action can follow one channel at most. No raw identifiers leave this fold.
-type Scan = { profile_id: string | null; scanned_at: string; medium: string }
+type Scan = { profile_id: string | null; scanned_at: string; medium: string; qr_codes?: { slug: string; title: string } | null }
 type Reservation = { member_profile_id: string | null; created_at: string; status: string }
 type Stamp = { profile_id: string; created_at: string; kind: string; visit_day: string }
 type Channel = 'qr' | 'nfc'
-type Touch = { at: number; channel: Channel }
+type Touch = { at: number; channel: Channel; slug: string }
+type CodeOutcome = { slug: string; title: string; scans: number; bookings: number | null }
 const channels: Channel[] = ['qr', 'nfc']
 
 export function reachOutcomes(scans: Scan[], bookings: Reservation[] | null, stamps: Stamp[] | null): {
+  codes?: CodeOutcome[]
   channel: Channel; scans: number; anonymous: number; signedIn: number | null
   bookings: number | null; visits: number | null; returned: number | null
 }[] {
+  const codes = { qr: new Map<string, CodeOutcome>(), nfc: new Map<string, CodeOutcome>() }
   const byPerson = new Map<string, Touch[]>()
   const counts = { qr: 0, nfc: 0 }
   const anonymous = { qr: 0, nfc: 0 }
@@ -18,6 +21,13 @@ export function reachOutcomes(scans: Scan[], bookings: Reservation[] | null, sta
     if (scan.medium !== 'nfc' && scan.medium !== 'qr') continue
     const channel = scan.medium
     counts[channel]++
+    const slug = scan.qr_codes?.slug ?? ''
+    if (slug) {
+      const group = codes[channel]
+      const code = group.get(slug) ?? { slug, title: scan.qr_codes?.title ?? '', scans: 0, bookings: bookings ? 0 : null }
+      code.scans++
+      group.set(slug, code)
+    }
     const member = scan.profile_id
     if (!member) {
       anonymous[channel]++
@@ -27,11 +37,11 @@ export function reachOutcomes(scans: Scan[], bookings: Reservation[] | null, sta
     const list = byPerson.get(member) ?? []
     const at = Date.parse(scan.scanned_at)
     if (!Number.isFinite(at)) continue
-    list.push({ at, channel })
+    list.push({ at, channel, slug })
     byPerson.set(member, list)
   }
-  for (const list of byPerson.values()) list.sort((a, b) => a.at - b.at || a.channel.localeCompare(b.channel))
-  function lastTouch(member: string | null, date: string): Channel | null {
+  for (const list of byPerson.values()) list.sort((a, b) => a.at - b.at || a.channel.localeCompare(b.channel) || (a.slug > b.slug ? 1 : a.slug < b.slug ? -1 : 0))
+  function lastTouch(member: string | null, date: string): Touch | null {
     if (!member) return null
     const when = Date.parse(date)
     const list = byPerson.get(member)
@@ -49,21 +59,27 @@ export function reachOutcomes(scans: Scan[], bookings: Reservation[] | null, sta
       return lo
     }
     const last = list[bound(when, true) - 1]
-    if (!last || list[bound(last.at, false)].channel !== last.channel) return null
-    return last.channel
+    if (!last) return null
+    const first = list[bound(last.at, false)]
+    if (first.channel !== last.channel) return null
+    // Same channel but two simultaneous codes: count the channel and leave the code unknown.
+    return first.slug === last.slug ? last : { ...last, slug: '' }
   }
   const reservations = { qr: 0, nfc: 0 }
   for (const row of bookings ?? []) {
     if (row.status !== 'confirmed') continue
-    const channel = lastTouch(row.member_profile_id, row.created_at)
-    if (channel) reservations[channel]++
+    const touch = lastTouch(row.member_profile_id, row.created_at)
+    if (!touch) continue
+    reservations[touch.channel]++
+    const code = codes[touch.channel].get(touch.slug)
+    if (code && code.bookings !== null) code.bookings++
   }
   const visits = { qr: 0, nfc: 0 }
   const returns = { qr: new Set<string>(), nfc: new Set<string>() }
   const visited = new Map<string, Set<string>>()
   for (const row of [...(stamps ?? [])].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))) {
     if (row.kind !== 'visit' || !row.profile_id) continue
-    const channel = lastTouch(row.profile_id, row.created_at)
+    const channel = lastTouch(row.profile_id, row.created_at)?.channel
     if (!channel) continue
     const days = visited.get(row.profile_id) ?? new Set<string>()
     if (days.has(row.visit_day)) continue
@@ -75,6 +91,9 @@ export function reachOutcomes(scans: Scan[], bookings: Reservation[] | null, sta
   }
   return channels.map((channel) => ({
     channel,
+    ...(codes[channel].size ? { codes: [...codes[channel].values()].sort((a, b) =>
+      (b.bookings ?? 0) - (a.bookings ?? 0) || b.scans - a.scans || a.slug.localeCompare(b.slug),
+    ) } : {}),
     scans: counts[channel],
     anonymous: anonymous[channel],
     signedIn: readers[channel].size,

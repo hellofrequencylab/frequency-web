@@ -253,3 +253,19 @@ describe('the legacy creator is gone (L9-01)', () => {
     expect(src).not.toContain(".from('channel_memberships')")
   })
 })
+
+describe('personal Chapter retry gate', () => {
+  const key = '12345678-1234-4abc-8def-123456789abc'
+  it('rechecks the signed-in owner before passing the key through', async () => {
+    await startChapterAction('channel-1', { profileId: 'profile-1', key })
+    expect(assertCanCreate).toHaveBeenCalledWith('circle.create')
+    expect(startChapter).toHaveBeenCalledWith({ channelId: 'channel-1', profileId: 'profile-1', attemptKey: key })
+  })
+
+  it('rejects account changes and malformed attempts before any writes', async () => {
+    for (const attempt of [{ profileId: 'other', key }, { profileId: 'profile-1', key: 'bad' }]) {
+      expect(await startChapterAction('channel-1', attempt)).toHaveProperty('refused')
+    }
+    expect(startChapter).not.toHaveBeenCalled()
+  })
+})

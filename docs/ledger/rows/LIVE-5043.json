@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5043",
+  "title": "Verify the same printed QR address through immediate edits and the scheduled cutoff",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/q/[slug]/route.test.ts",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Verify a logged-out scan on the public URL at the millisecond before, at and after its scheduled change. The switch must never sign the visitor up or check them in.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "exact scheduled instant",
+    "paths": [
+      "app/q/[slug]/route.test.ts"
+    ],
+    "note": "The route test uses the real GET handler with a fake clock and local database double."
+  },
+  "closed": "2026-12-29"
+}

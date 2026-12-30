@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5013",
+  "title": "Exercise the current confirmation and private delivery paths on local PostgreSQL",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "test/first-visit/journey.test.ts",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Load the campaign dependencies and order fields, confirm the new scan step, assert paid access stays off before private media storage, then rerun its migration. Preserve the existing delivery and race assertions.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "const { confirmScan }",
+    "paths": [
+      "test/first-visit/journey.test.ts"
+    ],
+    "note": "Use the disposable first-visit database and execute all 20 scenarios with PGFIX_DIR set."
+  },
+  "closed": "2026-12-29"
+}

@@ -288,3 +288,45 @@ describe('QR attribution consent', () => {
     }
   })
 })
+
+it('resolves the same printed address before and after its scheduled change',async()=>{
+  const saved={...CODE}
+  try {
+    Object.assign(CODE,{destination_type:'url',event_id:null,target_url:'/early',alt_target_url:'/later',
+      switch_at:new Date(Date.now()+60000).toISOString()})
+    expect((await scan()).pathname).toBe('/early')
+    Object.assign(CODE,{switch_at:new Date(Date.now()-60000).toISOString()})
+    expect((await scan()).pathname).toBe('/later')
+  } finally { Object.assign(CODE,saved) }
+})
+
+it('keeps one printed slug for immediate edits and switches to the next event at the exact scheduled instant', async () => {
+  const original = { ...CODE }
+  const at = Date.parse('2027-02-02T10:00:00.000Z')
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(at - 1)
+  try {
+    fx.profileId = null
+    Object.assign(CODE, {
+      destination_type: 'url',
+      event_id: null,
+      target_url: 'https://frequency.test/events/first',
+      switch_at: null,
+      alt_target_url: null,
+    })
+    expect((await scan()).pathname).toBe('/events/first')
+    CODE.target_url = 'https://frequency.test/events/second'
+    expect((await scan()).pathname).toBe('/events/second')
+    CODE.switch_at = new Date(at).toISOString()
+    CODE.alt_target_url = 'https://frequency.test/events/third'
+    expect((await scan()).pathname).toBe('/events/second')
+    clock.mockReturnValue(at)
+    expect((await scan()).pathname).toBe('/events/third')
+    clock.mockReturnValue(at + 1)
+    expect((await scan()).pathname).toBe('/events/third')
+    expect(fx.setRsvpStatus).not.toHaveBeenCalled()
+    expect(fx.checkInEvent).not.toHaveBeenCalled()
+  } finally {
+    clock.mockRestore()
+    Object.assign(CODE, original)
+  }
+})

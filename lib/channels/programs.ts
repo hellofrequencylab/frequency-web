@@ -222,6 +222,7 @@ export function rankChaptersNear(chapters: ChapterSummary[], lat: number, lng: n
  *  starter owns, stamped into the Program's channel so it lands there when
  *  published. Throws when the channel is not a Program. */
 export async function startChapter(input: {
+  attemptKey?: string
   channelId: string
   profileId: string
 }): Promise<{ circleId: string; slug: string }> {
@@ -246,6 +247,14 @@ export async function startChapter(input: {
   // No enrollment switch (ADR-2041): a live Program always takes new Chapters. Pause (is_active
   // above) is the only "not now".
 
+  // Keyed starts stamp the requested Channel on insert and repair its join without
+  // replacing the Host's other Channels. Never replay a paused or retired Program.
+  if (input.attemptKey) {
+    return remixTemplate({
+      templateId: channel.template_id, profileId: input.profileId,
+      chapter: { channelId: channel.id, key: input.attemptKey },
+    })
+  }
   const draft = await remixTemplate({ templateId: channel.template_id, profileId: input.profileId })
 
   // The stamp that makes the draft a Chapter: publish leaves it in the channel. The Program's
@@ -497,6 +506,31 @@ export async function createSpaceProgram(input: {
   return { channelId: String(channel.id), channelSlug: String(channel.slug), templateId }
 }
 
+// The host guide is an editor-only note, copied with the template when a host starts a Chapter.
+// Keep other notes (including a cloned Starter's launch kit) intact.
+function isHostGuide(note: unknown): note is { anchor: 'rhythm'; title: 'Host guide'; body: string } {
+  if (!note || typeof note !== 'object') return false
+  const row = note as Record<string, unknown>
+  return row.anchor === 'rhythm' && row.title === 'Host guide' && typeof row.body === 'string'
+}
+
+async function readProgramNotes(admin: SupabaseClient, spaceId: string, templateId: string) {
+  const { data, error } = await admin.from('circle_templates').select('callouts')
+    .eq('id', templateId).eq('owner_space_id', spaceId).maybeSingle()
+  if (error || !data || (data.callouts != null && !Array.isArray(data.callouts))) {
+    throw new Error('Could not load this Program guide.')
+  }
+  return (data.callouts ?? []) as unknown[]
+}
+
+export async function readProgramGuide(spaceId: string, templateId: string): Promise<string | null> {
+  try {
+    return (await readProgramNotes(db(), spaceId, templateId)).find(isHostGuide)?.body ?? ''
+  } catch {
+    return null
+  }
+}
+
 /** Edit a Space's Program display copy (ADR-869): name, one liner, cover.
  *  Patches the Channel row AND keeps the blueprint's display copy in step
  *  (circle_templates name/one_liner/card/identity ride the same patch), so the
@@ -512,10 +546,19 @@ export async function updateSpaceProgram(input: {
   profileId: string
   channelId: string
   patch: ProgramCopyPatch
+  hostGuide?: string
 }): Promise<void> {
   const admin = db()
   const program = await requireSpaceProgram(admin, input.spaceId, input.channelId)
-  await applyProgramCopyPatch(admin, input.channelId, program.templateId, input.patch)
+  let notes: unknown[] | undefined
+  if (input.hostGuide !== undefined) {
+    if (input.hostGuide.length > 4000) throw new Error('The guide is too long.')
+    const current = await readProgramNotes(admin, input.spaceId, program.templateId)
+    notes = current.filter(note => !isHostGuide(note))
+    const body = input.hostGuide.trim()
+    if (body) notes.push({ anchor: 'rhythm', title: 'Host guide', body })
+  }
+  await applyProgramCopyPatch(admin, input.channelId, program.templateId, input.patch, notes)
 }
 
 interface ProgramCopyPatch {
@@ -532,9 +575,11 @@ async function applyProgramCopyPatch(
   channelId: string,
   templateId: string,
   patch: ProgramCopyPatch,
+  notes?: unknown[],
 ): Promise<void> {
   const channelPatch: Record<string, unknown> = {}
   const blueprintPatch: Record<string, unknown> = {}
+  if (notes) blueprintPatch.callouts = notes
   if (patch.name !== undefined) {
     channelPatch.name = patch.name
     blueprintPatch.name = patch.name

@@ -161,8 +161,13 @@ export async function assignEpisodeAction(
   slug: string,
   recordingId: string,
   showId: string | null,
+  sortOrder?: number,
 ): Promise<ActionResult<Recording>> {
-  return updateRecordingAction(slug, recordingId, { showId })
+  // Append in one write. A failed sort must not leave the recording attached to the show.
+  if (sortOrder !== undefined && (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 2147483647)) {
+    return { ok: false, error: 'Check the episode order and try again.' }
+  }
+  return updateRecordingAction(slug, recordingId, sortOrder === undefined ? { showId } : { showId, sortOrder })
 }
 
 /** Set an Episode's order within its Show (lower sorts first in the feed). A plain Recording edit. */

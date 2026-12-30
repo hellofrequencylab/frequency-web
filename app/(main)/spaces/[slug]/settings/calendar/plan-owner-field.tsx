@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { tellConnectionLost } from '@/components/studio/spark/lost-connection'
 import { Select } from '@/components/ui/select'
 import { isError } from '@/lib/action-result'
 import type { AssigneeChoice } from '@/lib/calendar/shared-tasks-core'
@@ -27,7 +28,7 @@ export function PlanOwnerField({
   const [pending, start] = useTransition()
   const options = [
     // Every project has an owner: the empty choice shows only on one that still has none.
-    ...(ownerProfileId ? [] : [{ value: '', label: 'No owner yet' }]),
+    ...(owner ? [] : [{ value: '', label: 'No owner yet' }]),
     ...people.map((p) => ({ value: p.value, label: p.label })),
     // An owner who has since left the team still shows, so the field never lies.
     ...(ownerProfileId && !people.some((p) => p.value === ownerProfileId) ? [{ value: ownerProfileId, label: 'A past teammate' }] : []),
@@ -37,10 +38,10 @@ export function PlanOwnerField({
     setOwner(next)
     setError(null)
     start(async () => {
-      const res = await setProjectOwner(slug, planId, next || null)
-      if (isError(res)) {
+      const res = await setProjectOwner(slug, planId, next || null).catch(tellConnectionLost(setError))
+      if (!res || isError(res)) {
         setOwner(before)
-        setError(res.error)
+        if (res) setError(res.error)
         return
       }
       onSaved?.()

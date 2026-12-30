@@ -1,0 +1,23 @@
+{
+  "id": "LIVE-5054",
+  "title": "Read actual QR pixels from a member download and a simulated ticket camera",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/events/door-scanner.pixels.test.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Read a locally generated ticket through the software QR reader with a simulated camera. Verify the same ticket through typing and compare admission results. Rasterize both SVG downloads after changing the palette on one member code and verify both decode to its saved link.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "sharp",
+    "paths": [
+      "components/events/door-scanner.pixels.test.tsx",
+      "app/api/qr/profile-download.test.ts"
+    ],
+    "note": "Run door-scanner.pixels.test.tsx and profile-download.test.ts with local camera frames and action doubles. Both decode real QR pixels."
+  },
+  "closed": "2026-12-29"
+}

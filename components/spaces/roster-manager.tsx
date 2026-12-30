@@ -145,7 +145,7 @@ export function RosterManager({
   const query = search.trim().toLowerCase()
   const visible = useMemo(() => query ? rows.filter((row) => {
     const role = row.isOwner ? 'Owner' : ROLE_LABEL[row.role]
-    return [row.displayName, `@${row.handle}`, role, row.status].some(value => value.toLowerCase().includes(query))
+    return [row.displayName, row.handle ? `@${row.handle}` : '', role, row.status].some(value => value.toLowerCase().includes(query))
   }) : rows, [rows, query])
   // Even if the roster refreshes mid-selection, never send hidden rows to a bulk action.
   const selectableIds = visible.filter((r) => !r.isOwner).map((r) => r.profileId)
@@ -387,14 +387,18 @@ export function RosterManager({
                 <Avatar row={row} />
 
                 <div className="min-w-0 flex-1">
-                  <Link
-                    href={`/people/${row.handle}`}
-                    className="inline-flex items-center gap-1.5 truncate text-body-sm font-semibold text-text transition-colors hover:text-primary-strong"
-                  >
-                    {row.displayName}
-                  </Link>
+                  {row.handle ? (
+                    <Link
+                      href={`/people/${row.handle}`}
+                      className="inline-flex items-center gap-1.5 truncate text-body-sm font-semibold text-text transition-colors hover:text-primary-strong"
+                    >
+                      {row.displayName}
+                    </Link>
+                  ) : (
+                    <span className="text-body-sm font-semibold text-text">{row.displayName}</span>
+                  )}
                   <p className="truncate text-meta text-muted">
-                    @{row.handle}
+                    {row.handle && row.displayName !== '@' + row.handle && '@' + row.handle}
                     {suspended && <span className="ml-2 font-medium text-warning">Suspended</span>}
                   </p>
                 </div>

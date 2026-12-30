@@ -96,3 +96,26 @@ describe('what counts as a refusal', () => {
     expect(refusalLine(null)).toBeNull()
   })
 })
+
+it('shares the attempt across launch buttons after a lost response, then rotates it for a fresh start', async () => {
+  const renderBoth = () => root.render(<>
+    <StartChapterButton channelId="north" viewerProfileId="me" />
+    <StartChapterButton channelId="north" viewerProfileId="me" />
+  </>)
+  await act(async () => { renderBoth() })
+  io.action.mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce({ refused: NOT_TAKING_CHAPTERS })
+    .mockResolvedValue({ circleId: 'c1', slug: 'north' })
+  const [hero, empty] = host.querySelectorAll('button')
+  await act(async () => { hero.click() })
+  await act(async () => { empty.click() })
+  const first = io.action.mock.calls[0]
+  expect(first).toEqual(['north', { profileId: 'me', key: expect.stringMatching(/^[0-9a-f-]{36}$/i) }])
+  expect(io.action.mock.calls[1]).toEqual(first)
+  expect(io.push).not.toHaveBeenCalled()
+  await act(async () => { hero.click() })
+  expect(io.action.mock.calls[2]).toEqual(first)
+  expect(io.push).toHaveBeenCalledWith('/circles/north/edit')
+  await act(async () => { hero.click() })
+  expect(io.action.mock.calls[3][1].key).not.toBe(first[1].key)
+})

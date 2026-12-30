@@ -5,6 +5,7 @@
 
 import { aboutBesideName } from '@/lib/circles/about-line'
 import { createHash } from 'node:crypto'
+import { ProgramRefusal } from '@/lib/programs/refusal'
 import { houseProgramByStarter } from '@/lib/programs/house-programs'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { slugify } from '@/lib/utils'
@@ -51,9 +52,12 @@ interface ProgramDraft {
   resumeOnly?: boolean
 }
 
+function draftSlug(prefix: string, parts: string[]) {
+  return `${prefix}-${createHash('sha256').update(JSON.stringify(parts)).digest('hex').slice(0, 20)}`
+}
+
 function programDraftSlug(profileId: string, templateId: string, program: ProgramDraft) {
-  const key = JSON.stringify([program.spaceId, templateId, profileId])
-  return `${program.starterSlug}-${createHash('sha256').update(key).digest('hex').slice(0, 20)}`
+  return draftSlug(program.starterSlug, [program.spaceId, templateId, profileId])
 }
 
 export async function existingProgramDraft(profileId: string, templateId: string, program: ProgramDraft) {
@@ -75,8 +79,12 @@ export async function remixTemplate(input: {
   profileId: string
   /** Academy only. Its governed commit has already authorized the team member and Space. */
   program?: ProgramDraft
+  /** Personal Chapter. The action verifies the member and startChapter rechecks the Program. */
+  chapter?: { channelId: string; key: string }
 }): Promise<RemixResult> {
-  const { program } = input
+  const { program, chapter } = input
+  if (program && chapter) throw new Error('Choose one draft type.')
+  const retryable = Boolean(program || chapter)
   if (program && (!program.spaceId || !houseProgramByStarter(program.starterSlug) || !(await templatesEnabled()))) {
     throw new Error('That Starter Circle is not available.')
   }
@@ -95,7 +103,9 @@ export async function remixTemplate(input: {
   // conflict with a published Circle or a different owner must never reopen it as a draft.
   const slug = program
     ? programDraftSlug(input.profileId, template.id, program)
-    : await uniqueCircleSlug(admin, template.name)
+    : chapter
+      ? draftSlug('chapter', [input.profileId, chapter.channelId, chapter.key])
+      : await uniqueCircleSlug(admin, template.name)
 
   // The draft Circle: owned by the adopter, status 'draft' so it is hidden from
   // discovery and visible only to them until they publish. Default to in-person
@@ -140,6 +150,7 @@ export async function remixTemplate(input: {
         status: 'draft',
         host_id: input.profileId,
         member_count: 0,
+        ...(chapter && { topical_channel_id: chapter.channelId }),
         ...(spaceId ? { space_id: spaceId } : {}),
       } as never)
       .select('id')
@@ -149,6 +160,14 @@ export async function remixTemplate(input: {
       const own = await existingProgramDraft(input.profileId, template.id, program)
       if (!own) throw new Error('Check your Space’s Circles before starting this Program again.')
       circleId = own.id
+    } else if (chapter && error?.code === '23505') {
+      const query = admin.from('circles').select('id')
+        .eq('slug', slug).eq('host_id', input.profileId).eq('status', 'draft')
+        .eq('origin_template_id', template.id).eq('topical_channel_id', chapter.channelId)
+      const own = await (spaceId ? query.eq('space_id', spaceId) : query.is('space_id', null)).maybeSingle()
+      if (own.error) throw new Error('Could not check your Chapter. Try again.')
+      if (!own.data) throw new ProgramRefusal('Check your Chapters before starting another. This draft has changed.')
+      circleId = own.data.id
     } else if (error) {
       throw new Error(error.message)
     }
@@ -175,23 +194,33 @@ export async function remixTemplate(input: {
   }
   // Repair a partial draft on retry, without overwriting edits or adding anyone but its Host.
   const profiles = admin.from('circle_profiles')
-  const saved = program
+  const saved = retryable
     ? await profiles.upsert(profile as never, { onConflict: 'circle_id', ignoreDuplicates: true })
     : await profiles.insert(profile as never)
-  if (program && saved.error) throw new Error('Could not save the Starter. Try again to finish this draft.')
+  if (retryable && saved.error) throw new Error('Could not save the Starter. Try again to finish this draft.')
 
   // The adopter is a member of their own draft, as host.
   const membership = await admin
     .from('memberships')
     .upsert(
       { profile_id: input.profileId, circle_id: circleId, status: 'active', volunteer_role: 'host' },
-      { onConflict: 'profile_id,circle_id', ignoreDuplicates: !!program },
+      { onConflict: 'profile_id,circle_id', ignoreDuplicates: retryable },
     )
-  if (program && membership.error) throw new Error('Could not save your Host role. Try again to finish this draft.')
+  if (retryable && membership.error) throw new Error('Could not save your Host role. Try again to finish this draft.')
 
   // ONE BELONGING RULE (ADR-2041): a Circle runs a Program when the Program is one of its Channels.
   // A Program's Starter is its Channel's template_id, so the draft carries that Channel from the start.
-  await carryProgramChannel(admin, circleId, template.id)
+  if (chapter) {
+    // The matching primary was set on the new Circle or checked on retry. Never
+    // clear and replace this join when another attempt may already have saved it.
+    const link = await admin.from('circle_channels').upsert(
+      { circle_id: circleId, topical_channel_id: chapter.channelId, position: 1 },
+      { onConflict: 'circle_id,topical_channel_id', ignoreDuplicates: true },
+    )
+    if (link.error) throw new Error('Could not connect this Chapter. Try again to finish this draft.')
+  } else {
+    await carryProgramChannel(admin, circleId, template.id)
+  }
 
   // Creating a Circle makes you a Host: this opens the Leadership tab (/lead) so
   // they can find and finish the draft.

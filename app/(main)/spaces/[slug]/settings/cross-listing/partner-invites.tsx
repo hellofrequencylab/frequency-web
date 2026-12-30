@@ -21,7 +21,7 @@ export function PartnerInvites({ invites }: { invites: IncomingPartnerInvite[] }
   if (!invites.length) return null
   return <section aria-labelledby="partner-invites" className="space-y-3">
     <SectionHeader id="partner-invites" title="Collective partners" count={invites.length} />
-    <p className="text-body-sm text-muted">A partner keeps its own members, payouts and settings. You can list Circles and Journeys with the Collective and leave at any time.</p>
+    <p className="text-body-sm text-muted">Accepting adds your public events to the shared calendar. You choose which Circles and Journeys to share. Your members, payouts and settings stay with you. You can leave at any time.</p>
     <ul className="space-y-3">{invites.map(invite => <li key={invite.id} className="flex flex-wrap items-center gap-3">
       <span><Link href={`/spaces/${invite.hubSlug}/partners`} className="text-primary hover:underline">{invite.hubName}</Link> · {invite.status === 'pending' ? 'invited you' : 'partner'}</span>
       {invite.status === 'pending' ? <>

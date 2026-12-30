@@ -58,11 +58,11 @@ export async function attachEventToCircleAction(
   const admin = untyped()
   const { data: evRow } = await admin
     .from('events')
-    .select('id, title, slug, location, status, is_cancelled, starts_at, scope_id, scope_type, scope_circle_id')
+    .select('id, title, slug, location, status, is_cancelled, starts_at, scope_id, scope_type, scope_circle_id, space_id')
     .eq('id', eventId)
     .maybeSingle()
   const event = evRow as
-    | (CircleEventRow & { status: string | null; is_cancelled: boolean | null })
+    | (CircleEventRow & { status: string | null; is_cancelled: boolean | null; space_id: string | null })
     | null
   if (!event) redirect(`${eventsTab(slug)}&error=missing`)
 
@@ -80,7 +80,18 @@ export async function attachEventToCircleAction(
   // column, and the circle's Space (ADR-857) — never a hand-rolled column set here.
   const circleSpaceId = await spaceIdForCircle(circleId)
   const patch = livePlacementPatch({ type: 'circle', id: circleId }, { circleSpaceId })
-  const { error } = await admin.from('events').update(patch).eq('id', eventId)
+  // A cancellation or another placement can win while permissions and the Space are resolved.
+  // Only attach the event we reviewed. A zero-row update cannot support a success notice or audit.
+  let placement = admin.from('events').update(patch).eq('id', eventId)
+  for (const field of ['status', 'is_cancelled', 'scope_type', 'scope_id', 'scope_circle_id', 'space_id'] as const) {
+    const observed = event[field]
+    placement = observed == null ? placement.is(field, null) : placement.eq(field, observed)
+  }
+  const { data: attached, error } = await placement
+    .eq('starts_at', event.starts_at)
+    .gte('starts_at', new Date().toISOString())
+    .select('id')
+    .maybeSingle()
   if (error) {
     console.error('[attachEventToCircle] events update failed', {
       code: error.code,
@@ -90,6 +101,8 @@ export async function attachEventToCircleAction(
     })
     redirect(`${eventsTab(slug)}&error=failed`)
   }
+
+  if (!attached) redirect(`${eventsTab(slug)}&error=ineligible`)
 
   // Audit trail, mirroring the steward shortcut in requestEventPlacement: the placement is the
   // live column; the approved request row is the record of who tied it. Best-effort — a failure

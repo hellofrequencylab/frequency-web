@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5063",
+  "title": "Give a Program owner a host guide for new Chapters",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/program/page.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Link to Frequency starters and store the ordered host guide in the owned template notes. Preserve unrelated notes, avoid replacing unreadable content and keep existing Chapters unchanged.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "name=\"hostGuide\"",
+    "paths": [
+      "app/(main)/spaces/[slug]/settings/program/page.tsx"
+    ],
+    "note": "Program update and Chapter remix tests cover ownership, guide changes, and copying into the builder."
+  },
+  "closed": "2026-12-29"
+}

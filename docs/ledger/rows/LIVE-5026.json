@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5026",
+  "title": "Keep a Space reply unique across staff handoffs",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/crm/conversations-actions.ts",
+    "ref": "Frequency Apps implementation handoff, 2026-12-29"
+  },
+  "detail": "Protect public Space replies against duplicate submissions from separate operators, retry a lost thread save under the same outbox key and stop safely if history is unavailable. Keep private notes and separate inboxes independent.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "replyAttemptKey[(]thread, conv.id, 'space:'",
+    "paths": [
+      "app/(main)/spaces/[slug]/crm/conversations-actions.ts"
+    ],
+    "note": "Protect public Space replies against duplicate submissions from separate operators, retry a lost thread save under the same outbox key and stop safely if history is unavailable. Keep private notes and separate inboxes independent."
+  },
+  "closed": "2026-12-29"
+}

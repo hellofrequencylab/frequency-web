@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5040",
+  "title": "Keep newer Spotlight link edits when a save completes",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spotlight/spotlight-page-editor.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "A delayed response reset the preview, mark of unsaved changes and edited title. Accept a save response only for its submitted revision. Reject stale drag indexes.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "savingVersion !== editVersion.current",
+    "paths": [
+      "components/spotlight/spotlight-page-editor.tsx"
+    ],
+    "note": "spotlight-page-editor.recovery.test.tsx defers a save during a link edit and verifies the next save keeps the latest title and order."
+  },
+  "closed": "2026-12-29"
+}

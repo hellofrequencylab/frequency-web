@@ -354,7 +354,7 @@ export async function createInvite(
  * renders these with their role + a copyable accept link + a revoke control. FAIL-SAFE to [] for an
  * anonymous / unauthorized caller or any error; unknown roles/statuses are dropped (fail-closed).
  */
-export async function listInvites(spaceId: string): Promise<SpaceInvite[]> {
+export async function listInvites(spaceId: string, opts: { onUnreadable?: () => void } = {}): Promise<SpaceInvite[]> {
   const profileId = await getMyProfileId()
   if (!profileId) return []
   const space = await getSpaceById(spaceId)
@@ -362,20 +362,32 @@ export async function listInvites(spaceId: string): Promise<SpaceInvite[]> {
   const caps = await getSpaceCapabilities(space, profileId, { freshMembership: true })
   if (!caps.canManageMembers) return []
 
-  try {
-    const { data, error } = await invitesTable()
-      .select(INVITE_COLS)
-      .eq('space_id', spaceId)
-      .eq('status', 'pending')
-      .order('created_at', { ascending: false })
-    if (error || !data) return []
-    return data.flatMap((r) => {
-      const m = mapInvite(r)
-      return m ? [m] : []
-    })
-  } catch {
+  const unreadable = () => {
+    opts.onUnreadable?.()
     return []
   }
+  const result: SpaceInvite[] = []
+  const pageSize = 1000
+  try {
+    for (let start = 0; start < 50_000; start += pageSize) {
+      const { data, error } = await invitesTable()
+        .select(INVITE_COLS)
+        .eq('space_id', spaceId)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+        .order('id')
+        .range(start, start + pageSize - 1)
+      if (error || !data) return unreadable()
+      for (const row of data) {
+        const invite = mapInvite(row)
+        if (invite) result.push(invite)
+      }
+      if (data.length < pageSize) return result
+    }
+  } catch {
+    return unreadable()
+  }
+  return unreadable()
 }
 
 /**

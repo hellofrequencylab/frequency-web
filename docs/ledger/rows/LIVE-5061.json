@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5061",
+  "title": "Append an episode to a show after its last occupied position",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/airwaves/show-manager.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Assign show and position in one write. Gaps after removing a recording cannot cause duplicate order on append. Reflect committed moves on partial failure.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "ep.sortOrder",
+    "paths": [
+      "app/(main)/spaces/[slug]/settings/airwaves/show-manager.tsx"
+    ],
+    "note": "Show manager exercises an order gap, movement and rejected assignment. Direct upload exercises both file types and a failed transfer."
+  },
+  "closed": "2026-12-29"
+}
