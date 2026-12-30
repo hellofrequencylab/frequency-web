@@ -148,3 +148,26 @@ describe('seeking after the signed link has expired', () => {
     expect(panel()).toBe(true)
   })
 })
+
+it('stores a pause, resumes on return and clears the position near the end', async () => {
+  await fire('loadedmetadata')
+  await fire('play')
+  position = 95
+  await fire('pause')
+  act(() => root.unmount())
+  position = 0
+  root = createRoot(host)
+  mount()
+  await fire('loadedmetadata')
+  const button = [...host.querySelectorAll('button')].find(b => b.textContent === 'Resume from 1:35')
+  expect(button).toBeDefined()
+  await act(async () => button!.click())
+  expect(position).toBe(95)
+  expect(play).toHaveBeenCalledOnce()
+  position = 3599
+  await fire('pause')
+  act(() => root.unmount())
+  root = createRoot(host)
+  mount()
+  expect(host.textContent).not.toContain('Resume from')
+})
