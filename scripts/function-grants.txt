@@ -476,6 +476,7 @@ circle_publish_within_cap            internal
 circle_attach_within_cap             internal
 # QR Studio (20270402010000): quota-safe code creation. Service role only; the migration revokes anon and authenticated.
 qr_codes_create_within_cap  internal
+space_qr_switch             internal
 
 # Internal trigger. Booking cancellation writes its recovery job in the same transaction.
 queue_cancelled_booking_refund internal
