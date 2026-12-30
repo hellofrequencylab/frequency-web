@@ -29,6 +29,10 @@ export function pilotTarget(raw: string) {
   return target
 }
 
+// Start loading the encoder only after a valid address is entered. The
+// module receives no address until the user requests a download.
+const loadEncoder = () => import('@/lib/qr/stock-space')
+
 export function DevicePreview() {
   const [raw, setRaw] = useState('')
   const [readback, setReadback] = useState('')
@@ -38,6 +42,7 @@ export function DevicePreview() {
   const target = pilotTarget(raw)
   const observed = pilotTarget(readback)
   function reset(value: string) {
+    if (!target && pilotTarget(value)) void loadEncoder().catch(() => undefined)
     setRaw(value)
     setReadback('')
     setFiles(null)
@@ -48,7 +53,7 @@ export function DevicePreview() {
     setBusy(true)
     setError(false)
     try {
-      const { renderStockSpaceQr } = await import('@/lib/qr/stock-space')
+      const { renderStockSpaceQr } = await loadEncoder()
       setFiles(await renderStockSpaceQr(target.href))
     } catch {
       setError(true)
@@ -57,7 +62,7 @@ export function DevicePreview() {
     }
   }
   return (
-    <section id="check-link" data-private="true" aria-label="Link preview" className={css.example}>
+    <section id="check-link" data-private="true" aria-label="Link preview" className={`${css.example} ${css.planner}`}>
       <div>
         <span className={css.kicker}>Local preview</span>
         <h2>Check a tap destination</h2>
@@ -68,6 +73,7 @@ export function DevicePreview() {
         <label>
           Intended public HTTPS address
           <Input
+            variant="seamless"
             type="url"
             autoComplete="off"
             spellCheck={false}
@@ -111,6 +117,7 @@ export function DevicePreview() {
         <label>
           Address shown by your tag reader
           <Input
+            variant="seamless"
             type="url"
             autoComplete="off"
             spellCheck={false}
