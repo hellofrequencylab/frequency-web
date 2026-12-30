@@ -28,12 +28,14 @@ const unsupportedOnServer = () => false
 const agentHere = () => navigator.userAgent
 const agentOnServer = () => ''
 
-export function CheckinNfcWriter({ link, kind = 'checkin' }: { link: string; kind?: 'checkin' | 'code' }) {
+type WriterProps = { link: string; kind?: 'checkin' | 'code'; className?: string }
+
+export function CheckinNfcWriter({ link, kind = 'checkin', className }: WriterProps) {
   // A readback only verifies this destination. Start clean if the selected code changes.
-  return <WriteSession key={`${kind}:${link}`} link={link} kind={kind} />
+  return <WriteSession key={`${kind}:${link}`} link={link} kind={kind} className={className} />
 }
 
-function WriteSession({ link, kind }: { link: string; kind: 'checkin' | 'code' }) {
+function WriteSession({ link, kind, className }: WriterProps) {
   const [step, setStep] = useState<Step>('idle')
   const [note, setNote] = useState<string | null>(null)
   const abort = useRef<AbortController | null>(null)
@@ -114,7 +116,7 @@ function WriteSession({ link, kind }: { link: string; kind: 'checkin' | 'code' }
 
   return (
     <div className="space-y-1">
-      <button type="button" onClick={asking ? run : ask} disabled={busy} className={btn}>
+      <button type="button" onClick={asking ? run : ask} disabled={busy} className={className ?? btn}>
         {busy ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
         ) : step === 'done' ? (
