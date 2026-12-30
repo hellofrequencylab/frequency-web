@@ -40,7 +40,7 @@ export const icons: Record<ProductId, LucideIcon> = {
   device: Radio,
 }
 
-/** An app's mark: its /tools drawing as a rounded thumbnail (LIVE-5100), so the app looks the same on /tools,
+/** An app's mark: its /tools drawing as a rounded thumbnail (LIVE-5102), so the app looks the same on /tools,
  *  My apps, the library and its own page. The line icon stays as the fallback for anything without a drawing. */
 export function AppIcon({ id }: { id: ProductId }) {
   const art = artFor(id)

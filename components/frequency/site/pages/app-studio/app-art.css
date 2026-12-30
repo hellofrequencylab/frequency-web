@@ -1,5 +1,5 @@
 /* The /tools app drawings wherever an app is featured: the mark beside its name, the library card
-   banner and the app page hero (LIVE-5100). The drawings carry their own palette; tokens only here. */
+   banner and the app page hero (LIVE-5102). The drawings carry their own palette; tokens only here. */
 .apps-library .al-icon.al-art{overflow:hidden;padding:0;border:0;background:none;color-scheme:light;
   box-shadow:0 0 0 1px color-mix(in srgb,var(--al-accent,var(--color-text)) 14%,transparent)}
 .apps-library .al-icon.al-art svg{stroke-width:3}

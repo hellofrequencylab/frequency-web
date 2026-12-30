@@ -1,5 +1,5 @@
 {
-  "id": "LIVE-5100",
+  "id": "LIVE-5102",
   "title": "Every app shows its drawing wherever it is featured: library cards, its own page and its mark",
   "lane": "live",
   "priority": "P2",
@@ -12,7 +12,7 @@
   "detail": "FOUND 2026-12-30 on production /build/apps and /build/apps/<app>: the App library cards, each app's page hero, Works well with and the build review drew a line icon, while /tools and (since LIVE-5099) My apps draw each app's illustration. Fix: AppIcon draws the shared drawing as a rounded thumbnail (tools/app-art.ts picks it, so the line icon is only a fallback), library grid cards carry it as a banner (list view keeps rows), and the app page hero shows the whole scene on the app's colour. CSS in app-studio/app-art.css, tokens only.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node scripts/probes/LIVE-5100.mjs",
+    "cmd": "node scripts/probes/LIVE-5102.mjs",
     "note": "Passes once AppIcon, the library cards and the app page hero draw the shared app drawing."
   },
   "closed": "2026-12-30",
