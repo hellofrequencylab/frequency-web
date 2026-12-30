@@ -16,16 +16,40 @@ export function isPostPhotoUrl(src: string): boolean {
   return src.startsWith(POST_PHOTO_PREFIX)
 }
 
+// One path part as the composer writes it: the uploader's auth id, then `<ms>-<name>` with every
+// character outside [A-Za-z0-9._-] already replaced. An allow-list rather than a deny-list (dot
+// segments, slashes, backslashes, percent or control characters can never pass), so a crafted path
+// cannot leave the uploader's folder. Every object in the bucket matched it on 2026-12-30 (7 of 7).
+const SAFE_PART = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/
+
 /**
  * The storage object path from route segments, or null when they could escape the bucket
- * folder layout (`<uid>/<file>`): empty parts, dot segments or backslashes.
+ * folder layout (`<uid>/<file>`): anything but plain names (no dot segments, slashes,
+ * backslashes or encoded characters).
  */
 export function objectPathFromSegments(segments: readonly string[]): string | null {
-  if (segments.length < 2) return null
+  if (segments.length < 2 || segments.length > 8) return null
   for (const s of segments) {
-    if (!s || s === '.' || s === '..' || s.includes('\\')) return null
+    if (!SAFE_PART.test(s) || s === '.' || s === '..') return null
   }
   return segments.join('/')
+}
+
+/**
+ * The signed URL when it points at our own Storage host, otherwise null. The route redirects to
+ * it, so it must never be anything but the project's Storage endpoint, whatever Storage returns.
+ */
+export function storageRedirectTarget(signedUrl: string, storageBase: string): URL | null {
+  try {
+    const target = new URL(signedUrl, storageBase)
+    const base = new URL(storageBase)
+    if (target.protocol !== 'https:' && target.hostname !== 'localhost' && target.hostname !== '127.0.0.1') return null
+    if (target.origin !== base.origin) return null
+    if (!target.pathname.startsWith('/storage/v1/object/sign/posts/')) return null
+    return target
+  } catch {
+    return null
+  }
 }
 
 /** Both spellings a post may carry for one object: the gated path and the pre-SEC-083 public URL. */

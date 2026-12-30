@@ -3,10 +3,11 @@
 // Nonzero exits are real Node exits and retire this entire child.
 import strict from 'node:assert/strict'
 import { Console } from 'node:console'
-import { accessSync, existsSync, readFileSync, readdirSync, realpathSync, writeSync } from 'node:fs'
+import { accessSync, existsSync, readdirSync, realpathSync, writeSync } from 'node:fs'
 import { basename, dirname, extname, isAbsolute, join, normalize, relative, resolve, sep, delimiter } from 'node:path'
 import { Writable } from 'node:stream'
 import { pathToFileURL, URL } from 'node:url'
+import { readRepoText } from './repo-file.mjs'
 import { createContext, Script, SourceTextModule, SyntheticModule } from 'node:vm'
 
 const pathInput = file => typeof file === 'string' || file instanceof URL
@@ -22,7 +23,7 @@ const textReads = Object.freeze({
   },
   readFileSync(file, encoding) {
     if (!pathInput(file) || !/^utf-?8$/i.test(encoding)) throw TypeError('Expected a text file')
-    return readFileSync(file, encoding)
+    return readRepoText(file, encoding)
   },
 })
 const paths = Object.freeze({ basename, dirname, extname, isAbsolute, join, normalize, relative, resolve, sep, delimiter })
