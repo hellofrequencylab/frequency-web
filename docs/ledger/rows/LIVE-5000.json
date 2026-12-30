@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5000",
+  "title": "Keep availability and booking validation on the same local day",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/booking.ts",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Advance by local dates and skip nonexistent start times in weekly and override windows. Keep repeated-hour selection deterministic.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "const ms = exactSlotTime",
+    "paths": [
+      "lib/spaces/booking.ts"
+    ],
+    "note": "Exercise the two short gap windows and a late evening search across the spring transition in lib/spaces/booking.test.ts."
+  },
+  "closed": "2026-12-29"
+}

@@ -2721,3 +2721,23 @@ describe('first visit with the Path B occurrence and QR source', () => {
     expect(timeline.rows.filter(r => r.idempotency_key === 'booking:' + bookingId)).toHaveLength(1)
   })
 })
+
+describe('short opening windows on the clock change',()=>{
+  const timezone='America/New_York'
+  const now=new Date('2027-03-13T12:00:00Z')
+  const closed=utcWindow({weekday:0,startMinute:120,endMinute:180,timezone})
+  it('never moves a missing Sunday hour into an earlier closed hour',()=>{
+    expect(generateOpenSlots([closed],new Set(),now,2)).toEqual([])
+    expect(slotLengthAt([closed],Date.parse('2027-03-14T06:00:00Z'),now,2)).toBeNull()
+  })
+  it('rejects the same invalid time on a one-day override at submit too',()=>{
+    const opts={overrides:[{date:'2027-03-14',isBlackout:false,startMinute:120,endMinute:180}],overrideTimezone:timezone}
+    expect(generateOpenSlots([],new Set(),now,2,opts)).toEqual([])
+    expect(slotLengthAt([],Date.parse('2027-03-14T06:00:00Z'),now,2,opts)).toBeNull()
+  })
+  it('retains Sunday daytime when a fixed 24-hour increment skips local midnight',()=>{
+    const sunday=utcWindow({weekday:0,startMinute:540,endMinute:570,timezone})
+    const late=new Date('2027-03-14T04:30:00Z')
+    expect(generateOpenSlots([sunday],new Set(),late,2).map(s=>s.startsAt)).toEqual(['2027-03-14T13:00:00.000Z'])
+  })
+})
