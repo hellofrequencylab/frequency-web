@@ -14469,6 +14469,20 @@
           "headMode": "100644"
         },
         {
+          "file": "scripts/rls-deny-all.txt",
+          "status": "modified",
+          "sha256": "511bb9526a1a5b32a64cc05c55f1aae4e36791be761a8101c8e49b87ce62ea48",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
+          "file": "scripts/table-grants.txt",
+          "status": "modified",
+          "sha256": "25d899c0ca7f25855b697edaa01c5776d2ccc7a10b86f30158005b8f84603bc5",
+          "baseMode": "100644",
+          "headMode": "100644"
+        },
+        {
           "file": "supabase/migrations/20270408110000_space_qr_switch.sql",
           "status": "added",
           "sha256": "91bf8cc749e2c918930f3b95be0257747a9f6171b85c4de2c8df559c5468fda0",
