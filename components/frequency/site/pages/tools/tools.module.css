@@ -177,3 +177,84 @@
   padding: 0.45rem 0.9rem;
   margin-right: 0.5rem;
 }
+
+/* A fixed animated film above the editor repaints on every selection. */
+:global(.fq-site):has(.workspace) :global(.tx-film),
+:global(.fq-site):has(.workspace) :global(.tx-field),
+:global(.fq-site):has(.workspace)::before {
+  display: none !important;
+}
+.workspace {
+  padding-block: clamp(1.5rem, 4vw, 3.5rem);
+  position: relative;
+}
+.workspace .card {
+  background: color-mix(in srgb, var(--fq-bg-canvas) 95%, var(--fq-text-strong));
+  border-color: color-mix(in srgb, var(--fq-text-strong) 20%, transparent);
+}
+.workspace .card textarea {
+  font:
+    1rem/1.45 ui-monospace,
+    monospace;
+  tab-size: 2;
+}
+.workspace .card button {
+  min-height: 44px;
+}
+.workspace .board {
+  contain: paint;
+  isolation: isolate;
+}
+.workspace :is(h1, h2) {
+  text-wrap: balance;
+}
+.workspace .tree {
+  padding: 1.25rem;
+  margin-top: 0.75rem;
+  border-radius: 1rem;
+  color: #182342;
+  background: #ccf4fb;
+  background-image: radial-gradient(#1e204024 1px, transparent 1px);
+  background-size: 15px 15px;
+}
+.workspace .tree h2 {
+  color: #182342;
+  font-size: 1.35rem;
+  margin: 0 0 0.75rem;
+}
+.workspace .tree ul {
+  padding: 0 0 0 0.8rem;
+  border-left: 2px solid;
+  list-style: none;
+}
+.workspace .tree li {
+  position: relative;
+  width: fit-content;
+  max-width: calc(100% - 5.4rem);
+  font-size: 0.94rem;
+  line-height: 1.25;
+  font-weight: 600;
+  padding: 0.25rem 0.6rem;
+  background: #fffdf4;
+  border: 1.5px solid;
+  border-radius: 0.62rem;
+}
+.workspace .tree li:before {
+  content: '';
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 0.85rem;
+  border-top: 2px solid;
+}
+.workspace .tree li:first-child {
+  background: #ccf692;
+}
+.print {
+  border-radius: 1rem;
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+.print svg {
+  max-height: 12rem;
+}

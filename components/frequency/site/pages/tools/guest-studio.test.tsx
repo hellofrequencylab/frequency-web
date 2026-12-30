@@ -66,3 +66,15 @@ it('only saves after confirmation and refuses a conflicting device write', async
   expect(document.body.textContent).toContain('A secret idea')
   expect(mocks.save).not.toHaveBeenCalled()
 })
+
+it('previews nested branches as soon as an outline is pasted without creating a draft', async () => {
+  await act(() => root.render(<GuestStudio key="new-guest" owner={null} />))
+  const field = document.querySelector('textarea')!
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value')!.set!.call(field, 'My trip\n  Stops\n    Museum')
+    field.dispatchEvent(new Event('input',{bubbles:true}))
+  })
+  expect(document.querySelector('h2 + ul')?.textContent).toContain('Museum')
+  expect(document.body.textContent).toContain('My trip')
+  expect(document.body.textContent).not.toContain('Save editable copy')
+})

@@ -1,0 +1,22 @@
+{
+  "id": "PERF-059",
+  "title": "Preview outlines on input and avoid full-screen texture repaints in Mindmap Studio",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/tools/guest-studio.tsx",
+    "ref": "December 29 local Frequency Apps handoff"
+  },
+  "detail": "Preview the editable hierarchy without starting an attempt and reduce compositing during edits.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "<BranchPreview text=",
+    "paths": [
+      "components/frequency/site/pages/tools/guest-studio.tsx"
+    ],
+    "note": "Check preview, export, undo and recovery with guest-studio.test.tsx. Also measure editing with event timing on phone and desktop."
+  },
+  "closed": "2026-12-29"
+}
