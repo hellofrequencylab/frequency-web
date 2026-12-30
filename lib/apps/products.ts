@@ -304,7 +304,7 @@ export function searchApps(entries: Destination[], query: string, section: strin
     const alias=row.id==='messages'||row.links ? '' : appAliases[row.id as ProductId]
     const id = row.id as keyof typeof tasks
     const canSearchTask = Object.hasOwn(tasks,id) &&
-      (id!=='messages'||row.links?.some(link=>link.label==='Inbox')) &&
+      (id!=='messages'||row.links?.some(link=>link.label===relayWorkspaces.messages)) &&
       (id!=='events'||!!row.links?.some(link=>link.label==='Host an event')) &&
       (id!=='staff'||!!row.links?.some(link=>link.label==='Staff & roles')) &&
       (id!=='learn'||!!row.links) && (id!=='chart'||!row.links)
