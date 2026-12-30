@@ -19,7 +19,7 @@ const briefLine = (v: string | string[] | undefined, max: number) =>
 export default async function NewCirclePage({
   searchParams,
 }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
 }) {
   const caller = await getCallerProfile()
   if (!caller) redirect('/circles')
@@ -42,7 +42,7 @@ export default async function NewCirclePage({
     : []
 
   // A first meeting plan from /tools/circles (lib/starter-plans/plans.ts circleBrief) opens on the person's own idea.
-  const params = await searchParams
+  const params = (await searchParams) ?? {}
   const brief = { topic: briefLine(params.topic, 300), who: briefLine(params.who, 200), cadence: briefLine(params.cadence, 200) }
 
   return <CircleWizard starters={starters} brief={brief.topic ? brief : undefined} />
