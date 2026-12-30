@@ -177,7 +177,7 @@ export const stories: Record<AppId, Story> = {
     does: 'Answer everyone who writes to your Space from one shared inbox, and follow each inquiry to a sale in Sales Flow.',
     points: [
       ['Share the inbox', 'Give each conversation to a teammate and leave notes only your team can see.'],
-      ['Track the deal', 'Sales Flow shows every inquiry by stage, with what it is worth.'],
+      ['Track the deal', 'Track each deal in Sales Flow by its stage and value.'],
       ['Remember to follow up', 'Set a due date and it appears on your calendar.'],
     ],
     start: ['In your Space, open People & Messages.', 'Choose a conversation and reply.', 'Give it to a teammate, or set a follow-up date.'],
@@ -189,7 +189,7 @@ export const stories: Record<AppId, Story> = {
     points: [
       ['Choose who gets it', 'Pick a group from your contacts. Only people who agreed to email are included.'],
       ['Write and schedule', 'Use your own style, then send it now or later.'],
-      ['See the result', 'Check who received it, who opened it and who clicked.'],
+      ['See the result', 'Check delivery and clicks for each email, then see recorded opens on a contact’s profile.'],
     ],
     start: ['In your Space, open Marketing, then Email.', 'Start from a template and write your message.', 'Choose who gets it, then send or schedule it.'],
     tag: 'Business', access: 'Included with Business. A free Space can send two emails a month.',
@@ -232,8 +232,8 @@ export const stories: Record<AppId, Story> = {
     does: 'See how people find your Space, and whether they book and come back.',
     points: [
       ['See your page views', 'Look at the last 7, 30 or 90 days.'],
-      ['Compare your codes', 'See which QR code or tap people used before they booked.'],
-      ['Notice who returns', 'Count the people who came back on another day.'],
+      ['Compare your codes', 'Compare bookings after each QR scan or tap by a signed-in member.'],
+      ['Notice who returns', 'Count signed-in members who checked in on more than one day.'],
     ],
     start: ['In your Space, open Marketing, then Your reach.', 'Choose 7, 30 or 90 days.', 'Compare your codes to see which one brings people in.'],
     tag: 'Business', access: 'Included with Business.',
@@ -298,7 +298,7 @@ export const stories: Record<AppId, Story> = {
     does: 'Share a calendar with other Spaces you trust, while each one stays in charge of its own.',
     points: [
       ['Invite a Space', 'Send the owner an invitation. They decide whether to join.'],
-      ['Share the calendar', 'Events from every partner show up in one place.'],
+      ['Share the calendar', 'See the public events each partner agrees to share in one calendar.'],
       ['Keep your own keys', 'Partners cannot edit your Space or see your members and payouts.'],
     ],
     start: ['In your Space, open Partners.', 'Send an invitation to a Space you work with.', 'Once they accept, their shared events join your calendar.'],

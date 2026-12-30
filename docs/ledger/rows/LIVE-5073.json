@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5073",
+  "title": "Explain what partner calendars, Sales Flow and engagement reports show",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/app-studio/app-stories.ts",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Explain where contact opens are visible, distinguish a deal from an inquiry and make consent and attribution boundaries explicit. Keep the same 81 commitments.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "recorded opens on a contact",
+    "paths": [
+      "components/frequency/site/pages/app-studio/app-stories.ts"
+    ],
+    "note": "Compare all 81 feature titles before and after and inspect the resulting app pages."
+  },
+  "closed": "2026-12-29"
+}
