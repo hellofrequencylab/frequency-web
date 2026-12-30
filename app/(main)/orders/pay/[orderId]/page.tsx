@@ -5,13 +5,15 @@ import { buttonClasses } from '@/components/ui/button'
 import { getCallerProfile } from '@/lib/auth'
 import { loadHealthPayOrder } from '@/lib/commerce/health-pay'
 import { formatPriceCents } from '@/lib/commerce/types'
+import { COLLECTJS_SRC } from '@/lib/commerce/providers/nmi'
 import { HealthPayForm } from './pay-form'
 
 // PAY FOR A HEALTH-LINE ORDER (LIVE-4985). Health, holistic and supplement products never go through
 // Stripe (lib/commerce/providers/index.ts routeCart). createCommerceCheckout writes the pending order and
 // sends the buyer here: one page that lists what they are buying, takes the shipping address when it
-// ships, and hands them to the Space's OWN gateway (OpenNode Bitcoin today; NMI card with LIVE-4984).
-// The order settles from the gateway's webhook (app/api/webhooks/opennode), never from this page.
+// ships, and pays on the Space's OWN gateway: Bitcoin on OpenNode's hosted page, or card in NMI's
+// Collect.js fields right here (LIVE-4984). Bitcoin settles from app/api/webhooks/opennode; a card settles
+// as soon as NMI approves the sale, with app/api/webhooks/nmi as the backstop.
 //
 // Focus shell: a single task. Buyer only; anyone else gets a 404, so an order id leaks nothing.
 
@@ -42,7 +44,7 @@ export default async function HealthPayPage({
           {paid
             ? 'Your receipt is in your email and your order is in Orders.'
             : justPaid
-              ? 'Bitcoin payments take a few minutes to confirm. Your receipt arrives by email as soon as it does, and the order shows in Orders.'
+              ? 'Your payment is confirming. Bitcoin takes a few minutes. Your receipt arrives by email as soon as it is done, and the order shows in Orders.'
               : 'It is no longer waiting for payment. Add the items to your cart again to start a new order.'}
         </p>
         <Link href="/orders" className={`mt-4 inline-block ${buttonClasses('secondary', 'sm')}`}>
@@ -72,7 +74,12 @@ export default async function HealthPayPage({
       {order.providers.length === 0 ? (
         <p className="text-body-sm text-muted">This shop cannot take payment for these items right now. Please try again later.</p>
       ) : (
-        <HealthPayForm orderId={order.id} needsShipping={order.needsShipping} providers={order.providers} />
+        <HealthPayForm
+          orderId={order.id}
+          needsShipping={order.needsShipping}
+          providers={order.providers}
+          card={order.nmiTokenizationKey ? { src: COLLECTJS_SRC, tokenizationKey: order.nmiTokenizationKey } : null}
+        />
       )}
     </FocusTemplate>
   )

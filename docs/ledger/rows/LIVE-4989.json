@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-4989",
+  "title": "Health-line card checkout cannot double charge: claims never lapse, gateway errors are not declines, and the off switch stops pending orders",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/commerce/health-pay.ts",
+    "ref": "Aikido review on PR #6979 (comments 5092376986, 5092377568, 5092380313, 5092381114, 5092382030): double charge and kill-switch paths"
+  },
+  "detail": "Two double-charge paths in the health-line pay step. (1) A card sale NMI did not confirm kept its claim:<ms>:<id> only for 5 minutes (CLAIM_TTL_MS), after which a second card sale could run on the same order. (2) The Bitcoin branch refused only a live claim, so an order bound to an approved NMI sale that had not settled yet could be replaced by a Bitcoin invoice, and the NMI webhook would then miss it.\n\nBuilt: holdsCardPayment(row) in lib/commerce/health-pay.ts treats any NMI provider_txn_id (claim or bound) as owning the order, for both the card and the Bitcoin branch; the TTL is gone. The nightly match in LIVE-4986 reconciles held claims with NMI.\n\nAlso from the same review: NMI response 3 (gateway error) is now unknown, not a decline, so the claim holds instead of inviting a retry; card is offered only when the account holds the signing key, so the webhook can always recover a lost sale; and HEALTH_LINE_PAYMENTS_ENABLED off empties the pay page's gateways (loadHealthPayOrder), so the pay action refuses on orders written while it was on. Webhooks still settle money that already moved. Runbook: docs/RUNBOOKS.md, 'Turning the health line off'.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4989.mjs"
+  },
+  "wave": "W7",
+  "closed": "2026-12-29"
+}

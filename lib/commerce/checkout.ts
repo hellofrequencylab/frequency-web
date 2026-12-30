@@ -64,8 +64,8 @@ import { routeCart } from './providers'
 import { liveHealthLineProviders } from './providers/accounts'
 import { envFlag } from '@/lib/env/string'
 
-/** Health-line gateways whose checkout is built. NMI joins with LIVE-4984. */
-const HEALTH_LINE_BUILT: readonly ('nmi' | 'opennode')[] = ['opennode']
+/** Health-line gateways whose checkout is built: NMI card (LIVE-4984) and OpenNode Bitcoin (LIVE-4985). */
+const HEALTH_LINE_BUILT: readonly ('nmi' | 'opennode')[] = ['nmi', 'opennode']
 
 function db(): SupabaseClient {
   return createAdminClient()

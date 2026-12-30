@@ -1,0 +1,64 @@
+import { createHmac } from 'node:crypto'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { parseSaleEvent, saleWithToken, verifyNmiSignature } from './nmi'
+
+const sign = (key: string, nonce: string, body: string) =>
+  `t=${nonce},s=${createHmac('sha256', key).update(`${nonce}.${body}`).digest('hex')}`
+
+describe('NMI webhook signature (LIVE-4984)', () => {
+  const key = 'signing-key-abcdef0123456789'
+  const body = '{"event_type":"transaction.sale.success"}'
+
+  it('accepts HMAC-SHA256(signing key, "<nonce>.<raw body>")', () => {
+    expect(verifyNmiSignature(key, body, sign(key, 'n0nce', body))).toBe(true)
+  })
+
+  it('refuses another key, an edited body, a missing header or a malformed one', () => {
+    expect(verifyNmiSignature('another-key-0123456789', body, sign(key, 'n0nce', body))).toBe(false)
+    expect(verifyNmiSignature(key, body + ' ', sign(key, 'n0nce', body))).toBe(false)
+    expect(verifyNmiSignature(key, body, null)).toBe(false)
+    expect(verifyNmiSignature(key, body, 's=abc')).toBe(false)
+    expect(verifyNmiSignature('', body, sign('', 'n0nce', body))).toBe(false)
+  })
+})
+
+describe('NMI sale event', () => {
+  it('reads the transaction, the order and the amount from a sale success', () => {
+    expect(parseSaleEvent({
+      event_type: 'transaction.sale.success',
+      event_body: { transaction_id: '10001', order_id: 'abc', action: { amount: '42.50' } },
+    })).toEqual({ transactionId: '10001', orderId: 'abc', amountCents: 4250 })
+  })
+
+  it('ignores every other event', () => {
+    expect(parseSaleEvent({ event_type: 'transaction.refund.success', event_body: { transaction_id: '1', order_id: 'a' } })).toBeNull()
+    expect(parseSaleEvent(null)).toBeNull()
+  })
+})
+
+describe('NMI sale', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const input = { amountCents: 4250, currency: 'usd', orderId: 'order-1', paymentToken: 'tok-123456', email: null }
+
+  it('sends a sale with the token and the order id, and reads an approval', async () => {
+    const fetchMock = vi.fn(async () => new Response('response=1&responsetext=SUCCESS&transactionid=1234567'))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await saleWithToken('sec-key', input)).toEqual({ kind: 'approved', transactionId: '1234567' })
+    const sent = new URLSearchParams(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body))
+    expect(sent.get('type')).toBe('sale')
+    expect(sent.get('amount')).toBe('42.50')
+    expect(sent.get('payment_token')).toBe('tok-123456')
+    expect(sent.get('orderid')).toBe('order-1')
+  })
+
+  it('a decline carries a plain reason; anything unreadable is unknown, never declined', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('response=2&responsetext=DECLINE <b>x</b>&transactionid=1')))
+    expect(await saleWithToken('k', input)).toEqual({ kind: 'declined', message: 'DECLINE b x b' })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('response=3&responsetext=Gateway error')))
+    expect(await saleWithToken('k', input)).toEqual({ kind: 'unknown' })
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('garbage')))
+    expect(await saleWithToken('k', input)).toEqual({ kind: 'unknown' })
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('timeout') }))
+    expect(await saleWithToken('k', input)).toEqual({ kind: 'unknown' })
+  })
+})
