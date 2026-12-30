@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5051",
+  "title": "Keep incomplete product sizes from losing inventory",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/spaces/[slug]/settings/shop/item-form.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Require a name or explicit removal before a filled or previously saved variant can be dropped. Preserve a seller\u2019s photo, price and stock while the name is corrected.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "Name variant",
+    "paths": [
+      "app/(main)/spaces/[slug]/settings/shop/item-form.tsx"
+    ],
+    "note": "Check item-form.variants.test.tsx for a blocked unnamed size followed by a successful correction."
+  },
+  "closed": "2026-12-29"
+}

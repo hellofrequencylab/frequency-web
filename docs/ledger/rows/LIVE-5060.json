@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5060",
+  "title": "List every readable teammate and pending invitation",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/spaces/invites.ts",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Read open invitations in stable pages. Surface failed reads, retain active teammates whose profiles lack a name or handle, and link only real profiles.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "const result: SpaceInvite",
+    "paths": [
+      "lib/spaces/invites.ts"
+    ],
+    "note": "Invites and roster read tests cover 1003 pending invites, unnamed teammates, search and role boundaries."
+  },
+  "closed": "2026-12-29"
+}

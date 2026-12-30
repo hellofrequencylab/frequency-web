@@ -113,3 +113,16 @@ it('the Members page shows a long team, and says when somebody could not be load
   h.fail = (table) => table === 'space_members'
   expect(await body()).toContain('We could not load the team just now')
 })
+
+it('keeps seated teammates without complete public profiles and never links to a missing handle', async () => {
+  h.tables.space_members = team(3)
+  h.tables.profiles![1]!.handle = null
+  h.tables.profiles![2]!.display_name = ' '
+  h.tables.profiles![3]!.is_active = false
+  const html = await body()
+  expect(html).toContain('Name 0')
+  expect(html).toContain('@h1')
+  expect(html).not.toContain('Name 2')
+  expect(html).not.toContain('/people/null')
+  expect(html).not.toContain('/people/undefined')
+})

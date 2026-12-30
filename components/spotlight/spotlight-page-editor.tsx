@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useTransition } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { ArrowDown, ArrowUp, Check, Copy, ExternalLink, EyeOff, GripVertical, Plus, Star, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -73,7 +73,9 @@ export function SpotlightPageEditor({
   const [dragId, setDragId] = useState<string | null>(null)
   const [pending, start] = useTransition()
 
+  const editVersion = useRef(0)
   function edit(next: SpotlightPageSettings) {
+    editVersion.current++
     setPage(next)
     setDirty(true)
     setMessage(null)
@@ -81,7 +83,7 @@ export function SpotlightPageEditor({
   const patchLink = (id: string, patch: Partial<PageLink>) =>
     edit({ ...page, links: page.links.map((l) => (l.id === id ? { ...l, ...patch } : l)) })
   const move = (from: number, to: number) => {
-    if (to < 0 || to >= page.links.length || from === to) return
+    if (from < 0 || from >= page.links.length || to < 0 || to >= page.links.length || from === to) return
     const links = [...page.links]
     const [item] = links.splice(from, 1)
     links.splice(to, 0, item)
@@ -121,9 +123,11 @@ export function SpotlightPageEditor({
       setMessage({ kind: 'error', text: problem })
       return
     }
+    const savingVersion = editVersion.current
     start(async () => {
       const res = await saveSpotlightPage(page).catch(tellConnectionLost((text) => setMessage({ kind: 'error', text })))
-      if (!res) return
+      // The editor stays interactive while saving. A late response cannot clear subsequent edits.
+      if (!res || savingVersion !== editVersion.current) return
       if (res.error) setMessage({ kind: 'error', text: res.error })
       else {
         if (res.saved) setPage(res.saved)

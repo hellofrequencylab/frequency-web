@@ -74,7 +74,7 @@ const { addSpaceMember, existing, syncRooms } = vi.hoisted(() => ({
 }))
 vi.mock('./membership', async () => {
   const actual = await vi.importActual<typeof import('./membership')>('./membership')
-  return { ...actual, syncSpaceTeamRooms: syncRooms, getSpaceMembership: async () => existing.row, readSpaceMembershipFresh: async () => existing.row }
+  return { ...actual, listSpaceMembers: async () => [{ profileId: 'seated' }], syncSpaceTeamRooms: syncRooms, getSpaceMembership: async () => existing.row, readSpaceMembershipFresh: async () => existing.row }
 })
 
 // ── A chainable admin-client mock backed by an in-memory invites store ──────────────────────────
@@ -96,6 +96,8 @@ const db = {
 }
 
 function invitesBuilder() {
+  let begin = 0
+  let end = 1000
   const filters: { space_id?: string; status?: string; id?: string; email?: string; token?: string } =
     {}
   let pendingInsert: Record<string, unknown> | null = null
@@ -112,6 +114,11 @@ function invitesBuilder() {
     },
     eq(col: string, val: string) {
       ;(filters as Record<string, string>)[col] = val
+      return api
+    },
+    range(from: number, to: number) {
+      begin = from
+      end = to + 1
       return api
     },
     limit() { return api },
@@ -194,7 +201,7 @@ function invitesBuilder() {
           (filters.status == null || r.status === filters.status),
       )
       data = [...data].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
-      return Promise.resolve(resolve({ data, error: null }))
+      return Promise.resolve(resolve({ data: data.slice(begin, end), error: null }))
     },
   }
   return api
@@ -216,7 +223,7 @@ const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
   return { data: args.p_expected ? 'stale' : null, error: null }
 })
 vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({ from: () => invitesBuilder(), rpc }),
+  createAdminClient: () => ({ from: (table: string) => table === 'profiles' ? profileSearch() : invitesBuilder(), rpc }),
 }))
 
 import {
@@ -229,6 +236,7 @@ import {
   isInviteStatus,
   createInvite,
   listInvites,
+  searchTeamCandidates,
   listInvitationHistory,
   revokeInvite,
   acceptInvite,
@@ -416,6 +424,14 @@ describe('createInvite — gated on canManageMembers', () => {
 })
 
 describe('listInvites — gated on canManageMembers', () => {
+  it('keeps every open invitation after the first thousand', async () => {
+    for (let i = 0; i < 1003; i++) {
+      seedInvite({ id: 'invite-' + i, email: 'teammate-' + i + '@example.org', token: 'token-' + i })
+    }
+    const pending = await listInvites('space-1')
+    expect(new Set(pending.map((invite) => invite.id)).size).toBe(1003)
+  })
+
   it('returns only PENDING invites for the Space, newest first', async () => {
     seedInvite({ id: 'a', token: 't-a', created_at: '2026-01-01T00:00:00Z' })
     seedInvite({ id: 'b', email: 'second@example.com', token: 't-b', created_at: '2026-02-01T00:00:00Z' })
@@ -735,4 +751,29 @@ describe('somebody invited by handle is named, never addressed', () => {
     const src = await import('node:fs').then((fs) => fs.readFileSync('lib/spaces/invites-actions.ts', 'utf8'))
     expect(src).toMatch(/return createInviteImpl\(spaceId, email, role\)/)
   })
+})
+
+
+function profileSearch() {
+  const query = {
+    select: (columns: string) => { expect(columns).not.toContain('email'); return query },
+    eq: (field: string, value: boolean) => { expect([field, value]).toEqual(['is_active', true]); return query },
+    limit: () => query,
+    ilike: vi.fn(async (column: string, pattern: string) => {
+      expect(['display_name', 'handle']).toContain(column)
+      expect(pattern).toBe('%river%')
+      return { data: [currentProfileId, 'seated', 'candidate'].map(id => ({
+        id, display_name: 'River', handle: 'river', avatar_url: null,
+      })) }
+    }),
+  }
+  return query
+}
+
+it('merges name and handle results once, omitting current team and withholding results from non-managers', async () => {
+  expect(await searchTeamCandidates('space-1', ' @river ')).toEqual([
+    { id: 'candidate', displayName: 'River', handle: 'river', avatarUrl: null },
+  ])
+  canManageMembers = false
+  expect(await searchTeamCandidates('space-1', 'river')).toEqual([])
 })

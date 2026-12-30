@@ -98,7 +98,8 @@ export async function GET(request: Request) {
   const download = url.searchParams.get('download') ?? defaultName
   const safe = download.replace(/[^\w.-]+/g, '-').slice(0, 64) || 'frequency-code'
   const headers: Record<string, string> = {
-    'Cache-Control': 'private, max-age=300',
+    // Managed codes keep their URL when a member edits the palette or avatar.
+    'Cache-Control': codeId ? 'private, no-store' : 'private, max-age=300',
     'Content-Disposition': `attachment; filename="${safe}.${format}"`,
   }
 

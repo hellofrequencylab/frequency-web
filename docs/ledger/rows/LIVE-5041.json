@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5041",
+  "title": "Only confirm Circle events that are still eligible and placed",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/circles/[slug]/manage/events-actions.ts",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Condition the write on the reviewed time, status, cancellation and placement. Return an error when the event changes before the update so no false success or audit record appears.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "if \\(!attached\\)",
+    "paths": [
+      "app/(main)/circles/[slug]/manage/events-actions.ts"
+    ],
+    "note": "events-actions.concurrent.test.ts exercises five competing updates, permission denial and successful placement."
+  },
+  "closed": "2026-12-29"
+}

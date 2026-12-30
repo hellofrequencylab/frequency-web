@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5050",
+  "title": "Preserve fund edits when the connection drops",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/spaces/donations/donation-ask-form.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Hold the visible name, purpose, amounts and visibility steady through save. Keep the filled form usable if confirmation fails.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "We could not confirm the save",
+    "paths": [
+      "components/spaces/donations/donation-ask-form.tsx"
+    ],
+    "note": "Check donation-ask-form.test.tsx for delayed save, interruption and retry."
+  },
+  "closed": "2026-12-29"
+}

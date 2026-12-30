@@ -258,14 +258,12 @@ export function ShowManager({
 
   const addEpisode = (show: Show, recordingId: string) => {
     setError(null)
-    const order = episodesFor(show.id).length
+    // Removing a recording can leave gaps. Count alone can duplicate an existing position.
+    const order = episodesFor(show.id).reduce((next, ep) => Math.max(next, ep.sortOrder + 1), 0)
     startTransition(async () => {
-      const res = await assignEpisodeAction(slug, recordingId, show.id)
+      const res = await assignEpisodeAction(slug, recordingId, show.id, order)
       if (!res.ok) return setError(res.error)
-      let next = res.value
-      const ordered = await reorderEpisodeAction(slug, recordingId, order)
-      if (ordered.ok) next = ordered.value
-      setRecordings((prev) => prev.map((r) => (r.id === recordingId ? next : r)))
+      setRecordings((prev) => prev.map((r) => (r.id === recordingId ? res.value : r)))
     })
   }
 
@@ -295,7 +293,11 @@ export function ShowManager({
         if (arr[i]!.sortOrder !== i) {
           const res = await reorderEpisodeAction(slug, arr[i]!.id, i)
           if (res.ok) updates.push(res.value)
-          else return setError(res.error)
+          else {
+            // Keep earlier successful writes reflected if a later edit is refused.
+            setError(res.error)
+            break
+          }
         }
       }
       if (updates.length) {
