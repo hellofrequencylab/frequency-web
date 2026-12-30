@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5030",
+  "title": "Compare host and guest times and export a draft calendar entry",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/tools/time-planner.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Use the booking clock and existing calendar exporter. Keep unverified slots off live schedules and out of contact lists.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "function TimePlanner",
+    "paths": [
+      "components/frequency/site/pages/tools/time-planner.tsx"
+    ],
+    "note": "Check two time zones and buffers with the clock tests. Decode calendar exports in a browser."
+  },
+  "closed": "2026-12-29"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "SRCH-008",
+  "title": "Match app directory links to their spoken labels",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/tools/directory.tsx",
+    "ref": "Local accessibility review of Frequency tools"
+  },
+  "detail": "Preserve the visible Details label in each accessible link name and include the product name to distinguish the four links.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "Details for ",
+    "paths": [
+      "components/frequency/site/pages/tools/directory.tsx"
+    ],
+    "note": "The rendered catalog test checks all labeled links and the four Details controls. Check with axe and keyboard navigation."
+  },
+  "closed": "2026-12-29"
+}

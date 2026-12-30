@@ -1,3 +1,4 @@
+import { guides, limited, toolPath } from "@/components/frequency/site/pages/tools/offers";
 import { claimedThemeIds } from "@/lib/theme/exclusives";
 import { themePagePath } from "@/lib/themes/library";
 import { themeKitTemplateSlugs } from "@/lib/themes/kit-pages";
@@ -310,6 +311,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           { url: `${SITE_URL}/launch-your-business`, changeFrequency: "monthly", priority: 0.7 },
           { url: `${SITE_URL}/tools`, changeFrequency: "monthly", priority: 0.7 },
           { url: `${SITE_URL}/tools/mindmap`, changeFrequency: "monthly", priority: 0.7 },
+          ...guides.filter(id => !limited(id)).map(id => ({
+            url: SITE_URL + toolPath(id), changeFrequency: "monthly" as const, priority: 0.7,
+          })),
           { url: `${SITE_URL}/tools/qr`, changeFrequency: "monthly", priority: 0.7 },
           { url: `${SITE_URL}/free-spotlight`, changeFrequency: "monthly", priority: 0.7 },
           { url: `${SITE_URL}/create-a-space`, changeFrequency: "monthly", priority: 0.7 },

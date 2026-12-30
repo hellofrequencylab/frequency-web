@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5031",
+  "title": "Keep personal calendar exports independent of server billing and event reads",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/events/ics-fields.ts",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Isolate the existing iCalendar encoder for both feed and browser use. Draft events are tentative and contain no recipients.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "function buildVevent",
+    "paths": [
+      "lib/events/ics-fields.ts"
+    ],
+    "note": "Run event calendar regression tests and a production-mode local build, download a draft and check UTC stamps and privacy."
+  },
+  "closed": "2026-12-29"
+}

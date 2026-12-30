@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5034",
+  "title": "Prepare the local QR encoder on a valid Device Studio link",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/tools/device-preview.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Load the encoder when a valid link is entered. Keep generation explicit, with separate readable link fields in the public preview.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "loadEncoder",
+    "paths": [
+      "components/frequency/site/pages/tools/device-preview.tsx"
+    ],
+    "note": "Compare exact addresses and decode PNG and SVG, including the unchanged speed and stale-file assertions."
+  },
+  "closed": "2026-12-29"
+}

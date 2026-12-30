@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5025",
+  "title": "Compare Device Studio destinations locally and print a fallback code",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/tools/device-preview.tsx",
+    "ref": "Frequency Apps implementation handoff, 2026-12-29"
+  },
+  "detail": "Check a typed public HTTPS destination and compare a pasted readback without writing a tag or collecting a device ID. Generate printable QR downloads for the intended destination using the stock renderer. Physical installation and readback remain staff tasks.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "renderStockSpaceQr",
+    "paths": [
+      "components/frequency/site/pages/tools/device-preview.tsx"
+    ],
+    "note": "Check a typed public HTTPS destination and compare a pasted readback without writing a tag or collecting a device ID. Generate printable QR downloads for the intended destination using the stock renderer. Physical installation and readback remain staff tasks."
+  },
+  "closed": "2026-12-29"
+}

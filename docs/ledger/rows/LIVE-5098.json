@@ -1,0 +1,23 @@
+{
+  "id": "LIVE-5098",
+  "title": "Use shared colors for the app illustrations and sales pages",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/tools/illustration.tsx",
+    "ref": "PR 7008 app guide palette checks"
+  },
+  "detail": "Keep SVG artwork consistent on light and dark surfaces and use shared colors for the sales page tint and shadow.",
+  "verify": {
+    "kind": "grep-absent",
+    "pattern": "#[a-fA-F0-9]{6}",
+    "paths": [
+      "components/frequency/site/pages/tools/illustration.tsx",
+      "components/frequency/site/pages/tools/sales.module.css"
+    ],
+    "note": "The original files contained 14 hard-coded colors. The token guard checks all supported color formats across the tree."
+  },
+  "closed": "2026-12-30"
+}
