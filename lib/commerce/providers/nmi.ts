@@ -72,6 +72,36 @@ export async function saleWithToken(securityKey: string, input: {
   }
 }
 
+async function transact(fields: Record<string, string>): Promise<SaleResult> {
+  try {
+    const res = await fetch(TRANSACT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(fields).toString(),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      cache: 'no-store',
+    })
+    if (!res.ok) return { kind: 'unknown' }
+    return parseSaleResponse(await res.text())
+  } catch {
+    return { kind: 'unknown' }
+  }
+}
+
+/**
+ * Give a card sale back in full (LIVE-4986). A settled sale is refunded; NMI refuses a refund on one that
+ * has not settled yet (same day), so a declined refund is retried once as a void, which cancels it before
+ * it settles. 'unknown' = no trustworthy answer: the caller never retries blindly.
+ */
+export async function refundCardSale(securityKey: string, transactionId: string, amountCents: number): Promise<SaleResult> {
+  if (!/^\d{4,40}$/.test(transactionId) || !Number.isInteger(amountCents) || amountCents < 1) return { kind: 'declined', message: 'This sale cannot be refunded here.' }
+  const amount = (amountCents / 100).toFixed(2)
+  const refund = await transact({ security_key: securityKey, type: 'refund', transactionid: transactionId, amount })
+  if (refund.kind !== 'declined') return refund
+  const voided = await transact({ security_key: securityKey, type: 'void', transactionid: transactionId, void_reason: 'user_cancel' })
+  return voided.kind === 'declined' ? refund : voided
+}
+
 /** True only when `header` is a valid signature of `rawBody` under the account's signing key. */
 export function verifyNmiSignature(signingKey: string, rawBody: string, header: string | null): boolean {
   if (!signingKey || !header) return false
