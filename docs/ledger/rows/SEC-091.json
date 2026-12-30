@@ -1,0 +1,15 @@
+{
+  "id": "SEC-091",
+  "title": "The web app and mobile app no longer install the glob, minimatch and https-proxy-agent versions Aikido flagged",
+  "status": "done",
+  "priority": "P2",
+  "lane": "hygiene",
+  "size": "S",
+  "detail": "Aikido dependency scan 2026-12-30: glob 15.0.17 (GHSA-c239-qjhw-c3qg, low) in both lockfiles, minimatch 11.0.28 (GHSA-j45f-28x4-x885, low) in mobile, https-proxy-agent 9.1.0 (root) and 7.0.6 (mobile) (AIKIDO-2026-393851, medium). All build and tooling dependencies. Overrides raised to glob ^15.0.20, minimatch 11.0.31 and https-proxy-agent ^9.1.2 (root) / ^7.0.7 (mobile); both lockfiles re-resolved with the repo's pnpm versions, and only those packages moved (plus agent-base 9.0.0 to 9.0.1, which https-proxy-agent 9.1.2 needs). Daniel 2026-12-30: 'Fix everything I can, even the noise' and 'get this clear'.\n\nPatched dependency versions only.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-091.mjs"
+  },
+  "closed": "2026-12-30",
+  "wave": "W7"
+}
