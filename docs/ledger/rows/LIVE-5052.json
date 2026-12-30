@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5052",
+  "title": "Show the latest saved colors in member QR downloads",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/api/qr/route.ts",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Managed codes keep their download URL across edits. Always render the current style instead of letting the browser serve a five-minute-old download.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "private, no-store",
+    "paths": [
+      "app/api/qr/route.ts"
+    ],
+    "note": "Verify profile-download.test.ts with two palettes on one URL."
+  },
+  "closed": "2026-12-29"
+}
