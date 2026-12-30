@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-5044",
+  "title": "Exercise all four calendar views from the mounted Space calendar",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/calendar-suite/calendar-suite.views.test.tsx",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Verify the rendered month, seven-day grid, one-day grid and agenda each open from the actual view selector without calling a server action.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "switches the Space calendar",
+    "paths": [
+      "components/calendar-suite/calendar-suite.views.test.tsx"
+    ],
+    "note": "calendar-suite.views.test.tsx mounts the real calendar with local state and clicks each tab."
+  },
+  "closed": "2026-12-29"
+}
