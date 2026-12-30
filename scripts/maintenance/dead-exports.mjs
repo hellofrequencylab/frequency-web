@@ -28,8 +28,9 @@
 // 🔴 THE PITFALL SCAN-502 RECORDS: a scan that only reads .ts/.tsx scores lib/help/drift.ts and
 // lib/ai/autodoc.ts as fully dead. They are LIVE, consumed by scripts/*.mts. Any consumer extension
 // left out of this list turns a live module into a deletion.
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import path from 'node:path'
+import { readRepoText } from '../lib/repo-file.mjs'
 
 const ROOT = process.cwd()
 const SKIP = new Set(['node_modules', '.next', '.git', 'dist', 'build', '.vercel', 'coverage'])
@@ -113,7 +114,7 @@ function main() {
   // stages of this scan, releasing each file as its tokens are consumed.
   const modules = new Map()
   for (const f of libFiles) {
-    const src = readFileSync(f, 'utf8')
+    const src = readRepoText(f)
     modules.set(f, src)
     for (const m of src.matchAll(EXPORT_RE)) declared.set(m[1], declared.has(m[1]) ? null : f)
   }
@@ -121,7 +122,7 @@ function main() {
   const { rows, consume } = createExportIndex(declared)
   for (const f of consumers) {
     let src
-    try { src = modules.get(f) ?? readFileSync(f, 'utf8') } catch { continue }
+    try { src = modules.get(f) ?? readRepoText(f) } catch { continue }
     modules.delete(f)
     consume(f, src)
   }

@@ -1,0 +1,15 @@
+{
+  "id": "SEC-089",
+  "title": "Repo tooling can only read files inside the repository",
+  "status": "done",
+  "priority": "P3",
+  "lane": "hygiene",
+  "size": "S",
+  "detail": "Aikido code scan (2026-12-30): 1597258199 (scripts/lib/probe-context.mjs), 1597258205 (scripts/lib/probe-lanes.mjs) and 1597258210 (scripts/maintenance/dead-exports.mjs) read files by a variable path. The paths were built by the tools themselves, so this was not reachable from outside, but a stray glob or symlink could have walked them out of the checkout. They now read through scripts/lib/repo-file.mjs (repoPath / readRepoText), which resolves the real path and refuses anything outside the repository (code EOUTSIDE). check:backlog and dead-exports give the same results before and after. Probe files themselves are untouched (agents never edit probes). Daniel's card 2026-12-30 'Fix everything I can, even the noise'.\n\nTooling reads stay inside the repository.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/SEC-089.mjs"
+  },
+  "closed": "2026-12-30",
+  "wave": "W7"
+}
