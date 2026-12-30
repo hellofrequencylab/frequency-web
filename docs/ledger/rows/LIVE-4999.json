@@ -1,0 +1,22 @@
+{
+  "id": "LIVE-4999",
+  "title": "Schedule Space QR destination changes without reprinting",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/qr/space-codes.ts",
+    "ref": "Local Frequency app workflow audit, December 29"
+  },
+  "detail": "Allow plain Space URLs to change at a future time. Serialize the quota and write and preserve already switched targets on cleanup. The companion migration 20270408110000_space_qr_switch is applied to production (2026-12-30).",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "function scheduleCodeSwitch",
+    "paths": [
+      "lib/qr/space-codes.ts"
+    ],
+    "note": "Run the QR actions and printed route tests plus the two-session local database fixture. Verify schedule, conflict, cancellation and completion."
+  },
+  "closed": "2026-12-29"
+}

@@ -6,7 +6,7 @@ import { ChevronDown, Download, Nfc } from 'lucide-react'
 import { Input } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'
 import { CheckinNfcWriter } from '@/components/spaces/checkin-nfc-writer'
-import { readCodeDetails, retargetSpaceCode, type CodeDetails } from '@/lib/qr/code-details-actions'
+import { scheduleDestination, clearDestinationSchedule, readCodeDetails, retargetSpaceCode, type CodeDetails } from '@/lib/qr/code-details-actions'
 
 // Keep the default list light. Load only the selected code's channel totals.
 export function CodeTools({ codeId, space = false }: { codeId: string; space?: boolean }) {
@@ -50,6 +50,7 @@ export function CodeTools({ codeId, space = false }: { codeId: string; space?: b
           {error && <p role="alert" className="text-danger">{error}</p>}
           {details && (
             <>
+              {space && details.schedule && <Scheduled codeId={codeId} schedule={details.schedule} reload={load} />}
               {space && details.redirect && <Destination codeId={codeId} redirect={details.redirect} reload={load} />}
               <div>
                 <p className="flex flex-wrap gap-x-4">
@@ -114,6 +115,7 @@ function Destination({ codeId, redirect, reload }: {
   redirect: NonNullable<CodeDetails['redirect']>
   reload: () => void
 }) {
+  const [when, setWhen] = useState('')
   const [value, setValue] = useState(redirect.target)
   const [pending, start] = useTransition()
   const [error, setError] = useState('')
@@ -126,7 +128,11 @@ function Destination({ codeId, redirect, reload }: {
       setError('')
       start(async () => {
         try {
-          const result = await retargetSpaceCode(codeId, value, redirect.version)
+          const date = new Date(when)
+          if (when && (!Number.isFinite(+date) || +date <= Date.now())) return setError('Choose a future time.')
+          const result = when
+            ? await scheduleDestination(codeId, redirect.version, value, date.toISOString())
+            : await retargetSpaceCode(codeId, value, redirect.version)
           if ('error' in result) return setError(result.error)
           reload()
           router.refresh()
@@ -138,10 +144,16 @@ function Destination({ codeId, redirect, reload }: {
       <label className="block font-semibold">Destination
         <Input value={value} disabled={pending} onChange={e => { setValue(e.target.value); setError('') }} />
       </label>
+      <label className="block font-semibold">Switch later (optional)
+        <Input type="datetime-local" disabled={pending} value={when} onChange={e=>{ setWhen(e.target.value); setError('') }}/>
+      </label>
+      <p className="break-all text-meta text-muted" role="status">{when && Number.isFinite(Date.parse(when)) ?
+        'Keep '+redirect.target+' until '+new Date(when).toLocaleString(undefined,{ dateStyle:'medium',timeStyle:'long' })+'.' :
+        'Leave the time blank to switch immediately.'}</p>
       <p className="text-meta text-muted">Changing this link updates your printed codes and programmed tags. Previewing the destination skips the scan counter.</p>
       <div className="flex flex-wrap items-center gap-4">
         <Button type="submit" size="sm" disabled={pending || !value.trim() || value.trim() === redirect.target}>
-          {pending ? 'Saving…' : 'Save destination'}
+          {pending ? 'Saving…' : when ? 'Schedule switch' : 'Save destination'}
         </Button>
         {preview && <a className="text-primary-strong underline" href={preview} target="_blank" rel="noreferrer">Preview destination</a>}
       </div>
@@ -150,3 +162,26 @@ function Destination({ codeId, redirect, reload }: {
   )
 }
 
+
+function Scheduled({codeId,schedule,reload}:{
+  codeId:string; schedule: NonNullable<CodeDetails['schedule']>; reload:()=>void
+}) {
+  const [pending,start] = useTransition()
+  const [error,setError] = useState('')
+  const router = useRouter()
+  return <div className="space-y-2 break-all">
+    <p className="font-semibold">Destination switch · {new Date(schedule.at).toLocaleString(undefined,{ dateStyle:'medium',timeStyle:'long' })}</p>
+    <p>Before · {schedule.from}</p>
+    <p>After · {schedule.to}</p>
+    <p className="text-muted">Clearing cancels a future switch. If it already happened, the new destination stays in place.</p>
+    <Button type="button" size="sm" disabled={pending} onClick={()=>start(async()=>{
+      try {
+        const result = await clearDestinationSchedule(codeId,schedule.version)
+        if ('error' in result) return setError(result.error)
+        reload()
+        router.refresh()
+      } catch { setError('Refresh the details to check the destination.') }
+    })}>{pending ? 'Clearing…' : 'Clear schedule'}</Button>
+    {error && <p role="alert" className="text-danger">{error}</p>}
+  </div>
+}
