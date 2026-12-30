@@ -43,3 +43,26 @@ it('shows each inquiry and its value once, including missing stages, without a f
   await act(async () => { unplaced!.querySelector<HTMLButtonElement>('[aria-label="Move to New"]')!.click() })
   expect(move).toHaveBeenCalledWith('d2', 'new', null)
 })
+
+it('prices a guest inquiry once, leaves the original thread reachable and keeps currencies apart', async () => {
+  const add = vi.fn().mockResolvedValue({ ok: true, id: 'guest' })
+  const inquiries = [{ threadId: 'thread', dealId: 'guest', title: 'Inquiry #12', href: '/spaces/here/crm/conversations?id=thread' }]
+  await act(async () => root.render(<DealsBoard stages={stages} deals={[deal]} addDeal={add} inquiries={inquiries} />))
+  expect(document.querySelector('a')?.getAttribute('href')).toBe(inquiries[0].href)
+  await act(async () => document.querySelector<HTMLButtonElement>('[aria-label="Set stage and value for Inquiry #12"]')!.click())
+  const value = document.querySelector<HTMLInputElement>('input[aria-label="Value"]')!
+  expect(value.required).toBe(true)
+  expect(document.querySelector('input[aria-label="Contact"]')).toBeNull()
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(value, '25.75')
+    value.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await act(async () => document.querySelector('form')!.requestSubmit())
+  expect(add).toHaveBeenCalledWith(expect.objectContaining({ inquiryThreadId: 'thread', stageId: 'new', value: 25.75 }))
+  const deals = [deal, { ...deal, id: 'guest', value: 25.75, currency: 'EUR' }]
+  await act(async () => root.render(<DealsBoard stages={stages} deals={deals} addDeal={add} inquiries={inquiries} />))
+  expect(document.querySelector('[aria-label="Guest inquiries"]')).toBeNull()
+  expect(document.body.textContent).toContain('Open Inquiry #12 in Relay')
+  expect(document.body.textContent).toContain('$10 · €25.75')
+  expect(document.body.textContent).not.toContain('$36')
+})

@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-5080",
+  "title": "Keep every website inquiry visible in Sales Flow with its stage and value",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "modules/crm/components/space-pipeline.tsx",
+    "ref": "Frequency app feature verification, December 29"
+  },
+  "detail": "Use one deal per captured form submission. Managers with both permissions can price an explicit guest inquiry without adding a contact. Keep monetary units separate, preserve cents and read the board beyond the first API page.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "slug && editable [?] guestInquiries[(]spaceId, slug[)] : \\[\\]",
+    "paths": ["modules/crm/components/space-pipeline.tsx"],
+    "note": "Check submission retries, 1,003 deals, individual guest conversion, duplicate prevention, suspended Spaces, revoked permissions and mixed currency totals."
+  },
+  "closed": "2026-12-29"
+}

@@ -133,13 +133,13 @@ export async function submitContactForm(input: ContactFormInput): Promise<Contac
   // emailed the message with the reason, so no message is dropped once the meters go live on
   // 2026-12-01 (beta_grace). Only the CRM rows (the deal and the bell) need the contact.
   // A question the allowance kept out of the contacts still goes to Relay, with no contact (LIVE-4683).
+  // The browser retry key can identify only this submission, never an existing
+  // contact or Space. The public form has no read access to the returned thread.
+  const inquiryId = typeof input.inquiryId === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.inquiryId)
+    ? input.inquiryId : randomUUID()
   const concierge = conciergeAvailable(space)
   if (message && (captured ? concierge : space.ownerProfileId)) {
-    // The browser retry key can identify only this submission, never an existing
-    // contact or Space. The public form has no read access to the returned thread.
-    const inquiryId = typeof input.inquiryId === 'string' &&
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.inquiryId)
-      ? input.inquiryId : randomUUID()
     if (captured) {
       await assignConciergeQuestion({
         spaceId: space.id, contactId: captured.contactId, email, question: message, inquiryId,
@@ -160,6 +160,7 @@ export async function submitContactForm(input: ContactFormInput): Promise<Contac
       displayName: name || null,
       email,
       source: 'lead_contact_form',
+      inquiryId,
     })
   }
 

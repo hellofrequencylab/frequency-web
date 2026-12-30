@@ -1,13 +1,14 @@
 // Aggregate only. An action can follow one channel at most. No raw identifiers leave this fold.
-type Scan = { profile_id: string | null; scanned_at: string; medium: string; qr_codes?: { slug: string; title: string } | null }
-type Reservation = { member_profile_id: string | null; created_at: string; status: string }
+type Scan = { qr_code_id?: string; profile_id: string | null; scanned_at: string; medium: string; qr_codes?: { slug: string; title: string } | null }
+type Reservation = { id?: string; member_profile_id: string | null; created_at: string; status: string }
 type Stamp = { profile_id: string; created_at: string; kind: string; visit_day: string }
+type BookingTouchRow = { source: string; context: unknown }
 type Channel = 'qr' | 'nfc'
 type Touch = { at: number; channel: Channel; slug: string }
 type CodeOutcome = { slug: string; title: string; scans: number; bookings: number | null }
 const channels: Channel[] = ['qr', 'nfc']
 
-export function reachOutcomes(scans: Scan[], bookings: Reservation[] | null, stamps: Stamp[] | null): {
+export function reachOutcomes(scans: Scan[], bookings: Reservation[] | null, stamps: Stamp[] | null, receipts: BookingTouchRow[] = []): {
   codes?: CodeOutcome[]
   channel: Channel; scans: number; anonymous: number; signedIn: number | null
   bookings: number | null; visits: number | null; returned: number | null
@@ -65,10 +66,18 @@ export function reachOutcomes(scans: Scan[], bookings: Reservation[] | null, sta
     // Same channel but two simultaneous codes: count the channel and leave the code unknown.
     return first.slug === last.slug ? last : { ...last, slug: '' }
   }
+  // A signed booking receipt applies to guests only. A signed-in account uses its
+  // own scans. Require the Space's scan record too. The resolver writes it
+  // asynchronously, so the ledger timestamp may trail the scan by a few seconds.
+  const guest = guestBookingTouches(scans, receipts)
   const reservations = { qr: 0, nfc: 0 }
   for (const row of bookings ?? []) {
     if (row.status !== 'confirmed') continue
-    const touch = lastTouch(row.member_profile_id, row.created_at)
+    const member = lastTouch(row.member_profile_id, row.created_at)
+    const receipt = !row.member_profile_id && row.id ? guest.get(row.id) : undefined
+    const age = receipt ? Date.parse(row.created_at) - receipt.at : NaN
+    const guestTouch = age >= 0 && age <= 86_400_000 ? receipt : undefined
+    const touch = member ?? guestTouch
     if (!touch) continue
     reservations[touch.channel]++
     const code = codes[touch.channel].get(touch.slug)
@@ -103,6 +112,41 @@ export function reachOutcomes(scans: Scan[], bookings: Reservation[] | null, sta
   }))
 }
 
+function guestBookingTouches(scans: Scan[], receipts: BookingTouchRow[]) {
+  const touches = new Map<string, Touch | null>()
+  if (!receipts.length) return touches
+  const witnessed = new Map<string, number[]>()
+  const slugs = new Map<string, string>()
+  for (const row of scans) {
+    if (row.profile_id || !row.qr_code_id || !row.qr_codes?.slug) continue
+    const key = row.medium + ':' + row.qr_code_id
+    const times = witnessed.get(key) ?? []
+    times.push(Date.parse(row.scanned_at))
+    witnessed.set(key, times)
+    slugs.set(key, row.qr_codes.slug)
+  }
+  for (const times of witnessed.values()) times.sort((a, b) => a - b)
+  for (const { source, context } of receipts) {
+    if ((source !== 'qr' && source !== 'nfc') || !context || typeof context !== 'object') continue
+    const { bookingId, codeId, at } = context as Record<string, unknown>
+    if (typeof bookingId !== 'string' || typeof codeId !== 'string' || typeof at !== 'number' || !Number.isSafeInteger(at)) continue
+    const key = source + ':' + codeId
+    const times = witnessed.get(key)
+    const slug = slugs.get(key)
+    if (!times || !slug) continue
+    let lo = 0
+    let hi = times.length
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2)
+      if (times[mid] < at - 5_000) lo = mid + 1
+      else hi = mid
+    }
+    if (lo === times.length || times[lo] > at + 60_000) continue
+    touches.set(bookingId, touches.has(bookingId) ? null : { at, channel: source, slug })
+  }
+  return touches
+}
+
 /** All three sources use the same inclusive start and exclusive end. Keep
  * unavailable outcomes blank, even if one source returns malformed rows. */
 export function reachOutcomesInWindow(
@@ -111,6 +155,7 @@ export function reachOutcomesInWindow(
   stamps: Stamp[] | null,
   from: string,
   until: string,
+  receipts: BookingTouchRow[] = [],
 ) {
   const start = Date.parse(from)
   const end = Date.parse(until)
@@ -130,6 +175,10 @@ export function reachOutcomesInWindow(
     interactions,
     bookings && validBookings ? bookings.filter(row => within(row.created_at)) : null,
     stamps && validVisits ? stamps.filter(row => within(row.created_at)) : null,
+    receipts.filter(({ context }) => {
+      const at = context && typeof context === 'object' && 'at' in context ? context.at : null
+      return typeof at === 'number' && at >= start && at < end
+    }),
   )
 }
 

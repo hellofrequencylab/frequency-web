@@ -24,6 +24,7 @@
 // conversion. v1 keeps ONE timezone per Space and displays slots in that labeled timezone.
 
 import { randomBytes } from 'node:crypto'
+import { recordBookingTouch } from './reach-booking-touch'
 import { readBookingReferral } from './booking-referral'
 import { isCallableNumber } from '@/lib/spaces/booking-format'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -2452,6 +2453,8 @@ export async function createGuestBooking(input: GuestBookingInput): Promise<Acti
     hostId: input.hostId ?? null,
   })
   if (!placed.ok) return fail(placed.error)
+
+  await recordBookingTouch(space.id, placed.bookingId)
 
   // LIVE-3274 (owner pick 2026-12-08, "Confirm at booking"): Frequency's own walkthrough confirms on the spot.
   // Of 5 walkthrough holds in 30 days, 1 was confirmed; the rest lapsed waiting on the email click. The hold
