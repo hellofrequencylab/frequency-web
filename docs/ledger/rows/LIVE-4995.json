@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-4995",
+  "title": "Check all proposed app hosts offline against Space and domain inventories",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/apps/tool-hosts.ts",
+    "ref": "Frequency Apps implementation handoff, December 29"
+  },
+  "detail": "Keep historical and current names separate. Report missing inputs. No candidate gets a routing rule.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-4995.mjs",
+    "note": "Verify coverage of current, historical, domain and reserved-name checks without publishing hosts."
+  },
+  "closed": "2026-12-29"
+}
