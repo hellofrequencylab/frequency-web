@@ -130,7 +130,9 @@ export async function settleHealthLineOrder(input: {
       console.error('[health-line] oversold paid order; the Space must refund it', { orderId: row.id })
       const { data: cur } = await db().from('commerce_orders').select('metadata').eq('id', row.id).maybeSingle()
       const base = ((cur as { metadata?: Record<string, unknown> | null } | null)?.metadata ?? row.metadata ?? {}) as Record<string, unknown>
-      await db().from('commerce_orders').update({ metadata: { ...base, oversold: true } }).eq('id', row.id)
+      // Only before a refund has claimed the row: once gateway_refund exists, oversold is already set
+      // (the refund refuses without it), so there is nothing to write and nothing to erase.
+      await db().from('commerce_orders').update({ metadata: { ...base, oversold: true } }).eq('id', row.id).is('metadata->gateway_refund', null)
       return false
     }
     throw new Error(`[health-line] stock decrement failed: ${stockError.message}`)
