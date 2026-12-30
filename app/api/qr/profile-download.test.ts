@@ -1,4 +1,7 @@
 import { expect, it, vi } from 'vitest'
+import sharp from 'sharp'
+import jsQR from 'jsqr'
+import { shortLinkUrl } from '@/lib/qr/links'
 import { GET } from './route'
 
 const fixture = vi.hoisted(() => ({ color: '#185D3B' }))
@@ -27,7 +30,10 @@ it('downloads a printable SVG and picks up a saved palette change on the same pe
     expect(response.status).toBe(200)
     expect(response.headers.get('Content-Disposition')).toContain('my-qr-code.svg')
     expect(response.headers.get('Content-Type')).toContain('image/svg+xml')
-    expect((await response.text()).toLowerCase()).toContain(color.toLowerCase())
+    const svg = await response.text()
+    expect(svg.toLowerCase()).toContain(color.toLowerCase())
+    const { data, info } = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+    expect(jsQR(new Uint8ClampedArray(data), info.width, info.height)?.data).toBe(shortLinkUrl('member-code'))
     expect(response.headers.get('Cache-Control')).toMatch(/no-cache|no-store/)
   }
 })
