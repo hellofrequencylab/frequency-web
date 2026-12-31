@@ -13,6 +13,7 @@ import { log } from '@/lib/log'
 import { PRODUCTS } from '@/lib/apps/products'
 import { cleanAnswers, isStarterApp, progress } from '@/lib/starter-plans/plans'
 import { buildStarterPlanEmail } from '@/lib/starter-plans/email'
+import { enrollStarterFollowups } from '@/lib/starter-plans/followups-io'
 import { offers } from '@/components/frequency/site/pages/tools/offers'
 
 export type EmailPlanResult = { ok: true; email: string } | { ok: false; error: string }
@@ -51,7 +52,7 @@ export async function emailStarterPlan(formData: FormData): Promise<EmailPlanRes
   try {
     const spaceId = await loadRootSpaceId()
     if (!spaceId) throw new Error('no root Space')
-    await captureLeadMagnet({ spaceId, email, magnetLabel: `Starter plan: ${appName}` })
+    const captured = await captureLeadMagnet({ spaceId, email, magnetLabel: `Starter plan: ${appName}` })
     if (await isSuppressed(email, spaceId)) return { ok: true, email }
     const key = createHash('sha256').update(JSON.stringify([email, app])).digest('hex')
     // One copy per address and app an hour, so a double tap or a script cannot fill an inbox.
@@ -61,6 +62,8 @@ export async function emailStarterPlan(formData: FormData): Promise<EmailPlanRes
       lane: 'transactional',
       dedupeKey: `starter_plan:${key}:${hour}`,
     })
+    // The three follow-ups: a root Space drip sequence the owner switches on in Automations (off until then).
+    if (captured) await enrollStarterFollowups({ spaceId, contactId: captured.contactId, app, answers, pagePath: '/tools/' + offers[app][0] })
     await track('starterplan.emailed', { app, done: progress(app, answers).done }).catch(() => false)
     return { ok: true, email }
   } catch {

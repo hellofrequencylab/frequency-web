@@ -13,7 +13,7 @@ import type { FeatureId } from '@/lib/feature-builder/catalog'
 
 export type StarterAppId = 'events' | 'circles' | 'spot' | 'book' | 'web' | 'drive'
 
-export type PromptKind = 'text' | 'long' | 'date' | 'time' | 'choice' | 'list'
+type PromptKind = 'text' | 'long' | 'date' | 'time' | 'choice' | 'list'
 
 export interface Prompt {
   key: string

@@ -25,9 +25,22 @@ describe('dripMergeValues', () => {
       service_name: '',
       claim_link: 'https://frequencylocal.com/events/claim/t1',
       call_link: CALL,
+      plan_name: '',
+      plan_link: '',
+      plan_left: '',
+      plan_tip: '',
     })
     expect(dripMergeValues({ callLink: CALL, context: { claim_link: 'javascript:alert(1)' } }).claim_link).toBe('')
     expect(dripMergeValues({ callLink: CALL, context: null }).event_name).toBe('')
+  })
+
+  it('reads a starter plan from context, keeping only a real plan link', () => {
+    const v = dripMergeValues({
+      callLink: CALL,
+      context: { plan_name: 'event plan', plan_link: 'https://frequencylocal.com/tools/events#plan=%7B%7D', plan_left: 'What day?', plan_tip: 'Share it a week ahead.' },
+    })
+    expect([v.plan_name, v.plan_link, v.plan_left, v.plan_tip]).toEqual(['event plan', 'https://frequencylocal.com/tools/events#plan=%7B%7D', 'What day?', 'Share it a week ahead.'])
+    expect(dripMergeValues({ callLink: CALL, context: { plan_link: 'javascript:x' } }).plan_link).toBe('')
   })
 })
 
@@ -68,8 +81,8 @@ describe('fillDripMergeFields', () => {
     expect(fillDripMergeFields('Quick note about {{event_name}}', bare, { inline: true })).toBe('Quick note about')
   })
 
-  it('lists the five fields the panel hints at', () => {
-    expect(DRIP_MERGE_FIELDS).toEqual(['first_name', 'personal_line', 'event_name', 'service_name', 'claim_link', 'call_link'])
+  it('lists the fields the panel hints at', () => {
+    expect(DRIP_MERGE_FIELDS).toEqual(['first_name', 'personal_line', 'event_name', 'service_name', 'claim_link', 'call_link', 'plan_name', 'plan_link', 'plan_left', 'plan_tip'])
   })
 })
 

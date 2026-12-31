@@ -20,6 +20,11 @@ export const DRIP_MERGE_FIELDS = [
   'service_name',
   'claim_link',
   'call_link',
+  // Starter plans (owner 2026-12-30): an app page plan a visitor emailed to themselves (lib/starter-plans).
+  'plan_name',
+  'plan_link',
+  'plan_left',
+  'plan_tip',
 ] as const
 
 type DripMergeKey = (typeof DRIP_MERGE_FIELDS)[number]
@@ -69,6 +74,10 @@ export function dripMergeValues(src: {
     service_name: str(ctx.service_name).slice(0, 200),
     claim_link: link(ctx.claim_link),
     call_link: link(src.callLink),
+    plan_name: str(ctx.plan_name).slice(0, 80),
+    plan_link: link(ctx.plan_link),
+    plan_left: str(ctx.plan_left).slice(0, 400),
+    plan_tip: str(ctx.plan_tip).slice(0, 400),
   }
 }
 
