@@ -70,6 +70,7 @@
 //   node scripts/check-backlog.mjs --lane owner   # filter the report to one lane
 
 import { readFileSync, existsSync, statSync, readdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { compilerQueues, planCommand } from './lib/compiler-startup-args.mjs'
 import { applyWorkerCosts, createProbeLanes, readProgram, sameNodeRuntime } from './lib/probe-lanes.mjs'
 import { parseShellCommands } from './lib/shell-parse.mjs'
 import { spawn } from 'node:child_process'
@@ -482,13 +483,16 @@ let unattributed = 0
 /** Run one cmd probe. Resolves to its raw outcome; the verdict logic lives in runProbe(). Async so
  *  the pool below can hold several in flight — attribution no longer depends on being the only
  *  child, so nothing forces the probes to queue. */
-function spawnProbe(cmd) {
+function spawnProbe(cmd, args = null, transformDir) {
   return new Promise((resolve) => {
     let child
     try {
       // fd 3 is the report pipe: stdout and stderr stay the probe's own, so a probe that prints its
       // reasoning cannot corrupt the cost line and the cost line cannot corrupt a probe's output.
-      child = spawn(cmd, { shell: true, stdio: ['ignore', 'pipe', 'pipe', 'pipe'], env: probeEnv(), timeout: 120_000 })
+      const options = { stdio: ['ignore', 'pipe', 'pipe', 'pipe'], env: probeEnv(), timeout: 120_000 }
+      if (transformDir) options.env.BACKLOG_TRANSFORM_DIR = transformDir
+      else delete options.env.BACKLOG_TRANSFORM_DIR
+      child = args ? spawn('node', args, options) : spawn(cmd, { ...options, shell: true })
     } catch (error) {
       resolve({ error })
       return
@@ -503,6 +507,28 @@ function spawnProbe(cmd) {
     child.on('error', (error) => resolve({ error }))
     child.on('close', (status, signal) => resolve({ status, signal, cpuMs: parseProbeReport(Buffer.concat(report)), stderr: stderr.toString('utf8') }))
   })
+}
+
+// Share only compiler output, only within this invocation. Never reuse a
+// caller's directory. The isolated collector and its fd 3 clock stay intact.
+const launches = new Map()
+function commandPlan(cmd) {
+  if (!launches.has(cmd)) launches.set(cmd, planCommand(cmd))
+  return launches.get(cmd)
+}
+let transformDir
+function launchProbe(cmd) {
+  const { args } = commandPlan(cmd)
+  if (!args?.includes('./scripts/lib/compiler-startup.mjs')) return spawnProbe(cmd, args)
+  if (transformDir === undefined) {
+    try {
+      transformDir = mkdtempSync(join(tmpdir(), 'backlog-transforms-'))
+      process.once('exit', () => {
+        try { rmSync(transformDir, { recursive: true, force: true }) } catch { /* OS temp cleanup */ }
+      })
+    } catch { transformDir = null }
+  }
+  return spawnProbe(cmd, args, transformDir)
 }
 
 /** Run one probe. Resolves { result, cpuMs }: result true (DONE), false (NOT DONE), or null
@@ -527,7 +553,7 @@ async function runProbe(p, i, status) {
     // are all "cannot tell", which the caller counts as unprovable and never converts to a verdict.
     const program = lanes && status === 'done' && readProgram(p.cmd)
     if (program) pending.add(i)
-    const r = program ? await lanes.run(i, program.args, program.source) : await spawnProbe(p.cmd)
+    const r = program ? await lanes.run(i, program.args, program.source) : await launchProbe(p.cmd)
     const cpuMs = r.cpuMs ?? null
     if (r.error || r.signal !== null || r.status === null) return { result: null, cpuMs } // killed, timed out, unspawnable
     if (r.status === 127) return { result: null, cpuMs } // the shell could not find the command — not an answer
@@ -800,6 +826,15 @@ for (const e of entries) {
   toProbe.push(e)
 }
 const outcomes = new Array(toProbe.length)
+const { render, ordinary } = compilerQueues(toProbe, commandPlan)
+async function checkRow(i) {
+  const e = toProbe[i]
+  outcomes[i] = await runProbe(e.verify, i, e.status)
+  if (i % REFERENCE_EVERY === REFERENCE_EVERY >> 1) {
+    const ref = await spawnProbe(REFERENCE_CMD)
+    if (typeof ref.cpuMs === 'number' && ref.status === 0) referenceCosts.push(ref.cpuMs)
+  }
+}
 // Only synchronous literal file checks can share a Node startup. Every
 // program runs in a fresh realm and sees current files. Keep open rows,
 // custom preload environments and all other commands on the ordinary path.
@@ -807,16 +842,10 @@ const lanes = !ONLY_STATIC && toProbe.length > PROBE_PARALLELISM && sameNodeRunt
   ? createProbeLanes(probeEnv()) : null
 const pending = new Set()
 try {
-  await runPool(
-    toProbe.map((e, i) => async () => {
-      outcomes[i] = await runProbe(e.verify, i, e.status)
-      if (i % REFERENCE_EVERY === REFERENCE_EVERY >> 1) {
-        const ref = await spawnProbe(REFERENCE_CMD)
-        if (typeof ref.cpuMs === 'number' && ref.status === 0) referenceCosts.push(ref.cpuMs)
-      }
-    }),
-    PROBE_PARALLELISM,
-  )
+  await runPool([
+    ...(render.length ? [async () => { for (const i of render) await checkRow(i) }] : []),
+    ...ordinary.map(i => () => checkRow(i)),
+  ], PROBE_PARALLELISM)
   if (lanes) applyWorkerCosts(outcomes, pending, await lanes.close())
 } catch (error) {
   lanes?.stop()

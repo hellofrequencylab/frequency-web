@@ -1,0 +1,19 @@
+{
+  "id": "PERF-056",
+  "title": "Reuse clean editor compiler output within one backlog sweep",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "scripts/check-backlog.mjs",
+    "ref": "Frequency performance review, December 29"
+  },
+  "detail": "Run each editor probe in its own measured child, sharing only clean TypeScript output for identical source, compiler and options in a private sweep directory. Keep the route walk, real inspector, DOM checks, CPU ceiling and verdicts intact.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/PERF-056.mjs",
+    "note": "Keep the command fallback and isolated editor compiler path wired"
+  },
+  "closed": "2026-12-29"
+}

@@ -1,0 +1,20 @@
+{
+  "id": "PERF-062",
+  "title": "Select compiler readers from the scripts inventory and decline hard links",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "scripts/lib/compiler-startup-args.mjs",
+    "ref": "PR 6964 compiler planning review"
+  },
+  "detail": "Only regular scripts listed from the fixed scripts directory qualify for planning. Test parent links, hard links and replacements while preserving normal command execution.",
+  "verify": {
+    "kind": "grep-present",
+    "pattern": "opened.nlink !== 1",
+    "paths": ["scripts/lib/compiler-startup-args.mjs"],
+    "note": "The opened descriptor must still refer to a single-link regular file."
+  },
+  "closed": "2026-12-30"
+}

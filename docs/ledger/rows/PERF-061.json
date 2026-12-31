@@ -1,0 +1,19 @@
+{
+  "id": "PERF-061",
+  "title": "Avoid redundant compiler loading for isolated module checks",
+  "lane": "live",
+  "priority": "P2",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "scripts/lib/compiler-startup-args.mjs",
+    "ref": "PR 6964 compiler startup follow-up"
+  },
+  "detail": "Recognize static, named imports of the repository probe helper. Reuse the existing verified TypeScript loading path only for the exact helper and compiler bytes. Run each command independently and keep ordinary loading for unrecognized inputs.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/PERF-061.mjs",
+    "note": "Require the helper path and check fallback for unsupported imports and process-sensitive jobs."
+  },
+  "closed": "2026-12-30"
+}
