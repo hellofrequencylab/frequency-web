@@ -8,6 +8,6 @@ const invitation = readFileSync('components/frequency/site/pages/funnel/host-her
 const preview = readFileSync('lib/onboarding/host-invitation.ts', 'utf8')
 assert.ok(invitation.includes('tasterWindow(now.getTime())') && invitation.includes('january && beforeTaster'))
 assert.ok(preview.includes('now < tasterInstant') && preview.includes('eventInstant(TASTER_START, TASTER_ZONE)'))
-assert.ok(preview.includes("TASTER_START = '2027-01-19T10:00:00Z'") && preview.includes("TASTER_ZONE = 'America/Los_Angeles'"))
+assert.ok(preview.includes("TASTER_START = '2027-01-19T10:00:00Z'") && preview.includes("TASTER_ZONE = HOME_TZ"))
 assert.ok(home.includes("const guestCta = beta ? BETA_CTA : 'Join free'"))
 assert.equal(home.match(/\{guestCta\}/g)?.length, 3)

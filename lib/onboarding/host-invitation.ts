@@ -1,3 +1,4 @@
+import { HOME_TZ } from '@/lib/time/home-zone'
 import { eventInstant } from '@/lib/time/zone'
 import { funnelQuery, funnelRecord, type FunnelContext } from './funnel-context'
 
@@ -15,7 +16,7 @@ export function gatheringHref(ctx: FunnelContext): string {
 export const TASTER_SLUG = 'business-of-community-free-taster-jan-19'
 // Events store the local clock as UTC parts. Only the display cutoff is an instant.
 export const TASTER_START = '2027-01-19T10:00:00Z'
-export const TASTER_ZONE = 'America/Los_Angeles'
+export const TASTER_ZONE = HOME_TZ
 const tasterInstant = eventInstant(TASTER_START, TASTER_ZONE)?.getTime() ?? 0
 
 export function tasterWindow(now: number): boolean {
