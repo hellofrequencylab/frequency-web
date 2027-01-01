@@ -87,7 +87,7 @@ function guidesAndAnswers(): string[] {
     // rows its Accordion renders.
     out.push(
       '',
-      '### The Business of Community 101',
+      '### The Business of Community',
       `${SITE_URL}/courses/business-of-community`,
       'Frequency’s core training for anyone who gathers people. Four weeks, four simple meetings on the PULSE rhythm (Presence, Unite, Lead, Settle, Exhale): the weekly sit-down, the opening, the full gathering and the money hour. Live workshop on Zoom, ' + bocPriceLine() + ' It runs several times a year, with a workbook to read before each session; Business Hours for Spaces on the Business plan. Every Frequency course is listed at ' +
         `${SITE_URL}/courses.`,

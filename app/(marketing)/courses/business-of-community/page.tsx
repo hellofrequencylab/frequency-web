@@ -37,8 +37,8 @@ export const revalidate = 3600
 const SLUG = 'business-of-community'
 const JOURNEY_SLUG = 'the-business-of-community-101'
 const PATH = '/courses/business-of-community'
-const COURSE_NAME = 'The Business of Community 101'
-const TITLE = 'The Business of Community 101: live core training'
+const COURSE_NAME = 'The Business of Community'
+const TITLE = 'The Business of Community | Four live workshops'
 const DESCRIPTION =
   `Frequency’s four-week live workshop for anyone who gathers people, ${BOC_PRICE}. Four simple meetings on the PULSE rhythm, live on Zoom and run several times a year.`
 const IMAGE = '/brand/frequency/photos/boc-circle-dusk.jpg'

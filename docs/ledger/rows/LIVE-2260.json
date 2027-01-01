@@ -1,0 +1,13 @@
+{
+  "id": "LIVE-2260",
+  "patch": {
+    "verify": {
+      "kind": "cmd",
+      "cmd": "node -e 'const fs=require(\"node:fs\");const files=[\"app/(main)/offer/page.tsx\",\"app/(marketing)/pricing/pricing-faq.ts\",\"components/frequency/site/pages/funnel/host-form.tsx\",\"components/frequency/site/pages/home/frequency-home.tsx\",\"lib/marketing/quick-answers.ts\",\"lib/pricing/plan-story.ts\",\"content/help/spaces/beta-pricing.md\",\"content/help/spaces/collective.md\",\"content/help/spaces/plans-and-pricing.md\"];const s=files.map(f=>fs.readFileSync(f,\"utf8\").replace(/\\/\\*[\\s\\S]*?\\*\\/|^\\s*\\/\\/.*$/gm,\"\")).join(\"\\n\");const bad=[[/Midnight/i,\"retired theme name\"],[/\\u2014/,\"em dash\"],[/\\$[0-9]/,\"typed price\"],[/\\bFounder(?!ing)\\b|Founder\\s+badge|Founder\\s+price/i,\"incorrect Founder naming\"],[/Free Spaces use the fee-only selling rate/i,\"unbuilt Free selling claim\"],[/grandfather(?:ed|ing)|rate for life|price lock for life/i,\"unsupported lifetime price claim\"],[/January\\s+31, 2027|December\\s+(?:1|31)|Dec\\s+(?:1|31)\\b/i,\"stale beta date\"]];for(const [re,label] of bad){if(re.test(s)){console.error(\"copy watchdog: \"+label);process.exit(1)}}for(const phrase of [\"Founding Member\",\"Founding Year\",\"March 31, 2027\"]){if(!s.includes(phrase)){console.error(\"copy watchdog: missing \"+phrase);process.exit(1)}}'",
+      "note": "Node-based copy watchdog scans the changed public copy for retired names, old beta dates, typed prices, lifetime price guarantees, and unbuilt Free-selling claims."
+    }
+  },
+  "append": {
+    "detail": "Align public pricing, help and course language with Creator Beta. Preserve the separate fee schedule, paid plan requirements and annual renewal terms. March 28 mirrors the course page's existing review deadline."
+  }
+}

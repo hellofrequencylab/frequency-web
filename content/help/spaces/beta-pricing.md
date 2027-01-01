@@ -12,22 +12,22 @@ keywords: [open beta, beta end date, founding year, founding offer, when does be
 status: published
 ---
 
-Frequency's open beta runs through January 31, 2027. That is the one beta end date for everyone, so you do not have to work out which deadline is yours.
+Creator Beta is open to everyone through March 31, 2027. Post a gathering, share the RSVP link and check guests in when they arrive.
 
 ## Know what the beta gives you
 
-Beta access continues through January 31, 2027. Opening a Space is free, during the beta and after it ends. The current tools, limits and selling fees for each plan are listed on the [pricing page](/pricing). That page reads the live catalog, so it is the place to check a number.
+Beta access continues through March 31, 2027. Opening a Space is free, during the beta and after it ends. The current tools, limits and selling fees for each plan are listed on the [pricing page](/pricing). That page reads the live catalog, so it is the place to check a number.
 
 ## Understand Founding Year
 
-Founding Year is a paid first-year offer on the Business and Collective plans for eligible purchases during the beta. Press a Founding Year button and you pay first: enter your email, then add your card. If you already have an account, we send you a code to type first. Right after, you book a 15-minute setup call and we set up your Space with you. Naming it and picking a look are optional, and you can change both any time. If you already run a Space, pick Yearly on its Billing page and the Founding price shows on the card. The offer closes January 31, 2027. "Founding" is the one name for this offer. Check the [pricing page](/pricing) for current availability, price and terms.
+Founding Year is a paid first-year offer on the Business and Collective plans for eligible purchases during the beta. Press a Founding Year button and you pay first: enter your email, then add your card. If you already have an account, we send you a code to type first. Right after, you book a 15-minute setup call and we set up your Space with you. Naming it and picking a look are optional, and you can change both any time. If you already run a Space, pick Yearly on its Billing page and the Founding price shows on the card. The offer closes March 31, 2027. "Founding" is the one name for this offer. Check the [pricing page](/pricing) for current availability, price and terms.
 
 What comes with it:
 
-- Your paid year runs February 1, 2027 to January 31, 2028, so the rest of the beta costs nothing extra.
+- Your paid year runs April 1, 2027 to March 31, 2028, so the rest of the beta costs nothing extra.
 - We build your Space with you on a 15-minute setup call.
-- The Business of Community workshop: a seat in the live run, four Thursdays from February 4, 2027, when you pay by January 31.
-- A full refund any time before February 1, 2027. A refund gives up your Founding seat for good.
+- Pay before February 4 Pacific to join The Business of Community live on February 4, 11, 18 and 25. Pay from February 4 through March 31 Pacific for the recordings and a seat in the next live run.
+- A full refund any time before April 1, 2027. A refund gives up your Founding seat for good.
 
 Two things are easy to mix up:
 
@@ -52,7 +52,7 @@ Open **Manage**, then **Profile & Settings**, then **Plan and billing**. See [Bi
 
 ### Is the beta end date different for Spaces and members?
 
-No. January 31, 2027 applies to everyone.
+No. March 31, 2027 applies to everyone.
 
 ## Related
 

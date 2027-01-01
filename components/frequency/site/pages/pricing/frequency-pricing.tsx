@@ -110,9 +110,9 @@ export interface FoundingSectionView {
 }
 
 /** The Founding clock, the Founding Year's deadline (owner 2026-12-03: "a sense of urgency", and the card
- *  "Founding seats close Jan 31"). Read by the route at render; null once the offer stops selling. Real dates only. */
+ *  "Founding seats close Mar 31"). Read by the route at render; null once the offer stops selling. Real dates only. */
 export interface CreatorBetaView {
-  /** The last day a Founder seat can be claimed, as people read it ("January 31"). */
+  /** The last day a Founder seat can be claimed, as people read it ("March 31"). */
   endsLabel: string
   /** Whole days left, today included. */
   daysLeft: number
@@ -135,12 +135,12 @@ const FOUNDING_CLOSES_LABEL = `${COLLECTIVE_FOUNDING_ENDS_LABEL}, 2027`
 const FOUNDING_PRICE = { business: FOUNDING_YEAR.priceCents.business, collective: FOUNDING_YEAR.priceCents.collective } as const
 
 /** The Founding Year includes the course in two stages (owner card 2026-12-11, "Founding Year, two stages"): the live
- *  run when paid by January 31 (owner card 2026-12-22; the recordings stage is empty for this run). Drops off by
+ *  run before February 4 Pacific, then the recordings and next run. Drops off by
  *  itself after. The live seat count is no longer shown (owner card 2026-12-11: no seat counter on /pricing). */
 function bocLine(): string | null {
   if (!bocBonusLive()) return null
   return bocBonusStage() === 'live'
-    ? `Pay by January 31 and The Business of Community (${BOC_PRICE}) is included, live from February 4.`
+    ? `Pay before February 4 Pacific and The Business of Community (${BOC_PRICE}) is included, live from February 4.`
     : `The Business of Community (${BOC_PRICE}) recordings and a seat in its next live run are included.`
 }
 
@@ -165,7 +165,7 @@ interface Deal {
   regular: string
   /** What a Founder pays ("$99/mo", "$0"). */
   price: string
-  /** Words after the figure ("through January 31"). */
+  /** Words after the figure ("through March 31"). */
   until?: string
   /** The value, one row each: what it saves, what comes after, what is included. */
   rows: [string, string][]
@@ -290,7 +290,7 @@ function listDeals(o: Offering): { month: Deal; year: Deal | null } | null {
   const year: Deal | null =
     o.yearly && yearCents && listYear > yearCents
       ? {
-          name: 'Business, free until February 1',
+          name: `Business, free through ${COLLECTIVE_FOUNDING_ENDS_LABEL}`,
           regular: `${dollarsFromCents(listYear)}/yr`,
           price: o.yearly,
           rows: [
@@ -303,7 +303,7 @@ function listDeals(o: Offering): { month: Deal; year: Deal | null } | null {
 }
 
 /** A plan card's view. While the Founding offer sells, Business and Collective carry the beta price: Monthly Business
- *  is the Founding Business (free through January 31, then the monthly price, LIVE-2952) and Yearly is the Founding Year. Each
+ *  is the Founding Business (free through March 31, then the monthly price, LIVE-2952) and Yearly is the Founding Year. Each
  *  beta price is shown as a deal: the regular price struck, the Founder price, and what it saves. */
 function cardView(o: Offering, hue: string, founding: FoundingSectionView | null): PlanCardView {
   const plan = o.id === 'business' || o.id === 'collective' ? o.id : null
@@ -343,7 +343,7 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
   const saved = regularMonth * 12 - foundingCents
   const billed = `Billed ${dollarsFromCents(foundingCents)} once`
   const closes = `Claim by ${FOUNDING_CLOSES_LABEL}.`
-  const bonus = plan === 'business' ? bocBonusLabel() : null
+  const bonus = bocBonusLabel()
   const boc = bonus ? [['Included', bonus] as [string, string]] : []
   const yearDeal: Deal = {
     name: 'Founding Year',
@@ -386,7 +386,7 @@ function cardView(o: Offering, hue: string, founding: FoundingSectionView | null
   view.fine = [`Your own people: ${OWN_AUDIENCE_RATE} ${PLAN_STORY.plusProcessing}.`]
   if (plan === 'business') {
     // Monthly Business is a real choice again (owner card 2026-12-17): the regular monthly price, the first charge on
-    // February 1, the on-page monthly checkout. The Founding Year is offered inside the card as the saving it is.
+    // April 1, the on-page monthly checkout. The Founding Year is offered inside the card as the saving it is.
     view.note = `First charge ${FOUNDING_YEAR.yearStartsLabel.replace(/, \d{4}$/, '')}. Cancel anytime.`
     view.cta = { label: 'Start Business', href: foundingStartHref('business', 'month') }
     view.save = `Or ${dollarsFromCents(yearMonth)} a month with the Founding Year`
