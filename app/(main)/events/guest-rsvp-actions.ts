@@ -3,6 +3,7 @@
 import { headers } from 'next/headers'
 import { rateLimitOk } from '@/lib/rate-limit'
 import { createClient } from '@/lib/supabase/server'
+import { scheduleGuestHostNotice } from '@/lib/events/host-rsvp-notice'
 import { sendGuestRsvpReceipt } from '@/lib/events/guest-rsvp-email'
 import { resolveAcquisition } from '@/lib/attribution/server'
 import { recordVerifiedLeadCapture } from '@/lib/analytics/leads'
@@ -133,6 +134,8 @@ export async function submitGuestRsvp(input: {
     console.error('[guest-rsvp] capture_guest_rsvp threw', { eventId: input.eventId, error: e instanceof Error ? e.message : String(e) })
     return WRITE_FAILED
   }
+
+  scheduleGuestHostNotice(input.eventId, email)
 
   // ONE SEAT FOR THE WHOLE RUN (lib/events/run-series.ts): a guest who saves a seat for one session of a
   // Run is seated for every upcoming session of the same Run, through the SAME anon-granted function, so

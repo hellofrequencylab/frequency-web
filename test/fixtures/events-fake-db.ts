@@ -26,6 +26,7 @@ export function fakeDb(tables: Record<string, Row[]>, hooks: { beforeUpdate?: (t
       const q = {
         select: () => q,
         eq: (c: string, v: unknown) => (tests.push((r) => r[c] === v), q),
+        is: (c: string, v: null) => (tests.push((r) => r[c] === v), q),
         neq: (c: string, v: unknown) => (tests.push((r) => r[c] !== v), q),
         gte: (c: string, v: string | number) => (tests.push((r) => (r[c] as string | number) >= v), q),
         gt: (c: string, v: string | number) => (tests.push((r) => (r[c] as string | number) > v), q),

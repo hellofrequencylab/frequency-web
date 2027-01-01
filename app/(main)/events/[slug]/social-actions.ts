@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { rsvpRecipient } from '@/lib/events/host-rsvp-notice'
 import { notifyEventPeople } from '@/lib/notifications/event-notice'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
@@ -731,9 +732,10 @@ export async function setEventRsvpDepth(
   if (joining && !isIn && (existingRow || saved.created)) {
     const kind = approvalStatus === 'pending' ? 'rsvp_request' : saved.status === 'going' ? 'rsvp_going' : null
     const { data: ev } = kind
-      ? await admin.from('events').select('host_id, title').eq('id', eventId).maybeSingle()
+      ? await admin.from('events').select('host_id, host_space_id, space_id, title').eq('id', eventId).maybeSingle()
       : { data: null }
-    if (kind && ev?.host_id) await notifyEventPeople([ev.host_id], profileId, kind, eventId, hostRsvpLine(kind, ev.title))
+    const recipient = ev ? await rsvpRecipient(admin, ev).catch(() => null) : null
+    if (ev && kind && recipient && recipient !== profileId) await notifyEventPeople([recipient], profileId, kind, eventId, hostRsvpLine(kind, ev.title))
   }
 
   revalidateEvent(slug)

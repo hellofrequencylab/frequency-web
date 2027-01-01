@@ -38,9 +38,11 @@ export const runInappNotification: JobHandler = async (payload) => {
   const body = text(payload.body)
   if (!profileId || !type || !body) throw new Error('inapp job missing profileId, type or body')
 
+  const dedupeKey = text(payload.dedupeKey)
   const { error } = await createAdminClient()
     .from('notifications')
     .insert({
+      ...(dedupeKey ? { dedupe_key: dedupeKey } : {}),
       recipient_id: profileId,
       actor_id: text(payload.actorId),
       type,
@@ -48,6 +50,7 @@ export const runInappNotification: JobHandler = async (payload) => {
       reference_id: uuidOrNull(payload.referenceId),
       body,
     })
+  if (dedupeKey && error?.code === '23505') return
   if (error) throw new Error(`inapp insert failed: ${error.message}`)
 }
 

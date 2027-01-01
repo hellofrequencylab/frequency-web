@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // The 'inapp' outbox handler: one `notifications` row per job, and a loud failure (so the drain
 // retries and dead-letters) rather than a silently missing bell row.
 
-const m = vi.hoisted(() => ({ insert: vi.fn(), error: null as { message: string } | null }))
+const m = vi.hoisted(() => ({ insert: vi.fn(), error: null as { message: string; code?: string } | null }))
 
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
@@ -52,6 +52,14 @@ describe('runInappNotification', () => {
   it('leaves the optional columns null', async () => {
     await run({ profileId: 'p1', type: 'x', body: 'b' })
     expect(m.insert.mock.calls[0][1]).toMatchObject({ actor_id: null, reference_type: null, reference_id: null })
+  })
+
+  it('accepts a replay of a keyed guest bell without hiding keyless failures', async () => {
+    m.error = { message: 'duplicate', code: '23505' }
+    const job = { profileId: 'p1', type: 'rsvp_going', body: 'Guest', dedupeKey: 'guest-rsvp:seat:p1' }
+    await run(job)
+    expect(m.insert.mock.calls[0][1].dedupe_key).toBe(job.dedupeKey)
+    await expect(run({ ...job, dedupeKey: undefined })).rejects.toThrow('duplicate')
   })
 
   it('throws on a malformed job so it dead-letters instead of vanishing', async () => {
