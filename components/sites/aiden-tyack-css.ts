@@ -116,15 +116,15 @@ const BAND = `--at-canvas:var(--at-band);--at-surface:color-mix(in srgb,var(--at
 /** Text over a photo: always light, whatever the register (theme.css `.on-photo`). */
 const ON_PHOTO = `--at-text:var(--at-photo-text);--at-text-muted:var(--at-photo-muted);--at-accent-text:var(--at-photo-accent)`
 
-const BAND = '[data-role][data-tone="band"][data-role]'
+const NIGHT_BAND = '[data-role][data-tone="band"][data-role]'
 
 /** Night turns the band bone (--at-band #ECE8DA, ink on it), but the shared sheet colours band eyebrows, leads and the secondary button
  *  (and the top bar line) with fixed light-on-pine tokens (khaki, sage-light, photo-text), so on Night they read pale on bone. The shared Night fix points
  *  them at the band's ink instead (LIVE-4333). Photo-backed bands keep their light text: they sit on a picture, not on the bone. */
 const WORKSHOP_NIGHT_BAND_CSS = [
-  `${NIGHT} ${BAND}:not(:has([data-part="item"]:only-child)) [data-part="eyebrow"]{color:var(--at-band-accent-text)}`,
-  `${NIGHT} ${BAND}:not(:has([data-part="item"]:only-child)) [data-part="lead"],${NIGHT} [data-role="faq"][data-tone="band"][data-role] [data-part="answer"]{color:color-mix(in srgb,var(--at-on-band) 90%,var(--at-band))}`,
-  `${NIGHT} ${BAND} [data-part="actions"] [data-part="cta"][data-kind="secondary"],${NIGHT} [data-role="hero"][data-tone="band"][data-role] [data-part="cta"][data-kind="secondary"],${NIGHT} [data-role="faq"][data-tone="band"][data-role] [data-part="actions"] [data-part="cta"]{color:var(--at-on-band)}`,
+  `${NIGHT} ${NIGHT_BAND}:not(:has([data-part="item"]:only-child)) [data-part="eyebrow"]{color:var(--at-band-accent-text)}`,
+  `${NIGHT} ${NIGHT_BAND}:not(:has([data-part="item"]:only-child)) [data-part="lead"],${NIGHT} [data-role="faq"][data-tone="band"][data-role] [data-part="answer"]{color:color-mix(in srgb,var(--at-on-band) 90%,var(--at-band))}`,
+  `${NIGHT} ${NIGHT_BAND} [data-part="actions"] [data-part="cta"][data-kind="secondary"],${NIGHT} [data-role="hero"][data-tone="band"][data-role] [data-part="cta"][data-kind="secondary"],${NIGHT} [data-role="faq"][data-tone="band"][data-role] [data-part="actions"] [data-part="cta"]{color:var(--at-on-band)}`,
   // The one-photo bench band puts its words over the photo; on a phone the lead runs past the picture onto the band itself, which is
   // pine in Day and bone at Night. Night keeps that run-off dark so the light words stay readable.
   `${NIGHT} [data-role="gallery"][data-variant="carousel"]:has([data-part="item"]:only-child){background:var(--at-photo-shade)}`,

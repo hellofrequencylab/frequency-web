@@ -410,7 +410,9 @@ export function WebsiteEditorShell({ host, brandName, logo, brandAccent, author,
   const selected = selectedId ? findBlockDeep(page.doc, config, selectedId) : null
   /** The home page's document: placements on a private theme kit's sections live there (LIVE-4638). */
   const kitDoc = (draft.pages.find((p) => p.slug === 'home') ?? page).doc
-  const kitSelected = isKitSectionKey(selectedId) ? selectedId : null
+  // applyKit assigns ordinary editable blocks IDs such as kit-home-0. Only a section outside
+  // the page document belongs to the private renderer's placement-only inspector.
+  const kitSelected = !selected && isKitSectionKey(selectedId) ? selectedId : null
   const activeEl = pickedEl && pickedEl.blockId === selectedId ? pickedEl.name : null
   const railEls = layerEls && layerEls.blockId === selectedId ? layerEls.list : []
   // Canvas → rail (LIVE-2678): the row of what was picked, the element or else its section, scrolls into view in Layers.

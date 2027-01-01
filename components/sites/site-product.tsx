@@ -50,6 +50,13 @@ export async function SiteProduct({ spaceId, spaceSlug, productId, brandName, sh
   const inquiry = workshopInquiry && !soldOut
   const paragraphs = (facts.kind === 'package' ? facts.body : product.description ?? '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
 
+  const backToShop = shopHref && (
+    <a href={shopHref} className="block text-meta font-medium underline underline-offset-4">
+      See everything in the shop
+    </a>
+  )
+  const panelClass = 'hs-event-join space-y-4 rounded-card border border-border bg-surface p-6'
+
   return (
     <div className={`${SITE_CONTAINER} pb-16 pt-28 sm:pb-24`}>
       <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_24rem]">
@@ -91,31 +98,33 @@ export async function SiteProduct({ spaceId, spaceSlug, productId, brandName, sh
             {!inquiry && delivery && <p className="mt-8 text-meta text-muted">{DELIVERY_PROMISE[delivery.mode]}</p>}
           </div>
         </article>
-        <aside data-site-checkout={inquiry ? undefined : ''} data-workshop-inquiry={inquiry ? '' : undefined} className="hs-event-join space-y-4 rounded-card border border-border bg-surface p-6" aria-label={inquiry ? `Ask about ${product.title}` : `Buy ${product.title}`}>
-          <h2 className="hs-h4">{inquiry ? `Ask about the ${product.title}` : facts.kind === 'gift_card' ? 'Choose an amount' : `Buy from ${brandName}`}</h2>
-          {soldOut ? (
-            <p className="text-body-sm text-muted">This one is sold out for now.</p>
-          ) : inquiry ? (
+        {inquiry ? (
+          <aside data-workshop-inquiry="" className={panelClass} aria-label={`Ask about ${product.title}`}>
+            <h2 className="hs-h4">Ask about the {product.title}</h2>
             <div data-role="contact" data-space-top="none" data-space-bottom="none">
               <style>{coreTokensCss('aiden-tyack') + ROLE_CSS_CHUNKS.base + ROLE_CSS_CHUNKS.contact}</style>
               <p className="mb-6 text-body-sm">Tell Aiden what size you need or ask a question. He’ll confirm the details with you before you pay.</p>
               <RoleContactForm key={product.id} slug={spaceSlug} subject={product.title} buttonLabel="Send inquiry" />
             </div>
-          ) : (
-            <SiteProductForm
-              spaceSlug={spaceSlug}
-              productId={product.id}
-              price={facts.price}
-              options={options}
-              optionsLabel={facts.kind === 'gift_card' ? 'Amount' : 'Option'}
-            />
-          )}
-          {shopHref && (
-            <a href={shopHref} className="block text-meta font-medium underline underline-offset-4">
-              See everything in the shop
-            </a>
-          )}
-        </aside>
+            {backToShop}
+          </aside>
+        ) : (
+          <aside data-site-checkout="" className={panelClass} aria-label={`Buy ${product.title}`}>
+            <h2 className="hs-h4">{facts.kind === 'gift_card' ? 'Choose an amount' : `Buy from ${brandName}`}</h2>
+            {soldOut ? (
+              <p className="text-body-sm text-muted">This one is sold out for now.</p>
+            ) : (
+              <SiteProductForm
+                spaceSlug={spaceSlug}
+                productId={product.id}
+                price={facts.price}
+                options={options}
+                optionsLabel={facts.kind === 'gift_card' ? 'Amount' : 'Option'}
+              />
+            )}
+            {backToShop}
+          </aside>
+        )}
       </div>
     </div>
   )

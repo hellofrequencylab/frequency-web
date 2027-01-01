@@ -975,6 +975,8 @@ const nextConfig: NextConfig = {
       // Photos on Spaces built from a business's own Wix site keep their Wix CDN URL until the owner swaps them
       // (Shear Karma, 2026-12-15): the optimizer refuses an unlisted host and the photo renders broken.
       { protocol: "https", hostname: "static.wixstatic.com", pathname: "/media/**" },
+      // The workshop's original photos also appear in the Space Shop and its product previews.
+      { protocol: "https", hostname: "aidentyack.com", pathname: "/sites/aiden-tyack/photos/**", search: "" },
       { protocol: "https", hostname: "i.pravatar.cc" },
     ],
   },

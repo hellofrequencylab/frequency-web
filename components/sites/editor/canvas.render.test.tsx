@@ -11,6 +11,7 @@ vi.mock('../site-chrome', async (importOriginal) => ({ ...await importOriginal<t
 vi.mock('../website-document', () => ({ WebsiteDocument: ({ doc, wrapSection }: { doc: Data; wrapSection?: (node: ReactNode, indexes: number[]) => ReactNode }) => {
   const bookHref = '/book'
   // A published website document renders plain anchors; the canvas intercepts them, so the fixture must too.
+  // eslint-disable-next-line @next/next/no-html-link-for-pages
   const node = <div className="site-doc-section"><h1>Loaded website content</h1><a href={bookHref}>Book a visit</a><a href="javascript:alert(1)">Unsafe link</a><div className="mw-grid"><div>{doc.content[0]?.type === 'FeatureGrid' ? <h3>Loaded website content</h3> : 'Photo block'}</div><div>Text block</div></div></div>
   return doc.content.length && wrapSection ? wrapSection(node, [0]) : node
 } }))

@@ -480,12 +480,12 @@ export function WebsiteCanvas({ doc, theme, device, config, metadata, live, link
   // Canvas → rail: the selected section reports the elements it draws, so the rail lists them under its row.
   useEffect(() => {
     const report = latest.current.onElements
-    if (!mount || !report || !selectedId || isKitSectionKey(selectedId)) return
+    if (!mount || !report || !selectedId || (kitHost && isKitSectionKey(selectedId))) return
     const section = mount.querySelector<HTMLElement>(`.we-section[data-block-id="${CSS.escape(selectedId)}"]`)
     const block = doc.content.find((item) => item.props.id === selectedId)
     const fields = (block ? config.components[block.type]?.fields : undefined) as Record<string, { label?: string }> | undefined
     report(selectedId, section ? sectionElements(section.querySelector('.site-doc-section') ?? section, fields) : [])
-  }, [mount, selectedId, doc, device, theme, config])
+  }, [mount, selectedId, doc, device, theme, config, kitHost])
   // Inspector → canvas: light every line the focused field draws, and bring the first into view.
   const focusKey = focusField ? JSON.stringify(focusField) : ''
   useEffect(() => {
