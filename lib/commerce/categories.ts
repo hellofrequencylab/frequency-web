@@ -72,6 +72,8 @@ export const COMMERCE_CATEGORIES: readonly CommerceCategory[] = [
       { value: 'Clothing', label: 'Clothing' },
       { value: 'Bags', label: 'Bags' },
       { value: 'Hats', label: 'Hats' },
+      { value: 'Belts', label: 'Belts' },
+      { value: 'Bracelets', label: 'Bracelets' },
     ],
   },
   {

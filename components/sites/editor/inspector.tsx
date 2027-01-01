@@ -7,6 +7,7 @@ import { ChevronLeft } from 'lucide-react'
 import { FieldForm, type FieldsSchema, type PushRequest } from '@/components/page-editor/mobile/field-form'
 import type { Config, ContentItem, Data, Metadata } from '@/lib/page-editor/types'
 import { isServiceListed, type SpaceOffering } from '@/lib/spaces/profile-data'
+import { hasShopProducts, ShopSource } from './shop-source'
 import { normalizeWebsiteFields } from '@/lib/sites/website-fields'
 import { useWebsiteFeatureSource } from './feature-source-context'
 import { FQ_EDITOR, k, on } from './skin'
@@ -107,11 +108,14 @@ export function WebsiteInspector({ config, block, doc, device, metadata, sourceS
   const centralOfferings: SpaceOffering[] = block.type === 'SpaceOfferings' && Array.isArray(metadata?.space?.profile?.offerings) ? metadata.space.profile.offerings : []
   const catalogOfferings = centralOfferings.length > 0
   const shownOfferings = centralOfferings.filter((item) => isServiceListed(item) && (item.title || item.blurb))
+  const shop = block.type === 'RoleShop' && block.props.live === true
+  const catalogShop = shop && hasShopProducts(metadata)
+  const shopNote = shop && <ShopSource metadata={metadata} href={sourceSettingsHref} />
   const liveFeatures = block.type === 'FeatureGrid' && ['offerings', 'events', 'memberships', 'tickets'].includes(String(block.props.source))
   useEffect(() => {
     if (liveFeatures && typeof block.props.id === 'string') void load(block.props.id, String(block.props.source))
   }, [liveFeatures, block.props.id, block.props.source, load])
-  const fields = Object.fromEntries(Object.entries(schema).filter(([key, f]) => f.type !== 'slot' && f.type !== 'external' && !((liveFeatures || catalogOfferings) && key === 'items')).map(([key, field]) => [key, field.type === 'array' ? { ...field, getItemSummary: (item: unknown, index: number) => {
+  const fields = Object.fromEntries(Object.entries(schema).filter(([key, f]) => f.type !== 'slot' && f.type !== 'external' && !((liveFeatures || catalogOfferings || catalogShop) && key === 'items')).map(([key, field]) => [key, field.type === 'array' ? { ...field, getItemSummary: (item: unknown, index: number) => {
     const row = item && typeof item === 'object' ? item as Record<string, unknown> : {}
     const title = [row.title, row.name].find((value) => typeof value === 'string' && value.trim())
     return typeof title === 'string' ? title.trim() : field.getItemSummary?.(item, index) || `Item ${index + 1}`
@@ -197,7 +201,8 @@ export function WebsiteInspector({ config, block, doc, device, metadata, sourceS
       {litLabel && <div className="we-editing" role="status">Editing <strong>{litLabel}</strong></div>}
       {block.type === 'FeatureGrid' && <label className="fld"><span className="l">Content source</span><Select wrapperClassName="!contents [&>svg]:hidden" className="we-select" value={liveFeatures ? String(block.props.source) : 'custom'} onChange={(e) => onChange({ ...block.props, source: e.target.value })}><option value="custom">Authored cards</option><option value="offerings">Space offerings</option><option value="events">Space events</option><option value="memberships">Space memberships</option><option value="tickets">Space tickets</option></Select></label>}
       {liveFeatures && sourceError && <p className="note err" role="alert">{sourceError}</p>}
-      {(live || liveOverride || catalogOfferings || hasExternalSource) && <div className="note"><b>Live from your Space.</b> Dates, hosts and prices update on their own. These fields set how they look here.{sourceSettingsHref && <> <a href={sourceSettingsHref} target="_blank" rel="noreferrer">Edit in your Space</a></>}</div>}
+      {shopNote}
+      {block.type !== 'RoleShop' && (live || liveOverride || catalogOfferings || hasExternalSource) && <div className="note"><b>Live from your Space.</b> Dates, hosts and prices update on their own. These fields set how they look here.{sourceSettingsHref && <> <a href={sourceSettingsHref} target="_blank" rel="noreferrer">Edit in your Space</a></>}</div>}
       {catalogOfferings && shownOfferings.length > 0 && <ul className="note">{shownOfferings.map((item, index) => <li key={index}>{item.title || item.blurb}</li>)}</ul>}
       <FieldForm counts fields={fields} value={editableProps} onChange={onChange} onPushScreen={(s) => setScreens((stack) => [...stack, s])} />
       {coach}
@@ -229,6 +234,7 @@ export function WebsiteInspector({ config, block, doc, device, metadata, sourceS
     {shows('content') && <>
     {block.type === 'FeatureGrid' && <label className={k('we-field')}>Content source<Select wrapperClassName="!contents [&>svg]:hidden" className="we-select" value={liveFeatures ? String(block.props.source) : 'custom'} onChange={(e) => onChange({ ...block.props, source: e.target.value })}><option value="custom">Authored cards</option><option value="offerings">Space offerings</option><option value="events">Space events</option><option value="memberships">Space memberships</option><option value="tickets">Space tickets</option></Select></label>}
     {liveFeatures && sourceError && <p className={k('we-note')} role="alert">{sourceError}</p>}
+    {shopNote}
     {catalogOfferings && <div className={k('we-proposal')}><strong>Live Space offerings</strong><p>These cards come from your Space’s services catalog. Edit titles, details and prices there; this section controls their presentation.</p><ul>{shownOfferings.map((item, index) => <li key={index}>{item.title || item.blurb}</li>)}</ul>{shownOfferings.length === 0 && <p>No listed offerings are visible.</p>}{sourceSettingsHref && <a className={k('we-row')} href={sourceSettingsHref} target="_blank" rel="noreferrer">Edit Space offerings</a>}</div>}
     {hasExternalSource && <div className={k('we-proposal')}><strong>Connected content</strong><p>This content is managed in your Space. Website controls change its presentation.</p>{sourceSettingsHref && <a className={k('we-row')} href={sourceSettingsHref} target="_blank" rel="noreferrer">Edit source content</a>}</div>}
     {live && <div className={k('we-proposal')}><strong>Live from your Space</strong><p>Published dates and listings update automatically. These fields control how they appear here.</p></div>}

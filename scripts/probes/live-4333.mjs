@@ -17,7 +17,8 @@ for (const shot of ['site', 'spot', 'email']) {
   if (!existsSync(f) || statSync(f).size < 20000) fails.push(`no Night ${shot} picture`)
 }
 const sheet = readFileSync('components/sites/craftsman-css.ts', 'utf8')
-if (!sheet.includes(`[data-house-theme="craftsman"][data-th="night"]`) || !/\[data-part="lead"\][^`]*var\(--at-on-band\)/.test(sheet) || !/CRAFTSMAN_CSS = toCraftsmanScope\(AIDEN_TYACK_CSS\) \+ /.test(sheet)) fails.push('Night bands still draw light-on-pine text on the bone band')
+const shared = readFileSync('components/sites/aiden-tyack-css.ts', 'utf8')
+if (!shared.includes(`[data-house-theme="aiden-tyack"][data-th="night"]`) || !shared.includes(' + WORKSHOP_NIGHT_BAND_CSS') || !/\[data-part="lead"\][^`]*var\(--at-on-band\)/.test(shared) || !/CRAFTSMAN_CSS = toCraftsmanScope\(AIDEN_TYACK_CSS\) \+ /.test(sheet)) fails.push('Night bands still draw light-on-pine text on the bone band')
 if (!existsSync('scripts/render/craftsman-theme-page.render.tsx')) fails.push('the pictures have no render script')
 if (fails.length) {
   console.error('LIVE-4333 not done:\n  ' + fails.join('\n  '))

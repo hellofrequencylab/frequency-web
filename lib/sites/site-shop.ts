@@ -60,6 +60,19 @@ export function isPackageProduct(p: Pick<CommerceProduct, 'title' | 'tags' | 'me
   return Array.isArray(p.metadata?.includes) && p.metadata.includes.length > 0
 }
 
+// Only these display fields travel from a product to a website. Never pass seller metadata to a client block.
+export function siteProductPhoto(product: CommerceProduct) {
+  const data = product.metadata?.siteCard as Record<string, unknown> | undefined
+  const text = (value: unknown, max: number) => typeof value === 'string' ? value.trim().slice(0, max) : ''
+  const samePhoto = data?.image === product.images[0]
+  const crop = samePhoto ? text(data?.focus, 12) : ''
+  return {
+    alt: (samePhoto && text(data?.alt, 240)) || product.title.trim(),
+    focus: /^(?:100|[0-9]{1,2})% (?:100|[0-9]{1,2})%$/.test(crop) ? crop : '',
+    edition: text(data?.badge, 20),
+  }
+}
+
 /** The price a card prints. With options at different prices it is the lowest, as "From $50". */
 export function siteProductPrice(p: Pick<CommerceProduct, 'priceCents' | 'currency'>, variants: readonly CommerceVariant[] = []): string {
   const active = variants.filter((v) => v.active)

@@ -1,0 +1,20 @@
+{
+  "id": "LIVE-5142",
+  "title": "Connect Aiden’s workshop to Shop and show the private Craftsman design in both editors",
+  "lane": "live",
+  "priority": "P2",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/sites/site-product.tsx",
+    "ref": "Owner request 2027-01-01"
+  },
+  "detail": "Home and Shop draw the same products. Aiden’s website accepts product inquiries until Stripe and the storefront are ready. The Shop block links the owner to product and payment settings. Both canvases use the workshop skin, register, footer and catalog.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5142.mjs",
+    "note": "components/sites/aiden-tyack-store.test.tsx checks the catalog, inquiry submission, editor link, space boundary and regular checkout."
+  },
+  "closed": "2027-01-01",
+  "wave": "W7"
+}

@@ -24,6 +24,13 @@ function mount(extra: Partial<React.ComponentProps<typeof WebsiteEditorShell>> =
  const click = (label: string) => { const button = Array.from((node.querySelector('[role=dialog]') ?? node).querySelectorAll('button')).find((item) => item.textContent === label || item.querySelector('span')?.textContent === label || item.getAttribute('aria-label') === label)!; expect(button, label).toBeTruthy(); act(() => button.click()) }
  return { node, click, onSave }
 }
+it('keeps a real page block editable when a starter kit generated its id', () => {
+ const state = structuredClone(initial)
+ state.draft.pages[0].doc.content[0].props.id = 'kit-home-0'
+ const { node } = mount({ initial: state })
+ expect(node.textContent).toContain('Section inspector')
+ expect(node.textContent).not.toContain('This section comes from your theme')
+})
 it('keeps home escape doors visible and opens the header surface from the canvas', () => {
  const { node, click } = mount()
  expect(node.querySelector('a[aria-label="Website home"]')?.getAttribute('href')).toBe('https://hearts.example/')

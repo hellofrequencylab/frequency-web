@@ -10,6 +10,9 @@ import { readProfileData } from '@/lib/spaces/profile-data'
 import { setActiveSpace } from '@/lib/spaces/active-space'
 import { loadMensworkLive } from '@/lib/sites/menswork-data'
 import { loadNewWorldLive } from '@/lib/sites/new-world-live-load'
+import { workshopPayments } from '@/lib/sites/workshop-payments'
+import { readSiteFooter, siteFooterFor } from '@/lib/sites/site-footer'
+import { AIDEN_TYACK_FONT_CLASS } from '../aiden-tyack-fonts'
 import { loadSiteJournal } from '@/lib/sites/site-journal-load'
 import { spaceSiteHas } from '@/lib/sites/site-functions'
 import { overlayWebsiteEditor, readWebsiteEditor, RESERVED_WEBSITE_SLUGS, type WebsiteEditorState } from '@/lib/sites/editor/state'
@@ -55,7 +58,7 @@ export async function WebsiteEditorPage({ host, space: cached, token, builder }:
   const space = { ...cached, preferences: overlayWebsiteEditor(data.preferences, privateState.websiteEditor) as Space['preferences'] }
   setActiveSpace(space)
   const brandName = space.brandName?.trim() || space.name
-  const [chrome, live, content, person, claimedElsewhere, newWorld, journal] = await Promise.all([
+  const [chrome, live, content, person, claimedElsewhere, newWorld, journal, workshop] = await Promise.all([
     siteChromeBasics(space, ''), loadMensworkLive(space.id, { events: true, circles: true, journeys: true }),
     getSpaceContentData(space.id, { name: brandName, type: space.type, logoUrl: space.brandLogoUrl, coverUrl: space.coverImageUrl, tagline: space.tagline, slug: space.slug, profile: readProfileData(space.preferences) }),
     readSiteAdminAuthor(pass.profileId),
@@ -63,6 +66,7 @@ export async function WebsiteEditorPage({ host, space: cached, token, builder }:
     // What the Space carries, so a starter kit leaves out the sections for features it does not use yet (LIVE-4934).
     loadNewWorldLive(space.id, space.slug),
     loadSiteJournal(space.id),
+    PRIVATE_THEME_SITES['aiden-tyack']?.includes(space.slug) ? workshopPayments({ ...space, ownerProfileId: data.owner_profile_id }) : null,
   ])
   const siteHas = spaceSiteHas({ ...content, journal, products: newWorld.products ?? null, plans: newWorld.products ? newWorld.plans.rows : null })
   let initial = readWebsiteEditor(space.preferences)
@@ -80,8 +84,9 @@ export async function WebsiteEditorPage({ host, space: cached, token, builder }:
   if (builder === 'v3') for (const line of shadowLogLines(host, shadowReport(initial.draft.pages, editorConfig))) console.warn(line)
   const websiteChrome = {
     cta: chrome.cta, tagline: chrome.tagline,
+    footer: siteFooterFor(readSiteFooter(space.preferences), chrome.siteLinks, chrome.origin),
     seasonNow: { ...mensworkNowLine((space.preferences as Record<string, unknown> | null)?.pageDocs, new Date()), next: live.events.find((event) => /circle night/i.test(event.title))?.startsAt ?? null },
   }
-  const previewFontClass = `${NETWORK_FONT_CLASS} ${WILDHEART_FONT_CLASS} ${TEMPLE_FONT_CLASS} ${MIDNIGHT_FONT_CLASS} ${DESIGNER_FONT_CLASS} ${NETWORK_KIT_FONT_CLASS}${space.slug === 'danieltyack' ? ` ${DANIEL_TYACK_FONT_CLASS}` : ''}${space.slug === 'consciouscopperarmory' ? ` ${COPPER_ARMORY_FONT_CLASS}` : ''} ${ALLOY_FONT_CLASS} ${TRAVEL_FONT_CLASS}${PRIVATE_THEME_SITES['jack-up-the-vibe']?.includes(space.slug) ? ` ${JUV_FONT_CLASS}` : ''} ${MELD_FONT_CLASS}${PRIVATE_THEME_SITES['hearts-on-fire']?.includes(space.slug) ? ` ${HOF_FONT_CLASS}` : ''}${PRIVATE_THEME_SITES['celestial-table']?.includes(space.slug) ? ` ${CT_FONT_CLASS}` : ''}${PRIVATE_THEME_SITES.shear?.includes(space.slug) ? ` ${SHEAR_FONT_CLASS}` : ''} ${BOUTIQUE_FONT_CLASS}`
-  return <ConnectedWebsiteEditor builder={builder} tokenRequestsOpen={tokenRequestsEnabled()} veraCoach={envFlag('EDITOR_CANVAS')} veraInfographic={envFlag('SITE_VERA_INFOGRAPHIC_ENABLED')} spaceSlug={space.slug} spaceId={space.id} claimedThemes={claimedElsewhere} host={host} brandName={brandName} logo={space.brandLogoUrl} brandAccent={space.brandAccent} author={person?.name ?? 'You'} initial={initial} firstOpen={initial.revision === 0 && !initial.published} metadata={{ space: content, websiteFeatures, websiteChrome, niche: readMegaTheme(space.preferences).niche, siteHas }} live={live} links={chrome.siteLinks} origin={chrome.origin} siteStyle={readSiteStyle(space.preferences)} defaultAccent={defaultAccentForType(space.type)} domain={space.domain ?? null} fontClass={previewFontClass} />
+  const previewFontClass = `${NETWORK_FONT_CLASS} ${WILDHEART_FONT_CLASS} ${TEMPLE_FONT_CLASS} ${MIDNIGHT_FONT_CLASS} ${DESIGNER_FONT_CLASS} ${NETWORK_KIT_FONT_CLASS}${space.slug === 'danieltyack' ? ` ${DANIEL_TYACK_FONT_CLASS}` : ''}${space.slug === 'consciouscopperarmory' ? ` ${COPPER_ARMORY_FONT_CLASS}` : ''} ${ALLOY_FONT_CLASS} ${TRAVEL_FONT_CLASS}${PRIVATE_THEME_SITES['jack-up-the-vibe']?.includes(space.slug) ? ` ${JUV_FONT_CLASS}` : ''} ${MELD_FONT_CLASS}${PRIVATE_THEME_SITES['hearts-on-fire']?.includes(space.slug) ? ` ${HOF_FONT_CLASS}` : ''}${PRIVATE_THEME_SITES['celestial-table']?.includes(space.slug) ? ` ${CT_FONT_CLASS}` : ''}${PRIVATE_THEME_SITES.shear?.includes(space.slug) ? ` ${SHEAR_FONT_CLASS}` : ''} ${BOUTIQUE_FONT_CLASS} ${AIDEN_TYACK_FONT_CLASS}`
+  return <ConnectedWebsiteEditor builder={builder} tokenRequestsOpen={tokenRequestsEnabled()} veraCoach={envFlag('EDITOR_CANVAS')} veraInfographic={envFlag('SITE_VERA_INFOGRAPHIC_ENABLED')} spaceSlug={space.slug} spaceId={space.id} claimedThemes={claimedElsewhere} host={host} brandName={brandName} logo={space.brandLogoUrl} brandAccent={space.brandAccent} author={person?.name ?? 'You'} initial={initial} firstOpen={initial.revision === 0 && !initial.published} metadata={{ space: { ...content, newWorld }, websiteFeatures, websiteChrome, workshop, niche: readMegaTheme(space.preferences).niche, siteHas }} live={live} links={chrome.siteLinks} origin={chrome.origin} siteStyle={readSiteStyle(space.preferences)} defaultAccent={defaultAccentForType(space.type)} domain={space.domain ?? null} fontClass={previewFontClass} />
 }

@@ -47,8 +47,8 @@ function pages(): KitPage[] {
     seal: 'HANDMADE IN SAN DIEGO · NUMBERED & SIGNED · ',
   })
   const shop = role('RoleShop', {
-    variant: 'grid', eyebrow: 'The Shop', title: 'Belts & Bracelets', lead: 'Each one numbered and signed.', actionLabel: '', actionHref: '', filters: true,
-    items: PRODUCTS.map(([name, category, price, detail, badge, photo, focus, alt]) => ({ name, category, price, detail, badge, image: PHOTO(photo), focus, alt, href: '' })),
+    variant: 'grid', live: true, eyebrow: 'The Shop', title: 'Belts & Bracelets', lead: 'Each one numbered and signed.', actionLabel: '', actionHref: '', filters: true,
+    items: PRODUCTS.map(([name, category, price, detail, badge, photo, focus, alt]) => ({ name, category, price, detail, badge, image: PHOTO(photo), focus, alt, href: '~/visit', label: 'Ask about this piece' })),
   })
   const band = role('RoleGallery', {
     variant: 'carousel', eyebrow: 'At the bench', title: 'Made for the Long Way Home',
@@ -187,7 +187,7 @@ function pages(): KitPage[] {
 
 export function aidenTyackSiteKit(): SiteKit {
   return {
-    id: 'aiden-tyack-site', version: 1, theme: 'AidenTyack', niche: 'general', label: 'Aiden Tyack · the designed site',
+    id: 'aiden-tyack-site', version: 2, theme: 'AidenTyack', niche: 'general', label: 'Aiden Tyack · the designed site',
     description: 'The site designed for aidentyack.com: the forest hero, the shop with tabs and a price sort, how it is made, custom work, care and contact.',
     accent: AIDEN_TYACK_ACCENTS.walnut.day.accent,
     pages: pages(),

@@ -5,7 +5,10 @@ import { DELIVERY_PROMISE, readDelivery } from '@/lib/commerce/delivery'
 import { effectiveVariantPriceCents, effectiveVariantStock, formatPriceCents } from '@/lib/commerce/types'
 import { safeImageSrc } from '@/lib/safe-image-src'
 import { safeImageUrl } from '@/lib/entity-blocks/block-content'
-import { siteProductFacts } from '@/lib/sites/site-shop'
+import { RoleContactForm } from '@/components/page-editor/blocks/role-forms'
+import { ROLE_CSS_CHUNKS } from '@/components/sites/role-blocks-css'
+import { coreTokensCss } from '@/lib/theme/block-contract-tokens'
+import { siteProductFacts, siteProductPhoto } from '@/lib/sites/site-shop'
 import { SITE_CONTAINER } from '@/components/sites/site-chrome'
 import { SiteProductForm } from '@/components/sites/site-product-form'
 
@@ -28,7 +31,7 @@ export async function readSiteProduct(spaceId: string, productId: string) {
   return product
 }
 
-export async function SiteProduct({ spaceId, spaceSlug, productId, brandName, shopHref }: { spaceId: string; spaceSlug: string; productId: string; brandName: string; shopHref: string | null }) {
+export async function SiteProduct({ spaceId, spaceSlug, productId, brandName, shopHref, workshopInquiry = false }: { workshopInquiry?: boolean; spaceId: string; spaceSlug: string; productId: string; brandName: string; shopHref: string | null }) {
   const product = await readSiteProduct(spaceId, productId)
   if (!product) notFound()
   const variants = (await listActiveVariants(product.id)).filter((v) => {
@@ -38,12 +41,21 @@ export async function SiteProduct({ spaceId, spaceSlug, productId, brandName, sh
   const facts = siteProductFacts(product, variants)
   const delivery = readDelivery(product.productKind, product.metadata)
   const photo = safeImageSrc(safeImageUrl(product.images[0]) || null)
+  const { alt, focus } = siteProductPhoto(product)
   const options = variants.map((v) => {
     const cents = effectiveVariantPriceCents(product, v)
     return { id: v.id, name: v.name, price: cents > 0 ? formatPriceCents(cents, product.currency) : 'Free' }
   })
   const soldOut = product.stock !== null && product.stock <= 0 && variants.length === 0
+  const inquiry = workshopInquiry && !soldOut
   const paragraphs = (facts.kind === 'package' ? facts.body : product.description ?? '').split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
+
+  const backToShop = shopHref && (
+    <a href={shopHref} className="block text-meta font-medium underline underline-offset-4">
+      See everything in the shop
+    </a>
+  )
+  const panelClass = 'hs-event-join space-y-4 rounded-card border border-border bg-surface p-6'
 
   return (
     <div className={`${SITE_CONTAINER} pb-16 pt-28 sm:pb-24`}>
@@ -51,7 +63,7 @@ export async function SiteProduct({ spaceId, spaceSlug, productId, brandName, sh
         <article className="hs-product-card overflow-hidden rounded-card border border-border bg-surface" data-site-product={product.id} data-kind={facts.kind}>
           {photo ? (
             // eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host
-            <img src={photo} alt="" className="hs-product-photo aspect-[4/3] w-full object-cover" />
+            <img src={photo} alt={alt} style={focus ? { objectPosition: focus } : undefined} className="hs-product-photo aspect-[4/3] w-full object-cover" />
           ) : (
             <div className="hs-product-mark flex aspect-[4/3] w-full items-center justify-center bg-primary-bg" aria-hidden="true">
               <span className="font-display text-7xl font-light leading-none text-primary-strong">{facts.mark}</span>
@@ -83,28 +95,36 @@ export async function SiteProduct({ spaceId, spaceSlug, productId, brandName, sh
                 ))}
               </ul>
             )}
-            {delivery && <p className="mt-8 text-meta text-muted">{DELIVERY_PROMISE[delivery.mode]}</p>}
+            {!inquiry && delivery && <p className="mt-8 text-meta text-muted">{DELIVERY_PROMISE[delivery.mode]}</p>}
           </div>
         </article>
-        <aside data-site-checkout="" className="hs-event-join space-y-4 rounded-card border border-border bg-surface p-6" aria-label={`Buy ${product.title}`}>
-          <h2 className="hs-h4">{facts.kind === 'gift_card' ? 'Choose an amount' : `Buy from ${brandName}`}</h2>
-          {soldOut ? (
-            <p className="text-body-sm text-muted">This one is sold out for now.</p>
-          ) : (
-            <SiteProductForm
-              spaceSlug={spaceSlug}
-              productId={product.id}
-              price={facts.price}
-              options={options}
-              optionsLabel={facts.kind === 'gift_card' ? 'Amount' : 'Option'}
-            />
-          )}
-          {shopHref && (
-            <a href={shopHref} className="block text-meta font-medium underline underline-offset-4">
-              See everything in the shop
-            </a>
-          )}
-        </aside>
+        {inquiry ? (
+          <aside data-workshop-inquiry="" className={panelClass} aria-label={`Ask about ${product.title}`}>
+            <h2 className="hs-h4">Ask about the {product.title}</h2>
+            <div data-role="contact" data-space-top="none" data-space-bottom="none">
+              <style>{coreTokensCss('aiden-tyack') + ROLE_CSS_CHUNKS.base + ROLE_CSS_CHUNKS.contact}</style>
+              <p className="mb-6 text-body-sm">Tell Aiden what size you need or ask a question. He’ll confirm the details with you before you pay.</p>
+              <RoleContactForm key={product.id} slug={spaceSlug} subject={product.title} buttonLabel="Send inquiry" />
+            </div>
+            {backToShop}
+          </aside>
+        ) : (
+          <aside data-site-checkout="" className={panelClass} aria-label={`Buy ${product.title}`}>
+            <h2 className="hs-h4">{facts.kind === 'gift_card' ? 'Choose an amount' : `Buy from ${brandName}`}</h2>
+            {soldOut ? (
+              <p className="text-body-sm text-muted">This one is sold out for now.</p>
+            ) : (
+              <SiteProductForm
+                spaceSlug={spaceSlug}
+                productId={product.id}
+                price={facts.price}
+                options={options}
+                optionsLabel={facts.kind === 'gift_card' ? 'Amount' : 'Option'}
+              />
+            )}
+            {backToShop}
+          </aside>
+        )}
       </div>
     </div>
   )

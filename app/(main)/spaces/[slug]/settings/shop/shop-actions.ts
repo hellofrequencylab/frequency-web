@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { refreshSite } from '@/lib/sites/site-cache'
 import { getCallerProfile } from '@/lib/auth'
 import { getVisibleSpaceBySlug, patchSpacePreferences } from '@/lib/spaces/store'
 import { preferencesPatch } from '@/lib/spaces/preferences-patch'
@@ -282,6 +283,7 @@ export async function createSpaceProductAction(slug: string, formData: FormData)
   // needs payouts + billing on), or Hidden to keep working on it first.
   await setProductStatus(product.id, formData.get('status') === 'draft' ? 'draft' : 'active')
   revalidatePath(`/spaces/${slug}/settings/shop`)
+  refreshSite(slug)
   return { id: product.id }
 }
 
@@ -306,6 +308,7 @@ export async function bulkSpaceCatalogAction(slug: string, ids: string[], op: Ca
     done += 1
   }
   revalidatePath(`/spaces/${slug}/settings/shop`)
+  if (done) refreshSite(slug)
   return { done }
 }
 
@@ -313,6 +316,7 @@ export async function bulkSpaceCatalogAction(slug: string, ids: string[], op: Ca
  *  so an item a seller just published or added to the Market kept serving the cached 404 from before
  *  (seen on Copper Armory's ring on 12-09) until the window ran out. */
 function revalidateItem(slug: string, id: string): void {
+  refreshSite(slug)
   revalidatePath(`/spaces/${slug}/settings/shop`)
   revalidatePath(`/market/${id}`)
 }

@@ -24,7 +24,7 @@ beforeAll(() => { Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }) 
 afterAll(() => { Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false }) })
 
 describe('website canvas skins', () => {
-  it.each([['Services', 'services'], ['NewWorld', 'new-world']] as const)('hands %s its own skin and the register, so its sheet is drawn', (theme, id) => {
+  it.each([['Services', 'services'], ['NewWorld', 'new-world'], ['AidenTyack', 'aiden-tyack'], ['Craftsman', 'craftsman']] as const)('hands %s its own skin and the register, so its sheet is drawn', (theme, id) => {
     const container = document.createElement('div')
     document.body.appendChild(container)
     const root = createRoot(container)
