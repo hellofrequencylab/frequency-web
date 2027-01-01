@@ -2,7 +2,7 @@
 // LIVE-3600 (owner cards 2026-12-11, offer audit): /pricing leads with ONE offer, the Founding Year, until March 31.
 // The hero states it against the regular year with what it includes and the refund, and shows no seat counter. The
 // Founding Year carries the setup call and a full refund before the paid year starts. The course bonus runs in two
-// stages: the live run when paid by December 31, the recordings and a seat in the next live run through March 31.
+// stages: the live run when paid by February 3 Pacific, the recordings and a seat in the next live run through March 31.
 // Fails on the tree before: the hero sold Business monthly, Collective and "146 of 150" seats.
 import { readFileSync } from 'node:fs'
 

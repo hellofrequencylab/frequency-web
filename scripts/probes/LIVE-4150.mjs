@@ -1,5 +1,5 @@
 // LIVE-4150: the course push for the Founding Year (owner 2026-12-16). A Space owner without a Founding Year sees one
-// card on Today until December 31 that a Year paid by then seats them in the live January Run, and the course page
+// card on Today through March 31 that follows the live and recordings windows. The course page
 // says how many seats are left from real enrolments once five or fewer remain.
 import { readFileSync } from 'node:fs'
 

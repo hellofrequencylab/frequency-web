@@ -6,7 +6,7 @@ const fail = (m) => { console.error(`LIVE-4611: ${m}`); process.exit(1) }
 const read = (f) => readFileSync(f, 'utf8')
 const offer = read('lib/courses/boc-offer.ts')
 if (!offer.includes("const BOC_LIVE_ENDS_MS = Date.parse('2027-02-04T08:00:00Z')")) fail('check midnight Pacific before February 4')
-if (!offer.includes('live from February 4, paid before February 4')) fail('the bonus label does not name February 4 and March 31')
+if (!offer.includes('live from February 4, paid before February 4') || !offer.includes('next live run when paid by March 31')) fail('the bonus labels must name both course windows')
 if (!offer.includes('through February 11, the end of Week 2')) fail('the refund line is not on the February run')
 const files = ['lib/courses/boc-offer.ts', 'lib/courses/boc-year-nudge.ts', 'components/frequency/site/pages/pricing/frequency-pricing.tsx',
   'components/frequency/site/pages/feature-builder/paid-step.tsx', 'lib/page-editor/templates/business-of-community.ts',
