@@ -13,7 +13,7 @@ if (/getBetaGrace/.test(grant)) bad.push('the founding grant still reads pricing
 if (!/FOUNDING_CUTOFF_MS/.test(grant)) bad.push('the founding grant does not use FOUNDING_CUTOFF_MS (BETA_ENDS_ON)')
 
 const life = read('lib/founding/lifecycle.ts')
-if (!/BETA_ENDS_ON/.test(life)) bad.push('lib/founding/lifecycle.ts does not derive the cutoff from BETA_ENDS_ON')
+if (!life.includes('FOUNDING_CUTOFF_MS = Date.parse(LAUNCH_AT)')) bad.push('lib/founding/lifecycle.ts does not derive the cutoff from BETA_ENDS_ON')
 for (const fn of ['foundingRecognized', 'foundingPaidTermsActive', 'isFullRefund', 'isLostChargeback', 'isEarningInvoice', 'earnedOffStripe']) {
   if (!new RegExp(`export function ${fn}\\b`).test(life)) bad.push(`lifecycle.ts lacks ${fn}`)
 }

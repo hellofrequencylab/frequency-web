@@ -20,7 +20,7 @@ import {
   type CatalogItemKey,
 } from '@/lib/billing/pricing-keys'
 import type { SpacePlan } from './plans'
-import { BETA_ENDS_DAY_LABEL, pacificDay } from '@/lib/core/launch-dates'
+import { BETA_ENDS_DAY_LABEL, LAUNCH_AT, pacificDay } from '@/lib/core/launch-dates'
 import { HOME_TZ } from '@/lib/time/home-zone'
 import { wallClockInstant } from '@/lib/time/wall-clock'
 
@@ -83,13 +83,13 @@ export function effectiveCatalogAmounts(amounts: CatalogAmounts, betaActive: boo
 // share the function. Closing the intro is removing the item from the set, which is a code change with
 // an ADR, exactly like a changed amount in the catalog (ADR-916).
 
-/** The Founding Year offer closes at midnight Pacific after January 31, 2027.
+/** The Founding Year offer closes at midnight Pacific after March 31, 2027.
  *  This is the approved beta and Founding Year cutoff. It does not change the live Stripe catalog or
  *  `beta_grace`. Moving this instant changes the offer window used by checkout and pricing surfaces. */
-export const COLLECTIVE_FOUNDING_ENDS_AT = '2027-02-01T08:00:00.000Z'
+export const COLLECTIVE_FOUNDING_ENDS_AT = LAUNCH_AT
 
 /** The offer close date as members read it. Keep it in step with the cutoff above. */
-export const COLLECTIVE_FOUNDING_ENDS_LABEL = 'January 31'
+export const COLLECTIVE_FOUNDING_ENDS_LABEL = BETA_ENDS_DAY_LABEL
 
 /** The Founding Member recognition window follows the beta end. It is distinct from the paid Founding
  *  Year offer; beta.test.ts pins the two dates together. */
@@ -102,7 +102,7 @@ export function collectiveFoundingOpen(now: Date = new Date()): boolean {
   return Number.isFinite(ends) && now.getTime() < ends
 }
 
-/** Is the Network Founding offer open at `now`? It closes with the beta on January 31, 2027, so it shares the one end instant. PURE. */
+/** Is the Network Founding offer open at `now`? It closes with the beta on March 31, 2027, so it shares the one end instant. PURE. */
 export function networkFoundingOpen(now: Date = new Date()): boolean {
   return collectiveFoundingOpen(now)
 }

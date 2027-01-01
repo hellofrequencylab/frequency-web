@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 
 // LIVE-2541 — a paid Founding Year is recorded on the Space's Founder row from the PAID SESSION, since its
-// subscription is held as `trialing` until February 1, 2028 and the ordinary founder grant refuses that.
+// subscription is held as `trialing` until April 1, 2028 and the ordinary founder grant refuses that.
 
 const h = vi.hoisted(() => ({
   existing: null as Record<string, unknown> | null,
@@ -76,7 +76,7 @@ describe('recordFoundingYearFromSession', () => {
     expect(row.locked_rate_cents).toBe(4900)
     expect((row.meta as { founding_year: { paid_cents: number; year_ends: string } }).founding_year).toMatchObject({
       paid_cents: 44100,
-      year_ends: '2028-02-01T08:00:00.000Z',
+      year_ends: '2028-04-01T07:00:00.000Z',
     })
   })
 
@@ -100,7 +100,7 @@ describe('recordFoundingYearFromSession', () => {
     expect((h.writes[0]!.row.meta as Record<string, unknown>).source).toBe('owner_grant')
   })
 
-  it('enrols the Space owner in The Business of Community when paid by January 31 (LIVE-3254)', async () => {
+  it('enrols the Space owner in The Business of Community when paid by March 31 (LIVE-3254)', async () => {
     expect(await recordFoundingYearFromSession(session())).toBe(true)
     expect(h.enrolls).toEqual([{ plan_id: 'boc-plan', profile_id: 'owner-1' }])
   })
@@ -110,8 +110,8 @@ describe('recordFoundingYearFromSession', () => {
     expect(h.enrolls).toHaveLength(1)
   })
 
-  it('gives no course seat for a Founding Year paid after January 31, or to someone already seated', async () => {
-    await recordFoundingYearFromSession(session({ created: Date.parse('2027-02-02T18:00:00Z') / 1000 }))
+  it('gives no course seat for a Founding Year paid after March 31, or to someone already seated', async () => {
+    await recordFoundingYearFromSession(session({ created: Date.parse('2027-04-02T18:00:00Z') / 1000 }))
     expect(h.enrolls).toHaveLength(0)
     h.existing = null
     h.writes.length = 0
@@ -143,14 +143,14 @@ describe('recordCollectiveCourseSeatFromSession (owner card 2026-12-16)', () => 
     }
   })
 
-  it('gives no seat to monthly Business, a trial, a Founding Year session, or after January 31', async () => {
+  it('gives no seat to monthly Business, a trial, a Founding Year session, or after March 31', async () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-20T18:00:00Z'))
     try {
       await recordCollectiveCourseSeatFromSession(collective({ metadata: { kind: 'space_plan', space_id: 'space-1', plan: 'business', billing_interval: 'month' } }))
       await recordCollectiveCourseSeatFromSession(collective({ payment_status: 'no_payment_required', amount_total: 0 }))
       await recordCollectiveCourseSeatFromSession(collective({ metadata: { kind: 'space_plan', space_id: 'space-1', plan: 'collective', founding_year: 'prepay' } }))
-      vi.setSystemTime(new Date('2027-02-02T18:00:00Z'))
+      vi.setSystemTime(new Date('2027-04-02T18:00:00Z'))
       await recordCollectiveCourseSeatFromSession(collective())
       expect(h.enrolls).toEqual([])
     } finally {
@@ -185,13 +185,13 @@ describe('recordCollectiveCourseSeatFromInvoice (owner 2026-12-16, LIVE-4142)', 
     expect(h.enrolls).toHaveLength(1)
   })
 
-  it('gives no seat for a $0 invoice, Business, a Founding Year, a payment after January 31, or someone already seated', async () => {
+  it('gives no seat for a $0 invoice, Business, a Founding Year, a payment after March 31, or someone already seated', async () => {
     await recordCollectiveCourseSeatFromInvoice(invoice({ amount: 0 }))
     await recordCollectiveCourseSeatFromInvoice(invoice({ meta: { kind: 'space_plan', space_id: 'space-1', plan: 'business' } }))
     await recordCollectiveCourseSeatFromInvoice(
       invoice({ meta: { kind: 'space_plan', space_id: 'space-1', plan: 'collective', founding_year: 'prepay' } }),
     )
-    await recordCollectiveCourseSeatFromInvoice(invoice({ paidAt: '2027-02-02T18:00:00Z' }))
+    await recordCollectiveCourseSeatFromInvoice(invoice({ paidAt: '2027-04-02T18:00:00Z' }))
     h.seated = { id: 'already' }
     await recordCollectiveCourseSeatFromInvoice(invoice())
     expect(h.enrolls).toEqual([])

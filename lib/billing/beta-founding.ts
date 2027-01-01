@@ -32,7 +32,7 @@ import { FOUNDING_CUTOFF_MS } from '@/lib/founding/lifecycle'
 // THE CUTOFF IS THE BETA END DATE (LIVE-2740), not the operator's `pricing_settings.beta_grace`. The
 // grace row is a FEATURE window an operator moves to open or close gates; reading the founding cutoff
 // from it meant a gate tweak (or a cleared row) silently moved, or closed, who becomes a Founder.
-// FOUNDING_CUTOFF_MS is derived from BETA_ENDS_ON (January 31, 2027), midnight Pacific at its end,
+// FOUNDING_CUTOFF_MS is derived from BETA_ENDS_ON (March 31, 2027), midnight Pacific at its end,
 // the same instant the Founding Year and the Collective Founding rate close on.
 
 /** Why a grant did or did not happen. Returned rather than thrown, so the webhook never fails on it. */
@@ -51,7 +51,7 @@ interface BetaFoundingResult {
  * Did a purchase that completed at `atMs` earn founding status? PURE.
  *
  * TRUE only strictly BEFORE the cutoff instant: with FOUNDING_CUTOFF_MS a purchase at 11:59 PM Pacific
- * on January 31, 2027 earns it, and one at 2027-02-01T08:00:00.000Z is already past it.
+ * on March 31, 2027 earns it, and one at 2027-04-01T07:00:00.000Z is already past it.
  *
  * With no usable cutoff this is false. Note the fail-safe direction is the OPPOSITE of the grace gate's:
  * `betaGraceActive` fails toward GRANTING features (never lock a member out), while this fails toward NOT

@@ -35,13 +35,13 @@
 //
 // PURE + framework-free. The writes live in lib/founding/status.ts.
 
-import { BETA_ENDS_ON } from '@/lib/core/launch-dates'
+import { LAUNCH_AT } from '@/lib/core/launch-dates'
 
-/** The founding cutoff: midnight Pacific at the end of the beta's last day (BETA_ENDS_ON, January 31,
- *  2027 = 2027-02-01T08:00:00Z). A purchase strictly before it earns founding status. This is the beta
+/** The founding cutoff: midnight Pacific at the end of the beta's last day (BETA_ENDS_ON, March 31,
+ *  2027 = 2027-04-01T07:00:00Z). A purchase strictly before it earns founding status. This is the beta
  *  END DATE, not the operator's `pricing_settings.beta_grace` feature window: moving the feature grace
  *  must never move who becomes a Founder. */
-export const FOUNDING_CUTOFF_MS = Date.parse(`${BETA_ENDS_ON}T00:00:00-08:00`) + 24 * 60 * 60 * 1000
+export const FOUNDING_CUTOFF_MS = Date.parse(LAUNCH_AT)
 
 /** Why a Founder's recognition was taken away. */
 export type RecognitionRevokedReason = 'refund' | 'chargeback'

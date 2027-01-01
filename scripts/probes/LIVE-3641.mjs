@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // LIVE-3641 (owner 2026-12-11, "make sure ... pricing is clear"): every marketing closer said "Pay for your Founding Year
-// by January 31, 2027 to lock in the Founding price" and never said the price. They now share one plain line, read off
-// FOUNDING_YEAR: Business free until February 1, the Founding Year's price, setup call, refund date, claim-by date.
+// by March 31, 2027 to lock in the Founding price" and never said the price. They now share one plain line, read off
+// FOUNDING_YEAR: Business free until April 1, the Founding Year's price, setup call, refund date, claim-by date.
 import { readFileSync } from 'node:fs'
 const bad = []
 const fy = readFileSync('lib/billing/founding-year.ts', 'utf8')
-if (!/export const FOUNDING_YEAR_PLAIN_LINE = `Business is free until February 1\. After that, the Founding Year is \$\{formatCents\(FOUNDING_YEAR\.priceCents\.business\)\}/.test(fy)) bad.push('no plain Founding Year line read off the price')
+if (!fy.includes('FOUNDING_YEAR_PLAIN_LINE = `Business is free through ${COLLECTIVE_FOUNDING_ENDS_LABEL}. Pay ${formatCents(FOUNDING_YEAR.priceCents.business)} now') || !fy.includes('Full refund before ${FOUNDING_YEAR.yearStartsLabel}')) bad.push('no plain Founding Year line read off the price and dates')
 for (const f of [
   'components/frequency/site/pages/home/frequency-home.tsx',
   'components/frequency/site/pages/courses/courses.tsx',

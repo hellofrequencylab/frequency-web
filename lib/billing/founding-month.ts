@@ -1,19 +1,19 @@
 // FOUNDING BUSINESS, MONTHLY (owner card 2026-12-02, "Founding Business, built with you"; LIVE-2952).
 //
 // What the owner ruled:
-//   - Business is free through January 31, then $49 a month. The monthly price is NOT locked (owner 2026-12-03:
+//   - Business is free through March 31, then $49 a month. The monthly price is NOT locked (owner 2026-12-03:
 //     "Business is not grandfathered in at $49 unless they pay the full year / founding rate"); paying the
 //     Founding Year is what locks the price.
 //   - (Superseded 2026-12-11, owner card "Founding Year, two stages") The setup call now rides only the Founding Year.
-//   - No finder's fee in year one (the paid year, February 1, 2027 to January 31, 2028).
+//   - No finder's fee in year one (the paid year, April 1, 2027 to March 31, 2028).
 //   - The $441 Founding Year prepay stays, and both share the same 150 Founder seats.
 //   - (owner card 2026-12-02, recommended option) A monthly Founder who cancels before the first $49 is
 //     paid gives the seat back. Once they have paid, the seat is theirs for good, like a Founding Year.
 //
 // HOW STRIPE CARRIES IT. The ordinary Business monthly price, nothing new minted. The checkout collects a
-// card and holds the first charge until February 1, 2027 (`trial_end`, the Founding Year's start), so
+// card and holds the first charge until April 1, 2027 (`trial_end`, the Founding Year's start), so
 // Stripe files it `trialing` until then; the reconciler grants Business while it is. The first paid invoice
-// on or after February 1 is the proof the seat is kept: until then the founder row is 'reserved' (held, not
+// on or after April 1 is the proof the seat is kept: until then the founder row is 'reserved' (held, not
 // a Founding Business yet, no badge, no fee perk), and on that invoice it becomes 'active' with the same
 // `meta.founding_year` record a Founding Year carries, so the fee perk, the badge and the price lock read
 // it with no second path.
@@ -21,6 +21,7 @@
 // PURE above the line; the recorders below it never throw (a founder-row write must not bounce a settled
 // payment back into a Stripe retry loop).
 
+import { BETA_ENDS_DAY_LABEL } from '@/lib/core/launch-dates'
 import { FOUNDING_YEAR, FOUNDING_YEAR_METADATA_KEY, foundingYearOpen } from './founding-year'
 import type { BillingInterval } from './pricing-keys'
 
@@ -31,11 +32,11 @@ export const FOUNDING_MONTH_METADATA_VALUE = 'monthly'
 export const FOUNDING_MONTH = {
   /** The monthly rate the Founder row locks. The same $49 a Founding Year locks. */
   monthlyRateCents: FOUNDING_YEAR.monthlyRateCents.business,
-  /** The first charge: midnight Pacific February 1, 2027, the day the paid year starts. */
+  /** The first charge: midnight Pacific April 1, 2027, the day the paid year starts. */
   firstChargeAt: FOUNDING_YEAR.yearStartsAt,
   firstChargeLabel: FOUNDING_YEAR.yearStartsLabel,
   /** The last free day, as people read it. */
-  freeThroughLabel: 'January 31',
+  freeThroughLabel: BETA_ENDS_DAY_LABEL,
 } as const
 
 /** Does this checkout sell the monthly Founding Business? Monthly Business, while the Founding offer is
@@ -55,7 +56,7 @@ export function isFoundingMonthMetadata(meta: Record<string, string> | null | un
   return meta?.[FOUNDING_YEAR_METADATA_KEY] === FOUNDING_MONTH_METADATA_VALUE
 }
 
-/** The Stripe `trial_end` (unix seconds) that holds the first charge until February 1, 2027. PURE. */
+/** The Stripe `trial_end` (unix seconds) that holds the first charge until April 1, 2027. PURE. */
 export function foundingMonthFirstChargeUnix(): number {
   return Math.floor(Date.parse(FOUNDING_MONTH.firstChargeAt) / 1000)
 }
