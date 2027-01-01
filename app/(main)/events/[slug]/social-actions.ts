@@ -735,7 +735,7 @@ export async function setEventRsvpDepth(
       ? await admin.from('events').select('host_id, host_space_id, space_id, title').eq('id', eventId).maybeSingle()
       : { data: null }
     const recipient = ev ? await rsvpRecipient(admin, ev).catch(() => null) : null
-    if (kind && recipient && recipient !== profileId) await notifyEventPeople([recipient], profileId, kind, eventId, hostRsvpLine(kind, ev.title))
+    if (ev && kind && recipient && recipient !== profileId) await notifyEventPeople([recipient], profileId, kind, eventId, hostRsvpLine(kind, ev.title))
   }
 
   revalidateEvent(slug)
