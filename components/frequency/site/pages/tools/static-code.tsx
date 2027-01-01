@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import Image from 'next/image'
 import { Illustration } from './illustration'
 import { intentHref } from '@/lib/apps/intent'
+import { beginStudioTransfer } from '@/lib/apps/studio-client'
 import { resultCounter } from '@/lib/apps/tool-result'
 import { observeTool as observe } from '@/lib/apps/tool-observation'
 import { staticTarget } from '@/lib/qr/static-target'
@@ -50,13 +51,44 @@ function ScanCheck({ png, href }: { png: string; href: string }) {
   )
 }
 
+function PrivateSave({ design, libraryOwner }: { design: StaticDesign; libraryOwner?: string }) {
+  const [confirm, ask] = useState(false)
+  const [message, say] = useState('')
+  function transfer() {
+    ask(false)
+    try {
+      beginStudioTransfer('qr', design, libraryOwner)
+      say('Continue in the new tab. If it didn’t open, allow pop-ups and try again. Your design stays here.')
+    } catch {
+      say('Could not open your Frequency account. Download the editable file or try again.')
+    }
+  }
+  return (
+    <div className={qrStyle.panel}>
+      {confirm ? (
+        <>
+          <p>Send the full address and image size to Frequency? Review the design in a new tab before saving a private copy.</p>
+          <div className={style.row}>
+            <Button type="button" onClick={transfer}>Continue to Frequency</Button>
+            <Button type="button" variant="secondary" className="btn-ghost" onClick={() => ask(false)}>Cancel</Button>
+          </div>
+        </>
+      ) : (
+        <Button type="button" onClick={() => { say(''); ask(true) }}>Save privately</Button>
+      )}
+      {message && <p role="status">{message}</p>}
+    </div>
+  )
+}
+
 type Props = {
   features?: ReactNode
   apex?: string
+  libraryOwner?: string
   initialDesign?: StaticDesign
 }
 
-export function StaticCode({ features, apex = '', initialDesign }: Props) {
+export function StaticCode({ features, apex = '', libraryOwner, initialDesign }: Props) {
   const [raw, edit] = useState(initialDesign?.href ?? '')
   // Validate the existing field once if a visitor pasted while the scripts loaded.
   const attachDestination = useCallback((el: HTMLInputElement | null) => {
@@ -134,6 +166,7 @@ export function StaticCode({ features, apex = '', initialDesign }: Props) {
       </a>
       <h1 className="h-l">QR Studio</h1>
       <p className="body-l">Make a free static QR code for your flyer, menu or event. Download a PNG or SVG without signing in.</p>
+      <a href={apex + '/tools/library'}>My saved work</a>
       <div className={style.split}>
         <form
           className={style.card}
@@ -255,6 +288,12 @@ export function StaticCode({ features, apex = '', initialDesign }: Props) {
                   </a>
                 ))}
               </div>
+              {!incoming && !busy && (
+                <PrivateSave
+                  libraryOwner={libraryOwner}
+                  design={{ kind: 'frequency-static-qr', version: 1, href: files.href, width }}
+                />
+              )}
               <ScanCheck png={files.png} href={files.href} />
               <div className={qrStyle.panel}>
                 <a href={files.json} download="qr-design.json" onClick={() => files.recordDownload('json')}>

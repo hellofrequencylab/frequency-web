@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5141",
+  "title": "Save static QR designs in the member library and resume guest work across sign-in",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "lib/qr/member-designs.ts",
+    "ref": "Studio release candidate"
+  },
+  "detail": "Save static QR designs in the member library and resume guest work across sign-in. Local source only. Production acceptance remains pending.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5141.mjs",
+    "note": "Verify both owners and exact hosts on a protected deployment before release."
+  },
+  "closed": "2027-01-01"
+}
