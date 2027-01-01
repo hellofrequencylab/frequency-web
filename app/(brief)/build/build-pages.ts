@@ -16,6 +16,14 @@ export interface BuildPage {
 
 export const BUILD_PAGES: BuildPage[] = [
   {
+    href: '/build/creator-beta',
+    kicker: 'Launch plan',
+    title: 'Creator Beta',
+    summary: 'The weekly plan, host and guest journeys, and the decisions leading to launch.',
+    image: '/brand/frequency/photos/boc-circle-dusk.jpg',
+    imageAlt: 'A group gathering outdoors at dusk',
+  },
+  {
     href: '/build/vision',
     kicker: 'Partner pitch · Encinitas',
     title: 'The Frequency Vision',

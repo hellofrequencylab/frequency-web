@@ -1,0 +1,126 @@
+/* The library's Stage type, ink and light tokens stay local to the brief layout. */
+.cb-book{--pad:clamp(20px,4vw,54px);font:400 clamp(17px,1.45vw,19px)/1.5 var(--fs);overflow-wrap:anywhere}
+.cb-book :is(h1,h2,h3,h4,figure,p,dl,dd){margin:0}
+.cb-book :is(h1,h2,h3,h4,figcaption){font:550 1em/1.12 var(--fd);color:var(--strong);letter-spacing:-.046em;text-wrap:balance}
+.cb-book :is(h1,h2) em{font:italic 400 1.19em/.95 var(--ff);letter-spacing:-.014em}
+.cb-book h1{font-size:clamp(40px,6.8vw,87px);margin-block:16px}
+.cb-book h2{font-size:clamp(30px,4.1vw,52px);margin:12px 0 26px}
+.cb-book h2 em{color:var(--wing-lift)}
+.cb-book h3{font-size:clamp(23px,2.3vw,31px);margin:12px 0}
+.cb-book h4{font-size:clamp(17px,1.35vw,20px);line-height:1.25;margin:6px 0 8px}
+.cb-book p{max-width:63ch;text-wrap:pretty}
+.cb-book :is(button,summary,a):focus-visible{outline:3px solid var(--aqua);outline-offset:4px}
+.cb-book>section{padding-block:clamp(46px,6vw,80px);scroll-margin-top:12px;border-bottom:1px solid var(--hair)}
+.cb-label{display:inline-flex;align-items:center;gap:8px;font:600 12px/1.55 var(--fs);letter-spacing:.135em;text-transform:uppercase;color:var(--accent,var(--aqua))}
+.cb-book .cb-sub{display:block;color:var(--muted);font-size:16px;margin:18px 0 12px}
+.cb-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;min-height:clamp(385px,42vw,490px);margin:36px 0 10px;padding:var(--pad);border-radius:32px;background:var(--card)}
+.cb-pic{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--void),transparent 96%),linear-gradient(0deg,var(--void),transparent 64%),url('/_next/image?url=%2Fbrand%2Ffrequency%2Fphotos%2Fboc-circle-dusk.jpg&w=1920&q=75') center 53%/cover}
+.cb-lead{max-width:78%}
+.cb-lead p{max-width:41ch;color:var(--strong);font-size:clamp(18px,1.7vw,22px);margin-bottom:28px}
+.cb-count{display:grid;gap:6px;flex:none;padding-left:18px;border-left:1px solid var(--wing-lift);font-size:16px}
+.cb-count b{color:var(--strong);font:italic 400 clamp(42px,5vw,68px)/1 var(--ff)}
+.cb-book>nav{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 18px;padding-block:10px;border-bottom:1px solid var(--bstrong)}
+.cb-book>nav a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;font-size:16px;text-decoration:none}
+.cb-book>nav a:hover,.cb-book summary:hover{color:var(--aqua)}
+.cb-baseline{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.cb-baseline>div{border-top:2px solid var(--bstrong);padding-top:20px}
+.cb-baseline b{font:500 clamp(37px,4.3vw,60px)/1 var(--fd);letter-spacing:-.055em;color:var(--wing-lift)}
+.cb-baseline>div:nth-child(2) b{color:var(--aqua)}
+.cb-baseline>div:last-child b{color:var(--sun)}
+.cb-baseline p{margin-top:12px;font-size:17px}
+.cb-picker{display:flex;flex-wrap:wrap;gap:8px}
+.cb-picker button{border-radius:999px;border:1px solid var(--bstrong);color:var(--body);background:none;min-height:44px;padding:10px 21px;font:600 16px/1.2 var(--fs);cursor:pointer}
+.cb-picker button:hover{border-color:var(--wing-lift)}
+.cb-picker button[aria-pressed=true]{background:var(--strong);color:var(--void)}
+.cb-month:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:var(--pad);padding-top:38px;align-items:start;--accent:var(--wing-lift)}
+.cb-month:nth-child(2):not([hidden]){--accent:var(--aqua)}
+.cb-month:nth-child(3):not([hidden]){--accent:var(--sun)}
+.cb-month-intro{position:sticky;top:30px}
+.cb-road{border-left:1px solid var(--bstrong);padding-left:clamp(20px,3vw,42px)}
+.cb-road details{position:relative;padding:18px 0;border-bottom:1px solid var(--hair)}
+.cb-road details:first-child{padding-top:0}
+.cb-road details:before{content:"";position:absolute;left:calc(-1 * clamp(20px,3vw,42px) - 6px);margin-top:7px;width:11px;height:11px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px var(--card)}
+.cb-book summary{cursor:pointer;list-style:none;display:block;color:var(--strong);position:relative;padding-right:32px}
+.cb-book summary::-webkit-details-marker{display:none}
+.cb-book summary:after{content:"+";position:absolute;right:4px;top:50%;transform:translateY(-50%);font:400 24px/1 var(--fs);color:var(--muted)}
+.cb-book details[open]>summary:after{content:"−";color:var(--accent,var(--aqua))}
+.cb-road summary b{display:block;font:550 clamp(17px,1.54vw,21px)/1.35 var(--fd);letter-spacing:-.034em;padding-top:4px}
+.cb-book dl>div{display:grid;grid-template-columns:112px 1fr;gap:12px;margin-top:16px;font-size:17px}
+.cb-book dt{font-weight:650;color:var(--strong)}
+.cb-road dl>div:last-child dt{color:var(--accent)}
+.cb-gate{padding:22px 0 10px}
+.cb-gate p{margin-top:6px}
+.cb-flows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.cb-chart{--accent:var(--aqua);padding:clamp(16px,2vw,26px);border-radius:26px;background:linear-gradient(150deg,var(--raised),var(--card));display:flex;align-items:center;flex-direction:column;text-align:center}
+.cb-chart+figure{--accent:var(--sun)}
+.cb-chart figcaption{font-size:26px;margin:4px 0 24px}
+.cb-chart svg{display:block;color:var(--accent)}
+.cb-chart>svg:not(.cb-fork){margin:6px 0}
+.cb-chart>.cb-node{width:91%}
+.cb-node{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:18px;padding:18px 14px;background:var(--void);border:1px solid var(--hair)}
+.cb-node p{font-size:16px;line-height:1.38}
+.cb-question{font-weight:650;color:var(--strong);border:1px solid var(--accent);border-radius:28px;padding:10px 18px}
+.cb-fork{width:100%;height:32px}
+.cb-join{transform:rotate(180deg)}
+.cb-branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;flex:1}
+.cb-branches>.cb-node+div{--accent:var(--wing-lift)}
+.cb-chart>.cb-node:last-child{border-color:var(--accent)}
+.cb-book .cb-return{display:flex;align-items:center;gap:14px;justify-content:center;max-width:none;padding-top:24px}
+.cb-return svg,.cb-field svg{flex-shrink:0;color:var(--wing-lift)}
+.cb-book table{width:100%;table-layout:fixed;border-collapse:collapse;margin:30px 0 0}
+.cb-book caption{text-align:left;font-size:16px;color:var(--muted);padding-bottom:12px}
+.cb-book :is(td,th){border-bottom:1px solid var(--hair);text-align:center;padding:12px 8px;font-variant-numeric:tabular-nums}
+.cb-book th:first-child{text-align:left;width:50%;padding-left:0}
+.cb-book tbody th{font-weight:550}
+.cb-book td{color:var(--wing-lift)}
+.cb-book td:nth-child(3){color:var(--aqua)}
+.cb-book td:last-child{color:var(--sun)}
+.cb-book td span{display:block;width:88%;height:4px;margin:6px auto 0;background:var(--hair);border-radius:5px}
+.cb-book td i{display:block;height:100%;border-radius:5px;background:currentColor}
+.cb-book th p{font:400 16px/1.4 var(--fs);color:var(--muted);margin-top:10px}
+.cb-book th summary{padding:10px 26px 10px 0}
+.cb-field{border-top:1px solid var(--bstrong)}
+.cb-field summary{font:500 clamp(18px,1.82vw,24px)/1.36 var(--fd);letter-spacing:-.03em;padding-block:24px}
+.cb-field dl{padding:0 0 26px}
+.cb-field dl>div{grid-template-columns:minmax(0,1fr) minmax(0,2.6fr);gap:22px;padding:12px 0;margin:0}
+.cb-field dt{display:flex;align-items:baseline;gap:10px}
+.cb-book #launch{padding-inline:var(--pad);border-radius:28px;margin:34px 0;background:radial-gradient(ellipse at 100% 20%,var(--raised),var(--card))}
+.cb-actions{display:flex;gap:14px;flex-wrap:wrap;margin-top:30px}
+@media(max-width:900px){
+  .cb-flows{grid-template-columns:1fr}
+  .cb-month:not([hidden]){grid-template-columns:1fr;gap:24px}
+  .cb-month-intro{position:static}
+  .cb-hero{align-items:flex-start;flex-direction:column;padding-top:106px;gap:28px}
+  .cb-pic{background-image:linear-gradient(0deg,var(--void) 15%,transparent 110%),url('/_next/image?url=%2Fbrand%2Ffrequency%2Fphotos%2Fboc-circle-dusk.jpg&w=1080&q=75')}
+  .cb-lead{max-width:100%}
+  .cb-count{width:100%;border:0;padding:16px 0 0;border-top:1px solid var(--bstrong);grid-template-columns:auto 1fr;align-items:center;column-gap:16px}
+  .cb-count b{grid-row:1/3}
+}
+@media(max-width:620px){
+  .cb-hero{margin-top:24px;border-radius:22px}
+  .cb-count{display:flex;flex-direction:column;align-items:flex-start}
+  .cb-baseline{grid-template-columns:1fr;gap:18px}
+  .cb-baseline>div{display:grid;grid-template-columns:94px 1fr;align-items:center;gap:12px}
+  .cb-baseline p{margin:0}
+  .cb-book dl>div{grid-template-columns:1fr;gap:4px}
+  .cb-book th:first-child{width:54%}
+  .cb-book :is(td,th){padding-inline:2px;font-size:16px}
+  .cb-book>nav,.cb-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cb-picker button{padding:10px 8px}
+  .cb-chart{padding:18px 12px}
+  .cb-chart>.cb-node{width:100%}
+  .cb-branches{grid-template-columns:1fr;gap:14px;border-left:1px solid var(--accent);padding-left:14px}
+  .cb-branches>.cb-node{position:relative;text-align:left;align-items:start}
+  .cb-branches>.cb-node:before{content:"";position:absolute;top:50%;left:-16px;width:16px;border-top:1px solid var(--accent)}
+  .cb-fork{height:20px;width:50%;align-self:flex-start;border-top:1px solid currentColor;border-left:1px solid currentColor;margin-top:14px}
+  .cb-fork path{display:none}
+  .cb-join{transform:scaleY(-1);margin:0 0 14px}
+  .cb-book .bl-btn{min-height:48px;height:auto;white-space:normal;text-align:center;padding:12px 16px}
+}
+@media print{
+  .bl-nav,.bl-foot,.cb-book>nav,.cb-picker,.cb-actions,.cb-pic,.cb-book .bl-btn{display:none}
+  .cb-book .cb-month[hidden]{display:block}
+  .cb-month-intro{position:static}
+  .cb-book details::details-content{content-visibility:visible;height:auto}
+  .cb-book :is(.cb-node,details,tr){break-inside:avoid}
+}

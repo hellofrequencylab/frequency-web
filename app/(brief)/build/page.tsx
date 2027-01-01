@@ -1,3 +1,4 @@
+import { ownsPlan } from './creator-beta/plan'
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { LINK_ONLY_ROBOTS } from '@/lib/seo/link-only'
@@ -52,8 +53,9 @@ export default async function BuildIndexPage() {
   const viewer = await getBuildViewer()
   const signedIn = !!viewer.profileId
   const { categories, items } = viewer.library
+  const showPlan = viewer.openable.has('creator-beta') && await ownsPlan(viewer.profileId)
   const shelves = categories
-    .map((c) => ({ ...c, items: items.filter((i) => i.category_slug === c.slug && viewer.openable.has(i.slug)) }))
+    .map((c) => ({ ...c, items: items.filter((i) => i.category_slug === c.slug && viewer.openable.has(i.slug) && (i.slug !== 'creator-beta' || showPlan)) }))
     .filter((c) => c.items.length > 0)
 
   return (
