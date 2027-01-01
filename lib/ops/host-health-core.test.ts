@@ -285,3 +285,31 @@ describe('host health: the numbers, the order and the advice', () => {
     expect(suggestionFor({ ...built.rows[0], upcoming: 1, upcomingRsvps: 0 }, NOW)).toMatch(/^Has 1 event coming up/)
   })
 })
+
+describe('Creator Beta signals', () => {
+  const read = (rsvps: HostRsvpIn[]) => buildHostHealth(input({
+    people, events: [
+      event('a', { hostId: 'ann', startsAt: ago(5) }),
+      event('b', { hostId: 'ann', startsAt: ago(2) }),
+      event('c', { hostId: 'ann', startsAt: ago(2) }),
+      event('draft', { hostId: 'ann', status: 'draft' }),
+      event('other', { hostId: 'bo', startsAt: ago(1) }),
+    ], rsvps,
+  })).rows.find(r => r.key === 'member:ann')!.signals
+
+  it('orders by the first valid RSVP, ignoring self, staff, internal guests and drafts', () => {
+    expect(read([
+      rsvp('a', 10, { profileId: null, matchedId: 'ann' }), rsvp('a', 9, { profileId: 'staff' }),
+      rsvp('a', 8, { guestInternal: true }), rsvp('draft', 9),
+      rsvp('b', 4), rsvp('a', 7), rsvp('other', 8),
+    ])).toEqual({ 'host.first_outside_rsvp': ago(7), 'host.repeat_attendee': 0 })
+  })
+  it('counts a returning guest once across two checked-in days without exposing their key', () => {
+    const visitor = { profileId: null, guestKey: 'guest:1', attendedAt: ago(1) }
+    const once = [rsvp('b', 5, visitor), rsvp('c', 5, visitor), rsvp('other', 5, visitor)]
+    expect(read(once)['host.repeat_attendee']).toBe(0)
+    expect(read([...once, rsvp('a', 7, visitor), rsvp('a', 7, visitor)])).toEqual({
+      'host.first_outside_rsvp': ago(7), 'host.repeat_attendee': 1,
+    })
+  })
+})
