@@ -1,3 +1,5 @@
+import { pacificDay } from '@/lib/core/launch-dates'
+
 // HOST HEALTH, THE MATH (LIVE-3742). Pure: no imports that touch a database, a clock or a request, so
 // every rule on /admin/hosts is stated once here and tested in host-health-core.test.ts.
 //
@@ -76,6 +78,9 @@ export interface HostRsvpIn {
   profileId: string | null
   /** True when a guest RSVP came from one of our own addresses. */
   guestInternal: boolean
+  matchedId?: string
+  guestKey?: string
+  attendedAt?: string | null
   createdAt: string | null
 }
 
@@ -132,6 +137,8 @@ export interface HostRow {
   eventsAnyStatus: number
   rsvps7: number
   rsvps30: number
+  /** Staff-only, derived from current valid seats. No identities leave the reducer. */
+  signals: { 'host.first_outside_rsvp': string | null; 'host.repeat_attendee': number }
   /** Counted RSVPs on events that have not happened yet. */
   upcomingRsvps: number
   /** RSVPs per 7-day window, oldest first, newest last. */
@@ -312,6 +319,8 @@ export function buildHostHealth(input: HostHealthInput): HostHealth {
     if (s.ownerId && owner && !owner.platform && !spaceOfOwner.has(s.ownerId)) spaceOfOwner.set(s.ownerId, s.id)
   }
 
+  const firstRsvp = new Map<string, number>()
+  const visits = new Map<string, Map<string, Set<string>>>()
   const accs = new Map<string, Acc>()
   const acc = (kind: HostKind, id: string): Acc => {
     const key = `${kind}:${id}`
@@ -394,9 +403,10 @@ export function buildHostHealth(input: HostHealthInput): HostHealth {
     }
     const a = hit.acc
     if (!a) continue
-    const person = r.profileId ? people.get(r.profileId) : undefined
+    const member = r.profileId ?? r.matchedId
+    const person = member ? people.get(member) : undefined
     const hostPersonId = a.kind === 'space' ? spaces.get(a.spaceId ?? '')?.ownerId ?? null : a.personId
-    const own = !!r.profileId && (r.profileId === hit.event.hostId || r.profileId === hostPersonId)
+    const own = !!member && (member === hit.event.hostId || member === hostPersonId)
     if (own || r.guestInternal || person?.platform || person?.internal) {
       numbers.rsvpsLeftOut += 1
       continue
@@ -406,6 +416,19 @@ export function buildHostHealth(input: HostHealthInput): HostHealth {
     if (hit.upcoming) a.upcomingRsvps += 1
     const made = ms(r.createdAt)
     if (made !== null && made <= now) {
+      const identity = member ? `member:${member}` : r.guestKey
+      if (identity) {
+        firstRsvp.set(a.key, Math.min(firstRsvp.get(a.key) ?? made, made))
+        const checked = ms(r.attendedAt)
+        const starts = ms(hit.event.startsAt)
+        if (checked !== null && checked <= now && starts !== null && starts <= now) {
+          let guests = visits.get(a.key)
+          if (!guests) visits.set(a.key, guests = new Map())
+          let days = guests.get(identity)
+          if (!days) guests.set(identity, days = new Set())
+          days.add(pacificDay(new Date(starts)))
+        }
+      }
       if (now - made <= 7 * DAY_MS) a.rsvps7 += 1
       if (now - made <= 30 * DAY_MS) a.rsvps30 += 1
     }
@@ -447,6 +470,10 @@ export function buildHostHealth(input: HostHealthInput): HostHealth {
       upcomingDrafts: a.upcomingDrafts,
       events: a.events,
       eventsAnyStatus: a.eventsAnyStatus,
+      signals: {
+        'host.first_outside_rsvp': ownReason ? null : iso(firstRsvp.get(a.key) ?? null),
+        'host.repeat_attendee': ownReason ? 0 : [...(visits.get(a.key)?.values() ?? [])].filter(days => days.size >= 2).length,
+      },
       rsvps7: a.rsvps7,
       rsvps30: a.rsvps30,
       upcomingRsvps: a.upcomingRsvps,

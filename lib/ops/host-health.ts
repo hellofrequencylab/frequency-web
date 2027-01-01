@@ -103,7 +103,7 @@ export const loadHostHealth = cache(async (): Promise<HostHealthPage> => {
     ;[spaces, events, rsvps, profiles] = await Promise.all([
       all(() => db.from('spaces').select('id, slug, name, brand_name, status, type, owner_profile_id, created_at, claim_token, claimed_at, is_sandbox').order('id', { ascending: true })),
       all(() => db.from('events').select('id, host_id, host_space_id, space_id, starts_at, status, is_cancelled, organizer_name').is('removed_at', null).order('id', { ascending: true })),
-      all(() => db.from('event_rsvps').select('id, event_id, profile_id, guest_email, created_at').eq('status', 'going').neq('approval_status', 'pending').order('id', { ascending: true })),
+      all(() => db.from('event_rsvps').select('id, event_id, profile_id, guest_email, created_at, attended_at').eq('status', 'going').in('approval_status', ['none', 'approved']).order('id', { ascending: true })),
       all(() => db.from('profiles').select('id, auth_user_id, display_name, handle, last_seen_at, is_system, web_role').order('id', { ascending: true })),
     ])
   } catch {
@@ -176,6 +176,14 @@ export const loadHostHealth = cache(async (): Promise<HostHealthPage> => {
     return out
   }, [])
 
+  // Only opaque, request-local keys enter the math. A claimed guest can match a
+  // member through the existing sign-in lookup. No address reaches the page.
+  const byAddress = new Map<string, string>()
+  for (const p of profiles) {
+    const addr = emails.get(str(p.auth_user_id) ?? '')?.trim().toLowerCase()
+    if (addr && typeof p.id === 'string') byAddress.set(addr, p.id)
+  }
+  const guestKeys = new Map<string, string>()
   const { rows, numbers } = buildHostHealth({
     now: Date.now(),
     rootSpaceId,
@@ -215,7 +223,15 @@ export const loadHostHealth = cache(async (): Promise<HostHealthPage> => {
     rsvps: rsvps.flatMap((r) => {
       const eventId = str(r.event_id)
       if (!eventId) return []
-      return [{ eventId, profileId: str(r.profile_id), guestInternal: isInternalAddress(str(r.guest_email)), createdAt: str(r.created_at) }]
+      const address = str(r.guest_email)?.trim().toLowerCase()
+      const profileId = str(r.profile_id)
+      const matchedId = profileId ?? (address ? byAddress.get(address) : undefined)
+      if (address && !matchedId && !guestKeys.has(address)) guestKeys.set(address, `guest:${guestKeys.size}`)
+      return [{
+        eventId, profileId, matchedId,
+        guestKey: address ? guestKeys.get(address) : undefined,
+        guestInternal: isInternalAddress(address ?? null), createdAt: str(r.created_at), attendedAt: str(r.attended_at),
+      }]
     }),
     circles: circles.map((c) => ({ hostId: str(c.host_id), spaceId: str(c.space_id), status: str(c.status) })),
     crm,

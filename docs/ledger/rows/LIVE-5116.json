@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5116",
+  "title": "Show first outside RSVP and returning guests on Host health",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/ops/host-health-core.ts",
+    "ref": "Creator Beta handoff, 2027-01-01"
+  },
+  "detail": "Derive the first surviving outside seat and distinct guests checked in on at least two Pacific event days from the same staff-only read. No new guest identifiers, campaign triggers or browser events.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node --experimental-strip-types --no-warnings --import ./scripts/probe-ts.mjs scripts/probes/LIVE-5116.mjs"
+  },
+  "closed": "2027-01-01",
+  "wave": "W7"
+}

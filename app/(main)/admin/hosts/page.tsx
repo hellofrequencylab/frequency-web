@@ -102,6 +102,12 @@ function HostTableRow({ row, now }: { row: HostRow; now: number }) {
           {row.ownReason ? ` · ${row.ownReason}` : ''}
           {row.newSpace ? ' · New' : ''}
         </p>
+        {!row.own && (
+          <p className="mt-1 text-meta text-muted">
+            First outside RSVP · {day(row.signals['host.first_outside_rsvp'])}
+            {' · '}Returning guests · {row.signals['host.repeat_attendee']}
+          </p>
+        )}
         <p className="mt-1 text-body-sm text-text">{row.suggestion}</p>
         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
           {row.eventsHref && <Link href={row.eventsHref} className={linkCls}>Their events</Link>}
@@ -232,6 +238,7 @@ export default async function AdminHostsPage({ searchParams }: { searchParams: P
               Left out: the host&apos;s own RSVP, the Frequency team and our test addresses ({n.rsvpsLeftOut} RSVPs). Requests still waiting on a host&apos;s
               approval are not counted.
             </li>
+            <li>The first outside RSVP is the earliest confirmed seat still on file. A returning guest has a recorded check-in on two different event dates, Pacific time. Missing check-ins leave attendance unknown.</li>
             <li>An event is one published date that is not cancelled. Each date of a series counts. Drafts are shown beside, never counted.</li>
             <li>
               Frequency&apos;s own ({n.ownHosts}) are the Frequency Space, Spaces held by the Frequency account or the team, and Spaces with no owner. They never
