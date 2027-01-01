@@ -1,5 +1,5 @@
 // LIVE-4150: the course push for the Founding Year (owner 2026-12-16). A Space owner without a Founding Year sees one
-// card on Today until December 31 that a Year paid by then seats them in the live January Run, and the course page
+// card on Today through March 31 that follows the live and recordings windows. The course page
 // says how many seats are left from real enrolments once five or fewer remain.
 import { readFileSync } from 'node:fs'
 
@@ -7,7 +7,7 @@ const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
 const bad = []
 
 const nudge = read('lib/courses/boc-year-nudge.ts')
-if (!nudge.includes("bocBonusStage(nowMs) !== 'live'")) bad.push('the Today card is not tied to the December 31 date')
+if (!nudge.includes('const stage = bocBonusStage(nowMs)') || !nudge.includes('if (!stage) return null') || !nudge.includes("stage === 'recordings'")) bad.push('Today must follow both bonus stages')
 if (!nudge.includes('FOUNDING_YEAR.priceCents.business') || !nudge.includes('BOC_PRICE')) bad.push('the Today card types its prices')
 if (!nudge.includes('if (hasFoundingYear) return null')) bad.push('the Today card shows to a Space that already holds a Year')
 
