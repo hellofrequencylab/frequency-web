@@ -90,8 +90,11 @@ type Props = {
 
 export function StaticCode({ features, apex = '', libraryOwner, initialDesign }: Props) {
   const [raw, edit] = useState(initialDesign?.href ?? '')
+  const destination = useRef<HTMLInputElement | null>(null)
+  const importReview = useRef<HTMLParagraphElement>(null)
   // Validate the existing field once if a visitor pasted while the scripts loaded.
   const attachDestination = useCallback((el: HTMLInputElement | null) => {
+    destination.current = el
     if (el?.value) edit(el.value)
   }, [])
   const [sample, example] = useState(initialDesign?.href === demoUrl)
@@ -118,6 +121,9 @@ export function StaticCode({ features, apex = '', libraryOwner, initialDesign }:
   useEffect(() => {
     if (files) result.current?.focus()
   }, [files])
+  useEffect(() => {
+    if (incoming) importReview.current?.focus()
+  }, [incoming])
 
   function change(value: string, demo = false) {
     edit(value)
@@ -255,14 +261,18 @@ export function StaticCode({ features, apex = '', libraryOwner, initialDesign }:
           </details>
           {incoming && (
             <div className={qrStyle.panel}>
-              <p role="status">Replace your current link and image size with this design?</p>
+              <p ref={importReview} tabIndex={-1}>Replace your current link and image size with this design?</p>
               <p dir="ltr">{incoming.href} · {incoming.width} px</p>
               <div className={style.row}>
                 <Button type="button" onClick={() => {
                   resize(incoming.width)
                   change(incoming.href, incoming.href === demoUrl)
+                  destination.current?.focus()
                 }}>Use this design</Button>
-                <Button type="button" className="btn-ghost" onClick={() => review(null)}>Cancel</Button>
+                <Button type="button" className="btn-ghost" onClick={() => {
+                  review(null)
+                  destination.current?.focus()
+                }}>Cancel</Button>
               </div>
             </div>
           )}
@@ -270,7 +280,7 @@ export function StaticCode({ features, apex = '', libraryOwner, initialDesign }:
           {error && <p role="alert">{error}</p>}
         </form>
         <div className={style.card}>
-          {files && dest?.href === files.href ? (
+          {!busy && !incoming && files && dest?.href === files.href ? (
             <>
               <h2 tabIndex={-1} className={qrStyle.result} ref={result}>{sample ? 'Example code' : 'Ready to test'}</h2>
               <p dir="ltr">{files.href}</p>
