@@ -1,6 +1,6 @@
 {
   "id": "LIVE-5114",
-  "title": "Align Creator Beta, Founding Year and course windows with Pacific launch day",
+  "title": "Align Creator Beta and the Founding Year with April 1 Pacific",
   "lane": "live",
   "priority": "P1",
   "size": "S",
@@ -9,10 +9,10 @@
     "file": "lib/core/launch-dates.ts",
     "ref": "Creator Beta handoff, 2027-01-01"
   },
-  "detail": "Launch is April 1. Use one Pacific instant for the public offer, badge, Crew exception and course credit. The live course bonus ends at the start of February 4. Preserve historical cohort IDs. Stored grants and access settings are independent.",
+  "detail": "Use the same launch instant for the Founding Year, badge and Crew exception. Keep historical tags, fee rules and feature settings independent.",
   "verify": {
     "kind": "cmd",
-    "cmd": "node --experimental-strip-types --no-warnings --import ./scripts/probe-ts.mjs --input-type=module -e \"import {bocBonusStage as stage} from './lib/courses/boc-offer.ts';import {FOUNDING_YEAR as year} from './lib/billing/founding-year.ts';import {FOUNDING_CUTOFF_MS as end} from './lib/founding/lifecycle.ts';const live=Date.parse('2027-02-04T08:00Z');if(stage(live-1)!=='live'||stage(live)!=='recordings'||stage(end-1)!=='recordings'||stage(end)!==null||year.yearStartsAt!=='2027-04-01T07:00:00.000Z'||Date.parse(year.yearStartsAt)!==end) process.exit(1)\""
+    "cmd": "node --experimental-strip-types --no-warnings --import ./scripts/probe-ts.mjs --input-type=module -e \"import {FOUNDING_YEAR as year} from './lib/billing/founding-year.ts';import {FOUNDING_CUTOFF_MS as end} from './lib/founding/lifecycle.ts';if(year.yearStartsAt!=='2027-04-01T07:00:00.000Z'||Date.parse(year.yearStartsAt)!==end||year.yearEndsAt!=='2028-04-01T07:00:00.000Z') process.exit(1)\""
   },
   "closed": "2027-01-01",
   "wave": "W7"

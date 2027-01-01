@@ -229,7 +229,7 @@ describe('the pricing box data', () => {
 
     it('reads prices from the catalog: Business $49, Collective $99 under a $149 list, Network from $476', () => {
       expect(by('business').monthlyCents).toBe(4900)
-      // Before February 1, 2027 Business yearly is the Founding Year (LIVE-2541): $441 under the $490 list.
+      // Before April 1, 2027 Business yearly is the Founding Year (LIVE-2541): $441 under the $490 list.
       expect(by('business').yearlyCents).toBe(44100)
       expect(by('business').listYearlyCents).toBe(49000)
       expect(by('business').nonprofitMonthlyCents).toBe(3900)
@@ -246,9 +246,9 @@ describe('the pricing box data', () => {
       expect(by('business').foundingYear).toEqual({ cents: 44100 })
       expect(by('collective').foundingYear).toEqual({ cents: 99000 })
       expect(by('collective').yearlyCents).toBe(99000)
-      expect(by('business').note.year).toContain('February 1, 2027 to January 31, 2028')
+      expect(by('business').note.year).toContain('April 1, 2027 to March 31, 2028')
       expect(by('network').foundingYear ?? null).toBeNull()
-      const after = buildPricingBox({ crew: PWYW_CONFIG_DEFAULT, trialDays: 14, takeRate: NETWORK_TAKE_RATE_DEFAULT, now: new Date('2027-02-01T08:00:00Z') })
+      const after = buildPricingBox({ crew: PWYW_CONFIG_DEFAULT, trialDays: 14, takeRate: NETWORK_TAKE_RATE_DEFAULT, now: new Date('2027-04-01T07:00:00Z') })
       const biz = after.tiers.find((t) => t.key === 'business')!
       expect(biz.yearlyCents).toBe(49000)
       expect(biz.foundingYear ?? null).toBeNull()

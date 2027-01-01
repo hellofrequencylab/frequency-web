@@ -1,10 +1,9 @@
-// THE COURSE COUNTS TOWARD THE YEAR (owner card 2026-12-11, "Credit $398 thru Mar 31"). Someone who bought The
-// Business of Community on its own can buy a Founding Year by March 31 and pay only the difference: the course price
+// THE COURSE COUNTS TOWARD THE YEAR (owner card 2026-12-11, "Credit $398 thru Jan 31"). Someone who bought The
+// Business of Community on its own can buy a Founding Year by January 31 and pay only the difference: the course price
 // comes off the Year's one-time line at checkout (lib/billing/space-plan-checkout.ts). The credit is the course order
 // itself, so it is used once: the order id rides on the session metadata into founding_members.meta.founding_year
 // (lib/billing/founding-year-record.ts), and an order already named there is not offered again.
 
-import { LAUNCH_AT } from '@/lib/core/launch-dates'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { BOC_JOURNEY_SLUG } from './boc-offer'
 
@@ -14,8 +13,8 @@ export const BOC_CREDIT_CENTS = 39800
 /** The session and Founder-record key that names the course order a Founding Year was credited from. */
 export const BOC_CREDIT_METADATA_KEY = 'boc_credit_order'
 
-/** The end of March 31 in Pacific (07:00 UTC on April 1), the day the Founding Year stops selling. */
-const BOC_CREDIT_ENDS_MS = Date.parse(LAUNCH_AT)
+/** The end of January 31 in Pacific (08:00 UTC on February 1), the day the Founding Year stops selling. */
+const BOC_CREDIT_ENDS_MS = Date.parse('2027-02-01T08:00:00Z')
 
 /** Is the credit still offered? PURE. */
 export function bocCreditOpen(nowMs: number = Date.now()): boolean {

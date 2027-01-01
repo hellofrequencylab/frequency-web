@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// LIVE-3600 (owner cards 2026-12-11, offer audit): /pricing leads with ONE offer, the Founding Year, until March 31.
+// LIVE-3600 (owner cards 2026-12-11, offer audit): /pricing leads with ONE offer, the Founding Year, until January 31.
 // The hero states it against the regular year with what it includes and the refund, and shows no seat counter. The
 // Founding Year carries the setup call and a full refund before the paid year starts. The course bonus runs in two
-// stages: the live run when paid by December 31, the recordings and a seat in the next live run through March 31.
+// stages: the live run when paid by December 31, the recordings and a seat in the next live run through January 31.
 // Fails on the tree before: the hero sold Business monthly, Collective and "146 of 150" seats.
 import { readFileSync } from 'node:fs'
 
@@ -19,8 +19,8 @@ if (!/aria-label="The Founding Year"/.test(page)) bad.push('the /pricing hero do
 if (!/\['Setup', FOUNDING_YEAR_SETUP_LINE\]/.test(page) || !/\['Refund', FOUNDING_YEAR_REFUND_LINE\]/.test(page)) bad.push('the Founding Year card does not carry the setup call and the refund')
 if (!/FOUNDING_YEAR_REFUND_LINE = `Full refund any time before \$\{FOUNDING_YEAR\.yearStartsLabel\}`/.test(fy)) bad.push('the refund line is not read off the paid year start')
 if (!/FOUNDING_YEAR_REFUND_LINE/.test(faq) || !/FOUNDING_YEAR_SETUP_LINE/.test(faq)) bad.push('the pricing FAQ does not state the setup call and the refund')
-if (!boc.includes('BOC_BONUS_ENDS_MS = Date.parse(LAUNCH_AT)') || !boc.includes("if (nowMs < BOC_BONUS_ENDS_MS) return 'recordings'")) bad.push('recordings must close at launch')
-if (!/'recordings'/.test(boc) || !/seat in the next live run/.test(boc)) bad.push('the recordings stage does not name the recordings and the next live run')
+if (!/export function bocBonusStage\(/.test(boc) || !/BOC_JANUARY_ENDS_MS = Date\.parse\('2027-02-01T08:00:00Z'\)/.test(boc)) bad.push('the course bonus has no January stage')
+if (!/'recordings'/.test(boc) || !/seat in the next live run/.test(boc)) bad.push('the January stage does not name the recordings and the next live run')
 
 if (bad.length) {
   console.error(`LIVE-3600 FAIL:\n - ${bad.join('\n - ')}`)

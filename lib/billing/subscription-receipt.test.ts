@@ -185,7 +185,7 @@ describe('sendSpacePlanReceipt', () => {
     const s = { ...sub([{ unit: 4900 }], 'trialing'), metadata: { founding_year: 'monthly' } } as unknown as Stripe.Subscription
     await sendSpacePlanReceipt({ spaceId: 'space-1', plan: 'business', sub: s })
     const text = (m.enqueueEmail.mock.calls[0][0] as Record<string, string>).text
-    expect(text).toContain('Nothing is charged until February 1, 2027')
+    expect(text).toContain('Nothing is charged until April 1, 2027')
     expect(text).toContain('$49 a month')
     expect(text).toContain('until you cancel')
     expect(text).toContain('Cancel before then and nothing is charged')
