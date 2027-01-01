@@ -33,7 +33,7 @@ try {
   bad.push(`the FlowWeb link no longer reads back whole:\n${e.message}`)
 }
 const copy = hostFunnelCopy(ctx)
-if (copy.headline !== 'Start a Circle in Temecula.') bad.push(`headline does not name the area: ${copy.headline}`)
+if (copy.headline !== 'Post your next gathering in Temecula.') bad.push(`headline does not name the area: ${copy.headline}`)
 if (!copy.founderLine) bad.push('a founder_email invite lost its founder line')
 
 const action = readFileSync('app/(marketing)/start/actions.ts', 'utf8')
