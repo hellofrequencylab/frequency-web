@@ -13,11 +13,11 @@ describe('bocLadder', () => {
     })
   })
 
-  it('still shows in January, while the Year carries the recordings and the next run', () => {
-    expect(bocLadder(Date.parse('2027-01-20T18:00:00Z'))?.addYear).toBe('$43')
+  it('still shows in March, while the Year carries the recordings and the next run', () => {
+    expect(bocLadder(Date.parse('2027-03-20T18:00:00Z'))?.addYear).toBe('$43')
   })
 
   it('is gone once the Founding Year stops selling', () => {
-    expect(bocLadder(Date.parse('2027-02-02T18:00:00Z'))).toBeNull()
+    expect(bocLadder(Date.parse('2027-04-02T18:00:00Z'))).toBeNull()
   })
 })
