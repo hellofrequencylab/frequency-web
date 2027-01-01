@@ -4,6 +4,8 @@
 
 ## 1. The idea
 
+**Creator Beta through March 31, 2027 (ADR-2052).** Frequency promotes the people who bring others together. For hosts, lead with “You bring people together. We help you keep it going.” Use “Start free” for the primary action. Show one date, one RSVP link and a reason to come back. Preserve the calendar for guests. Existing taglines below remain available outside this campaign.
+
 Frequency is a collective where people boldly create together in a meaningful space of love. We help community builders, coaches, guides, healers, teachers, yogis and mindful people gather, collaborate and build circles, not walls, toward a better world to live in together.
 
 It is not about headcount. It is about people who know each other.
@@ -83,7 +85,7 @@ Formula: **name the difficulty or the person, then the way through, in one line.
 | Door | Today | Draft |
 |---|---|---|
 | Home, finding | Build circles, not walls. | Owner ruling 2026-10-26: retain this brand headline; explain finding local groups and events in the supporting paragraph. |
-| Home, hosting | Build circles, not walls. | Owner ruling 2026-10-26: retain the same headline; explain opening a Space and hosting gatherings in the supporting paragraph. |
+| Home, hosting | You bring people together. We help you keep it going. | Creator Beta (ADR-2052). Explain opening a Space and hosting gatherings in the supporting paragraph. |
 | Coaches and healers | Your practice without six logins | You're good with people. Keep the paperwork out of the way. |
 | Studios | Every class, every member, one place. | Class is where people meet. Give them a reason to know each other. |
 | Event hosts | (retired: room imagery, §9a) | People come once and you never see them again. Keep in touch after the event. |

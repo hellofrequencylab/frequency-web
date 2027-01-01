@@ -641,6 +641,7 @@ These are the words for all of it. Proper nouns are capitalised in UI copy; the 
 
 ## The Community Collective + the tier ladder (ADR-811, July 2026, AMENDS the two-designators lock above)
 
+- **Creator Beta campaign (ADR-2052).** Through March 31, 2027 the public campaign line is “Frequency promotes the people who bring others together.” Use Creator Beta for open intake. Preserve historical cohort IDs. The descriptor below stays on existing artwork and shared templates.
 - **Frequency IS a Community Collective** (brand essence + public positioning): a collaboration-first network
   that exists to support every community effort and help everyone in it succeed. "Community Collective" is the
   canonical descriptor for the whole platform. Full spec: [COMMUNITY-COLLECTIVE-STRATEGY.md](COMMUNITY-COLLECTIVE-STRATEGY.md).
