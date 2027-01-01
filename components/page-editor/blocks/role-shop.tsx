@@ -10,6 +10,8 @@ import { Select } from '@/components/ui/select'
 // server list, so every theme dresses it from role-blocks-css. With the switch off the block never loads this file.
 
 export type RoleShopItem = {
+  /** Original field position for authored cards, even after sorting and filtering. Store rows are managed in Shop. */
+  itemIndex?: number
   name: string
   price: string
   badge: string
@@ -36,9 +38,10 @@ const amount = (price: string) => {
 }
 
 export function RoleShopGrid({ items, card }: { items: RoleShopItem[]; card: boolean }) {
-  const [tab, setTab] = useState<string>(ALL)
+  const [selected, setTab] = useState<string>(ALL)
   const [sort, setSort] = useState<Sort>('Featured')
   const tabs = useMemo(() => [ALL, ...Array.from(new Set(items.map((i) => i.category).filter(Boolean)))], [items])
+  const tab = tabs.length > 2 && tabs.includes(selected) ? selected : ALL
   const shown = useMemo(() => {
     const list = items.filter((i) => tab === ALL || i.category === tab)
     if (sort === 'Featured') return list
@@ -62,7 +65,7 @@ export function RoleShopGrid({ items, card }: { items: RoleShopItem[]; card: boo
       </div>
       <ul data-part="list" data-el="items">
         {shown.map((s) => (
-          <li key={`${s.name}:${s.price}:${s.image}`} data-part="item" data-card={card ? '' : undefined}>
+          <li key={s.itemIndex ?? s.href ?? s.name} data-part="item" data-el={s.itemIndex === undefined ? undefined : `items.${s.itemIndex}`} data-card={card ? '' : undefined}>
             {s.image ? (
               // eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host
               <figure data-part="media"><img src={s.image} alt={s.alt} loading="lazy" style={s.focus ? { objectPosition: s.focus } : undefined} /></figure>

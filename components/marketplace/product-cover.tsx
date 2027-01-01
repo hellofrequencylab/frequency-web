@@ -35,10 +35,13 @@ export function ProductCover({
   sizes?: string
 }) {
   if (image) {
+    // The workshop imports absolute URLs for photos bundled with this app. Serve the matching
+    // local asset in both the Shop and Market, without an external fetch from the image optimizer.
+    const workshop = /^https:\/\/aidentyack\.com(\/sites\/aiden-tyack\/photos\/[a-z0-9-]+\.webp)$/.exec(image)
     return (
       <Image
         fill
-        src={image}
+        src={workshop?.[1] ?? image}
         alt=""
         className="object-cover"
         style={{ objectPosition: focus?.trim() || DEFAULT_OBJECT_POSITION }}

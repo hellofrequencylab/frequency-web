@@ -12,7 +12,7 @@
 
 import type { MembershipTier } from '@/lib/spaces/memberships'
 import type { CommerceProduct, CommerceVariant } from '@/lib/commerce/types'
-import { siteProductFacts, siteProductPath, type SiteProductKind } from './site-shop'
+import { siteProductPhoto, siteProductFacts, siteProductPath, type SiteProductKind } from './site-shop'
 import type { SpacePracticesData } from '@/lib/spaces/content-data'
 import { formatPriceCents } from '@/lib/commerce/types'
 
@@ -41,6 +41,10 @@ export interface NewWorldLiveRow {
 interface SiteShopRow {
   id: string
   kind: SiteProductKind
+  category?: string
+  alt?: string
+  focus?: string
+  edition?: string
   name: string
   /** Who sells it: the Space's own name. */
   maker: string
@@ -132,14 +136,14 @@ export function siteShopRowsFrom(products: readonly CommerceProduct[], variants:
     .filter((p) => p.status === 'active' && SITE_SHOP_KINDS.has(p.productKind) && p.title.trim())
     .map((p) => {
       const f = siteProductFacts(p, variants.get(p.id) ?? [])
-      return { id: p.id, kind: f.kind, name: p.title.trim(), maker: maker.trim(), body: f.body, price: f.price, tag: f.tag, badge: f.badge, includes: f.includes, duration: f.duration, mark: f.mark, image: p.images[0] ?? null, path: siteProductPath(p.id) }
+      return { id: p.id, kind: f.kind, category: p.category?.trim() || f.tag, ...siteProductPhoto(p), name: p.title.trim(), maker: maker.trim(), body: p.metadata?.siteCard && f.kind === 'product' ? f.body.split(/\n\s*\n/, 1)[0] : f.body, price: f.price, tag: f.tag, badge: f.badge, includes: f.includes, duration: f.duration, mark: f.mark, image: p.images[0] ?? null, path: siteProductPath(p.id) }
     })
 }
 
 /** Does this doc carry a role Shop or Booking block (LIVE-3882)? Both can draw the Space's products, so the site
  *  render reads the catalog only for a page that has one. */
 export function docHasLiveShopRoles(doc: unknown): boolean {
-  return /"type":"Role(?:Shop|Booking)"/.test(JSON.stringify(doc ?? null))
+  return /"type":"Role(?:Shop|Booking)"|"cardHref":"~?\/shop\/[a-f0-9-]{36}"/.test(JSON.stringify(doc ?? null))
 }
 
 /** "$20 / mo", "$200 / yr" or "Free" (a tier never shows a blank price; the design prints every plan's). */

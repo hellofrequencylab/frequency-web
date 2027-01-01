@@ -53,7 +53,8 @@ import { railInit, railModes, railPinnable, railReducer, RAIL_PREFS_KEY, RAIL_WI
 import { builderDirty, builderInit, builderPage, builderReducer, builderSaveLabel, BUILDER_DEVICE_WIDTH, type BuilderDevice } from '@/lib/builder/state'
 import { siteCanvasVars, siteRenderStyle } from '@/lib/sites/site-render-style'
 import { validWebsiteSnapshot, resolveWebsiteBrand, setSectionVisibility, updateSectionDisplay, type SectionDisplay, type WebsiteSnapshot } from '@/lib/sites/editor/state'
-import { sitePageStyle, siteLook, siteLookOverrides, type SiteStyle } from '@/lib/theme/site-style'
+import { hasShopProducts, ShopSource } from '@/components/sites/editor/shop-source'
+import { siteDials, sitePageStyle, siteLook, siteLookOverrides, type SiteStyle } from '@/lib/theme/site-style'
 import { EDITOR_THEME_OF } from '@/lib/sites/site-render-style'
 import { Select } from '@/components/ui/select'
 import { VeraAuthoring } from '@/components/builder/vera/vera-authoring'
@@ -192,6 +193,9 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
   const render = useMemo(() => (style ? siteRenderStyle(sitePageStyle(style, page.slug), brand.accent, defaultAccent ?? null) : null), [style, page.slug, brand.accent, defaultAccent])
   const canvasVars = useMemo(() => (render ? siteCanvasVars(render) : undefined), [render])
   const canvasTheme = render?.editorTheme ?? (style ? EDITOR_THEME_OF[style.theme] : state.draft.theme)
+  const workshopRegister = render && (canvasTheme === 'AidenTyack' || canvasTheme === 'Craftsman')
+    ? siteDials(render.lookStyle).register === 'night' ? 'night' : 'day'
+    : undefined
   // SURFACE PARITY (BLD-215): the profile wears the Space page's own frame (fonts and accent, no site theme) and the
   // Spotlight is its doors. Read only while that surface is showing; the site keeps the live site's resolver above.
   const profile = useMemo(() => (state.surface === 'profile' ? profileFrame(render, brand.accent) : null), [state.surface, render, brand.accent])
@@ -335,7 +339,7 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
     let item = previewItems.current.get(card.type)
     if (!item) { item = makeItem(config, card.type); previewItems.current.set(card.type, item) }
     const meta = rolePreviewMetadata(card.role, metadata as Record<string, unknown> | undefined) as typeof metadata
-    return <WebsiteCanvas key={card.type} pageSlug={page.slug} doc={{ ...page.doc, content: [item] }} theme={canvasTheme} device="phone" config={config} metadata={meta} live={live} nav={state.draft.pages} links={{ ...links, pages: state.draft.pages.map((p) => p.slug) }} origin={origin} title={card.intent} brandName={brandName} logo={brand.logo ?? null} brandAccent={render?.accent ?? brand.accent} themeVars={canvasVars} spaceTheme={render?.fonts} selectedId={null} preview comments={[]} chrome={state.draft.chrome} onSelect={() => {}} onEdit={() => {}} onAction={() => {}} onInsert={() => {}} look={render ? siteLookOverrides(render.lookStyle) : {}} fullFooter={false} />
+    return <WebsiteCanvas key={card.type} pageSlug={page.slug} doc={{ ...page.doc, content: [item] }} theme={canvasTheme} register={workshopRegister} device="phone" config={config} metadata={meta} live={live} nav={state.draft.pages} links={{ ...links, pages: state.draft.pages.map((p) => p.slug) }} origin={origin} title={card.intent} brandName={brandName} logo={brand.logo ?? null} brandAccent={render?.accent ?? brand.accent} themeVars={canvasVars} spaceTheme={render?.fonts} selectedId={null} preview comments={[]} chrome={state.draft.chrome} onSelect={() => {}} onEdit={() => {}} onAction={() => {}} onInsert={() => {}} look={render ? siteLookOverrides(render.lookStyle) : {}} fullFooter={false} />
   }
 
   // Update to new layouts (BLD-205): the outline says how many sections on this page can move to role blocks; the sheet
@@ -344,7 +348,7 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
   const [layoutsOpen, setLayoutsOpen] = useState(false)
   const plan = useMemo(() => (layoutsOpen ? legacyPlan(page.doc, config) : null), [layoutsOpen, page.doc, config])
   const previewBlock = (block: { type: string; props: Record<string, unknown> }, key: string) => (
-    <WebsiteCanvas key={key} pageSlug={page.slug} doc={{ ...page.doc, content: [block as Data['content'][number]] }} theme={canvasTheme} device="phone" config={config} metadata={metadata} live={live} nav={state.draft.pages} links={{ ...links, pages: state.draft.pages.map((p) => p.slug) }} origin={origin} title={page.label} brandName={brandName} logo={brand.logo ?? null} brandAccent={render?.accent ?? brand.accent} themeVars={canvasVars} spaceTheme={render?.fonts} selectedId={null} preview comments={[]} chrome={state.draft.chrome} onSelect={() => {}} onEdit={() => {}} onAction={() => {}} onInsert={() => {}} look={render ? siteLookOverrides(render.lookStyle) : {}} fullFooter={false} />
+    <WebsiteCanvas key={key} pageSlug={page.slug} doc={{ ...page.doc, content: [block as Data['content'][number]] }} theme={canvasTheme} register={workshopRegister} device="phone" config={config} metadata={metadata} live={live} nav={state.draft.pages} links={{ ...links, pages: state.draft.pages.map((p) => p.slug) }} origin={origin} title={page.label} brandName={brandName} logo={brand.logo ?? null} brandAccent={render?.accent ?? brand.accent} themeVars={canvasVars} spaceTheme={render?.fonts} selectedId={null} preview comments={[]} chrome={state.draft.chrome} onSelect={() => {}} onEdit={() => {}} onAction={() => {}} onInsert={() => {}} look={render ? siteLookOverrides(render.lookStyle) : {}} fullFooter={false} />
   )
   const applyLayouts = (ids: Set<string>) => {
     setLayoutsOpen(false)
@@ -487,7 +491,7 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
   }
 
   // The page canvas, drawn once: alone on the site, inside the member shell on the profile.
-  const pageCanvas = <WebsiteCanvas key={`${page.slug}:${state.surface}:${view}`} pageSlug={page.slug} doc={canvasDoc} theme={profile ? profile.theme : canvasTheme} trySkin={trySkin} device={state.device} config={config} metadata={lens.metadata} live={live} nav={state.draft.pages} links={{ ...links, pages: state.draft.pages.map((p) => p.slug) }} origin={origin} title={page.label} brandName={brandName} logo={brand.logo ?? null} brandAccent={render?.accent ?? brand.accent} themeVars={profile ? profile.vars : canvasVars} spaceTheme={profile ? profile.fonts : render?.fonts} selectedId={state.selectedId} preview={state.preview || !!ghost} comments={page.comments} chrome={state.draft.chrome} onSelect={(id) => dispatch({ type: 'select', id })} onEdit={(id, field, value) => editProps(id, { [field]: value })} onAction={sectionAction} onInsert={openAdd} onDisplay={setDisplay} onVisibility={setVisible} parts onImage={openPicture} tags={lens.tags && !state.preview ? tags : undefined} onReorder={(sources, target) => { const to = page.doc.content.findIndex((b) => b.props.id === target); if (to >= 0) for (const id of sources) reorder(id, to) }} look={render ? siteLookOverrides(render.lookStyle) : {}} fullFooter={render ? siteLook(render.lookStyle).footer === 'full' : true} />
+  const pageCanvas = <WebsiteCanvas key={`${page.slug}:${state.surface}:${view}`} pageSlug={page.slug} doc={canvasDoc} theme={profile ? profile.theme : canvasTheme} register={profile ? undefined : workshopRegister} trySkin={trySkin} device={state.device} config={config} metadata={lens.metadata} live={live} nav={state.draft.pages} links={{ ...links, pages: state.draft.pages.map((p) => p.slug) }} origin={origin} title={page.label} brandName={brandName} logo={brand.logo ?? null} brandAccent={render?.accent ?? brand.accent} themeVars={profile ? profile.vars : canvasVars} spaceTheme={profile ? profile.fonts : render?.fonts} selectedId={state.selectedId} preview={state.preview || !!ghost} comments={page.comments} chrome={state.draft.chrome} onSelect={(id) => dispatch({ type: 'select', id })} onEdit={(id, field, value) => editProps(id, { [field]: value })} onAction={sectionAction} onInsert={openAdd} onDisplay={setDisplay} onVisibility={setVisible} parts onImage={openPicture} tags={lens.tags && !state.preview ? tags : undefined} onReorder={(sources, target) => { const to = page.doc.content.findIndex((b) => b.props.id === target); if (to >= 0) for (const id of sources) reorder(id, to) }} look={render ? siteLookOverrides(render.lookStyle) : {}} fullFooter={render ? siteLook(render.lookStyle).footer === 'full' : true} />
 
   return (
     <div className={`${styles.root} ${fontClass ?? ''}`} data-builder="v3" data-preview={state.preview} data-focus={rails.focus} data-phone={phone || undefined} style={gridVars} onKeyDown={keys}>
@@ -596,7 +600,8 @@ export function BuilderShell({ host, brandName, logo, brandAccent, initial, conf
           <LayoutChips type={selected.type} props={selected.props as Record<string, unknown>} theme={canvasTheme}
             onChange={(patch) => { const id = String(selected.props.id); editDoc((doc) => updateBlockPropsDeep(doc, config, id, patch)) }}
             onFill={(field) => setTuneFocus({ id: String(selected.props.id), keys: [field], at: Date.now() })} />
-          <TuneRail onPropose={onPropose} key={JSON.stringify([host, page.slug, selected.props.id])} type={selected.type} props={selected.props as Record<string, unknown>} config={config} focus={tuneFocus?.id === selected.props.id ? tuneFocus : null} onChange={(key, value) => editProps(String(selected.props.id), { [key]: value })} />
+          {selected.type === 'RoleShop' && selected.props.live === true && <ShopSource metadata={metadata} href={`${origin}/spaces/${links.slug}/settings/shop`} />}
+          <TuneRail catalogShop={selected.type === 'RoleShop' && selected.props.live === true && hasShopProducts(metadata)} onPropose={onPropose} key={JSON.stringify([host, page.slug, selected.props.id])} type={selected.type} props={selected.props as Record<string, unknown>} config={config} focus={tuneFocus?.id === selected.props.id ? tuneFocus : null} onChange={(key, value) => editProps(String(selected.props.id), { [key]: value })} />
         </> : <>
           <h2>Nothing selected</h2>
           <p>Click a section on the page, or pick one in the outline.</p>

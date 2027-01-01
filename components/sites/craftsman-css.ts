@@ -5,23 +5,6 @@ import { toCraftsmanScope } from '@/lib/theme/craftsman'
 // [data-house-theme="craftsman"] root with its art pointed at public/sites/craftsman: every token, the stitch, the band, the faces and the
 // page chrome are the same measured sheet, so the two never drift, and the private sheet is never edited for Craftsman. Theme fence: this
 // sheet only reaches the stand-alone render (ADR-1906).
-const NIGHT = '[data-house-theme="craftsman"][data-th="night"]'
-const BAND = '[data-role][data-tone="band"][data-role]'
-
-/** Night turns the band bone (--at-band #ECE8DA, ink on it), but the shared sheet colours band eyebrows, leads and the secondary button
- *  (and the top bar line) with fixed light-on-pine tokens (khaki, sage-light, photo-text), so on Night they read pale on bone. Craftsman's own Night fix points
- *  them at the band's ink instead (LIVE-4333). Photo-backed bands keep their light text: they sit on a picture, not on the bone. */
-const CRAFTSMAN_NIGHT_BAND_CSS = [
-  `${NIGHT} ${BAND}:not(:has([data-part="item"]:only-child)) [data-part="eyebrow"]{color:var(--at-band-accent-text)}`,
-  `${NIGHT} ${BAND}:not(:has([data-part="item"]:only-child)) [data-part="lead"],${NIGHT} [data-role="faq"][data-tone="band"][data-role] [data-part="answer"]{color:color-mix(in srgb,var(--at-on-band) 90%,var(--at-band))}`,
-  `${NIGHT} ${BAND} [data-part="actions"] [data-part="cta"][data-kind="secondary"],${NIGHT} [data-role="hero"][data-tone="band"][data-role] [data-part="cta"][data-kind="secondary"],${NIGHT} [data-role="faq"][data-tone="band"][data-role] [data-part="actions"] [data-part="cta"]{color:var(--at-on-band)}`,
-  // The one-photo bench band puts its words over the photo; on a phone the lead runs past the picture onto the band itself, which is
-  // pine in Day and bone at Night. Night keeps that run-off dark so the light words stay readable.
-  `${NIGHT} [data-role="gallery"][data-variant="carousel"]:has([data-part="item"]:only-child){background:var(--at-photo-shade)}`,
-  `${NIGHT} .at-bar-line{color:color-mix(in srgb,var(--at-on-band) 78%,var(--at-band))}`,
-  `${NIGHT} [data-role="hero"][data-tone="band"] [data-part="inner"]::after{opacity:.35;filter:invert(1)}`,
-].join('')
-
 const R = '[data-house-theme="craftsman"]'
 
 /** The Join page's sign-up card (the shared ProfileJoin block, components/page-editor/blocks/profile.tsx) draws its fields and button
@@ -38,4 +21,4 @@ const CRAFTSMAN_SIGNUP_CSS = [
   `${R} #join .rounded-card{border-radius:var(--at-r-card);background:var(--at-surface);border-color:var(--at-line)}`,
 ].join('')
 
-export const CRAFTSMAN_CSS = toCraftsmanScope(AIDEN_TYACK_CSS) + CRAFTSMAN_NIGHT_BAND_CSS + CRAFTSMAN_SIGNUP_CSS
+export const CRAFTSMAN_CSS = toCraftsmanScope(AIDEN_TYACK_CSS) + CRAFTSMAN_SIGNUP_CSS

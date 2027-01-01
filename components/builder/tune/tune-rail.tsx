@@ -133,8 +133,11 @@ function Row({ tune, props, onChange, lit, onPropose }: { onPropose?: Propose; t
  *  beside it. `at` changes on every click, so clicking the same picture again brings it back into view. */
 export interface TuneFocus { keys: string[]; at: number }
 
-export function TuneRail({ type, props, config, onChange, focus, onPropose }: { onPropose?: Propose; type: string; props: Props; config: Config; onChange: Change; focus?: TuneFocus | null }) {
-  const projection = tuneProjection(type, config)
+export function TuneRail({ type, props, config, onChange, focus, onPropose, catalogShop }: { catalogShop?: boolean; onPropose?: Propose; type: string; props: Props; config: Config; onChange: Change; focus?: TuneFocus | null }) {
+  const all = tuneProjection(type, config)
+  const projection = catalogShop
+    ? { layer1: all.layer1.filter((f) => f.key !== 'items'), layer2: all.layer2.filter((f) => f.key !== 'items') }
+    : all
   // The builder renders on the client only (ssr: false), so the stored choice can seed the state directly.
   const [alwaysMore, setAlwaysMore] = useState(readMore)
   const [more, setMore] = useState(alwaysMore)
