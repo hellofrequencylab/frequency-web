@@ -16,6 +16,12 @@ if (!/15-minute setup call/.test(help)) bad.push('the help article does not stat
 if (!/Pay before February 4 Pacific/.test(help) || !/February 4 through March 31 Pacific for the recordings and a seat in the next live run/.test(help)) bad.push('the help article must describe both stages')
 if (!/full refund any time before April 1, 2027/i.test(help)) bad.push('the help article does not state the refund')
 
+for (const path of ['content/help/spaces/get-paid.md', 'content/help/spaces/plans-and-pricing.md']) {
+  const terms = read(path)
+  if (!terms.includes("no finder's fee on any sale through March 31, 2028")) bad.push(path + ' needs the full paid year benefit')
+  if (!terms.includes('February 1, 2027')) bad.push(path + ' needs the independent processing date')
+}
+
 if (bad.length) {
   console.error(`LIVE-3602 FAIL:\n - ${bad.join('\n - ')}`)
   process.exit(1)
