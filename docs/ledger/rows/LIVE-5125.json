@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5125",
+  "title": "Match the January preview link to the Pacific event clock",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(marketing)/start/host/page.tsx",
+    "ref": "January 19 public preview check, 2027-01-01"
+  },
+  "detail": "Filter on the listed wall time and zone. Resolve the real cutoff once for the host page and its hero. Verify the calendar receives the same instant.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5125.mjs"
+  },
+  "closed": "2027-01-01",
+  "wave": "W7"
+}
