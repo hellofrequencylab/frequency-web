@@ -18,8 +18,8 @@ import {
 // the lead. A static segment, so it wins over /start/[flow] for this one slug.
 
 const HOST_STILL = '/images/site/meditation-circle-outdoor.jpg'
-const HEADLINE = 'Start a Circle near you.'
-const BODY = 'You already teach, lead or gather people. Frequency gives that a free local home.'
+const HEADLINE = 'Post your next gathering.'
+const BODY = 'Frequency promotes the people who bring others together. Post a gathering, share the link and invite people back.'
 
 export const metadata: Metadata = {
   title: HEADLINE,

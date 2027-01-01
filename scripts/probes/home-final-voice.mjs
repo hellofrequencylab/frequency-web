@@ -12,6 +12,6 @@ for (const retired of ['Nudges while they’re still in the room', 'Members land
 assert(!/\$\d|\d+% (fee|finder|off|take)/i.test(home), 'Home must not type a price or fee; /pricing reads the catalog')
 // LIVE-3641 (owner 2026-12-11, "pricing is clear"): the closer states Business and the Founding Year in the shared plain line.
 assert(/FOUNDING_YEAR_PLAIN_LINE/.test(home), 'Home closer must state that selling starts at Business')
-assert(/href=\{SITE\.pricing\}>\s*See Founding Year pricing/.test(home) && /href=\{SITE\.pricing\}>\s*Join Crew/.test(home), 'Home closer must send both readers to /pricing')
+assert(/href=\{SITE\.pricing\}>\s*\{beta \? 'See Founding Year pricing' : 'See Business pricing'\}/.test(home) && /href=\{SITE\.pricing\}>\s*Join Crew/.test(home), 'Home closer must send both readers to /pricing')
 assert(!/sign-up steps/.test(home), 'Home no longer states a sign-up step count (the Join interface owns it)')
 console.log('Home payment, membership, attendance and sign-up qualifications pass.')

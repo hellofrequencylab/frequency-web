@@ -1,7 +1,7 @@
 // THE HOME PAGE BODY under the Frequency design: templates/website/Home.html, section by section, in the
 // "site" kit's markup plus Home's own styles (.pa-home in app/themes/frequency/site-pages-a.css).
 //
-//   01 Hero       the Browse / Host switch, the location pill, the shared brand headline, the signature ticker
+//   01 Hero       the Browse / Host switch, the location pill, the host and guest headlines, the signature ticker
 //   02 Fold       the vision told over a pinned stage of photos, ending in the two path doors
 //   03 Story      three chapters per side (Find, Show up, Come back), with "Live this week"
 //   07 Questions  the FAQ the page's FAQPage markup carries
@@ -14,7 +14,7 @@
 // separate beta band are gone, and the closer carries the offer. Prices are never typed here: the closer
 // sends both readers to /pricing.
 //
-// THE BETA (owner, 2026-11-11): the beta runs through January 31, 2027; the official opening is January 1, 2027.
+// Creator Beta keeps event discovery separate from the host invitation.
 // The hero and beta band share the end date and the primary action goes to the beta entry. Feature links
 // that only move down this page
 // ("See how it works") and "Browse this week" (it opens the real list) stay navigation.
@@ -36,7 +36,7 @@ import { FreeSpotlightButton } from '@/components/marketing/free-spotlight-butto
 import '@/app/themes/active/site-pages-a'
 import type { CSSProperties, ReactNode } from 'react'
 import Link from 'next/link'
-import { BETA_ENDS_DAY_LABEL, opensInHostsBeta } from '@/lib/core/launch-dates'
+import { BETA_ENDS_DAY_LABEL, betaOverAt } from '@/lib/core/launch-dates'
 import { homeFaq } from '@/lib/marketing/quick-answers'
 import { LAUNCH_SCHOOL_NAME, LAUNCH_SCHOOL_PATH, shownLaunchCount } from '@/lib/courses/launch-school'
 import { FqIcon } from '@/components/frequency/icon'
@@ -58,16 +58,9 @@ const BETA_CTA = 'Join the beta'
 /** The visitor's main hero button (LIVE-3273). */
 const SEE_WEEK_CTA = 'See what’s happening this week'
 
-/** The host path's button (owner 2026-12-01, Creator Beta "Real but light"): it opens the Space builder, and
- *  names the Creator Beta while that phase is open (renamed from the Hosts Beta, owner 2026-12-02, LIVE-2841). Read at revalidation, hourly. */
-function hostsBetaCta(): string {
-  return opensInHostsBeta(new Date()) ? 'Join the Creator Beta' : 'Open your Space'
-}
-/** LIVE-3663 (owner 2026-12-12: "I don't want people going to start a space from join creator beta. just the regular
- *  beta"): while the button names the beta it opens the regular beta sign-up, /join, not the Space builder. */
-function hostsBetaHref(): string {
-  return opensInHostsBeta(new Date()) ? SITE.join : SITE.createSpace
-}
+// Explicit builder deep links stay available for people already setting up.
+const hostHref = '/start/host'
+const hostCta = 'Start free'
 
 /** The fold's floating photos: [file, data-d depth, position + size]. Verbatim from the design. */
 const FOLD_PHOTOS: [string, number, CSSProperties][] = [
@@ -119,8 +112,8 @@ export async function FrequencyHome() {
   const loop = strip.length >= 4
   const strip2 = on.events.length >= 8 ? [...on.events.slice(4), ...on.events.slice(0, 4)].slice(0, 8) : []
   const listTitle = on.city ? `This week in ${areaLabel(on.city)}` : 'Coming up'
-  const hostCta = hostsBetaCta()
-  const hostHref = hostsBetaHref()
+  const beta = !betaOverAt(new Date())
+  const guestCta = beta ? BETA_CTA : 'Join free'
 
   return (
     <div className="pa-page pa-home" data-motion-scope style={{ display: 'contents' }}>
@@ -160,23 +153,25 @@ export async function FrequencyHome() {
             <div className="beta-pill">
               <i className="fq-breathe" aria-hidden="true" />
               <span>
-                Free while in beta <em aria-hidden="true">·</em> through {BETA_UNTIL}
+                {beta ? <>Creator Beta <em aria-hidden="true">·</em> Free through {BETA_UNTIL}</> : 'Free to post a gathering'}
               </span>
             </div>
             <h1 className="h-xl">
-              Build circles, <em className="fq-iri-text">not walls.</em>
+              <Sided
+                e={<>You bring people together. <em className="fq-iri-text">We help you keep it going.</em></>}
+                p={<>Find a gathering <em className="fq-iri-text">near you.</em></>}
+              />
             </h1>
             <div className="h-foot">
               <div className="lede">
                 <p className="e-only">
-                  Your dates in one app, payments in another, your people in a group chat. Bring it all into one
-                  place, and onto your town’s calendar.
+                  Post your next gathering on the local calendar. Share one RSVP link, see who comes and invite them back.
                 </p>
                 <p className="p-only">
                   Want more people in your week? Find a class, a walk or a weekly Circle near you. Free to join.
                 </p>
               </div>
-              {/* One primary per side: a host opens the Space builder, a visitor sees what is on. */}
+              {/* One primary per side: a host starts with a gathering, a visitor sees what is on. */}
               <div className="ctas">
                 <Link className="btn fq-iri-btn e-only" href={hostHref}>
                   {hostCta}
@@ -187,7 +182,7 @@ export async function FrequencyHome() {
                   {SEE_WEEK_CTA}
                 </Link>
                 <Link className="btn btn-ghost fq-iri-rim p-only" href={SITE.join}>
-                  {BETA_CTA}
+                  {guestCta}
                 </Link>
                 {/* LIVE-3202: the free Spotlight is a host offer, so it shows on the Host side only. A visitor sees one button. */}
                 <FreeSpotlightButton surface="home" className="e-only" />
@@ -280,7 +275,7 @@ export async function FrequencyHome() {
                   <span className="dk">Path one</span>
                   <b>I’m looking for an experience.</b>
                   <span className="dp">Circles, walks and events near you. Free to join.</span>
-                  <span className="dg">{BETA_CTA} →</span>
+                  <span className="dg">{guestCta} →</span>
                 </Link>
               </div>
               <div className="pdw r">
@@ -398,7 +393,7 @@ export async function FrequencyHome() {
               <Link className="btn fq-iri-btn p-only" href={SITE.peopleNear}>
                 Browse this week
               </Link>
-              <Link className="btn fq-iri-btn e-only" href={SITE.createSpace}>
+              <Link className="btn fq-iri-btn e-only" href={hostHref}>
                 Put yours on the calendar
               </Link>
               {launched !== null && (
@@ -515,20 +510,20 @@ export async function FrequencyHome() {
           >
             <Sided
               p="Crew is pay what you want. It keeps Frequency independent and gives you the tools to lead a group of your own."
-              e={FOUNDING_YEAR_PLAIN_LINE}
+              e={beta ? FOUNDING_YEAR_PLAIN_LINE : 'Posting is free. See what Business includes when you’re ready to sell tickets.'}
             />
           </p>
           <div className="ctas">
             <Link className="btn fq-iri-btn e-only" href={SITE.pricing}>
-              See Founding Year pricing
+              {beta ? 'See Founding Year pricing' : 'See Business pricing'}
             </Link>
             <Link className="btn fq-iri-btn p-only" href={SITE.pricing}>
               Join Crew
             </Link>
           </div>
           <p className="closer-beta">
-            <Link className="e-only" href={SITE.createSpace}>
-              Or open your Space free
+            <Link className="e-only" href={hostHref}>
+              Or start free
             </Link>
             <Link className="p-only" href={SITE.join}>
               Or join free
@@ -556,7 +551,7 @@ export async function FrequencyHome() {
           {hostCta}
         </Link>
         <Link className="btn fq-iri-btn p-only" href={SITE.join}>
-          {BETA_CTA}
+          {guestCta}
         </Link>
       </div>
     </div>

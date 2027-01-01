@@ -12,7 +12,7 @@ if (!/\bconst\s+BETA_UNTIL\s*=\s*`\$\{BETA_ENDS_DAY_LABEL\}, 2027`/.test(b) || !
 if (!b.includes("BETA_CTA = 'Join the beta'")) bad.push('no Join the beta CTA')
 if (!/<Link className="pd l" href=\{SITE\.join\}/.test(b) || !/<Link className="pd r" href=\{SITE\.createSpace\}/.test(b)) bad.push('path doors do not lead to /join and the wizard')
 if (!/<div className="dock">[\s\S]*href=\{SITE\.join\}/.test(b)) bad.push('dock has no beta button')
-if (!/className="btn fq-iri-btn p-only" href=\{SITE\.join\}>\s*\{BETA_CTA\}/.test(b)) bad.push('people hero has no Join the beta button')
+if (!/className="btn fq-iri-btn p-only" href=\{SITE\.join\}>\s*\{guestCta\}/.test(b) || !b.includes("const guestCta = beta ? BETA_CTA : 'Join free'")) bad.push('people hero must switch from the beta invitation to Join free')
 if (/href=\{SITE\.(people|spaces)\}>/.test(b)) bad.push('a feature CTA still points past /join')
 if (!b.includes('Come back if it feels right.')) bad.push('approved invitation copy missing')
 if (bad.length) { console.error('SCAN-885: ' + bad.join('; ')); process.exit(1) }
