@@ -113,6 +113,7 @@ export async function FrequencyHome() {
   const strip2 = on.events.length >= 8 ? [...on.events.slice(4), ...on.events.slice(0, 4)].slice(0, 8) : []
   const listTitle = on.city ? `This week in ${areaLabel(on.city)}` : 'Coming up'
   const beta = !betaOverAt(new Date())
+  const guestCta = beta ? BETA_CTA : 'Join free'
 
   return (
     <div className="pa-page pa-home" data-motion-scope style={{ display: 'contents' }}>
@@ -181,7 +182,7 @@ export async function FrequencyHome() {
                   {SEE_WEEK_CTA}
                 </Link>
                 <Link className="btn btn-ghost fq-iri-rim p-only" href={SITE.join}>
-                  {BETA_CTA}
+                  {guestCta}
                 </Link>
                 {/* LIVE-3202: the free Spotlight is a host offer, so it shows on the Host side only. A visitor sees one button. */}
                 <FreeSpotlightButton surface="home" className="e-only" />
@@ -274,7 +275,7 @@ export async function FrequencyHome() {
                   <span className="dk">Path one</span>
                   <b>I’m looking for an experience.</b>
                   <span className="dp">Circles, walks and events near you. Free to join.</span>
-                  <span className="dg">{BETA_CTA} →</span>
+                  <span className="dg">{guestCta} →</span>
                 </Link>
               </div>
               <div className="pdw r">
@@ -550,7 +551,7 @@ export async function FrequencyHome() {
           {hostCta}
         </Link>
         <Link className="btn fq-iri-btn p-only" href={SITE.join}>
-          {BETA_CTA}
+          {guestCta}
         </Link>
       </div>
     </div>
