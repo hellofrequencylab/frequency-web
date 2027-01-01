@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5114",
+  "title": "Align Creator Beta and the Founding Year with April 1 Pacific",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/core/launch-dates.ts",
+    "ref": "Creator Beta handoff, 2027-01-01"
+  },
+  "detail": "Use the same launch instant for the Founding Year, badge and Crew exception. Keep historical tags, fee rules and feature settings independent.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node --experimental-strip-types --no-warnings --import ./scripts/probe-ts.mjs --input-type=module -e \"import {FOUNDING_YEAR as year} from './lib/billing/founding-year.ts';import {FOUNDING_CUTOFF_MS as end} from './lib/founding/lifecycle.ts';if(year.yearStartsAt!=='2027-04-01T07:00:00.000Z'||Date.parse(year.yearStartsAt)!==end||year.yearEndsAt!=='2028-04-01T07:00:00.000Z') process.exit(1)\""
+  },
+  "closed": "2027-01-01",
+  "wave": "W7"
+}

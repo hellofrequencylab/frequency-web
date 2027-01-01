@@ -17,7 +17,7 @@ const bad = []
 const now = new Date('2026-11-11T12:00:00Z')
 const f = buildFacts(PRICING_DEFAULTS, now)
 if (f.beta_ends !== FOUNDING_MEMBER_COPY.endsOn) bad.push(`beta_ends ${f.beta_ends} is not ${FOUNDING_MEMBER_COPY.endsOn}`)
-if (f.beta_ends !== '2027-01-31') bad.push(`beta_ends ${f.beta_ends} is not 2027-01-31`)
+if (f.beta_ends !== '2027-03-31') bad.push(`beta_ends ${f.beta_ends} is not 2027-03-31`)
 if (f.launch_on !== LAUNCH_ON) bad.push(`launch_on ${f.launch_on} is not ${LAUNCH_ON}`)
 if (f.launcher_minutes !== CLOCK_BUDGET_MS / 60000) bad.push(`launcher_minutes ${f.launcher_minutes} is not the clock budget`)
 if (f.as_of !== now.toISOString()) bad.push('as_of is not the request time')

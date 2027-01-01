@@ -89,10 +89,10 @@ describe('the Collective Founding intro end date (LIVE-995)', () => {
     expect(foundingOpenForPlan('collective', false, AT_INTRO_END)).toBe(false)
   })
 
-  it('shares the approved January 31 close with the beta', () => {
+  it('shares the approved March 31 close with the beta', () => {
     expect(foundingOpenFor('collective_base', true, AT_INTRO_END)).toBe(true)
-    expect(COLLECTIVE_FOUNDING_ENDS_LABEL).toBe('January 31')
-    expect(COLLECTIVE_FOUNDING_ENDS_AT).toBe('2027-02-01T08:00:00.000Z')
+    expect(COLLECTIVE_FOUNDING_ENDS_LABEL).toBe('March 31')
+    expect(COLLECTIVE_FOUNDING_ENDS_AT).toBe('2027-04-01T07:00:00.000Z')
   })
 
   it('the shared note names the paid Founding Year and its close without legacy promises', () => {

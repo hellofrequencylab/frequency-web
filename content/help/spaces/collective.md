@@ -33,7 +33,7 @@ Everything Business does, plus:
 
 Each of these is explained below.
 
-The current monthly and yearly prices are on the [pricing page](/pricing). Founding Year is a paid first-year offer with separate eligibility and terms; it closes January 31, 2027. Founding Member recognition is free and separate from a Founding Year purchase. Check /pricing for current availability, prices, annual billing and terms.
+The current monthly and yearly prices are on the [pricing page](/pricing). Founding Year is a paid first-year offer with separate eligibility and terms; it closes March 31, 2027. Founding Member recognition is free and separate from a Founding Year purchase. Check /pricing for current availability, prices, annual billing and terms.
 
 ## Invite your partners
 

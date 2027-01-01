@@ -4,7 +4,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 // founder, granted at the webhook reconciliation point. This is a lifetime badge plus a
 // grandfathered rate, so the boundary and the idempotency are locked here:
 //
-//   1. THE BOUNDARY: the cutoff is the beta END DATE (BETA_ENDS_ON, January 31, 2027), midnight
+//   1. THE BOUNDARY: the cutoff is the beta END DATE (BETA_ENDS_ON, March 31, 2027), midnight
 //      Pacific at its end, strictly-before (LIVE-2740). It never reads pricing_settings.beta_grace.
 //   2. THE KINDS: a member subscription grants kind='member' (which also flips
 //      profiles.is_founding_member, the flag the profile badge reads); a Space plan grants
@@ -58,8 +58,8 @@ import { earnsBetaFounding, grantBetaFounding } from './beta-founding'
 import { FOUNDING_CUTOFF_MS } from '@/lib/founding/lifecycle'
 
 const ENDS = FOUNDING_CUTOFF_MS
-const DAY_BEFORE = Date.parse('2027-01-31T20:00:00.000Z') // noon Pacific on the beta's last day
-const DAY_OF = Date.parse('2027-02-01T08:00:00.000Z') // midnight Pacific, February 1
+const DAY_BEFORE = Date.parse('2027-03-31T19:00:00.000Z') // noon Pacific on the beta's last day
+const DAY_OF = Date.parse('2027-04-01T07:00:00.000Z') // midnight Pacific, April 1
 
 const foundingRow = () => inserts.find((i) => i.table === 'founding_members')?.row
 const profilePatch = () => updates.find((u) => u.table === 'profiles')?.patch
@@ -76,13 +76,13 @@ beforeEach(() => {
 // ── 1. The boundary (pure) ───────────────────────────────────────────────────────────────────────
 
 describe('earnsBetaFounding (the cutoff, pure)', () => {
-  it('the cutoff is midnight Pacific at the end of January 31, 2027 (BETA_ENDS_ON)', () => {
-    expect(new Date(ENDS).toISOString()).toBe('2027-02-01T08:00:00.000Z')
+  it('the cutoff is midnight Pacific at the end of March 31, 2027 (BETA_ENDS_ON)', () => {
+    expect(new Date(ENDS).toISOString()).toBe('2027-04-01T07:00:00.000Z')
   })
 
   it('grants the whole of the beta\'s last day, Pacific', () => {
-    expect(earnsBetaFounding(Date.parse('2027-01-31T08:00:00.000Z'), ENDS)).toBe(true)
-    expect(earnsBetaFounding(Date.parse('2027-02-01T07:59:59.999Z'), ENDS)).toBe(true)
+    expect(earnsBetaFounding(Date.parse('2027-03-31T07:00:00.000Z'), ENDS)).toBe(true)
+    expect(earnsBetaFounding(Date.parse('2027-04-01T06:59:59.999Z'), ENDS)).toBe(true)
   })
 
   it('does NOT grant on the day OF, at the instant it begins or after', () => {

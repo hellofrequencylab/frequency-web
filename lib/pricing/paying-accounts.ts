@@ -28,11 +28,11 @@
 
 import { BETA_OPEN_ACCESS } from '@/lib/core/beta'
 import { BILLED_CREW_COLUMNS, isBilledCrew, type BilledCrewRow } from './billed-crew'
-import { BETA_ENDS_ON } from '@/lib/core/launch-dates'
+import { LAUNCH_AT } from '@/lib/core/launch-dates'
 import { spacePaymentsVerdict } from './payments-gate'
 
 /** The instant the beta exception ends: the end of the beta's last day (BETA_ENDS_ON), Pacific. */
-export const BETA_CREW_PAYS_UNTIL = new Date(`${BETA_ENDS_ON}T23:59:59-08:00`)
+export const BETA_CREW_PAYS_UNTIL = new Date(Date.parse(LAUNCH_AT) - 1)
 
 /** Does the beta-granted Crew count as paying right now? PURE. */
 export function betaCrewCountsAsPaying(now: Date = new Date()): boolean {

@@ -22,15 +22,15 @@ describe('the Founding Year', () => {
     expect(FOUNDING_YEAR.renewalCents.collective).toBe(yearlyFromMonthly(9900))
   })
 
-  it('runs February 1, 2027 to January 31, 2028 (midnight Pacific to midnight Pacific)', () => {
-    expect(FOUNDING_YEAR.yearStartsAt).toBe('2027-02-01T08:00:00.000Z')
-    expect(foundingYearRenewsAtUnix()).toBe(Date.parse('2028-02-01T08:00:00.000Z') / 1000)
+  it('runs April 1, 2027 to March 31, 2028 (midnight Pacific to midnight Pacific)', () => {
+    expect(FOUNDING_YEAR.yearStartsAt).toBe('2027-04-01T07:00:00.000Z')
+    expect(foundingYearRenewsAtUnix()).toBe(Date.parse('2028-04-01T07:00:00.000Z') / 1000)
   })
 
   it('can be bought until the paid year starts, and not after', () => {
     expect(foundingYearOpen(new Date('2026-12-01T00:00:00Z'))).toBe(true)
-    expect(foundingYearOpen(new Date('2027-02-01T07:59:59Z'))).toBe(true)
-    expect(foundingYearOpen(new Date('2027-02-01T08:00:00Z'))).toBe(false)
+    expect(foundingYearOpen(new Date('2027-04-01T06:59:59Z'))).toBe(true)
+    expect(foundingYearOpen(new Date('2027-04-01T07:00:00Z'))).toBe(false)
   })
 
   it('applies only to a yearly Business or Collective with no locked price', () => {

@@ -9,7 +9,7 @@ it('renders every shared answer visibly with native keyboard disclosure matching
  const html = renderToStaticMarkup(await FrequencyHome())
  // Owner 2026-12-02: the beta band and the fee rows are cut; the beta date rides the hero pill and the
  // closer's Founding line, and the closer sends both readers to /pricing.
- expect(html).toContain('through January 31, 2027')
+ expect(html).toContain('through March 31, 2027')
  expect(html).toContain('href="/pricing"')
  expect(html).not.toContain('0% on your regulars')
  expect(html).not.toContain('sign-up steps')

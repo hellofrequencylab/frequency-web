@@ -17,7 +17,7 @@ describe('add-on links', () => {
     expect(resolveAddOn('custom_domain', { signedIn: false, spaceSlugs: [] })).toBe('/founding/business')
     expect(resolveAddOn('collective_space', { signedIn: false, spaceSlugs: [] })).toBe('/founding/collective')
     // After the Founding Year closes, the builder on that plan.
-    vi.setSystemTime(new Date('2027-03-01T12:00:00Z'))
+    vi.setSystemTime(new Date('2027-04-01T12:00:00Z'))
     expect(resolveAddOn('custom_domain', { signedIn: false, spaceSlugs: [] })).toBe('/spaces/new?plan=business')
     vi.useRealTimers()
   })

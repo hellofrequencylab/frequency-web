@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 
 // LIVE-2541 — a paid Founding Year is recorded on the Space's Founder row from the PAID SESSION, since its
-// subscription is held as `trialing` until February 1, 2028 and the ordinary founder grant refuses that.
+// subscription is held as `trialing` until April 1, 2028 and the ordinary founder grant refuses that.
 
 const h = vi.hoisted(() => ({
   existing: null as Record<string, unknown> | null,
@@ -76,7 +76,7 @@ describe('recordFoundingYearFromSession', () => {
     expect(row.locked_rate_cents).toBe(4900)
     expect((row.meta as { founding_year: { paid_cents: number; year_ends: string } }).founding_year).toMatchObject({
       paid_cents: 44100,
-      year_ends: '2028-02-01T08:00:00.000Z',
+      year_ends: '2028-04-01T07:00:00.000Z',
     })
   })
 

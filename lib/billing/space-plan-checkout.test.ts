@@ -343,7 +343,7 @@ describe('the Network checkout bills nonprofit_network only for a verified 501(c
 })
 
 // LIVE-2541 — THE FOUNDING YEAR (owner 2026-11-23): Business $441 and Collective $990, paid now, for the
-// year February 1, 2027 to January 31, 2028, with no 14-day trial.
+// year April 1, 2027 to March 31, 2028, with no 14-day trial.
 describe('the Founding Year checkout', () => {
   const NOW = new Date('2026-12-01T18:00:00Z')
   beforeEach(() => {
@@ -359,15 +359,15 @@ describe('the Founding Year checkout', () => {
     payment_method_collection?: string
   }
 
-  it('charges Business $441 today, holds the $490 yearly price to February 1, 2028, and adds no trial', async () => {
+  it('charges Business $441 today, holds the $490 yearly price to April 1, 2028, and adds no trial', async () => {
     await createSpaceLoadoutCheckout('space-1', { plan: 'business', interval: 'year' })
     const s = last()
     const oneTime = s.line_items.filter((l) => l.price_data)
     expect(oneTime.map((l) => l.price_data!.unit_amount)).toEqual([44100])
-    expect(oneTime[0]!.price_data!.product_data.name).toContain('February 1, 2027 to January 31, 2028')
+    expect(oneTime[0]!.price_data!.product_data.name).toContain('April 1, 2027 to March 31, 2028')
     expect(prices()).toEqual(['price_business_base_year_list'])
     expect(s.subscription_data.trial_period_days).toBeUndefined()
-    expect(s.subscription_data.trial_end).toBe(Date.parse('2028-02-01T08:00:00.000Z') / 1000)
+    expect(s.subscription_data.trial_end).toBe(Date.parse('2028-04-01T07:00:00.000Z') / 1000)
     expect(s.metadata.founding_year).toBe('prepay')
     expect(s.subscription_data.metadata.founding_year).toBe('prepay')
     expect(s.allow_promotion_codes).toBeUndefined()
@@ -411,11 +411,11 @@ describe('the Founding Year checkout', () => {
 
   it('is not sold monthly, to a Space with a locked price, or once the paid year has started', async () => {
     // Monthly Business is the monthly Founding Business instead (owner card 2026-12-02, LIVE-2952): the
-    // ordinary monthly line, its first charge held to February 1, 2027, a card taken now, no one-time line.
+    // ordinary monthly line, its first charge held to April 1, 2027, a card taken now, no one-time line.
     await createSpaceLoadoutCheckout('space-1', { plan: 'business', interval: 'month' })
     expect(last().metadata.founding_year).toBe('monthly')
     expect(last().subscription_data.trial_period_days).toBeUndefined()
-    expect(last().subscription_data.trial_end).toBe(Math.floor(Date.parse('2027-02-01T08:00:00.000Z') / 1000))
+    expect(last().subscription_data.trial_end).toBe(Math.floor(Date.parse('2027-04-01T07:00:00.000Z') / 1000))
     expect(last().payment_method_collection).toBe('always')
     expect(last().allow_promotion_codes).toBeUndefined()
     expect(last().line_items.some((l) => l.price_data)).toBe(false)
@@ -430,7 +430,7 @@ describe('the Founding Year checkout', () => {
     await createSpaceLoadoutCheckout('space-1', { plan: 'business', interval: 'year' })
     expect(last().metadata.founding_year).toBeUndefined()
     lock.priceId = null
-    vi.setSystemTime(new Date('2027-02-01T08:00:00.000Z'))
+    vi.setSystemTime(new Date('2027-04-01T07:00:00.000Z'))
     await createSpaceLoadoutCheckout('space-1', { plan: 'business', interval: 'year' })
     expect(last().metadata.founding_year).toBeUndefined()
     expect(last().line_items.some((l) => l.price_data)).toBe(false)

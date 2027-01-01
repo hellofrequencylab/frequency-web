@@ -1,27 +1,24 @@
-// THE LAUNCH CAMPAIGN DATES. One contract (LIVE-BETA-LAUNCH-CAMPAIGN, owner 2026-11-04; beta end moved by the
-// owner 2026-11-11): the official launch is January 1, 2027, inside the beta, and the beta runs through
-// January 31, 2027. Every beta label,
-// the public opening date and the founder-badge window read these constants; nothing types the date.
-//
-// PURE (constants and string helpers) so it is safe in a server page, an email builder and a test.
-// This module is COPY. Whether a feature gate bites is the `pricing_settings.beta_grace` row, and a
-// member's personal paid offer clock (the 72-hour offer) is its own timer. Neither reads this file.
+// Creator Beta is open to everyone through March 31. Feature access is controlled
+// separately by pricing_settings.beta_grace and BETA_OPEN_ACCESS.
 import { HOME_TZ } from '@/lib/time/home-zone'
 
 /** The last day of the beta, as a calendar date. */
-export const BETA_ENDS_ON = '2027-01-31'
+export const BETA_ENDS_ON = '2027-03-31'
 
 /** The official launch day, as a calendar date. */
-export const LAUNCH_ON = '2027-01-01'
+export const LAUNCH_ON = '2027-04-01'
+
+/** Midnight in Los Angeles at the start of launch day, after the spring clock change. */
+export const LAUNCH_AT = `${LAUNCH_ON}T07:00:00.000Z`
 
 /** The last day of the beta as members read it, no year (surrounding copy gives the year). */
-export const BETA_ENDS_DAY_LABEL = 'January 31'
+export const BETA_ENDS_DAY_LABEL = 'March 31'
 
 /** The last day of the beta with its year, for copy that stands alone (LIVE-2904): read, never typed. */
 export const BETA_ENDS_FULL_LABEL = `${BETA_ENDS_DAY_LABEL}, ${BETA_ENDS_ON.slice(0, 4)}`
 
 /** The launch day as members read it, no year. */
-const LAUNCH_DAY_LABEL = 'January 1'
+export const LAUNCH_DAY_LABEL = 'April 1'
 
 /** What a member who joins during the beta is called. Recognition is for taking part before launch;
  *  it is not a paid tier and it does not touch any personal paid clock. */
@@ -33,14 +30,11 @@ const FOUNDING_MEMBER_LINE = `Join before ${LAUNCH_DAY_LABEL} and you are a ${FO
 /** The one-line recognition copy, for the offer and welcome surfaces to read. */
 export const FOUNDING_MEMBER_COPY = { name: FOUNDING_MEMBER_NAME, line: FOUNDING_MEMBER_LINE, endsOn: BETA_ENDS_ON } as const
 
-/** THE THREE BETA PHASES (owner 2026-11-11). A phase only closes INTAKE for that group: sign-ups for the Early
- *  Beta stop on its date, then the Creator Beta, then the Public Beta. Everything stays free for everyone through
- *  the last day (BETA_ENDS_ON). One list, so the clock, the tags, the emails and the copy read the same dates.
- *  The December phase is named the Creator Beta (owner 2026-12-02, LIVE-2841); its id stays 'hosts' and its tag beta_hosts. */
+/** Keep historical intake IDs intact. The open, public intake now shares the Creator Beta name. */
 export const BETA_PHASES = [
   { id: 'early', name: 'Early Beta', endsOn: '2026-11-30', endsLabel: 'November 30', focus: 'the first people in' },
   { id: 'hosts', name: 'Creator Beta', endsOn: '2026-12-31', endsLabel: 'December 31', focus: 'hosts' },
-  { id: 'public', name: 'Public Beta', endsOn: BETA_ENDS_ON, endsLabel: BETA_ENDS_DAY_LABEL, focus: 'everyone' },
+  { id: 'public', name: 'Creator Beta', endsOn: BETA_ENDS_ON, endsLabel: BETA_ENDS_DAY_LABEL, focus: 'everyone' },
 ] as const
 
 /** The phase open for sign-ups on a calendar date (YYYY-MM-DD), or null once the beta is over. */
