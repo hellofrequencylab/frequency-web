@@ -14,7 +14,7 @@ status: published
 
 The pricing page shows three cards: **Member**, **Business** and **Collective**. Member is free, always, and so is opening a Space. Business is where selling starts, and Collective connects partner Spaces. **Crew** is a switch on the Member card: a way to back the work at any amount you like.
 
-The beta runs through March 31, 2027. Selling starts at Business, and what Frequency takes on a sale depends on who brought the customer. This page explains the three plans and the fee rules; the [pricing page](/pricing) reads prices and rates from the live catalog and shows current terms.
+The beta runs through January 31, 2027. Selling starts at Business, and what Frequency takes on a sale depends on who brought the customer. This page explains the three plans and the fee rules; the [pricing page](/pricing) reads prices and rates from the live catalog and shows current terms.
 
 ## Find the numbers
 
@@ -37,7 +37,7 @@ A few things sit beside the three plans:
 - **Running more than one location?** [Network](/help/spaces/network) is for one organization with locations.
 - White-label and client-site arrangements are handled directly. If you need one, [ask us](/help).
 
-The Founding Year rides the Business and Collective plans: pay for the year during the beta and the first year costs less. It closes March 31, 2027. Its current availability, price and terms are shown on the [pricing page](/pricing). Founding Member recognition is free and separate from a Founding Year purchase. More in [Founding Year](/help/spaces/beta-pricing).
+The Founding Year rides the Business and Collective plans: pay for the year during the beta and the first year costs less. It closes January 31, 2027. Its current availability, price and terms are shown on the [pricing page](/pricing). Founding Member recognition is free and separate from a Founding Year purchase. More in [Founding Year](/help/spaces/beta-pricing).
 
 ## Open a Space during and after the beta
 
@@ -95,7 +95,7 @@ You can change plans whenever you like. Where to find it: **Manage**, then **Pro
 
 ## Open beta
 
-The beta runs through March 31, 2027. That date applies to everyone. The pricing page lists current tools, limits and selling fees.
+The beta runs through January 31, 2027. That date applies to everyone. The pricing page lists current tools, limits and selling fees.
 
 ## Related
 
