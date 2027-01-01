@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5140",
+  "title": "Make QR Studio files editable and verify a static code on the device",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/tools/static-code.tsx",
+    "ref": "Frequency Apps phase 1 pilot, December 30"
+  },
+  "detail": "Choose a pixel width, download PNG or SVG, check the encoded link locally, and save a portable design. Reopen a validated design with explicit confirmation before replacing work. Actual print quality and destination availability still require a physical scan.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5140.mjs",
+    "note": "The guest tool must offer a portable file and check the PNG locally. lib/qr/static-design.test.ts decodes both image formats at every supported size."
+  },
+  "closed": "2027-01-01"
+}
