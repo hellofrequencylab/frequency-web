@@ -320,7 +320,7 @@ export async function recordCreatorCallOutcome(dealId: string, outcome: CreatorC
     if (!spaceId) return false
     const { data: deal } = await db()
       .from('crm_deals')
-      .select('id, stage_id, owner_id, contact_id, contact_name, title, status')
+      .select('id, stage_id, owner_id, contact_id, contact_name, title, status, updated_at')
       .eq('id', dealId)
       .eq('space_id', spaceId)
       .maybeSingle()
@@ -336,6 +336,12 @@ export async function recordCreatorCallOutcome(dealId: string, outcome: CreatorC
     const { data: moved, error } = await write.select('id')
     if (error) return false
     if (!moved?.length) return 'moved'
+    // Only a successful stage transition is a call result. A rebooking has its own deal version.
+    if (deal.stage_id !== target.id) {
+      await import('@/lib/ops/creator-milestones')
+        .then(({ recordCallResult }) => recordCallResult(dealId, String(deal.updated_at || stamp), outcome))
+        .catch(() => console.warn('[creator call] outcome tracking unavailable'))
+    }
     await db()
       .from('crm_tasks')
       .update({ status: 'done', completed_at: stamp, updated_at: stamp })

@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5121",
+  "title": "Record durable host milestones and creator call outcomes",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/ops/creator-milestones.ts",
+    "ref": "Creator Beta handoff, 2027-01-01"
+  },
+  "detail": "Reconcile the first outside RSVP and first verified return once per host during a complete Site Watch run. Record the successful call outcome by deal version. No browser events or automated outreach.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5121.mjs"
+  },
+  "closed": "2027-01-01",
+  "wave": "W7"
+}
