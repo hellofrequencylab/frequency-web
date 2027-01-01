@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { Input } from '@/components/ui/field'
 import { Button } from '@/components/ui/button'
 
 /** Copy only. A blocked clipboard leaves a selectable link, never a false success. */
@@ -33,8 +34,8 @@ export function GatheringLinks({ links }: { links: readonly { label: string; hre
       <p aria-live="polite" className="mt-2 text-body-sm text-text">
         {result && (result.copied ? result.label + ' link copied.' : 'Select and copy the link below.')}
       </p>
-      {result && !result.copied && <input readOnly value={result.url} aria-label={result.label + ' link'}
-        onFocus={e => e.currentTarget.select()} className="w-full rounded-md border border-border p-2 text-body-sm" />}
+      {result && !result.copied && <Input readOnly value={result.url} aria-label={result.label + ' link'}
+        onFocus={e => e.currentTarget.select()} className="w-full" />}
       <p className="mt-2 text-meta text-muted">These links help identify first visits. At check-in, ask newcomers how they heard about the gathering.</p>
     </details>
   )
