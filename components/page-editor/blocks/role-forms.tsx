@@ -57,7 +57,7 @@ export function RoleLetterForm({ slug, label, buttonLabel }: { slug: string | nu
   )
 }
 
-export function RoleContactForm({ slug, buttonLabel, topics = [] }: { slug: string | null; buttonLabel: string; topics?: string[] }) {
+export function RoleContactForm({ slug, buttonLabel, topics = [], subject }: { slug: string | null; buttonLabel: string; topics?: string[]; subject?: string }) {
   const [topic, setTopic] = useState(topics[0] ?? '')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -67,7 +67,7 @@ export function RoleContactForm({ slug, buttonLabel, topics = [] }: { slug: stri
   const off = slug === null
   if (status === 'done') return <p data-part="done" role="status">Thanks. Your message is on its way.</p>
   return (
-    <form data-part="form" data-form="contact" onSubmit={(e: FormEvent) => { e.preventDefault(); void send({ name, email, message: topic ? `Topic: ${topic}\n\n${message}` : message, optIn: false, company }) }}>
+    <form data-part="form" data-form="contact" onSubmit={(e: FormEvent) => { e.preventDefault(); void send({ name, email, message: subject || topic ? `Topic: ${subject || topic}\n\n${message}` : message, optIn: false, company }) }}>
       <label data-part="field"><span data-part="label">Name</span><Input data-part="input" type="text" required autoComplete="name" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} disabled={off} /></label>
       <label data-part="field"><span data-part="label">Email</span><Input data-part="input" type="email" required autoComplete="email" placeholder="you@email.com" value={email} onChange={(e) => setEmail(e.target.value)} disabled={off} /></label>
       {topics.length > 0 && (

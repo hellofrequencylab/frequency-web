@@ -136,17 +136,26 @@ function Seal({ id, text: words }: { id: string; text: string }) {
 
 /** The small product print pinned over the hero photo (LIVE-2517): its photo, name and price, a link when it has somewhere to go. */
 function Pin({ p, metadata }: Ctx) {
-  const src = img(p.cardImage)
+  // An explicit product link follows its current photo, name and price. An unpublished piece has no pin.
+  const href = str(p.cardHref)
+  const products = readNewWorldLive(spaceOf(metadata))?.products
+  const path = href.replace(/^~\//, '/')
+  const bound = /^\/shop\/[a-f0-9-]{36}$/.test(path)
+  const product = bound ? products?.find((item) => item.path === path) : undefined
+  if (bound && !product && isLiveRender(metadata)) return null
+  const src = img(product ? product.image : p.cardImage)
   if (!src) return null
-  const to = str(p.cardHref) ? hrefOf(str(p.cardHref), metadata) : null
+  const to = href ? hrefOf(href, metadata) : null
+  const label = product?.name ?? str(p.cardLabel)
+  const price = product?.price ?? str(p.cardPrice)
   const body = (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- owner photo on an arbitrary host */}
       <img src={src} alt="" loading="lazy" />
-      {(str(p.cardLabel) || str(p.cardPrice)) && <span data-part="pin-text"><span>{str(p.cardLabel)}</span><span data-part="price">{str(p.cardPrice)}</span></span>}
+      {(label || price) && <span data-part="pin-text"><span>{label}</span><span data-part="price">{price}</span></span>}
     </>
   )
-  return to ? <a data-part="pin" href={to} aria-label={str(p.cardLabel) || undefined} {...rel(to)}>{body}</a> : <span data-part="pin">{body}</span>
+  return to ? <a data-part="pin" href={to} aria-label={label || undefined} {...rel(to)}>{body}</a> : <span data-part="pin">{body}</span>
 }
 
 /** A short row of true facts under the hero's buttons (LIVE-3164): each a figure or word in the heading face, then what it means. */
@@ -435,11 +444,12 @@ function liveBooking(metadata: Props | undefined) {
 
 /** The Space's own active products as shop rows (LIVE-3882), read off the live bag the site render attaches: the design
  *  system's ProductCard (name, maker, price, a tag, a line, a monogram when there is no photo). Each links to the
- *  product's page on the website itself (`/shop/<id>`), never to Frequency. Empty with no bag (the editor canvas). */
+ *  product's page on the website itself (`/shop/<id>`), never to Frequency. Empty until a catalogue is supplied. */
 function liveShop(metadata: Props | undefined): Props[] {
   return (readNewWorldLive(spaceOf(metadata))?.products ?? []).slice(0, 24).map((r) => ({
-    name: r.name, price: r.price, badge: r.tag, detail: r.body, category: r.tag, maker: r.maker, mark: r.mark,
-    image: r.image ?? '', alt: '', label: r.kind === 'gift_card' ? 'Choose an amount' : 'View', href: r.path,
+    name: r.name, price: r.price, badge: r.edition || r.tag, detail: r.body,
+    category: r.category || r.tag, maker: r.maker, mark: r.mark, focus: r.focus,
+    image: r.image ?? '', alt: r.alt || r.name, label: r.kind === 'gift_card' ? 'Choose an amount' : 'View', href: r.path,
   }))
 }
 
@@ -789,7 +799,8 @@ function ShopBlock({ p, metadata }: Ctx) {
   const items = (liveRows.length ? liveRows : arr(p.items)).filter((s) => str(s.name))
   // With the filters on (LIVE-2517) the list is the one client piece: tabs by category, the count and a price sort over the same items.
   if (p.filters === true) {
-    const rows: RoleShopItem[] = items.map((s) => ({
+    const rows: RoleShopItem[] = items.map((s, index) => ({
+      itemIndex: liveRows.length ? undefined : index,
       name: str(s.name), price: str(s.price), badge: str(s.badge), detail: str(s.detail), category: str(s.category),
       image: img(s.image), alt: str(s.alt), focus: focusOf(s.focus) ?? null, href: str(s.href) ? hrefOf(str(s.href), metadata) : null,
       maker: str(s.maker), mark: str(s.mark), label: str(s.label),

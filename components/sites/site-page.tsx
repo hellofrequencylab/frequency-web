@@ -1,7 +1,7 @@
 import { siteThemeStylesheet } from './site-theme-stylesheet'
 import { Suspense } from 'react'
 import Link from 'next/link'
-import { readSitePageStyle, servicesDials, siteRootDials, siteLook, siteDials, siteLookOverrides } from '@/lib/theme/site-style'
+import { PRIVATE_THEME_SITES, readSitePageStyle, servicesDials, siteRootDials, siteLook, siteDials, siteLookOverrides } from '@/lib/theme/site-style'
 import { themeEditor } from '@/lib/themes/editor-dials'
 import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -15,6 +15,7 @@ import { SiteBooking } from '@/components/sites/site-booking'
 import { readBookingPolicy } from '@/lib/spaces/booking-terms'
 import { siteLinkMapFor } from '@/lib/sites/site-link-map'
 import { SiteEvent, readSiteEvent } from '@/components/sites/site-event'
+import { workshopPayments } from '@/lib/sites/workshop-payments'
 import { SiteProduct, readSiteProduct } from '@/components/sites/site-product'
 import { SiteJournal } from '@/components/sites/site-journal'
 import { SITE_JOURNAL_PATH, docHasLibraryRole, siteJournalRows } from '@/lib/sites/site-journal'
@@ -809,6 +810,7 @@ export async function SitePage({
       >
         {productPage && productId ? (
           <SiteProduct
+            workshopInquiry={PRIVATE_THEME_SITES['aiden-tyack']?.includes(space.slug) && (await workshopPayments(space)) !== 'ready'}
             spaceId={space.id}
             spaceSlug={space.slug}
             productId={productId}

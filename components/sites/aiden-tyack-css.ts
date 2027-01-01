@@ -116,6 +116,22 @@ const BAND = `--at-canvas:var(--at-band);--at-surface:color-mix(in srgb,var(--at
 /** Text over a photo: always light, whatever the register (theme.css `.on-photo`). */
 const ON_PHOTO = `--at-text:var(--at-photo-text);--at-text-muted:var(--at-photo-muted);--at-accent-text:var(--at-photo-accent)`
 
+const BAND = '[data-role][data-tone="band"][data-role]'
+
+/** Night turns the band bone (--at-band #ECE8DA, ink on it), but the shared sheet colours band eyebrows, leads and the secondary button
+ *  (and the top bar line) with fixed light-on-pine tokens (khaki, sage-light, photo-text), so on Night they read pale on bone. The shared Night fix points
+ *  them at the band's ink instead (LIVE-4333). Photo-backed bands keep their light text: they sit on a picture, not on the bone. */
+const WORKSHOP_NIGHT_BAND_CSS = [
+  `${NIGHT} ${BAND}:not(:has([data-part="item"]:only-child)) [data-part="eyebrow"]{color:var(--at-band-accent-text)}`,
+  `${NIGHT} ${BAND}:not(:has([data-part="item"]:only-child)) [data-part="lead"],${NIGHT} [data-role="faq"][data-tone="band"][data-role] [data-part="answer"]{color:color-mix(in srgb,var(--at-on-band) 90%,var(--at-band))}`,
+  `${NIGHT} ${BAND} [data-part="actions"] [data-part="cta"][data-kind="secondary"],${NIGHT} [data-role="hero"][data-tone="band"][data-role] [data-part="cta"][data-kind="secondary"],${NIGHT} [data-role="faq"][data-tone="band"][data-role] [data-part="actions"] [data-part="cta"]{color:var(--at-on-band)}`,
+  // The one-photo bench band puts its words over the photo; on a phone the lead runs past the picture onto the band itself, which is
+  // pine in Day and bone at Night. Night keeps that run-off dark so the light words stay readable.
+  `${NIGHT} [data-role="gallery"][data-variant="carousel"]:has([data-part="item"]:only-child){background:var(--at-photo-shade)}`,
+  `${NIGHT} .at-bar-line{color:color-mix(in srgb,var(--at-on-band) 78%,var(--at-band))}`,
+  `${NIGHT} [data-role="hero"][data-tone="band"] [data-part="inner"]::after{opacity:.35;filter:invert(1)}`,
+].join('')
+
 export const AIDEN_TYACK_CSS = `${AIDEN_TYACK_TOKENS_CSS}${AIDEN_TYACK_DIALS_CSS}${AIDEN_TYACK_ACCENT_CSS}
 ${AIDEN_TYACK_BLOCKS_CSS}
 ${A}{color-scheme:light;--color-canvas:var(--at-canvas);--color-surface:var(--at-surface);--color-surface-post:var(--at-surface);--color-surface-elevated:var(--at-raised);--color-surface-hover:var(--at-raised);--color-border:var(--at-line);--color-border-strong:var(--at-line-strong);--color-text:var(--at-text);--color-text-muted:var(--at-text-muted);--color-text-subtle:var(--at-text-subtle);--color-focus-ring:var(--at-focus);--color-success:var(--at-success);--color-warning:var(--at-warning);--color-danger:var(--at-danger);--color-info:var(--at-info);--color-ink:var(--at-band);--color-on-ink:var(--at-on-band);--color-on-ink-muted:color-mix(in srgb,var(--at-on-band) 82%,var(--at-band));--radius-control:var(--at-r-control);--radius-card:var(--at-r-card);--radius-cover:var(--at-r-panel);--radius-media:var(--at-r-media);--font-display:var(--at-font-display);--font-body:var(--at-font-body);--font-label:var(--at-font-body)}
@@ -604,6 +620,17 @@ ${A} [data-role="faq"] [data-part="list"]:has(details[open]) [data-part="item"]{
 ${A} [data-role="faq"] [data-part="list"]:has(details[open]) [data-part="item"]:last-child{border-bottom:0}
 ${A} [data-role="faq"] details[open] [data-part="question"]{font-size:26px;line-height:1.05}
 ${A} [data-role="faq"] details[open] [data-part="answer"]{margin:10px 0 0;padding:0;font-size:16px;line-height:1.6}
+/* The piece and its inquiry sit together inside the workshop's own chrome. */
+${A} [data-role="shop"][data-variant="grid"] [data-part="go"]{grid-column:1/-1;padding:0;color:var(--at-accent-text)}
+${A} [data-role="shop"] [data-part="name"] a::after{content:"";position:absolute;inset:0;z-index:1}
+${A} [data-role="shop"] [data-part="name"] a:focus-visible::after{outline:2px solid var(--at-accent-text);outline-offset:4px}
+${A} [data-role="shop"] [data-part="badge"]{pointer-events:none}
+${A} [data-role="shop"] [data-part="sorter"]{flex-wrap:wrap;max-width:100%}
+${A} .hs-product-card,${A} [data-workshop-inquiry]{min-width:0;overflow-wrap:anywhere;background:var(--at-surface);border-radius:var(--at-r-card);border-color:var(--at-line);box-shadow:var(--at-shadow-card);color:var(--at-text)}
+${A} .hs-product-price>span:first-child{font-family:var(--at-font-numeral);color:var(--at-accent-text)}
+${A} [data-workshop-inquiry] [data-role="contact"]{padding:0;background:transparent}
+${A} [data-workshop-inquiry] [data-role="contact"] [data-part="form"]{grid-template-columns:minmax(0,1fr);gap:24px}
+${A} [data-workshop-inquiry] [data-part="field"]{grid-column:1/-1;min-width:0}
 /* Motion: colour changes and lifts only, and everything stops under reduced motion. */
 ${A} .sv-ticker-track{animation:none}
 @media (prefers-reduced-motion:reduce){${A} *{transition:none!important;animation:none!important}}
@@ -621,4 +648,4 @@ ${A} .at-top .at-bar-line{line-height:1.4}
 ${A} [data-role="steps"][data-variant="grid"][data-role] [data-part="item"][data-card]{position:relative;outline:0}
 ${A} [data-role="steps"][data-variant="grid"][data-role] [data-part="item"][data-card]::after{content:"";position:absolute;inset:7px;pointer-events:none;background:${dashBox('var(--at-stitch)')}}
 ${A} [data-role="gallery"][data-variant="carousel"]:has([data-part="item"]:only-child)[data-role] [data-part="lead"]{margin:6px 0 0;max-width:520px;font-size:18px;line-height:1.6;color:var(--at-photo-muted)}
-`
+` + WORKSHOP_NIGHT_BAND_CSS
