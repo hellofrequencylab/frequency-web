@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { act, type ComponentProps, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -11,7 +12,6 @@ vi.mock('../site-chrome', async (importOriginal) => ({ ...await importOriginal<t
 vi.mock('../website-document', () => ({ WebsiteDocument: ({ doc, wrapSection }: { doc: Data; wrapSection?: (node: ReactNode, indexes: number[]) => ReactNode }) => {
   const bookHref = '/book'
   // A published website document renders plain anchors; the canvas intercepts them, so the fixture must too.
-  // eslint-disable-next-line @next/next/no-html-link-for-pages
   const node = <div className="site-doc-section"><h1>Loaded website content</h1><a href={bookHref}>Book a visit</a><a href="javascript:alert(1)">Unsafe link</a><div className="mw-grid"><div>{doc.content[0]?.type === 'FeatureGrid' ? <h3>Loaded website content</h3> : 'Photo block'}</div><div>Text block</div></div></div>
   return doc.content.length && wrapSection ? wrapSection(node, [0]) : node
 } }))
@@ -33,6 +33,51 @@ describe('website canvas skins', () => {
     expect(chromeRender.mock.calls.at(-1)?.[0]).toMatchObject({ skin: { theme: id, register: 'day' } })
     act(() => root.unmount())
     container.remove()
+  })
+  it('keeps device width limits in Preview with the generated kit and the classic shell', () => {
+    const css = document.createElement('style')
+    css.textContent = [
+      'app/themes/frequency/kit-editor.css',
+      'app/themes/frequency/editor-shell.css',
+      'components/sites/editor/editor.css',
+    ].map(path => readFileSync(path, 'utf8')).join('\n')
+    const fixture = document.createElement('div')
+    document.head.appendChild(css)
+    document.body.appendChild(fixture)
+    try {
+      for (const [device, expected] of [['phone', '390px'], ['tablet', '820px'], ['desktop', 'none']]) {
+        fixture.innerHTML = `
+          <div data-design="frequency"><div data-kit="editor"><div class="pe" data-preview="1">
+            <main class="stage" data-device="${device}"><div class="scroller"><iframe class="frame"></iframe></div></main>
+          </div></div></div>
+          <div class="we-shell" data-preview="true"><main class="we-stage" data-device="${device}">
+            <div class="we-frame-scroller"><div class="we-frame-card"><iframe class="we-frame"></iframe></div></div>
+          </main></div>`
+        for (const selector of ['.frame', '.we-frame-card']) {
+          expect(getComputedStyle(fixture.querySelector(selector)!).maxWidth).toBe(expected)
+        }
+      }
+    } finally {
+      fixture.remove()
+      css.remove()
+    }
+  })
+  it('removes the editing space below the footer only in Preview', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    try {
+      for (const preview of [false, true, false]) {
+        act(() => root.render(<WebsiteCanvas {...defaults} theme="AidenTyack" preview={preview} />))
+        const doc = container.querySelector('iframe')!.contentDocument!
+        const canvas = doc.querySelector('.we-canvas-root')!
+        expect(canvas.hasAttribute('data-preview')).toBe(preview)
+        expect(doc.defaultView!.getComputedStyle(canvas).paddingBottom === '32px').toBe(!preview)
+      }
+    } finally {
+      act(() => root.unmount())
+      container.remove()
+    }
   })
   // LIVE-3070: the frame is drawn in the browser only, so no server-written sheet exists to reuse. Without its
   // own copy every theme section (header, hero, story, footer) rendered as bare text in the editor.
