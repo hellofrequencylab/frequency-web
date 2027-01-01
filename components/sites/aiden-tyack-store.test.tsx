@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { CommerceProduct } from '@/lib/commerce/types'
 import { docHasLiveShopRoles, siteShopRowsFrom } from '@/lib/sites/new-world-live'
 import { SiteProduct, readSiteProduct } from './site-product'
+import { ProductCover } from '@/components/marketplace/product-cover'
 import { ShopSource } from './editor/shop-source'
 
 const send = vi.hoisted(() => vi.fn(async () => ({ ok: true })))
@@ -26,6 +27,13 @@ const piece: CommerceProduct = {
 const props = { spaceId: 's1', spaceSlug: 'aidentyack', brandName: 'Aiden Tyack', productId: piece.id, shopHref: '/shop' }
 
 describe('the workshop catalog', () => {
+  it('renders the same local workshop photo in the catalog without an external optimizer request', () => {
+    const path = '/sites/aiden-tyack/photos/cuff-tan-brass-stud.webp'
+    const html = renderToStaticMarkup(<ProductCover image={'https://aidentyack.com' + path} group="products" sizes="64px" />)
+    expect(decodeURIComponent(html)).toContain(path)
+    expect(decodeURIComponent(html)).not.toContain('https://aidentyack.com')
+  })
+
   it('uses the active product, including its crop, material and category, and drops stale photo data on replacement', () => {
     const rows = siteShopRowsFrom([piece, { ...piece, status: 'draft' }])
     expect(rows).toHaveLength(1)

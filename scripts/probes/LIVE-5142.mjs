@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const read = (path) => readFileSync(path, 'utf8')
 const canvas = read('components/sites/editor/canvas.tsx')
 assert.match(read('components/sites/editor/shell.tsx'), /!selected && isKitSectionKey\(selectedId\)/)
-assert.match(read('next.config.ts'), /hostname: "aidentyack\.com", pathname: "\/sites\/aiden-tyack\/photos\/\*\*"/)
+assert.match(read('components/marketplace/product-cover.tsx'), /src=\{workshop\?\.\[1\] \?\? image\}/)
 assert.match(canvas, /'AidenTyack' \? 'aiden-tyack' : 'craftsman'/)
 assert.match(read('components/sites/editor/editor-page.tsx'), /space: \{ \.\.\.content, newWorld \}/)
 for (const file of ['components/sites/editor/inspector.tsx', 'components/builder/shell/builder-shell.tsx']) {
