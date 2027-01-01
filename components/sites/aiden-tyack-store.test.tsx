@@ -30,8 +30,11 @@ describe('the workshop catalog', () => {
   it('renders the same local workshop photo in the catalog without an external optimizer request', () => {
     const path = '/sites/aiden-tyack/photos/cuff-tan-brass-stud.webp'
     const html = renderToStaticMarkup(<ProductCover image={'https://aidentyack.com' + path} group="products" sizes="64px" />)
-    expect(decodeURIComponent(html)).toContain(path)
-    expect(decodeURIComponent(html)).not.toContain('https://aidentyack.com')
+    const src = new DOMParser().parseFromString(html, 'text/html').querySelector('img')?.getAttribute('src')
+    expect(src).toBeTruthy()
+    const url = new URL(src!, 'https://frequencylocal.com')
+    expect(url.origin).toBe('https://frequencylocal.com')
+    expect(url.searchParams.get('url') ?? url.pathname).toBe(path)
   })
 
   it('uses the active product, including its crop, material and category, and drops stale photo data on replacement', () => {
