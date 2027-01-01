@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { gatheringHref, tasterWindow, TASTER_SLUG, TASTER_START } from '@/lib/onboarding/host-invitation'
+import { gatheringHref, tasterWindow, TASTER_SLUG, TASTER_START, TASTER_ZONE } from '@/lib/onboarding/host-invitation'
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
@@ -56,13 +56,14 @@ async function HostFunnelFromLink({ searchParams }: { searchParams: SearchParams
   return <HostFunnel ctx={parseFunnelContext(params)} params={params} preview={await previewListed()} />
 }
 
-// Only advertise the actual public slot. The old removed record used a different timezone.
+// Only advertise the actual public slot. Compare stored clock parts together with their zone.
 async function previewListed(): Promise<boolean> {
   if (!tasterWindow(Date.now())) return false
   try {
     const db = await createClient()
     const { data, error } = await db.from('events').select('id').eq('slug', TASTER_SLUG)
-      .eq('starts_at', TASTER_START).eq('visibility', 'public').eq('status', 'published')
+      .eq('starts_at', TASTER_START).eq('time_zone', TASTER_ZONE)
+      .eq('visibility', 'public').eq('status', 'published')
       .eq('is_cancelled', false).is('removed_at', null).maybeSingle()
     return !error && !!data
   } catch {

@@ -1,3 +1,4 @@
+import { eventInstant } from '@/lib/time/zone'
 import { funnelQuery, funnelRecord, type FunnelContext } from './funnel-context'
 
 /** Keep the approved campaign and place, never an arbitrary redirect or typed contact detail. */
@@ -12,8 +13,11 @@ export function gatheringHref(ctx: FunnelContext): string {
 }
 
 export const TASTER_SLUG = 'business-of-community-free-taster-jan-19'
-export const TASTER_START = '2027-01-19T18:00:00Z'
+// Events store the local clock as UTC parts. Only the display cutoff is an instant.
+export const TASTER_START = '2027-01-19T10:00:00Z'
+export const TASTER_ZONE = 'America/Los_Angeles'
+const tasterInstant = eventInstant(TASTER_START, TASTER_ZONE)?.getTime() ?? 0
 
 export function tasterWindow(now: number): boolean {
-  return now >= Date.parse('2027-01-01T08:00:00Z') && now < Date.parse(TASTER_START)
+  return now >= Date.parse('2027-01-01T08:00:00Z') && now < tasterInstant
 }

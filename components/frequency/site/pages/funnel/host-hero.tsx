@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { CREATOR_CALL_LABEL, CREATOR_CALL_PATH } from '@/lib/events/creator-call'
-import { TASTER_SLUG } from '@/lib/onboarding/host-invitation'
+import { TASTER_SLUG, tasterWindow } from '@/lib/onboarding/host-invitation'
 import { pacificDay, betaOverAt } from '@/lib/core/launch-dates'
 import type { HostFunnelCopy } from '@/lib/onboarding/funnel-context'
 import { FnPhotoHero } from './parts'
@@ -11,7 +11,7 @@ export function HostFunnelHero({ image, copy, eventHref, preview }: {
 }) {
   const now = new Date()
   const january = pacificDay(now).startsWith('2027-01-')
-  const beforeTaster = now.getTime() < Date.parse('2027-01-19T18:00:00Z')
+  const beforeTaster = tasterWindow(now.getTime())
   return (
     <FnPhotoHero image={image} kicker={copy.eyebrow} title={copy.headline} lede={copy.body}>
       <div className="ctas">
