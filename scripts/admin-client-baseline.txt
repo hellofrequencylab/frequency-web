@@ -1,3 +1,4 @@
+# lib/events/host-rsvp-notice.ts: server-side, one submitted event and address only. No guest record returned to a caller.
 # lib/sites/collective-week-server.ts: verified staff account links, self-managed hours and busy-only Space reads.
 # lib/sites/room-reservations.ts (LIVE-4560): only the published site offers anonymous slots.
 #   Caller, Space and manager privileges are resolved on the server. Private agenda is self or manager.
@@ -1218,7 +1219,6 @@ lib/events/guest-ticket-email.ts
 lib/events/guests.ts
 lib/events/host-gate.ts
 lib/events/host-person.ts
-# Anonymous RSVP confirmation reads only the submitted event and normalized address, never returns a row.
 lib/events/host-rsvp-notice.ts
 lib/events/locked-allowance.ts
 lib/events/matching.ts
