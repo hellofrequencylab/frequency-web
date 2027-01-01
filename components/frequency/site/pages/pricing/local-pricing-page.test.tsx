@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { JSDOM } from 'jsdom'
+import { FOUNDING_YEAR_PLAIN_LINE } from '@/lib/billing/founding-year'
 import { listPricing } from '@/lib/apps/preview-pricing'
 import { pricingFaqFront } from '@/app/(marketing)/pricing/pricing-faq'
 import { catalogConfigByKey, resolveCatalogConfig } from '@/lib/pricing/catalog-config'
@@ -30,7 +31,7 @@ describe('the pricing page', () => {
     const plans = document.querySelector('#plans')!, ladder = document.querySelector('.vl-list')!
     expect(plans.compareDocumentPosition(ladder) & 4).toBe(4)
     expect(document.querySelector('h1')?.textContent).toBe('Build your plan')
-    expect(plans.querySelector('.vl-now')?.textContent).toContain('These prices start February 1, 2027.')
+    expect(plans.querySelector('.vl-now')?.textContent).toContain(FOUNDING_YEAR_PLAIN_LINE)
     expect(text).not.toContain('Pricing preview')
     expect(text).not.toContain('Billing and access stay unchanged')
   })
@@ -56,8 +57,13 @@ describe('the pricing page', () => {
     expect(document.querySelector('#questions')?.textContent).not.toContain('Three cards')
     for (const gone of ['$175', 'Annual Beta', 'Collective is $99', 'group reports']) expect(text).not.toContain(gone)
   })
-  it('has one main heading and says the Founding Year is better until it closes', () => {
+  it('has one main heading and states the prepaid year terms before the offer link', () => {
     expect(document.querySelectorAll('h1')).toHaveLength(1)
-    expect(text).toContain('The Founding Year is the better price until then.')
+    const offer = document.querySelector('#plans .vl-now')!
+    expect(offer.textContent).toContain('$441')
+    expect(offer.textContent).toMatch(/full refund/i)
+    expect(offer.querySelector('a')?.getAttribute('href')).toBe('/pricing/founding/business')
+    expect(text).toContain('The Founding Year is paid today.')
+    expect(text).not.toContain('These prices start February 1, 2027.')
   })
 })

@@ -1,3 +1,4 @@
+import { GatheringProgressCard } from '@/components/launch/gathering-progress'
 import { notFound, redirect } from 'next/navigation'
 import { FocusTemplate } from '@/components/templates'
 import { Button } from '@/components/ui/button'
@@ -88,7 +89,8 @@ export default async function LaunchPage({ searchParams }: { searchParams: Promi
   if (view.kind === 'complete') {
     return (
       <FocusTemplate title="You're live" description="Your Spotlight, Space and list are up." width="narrow">
-        <EmptyState variant="cleared" title="Your launch is done" description="Anything optional you skipped stays in your profile menu." />
+        {launch.spaceId && <GatheringProgressCard spaceId={launch.spaceId} ownerId={profileId} />}
+        <EmptyState variant="cleared" title="Your Space setup is done" description="Anything optional you skipped stays in your profile menu." />
         {planFinish ? <PlanIntentNote label={planFinish.label} href={planFinish.href} /> : null}
       </FocusTemplate>
     )
@@ -115,6 +117,7 @@ export default async function LaunchPage({ searchParams }: { searchParams: Promi
           <LaunchClockSlot launchId={launch.id} ownerId={profileId} stages={progress.sections.map((s) => s.title)} stagesDone={progress.sections.filter((s) => s.state === 'done').length} done={progress.done} total={progress.total} />
           {justPublished ? <PublishedNote who={who} spotlightHref={spotlightRef ? `/spaces/${encodeURIComponent(spotlightRef)}/spotlight` : null} wentLive={wentLive(inventory.sections)} /> : null}
           {planFinish ? <PlanIntentNote label={planFinish.label} href={planFinish.href} /> : null}
+          <GatheringProgressCard spaceId={inventory.space.id} ownerId={profileId} />
           <LaunchOverview sections={inventory.sections} who={who} nextHref={inFlowHref(view.href)} space={inventory.space} />
         </div>
       </FocusTemplate>

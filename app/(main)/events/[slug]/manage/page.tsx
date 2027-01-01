@@ -1,3 +1,5 @@
+import { gatheringInvitation, type PublicGathering } from '@/lib/events/gathering-invitation'
+import { GatheringLinks } from '@/components/launch/gathering-links'
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -108,12 +110,12 @@ export default async function ManageEventPage({
 
   const { data: ev } = await admin
     .from('events')
-    .select('id, title, slug, is_cancelled, space_id, host_space_id')
+    .select('id, title, slug, is_cancelled, space_id, host_space_id, host_id, visibility, status, removed_at, starts_at, ends_at')
     .eq('slug', slug)
     .maybeSingle()
   if (!ev) notFound()
 
-  const event = ev as { id: string; title: string; slug: string; is_cancelled: boolean | null; space_id: string | null; host_space_id: string | null }
+  const event = ev as PublicGathering & { title: string; space_id: string | null; host_space_id: string | null }
 
   // Gate: only the host, a cohost, or someone who runs the event's circle (the
   // 'event.editSettings' capability) may manage it. 404 (not 403) so a private
@@ -136,7 +138,9 @@ export default async function ManageEventPage({
 
   // The door has its own, narrower gate (lib/events/door-access.ts): a Space editor who does not hold
   // Events manages the event and cannot scan. Offer the scanner only to someone it will open for.
-  const canScan = !!(await doorAccess(event.id, await getMyProfileId()))
+  const actorId = await getMyProfileId()
+  const canScan = !!(await doorAccess(event.id, actorId))
+  const invitation = gatheringInvitation(event, actorId, new Date())
 
   // The team thread (LIVE-2527) belongs to the Space that hosts the event, and only its team sees it.
   // The one resolver excludes the root tenant, so a personal event has no team thread (LIVE-075).
@@ -189,6 +193,14 @@ export default async function ManageEventPage({
           <Suspense fallback={<Skeleton className="h-20 rounded-xl" />}>
             <HomeStatsStrip eventId={event.id} slug={event.slug} />
           </Suspense>
+          {invitation?.step === 'invite' && <GatheringLinks links={invitation.links} />}
+          {invitation && invitation.step !== 'invite' && (
+            <Button asChild variant="secondary" size="sm">
+              <Link href={invitation.href}>
+                {invitation.step === 'door' ? 'Check in guests' : 'Plan the next gathering'}
+              </Link>
+            </Button>
+          )}
           {/* The door code (LIVE-945): print it or write it to a tag; a tap is the check-in. */}
           <Suspense fallback={<Skeleton className="h-40 rounded-card" />}>
             <EventDoorSection eventId={event.id} title={event.title} />

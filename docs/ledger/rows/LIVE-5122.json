@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5122",
+  "title": "Guide owners from first gathering through check-in and a second date",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/launch/gathering-progress.tsx",
+    "ref": "Creator Beta handoff, 2027-01-01"
+  },
+  "detail": "Show a distinct Creator Beta step on Launch and Today. Give the host a three-day sharing prompt, acknowledgement of a confirmed seat, door link and a deliberate next-date action. Keep the existing general completion and email clocks independent.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5122.mjs"
+  },
+  "closed": "2027-01-01",
+  "wave": "W7"
+}

@@ -516,7 +516,7 @@ export const BRIEF_HTML = [
   "<path d=\"M1 10 C9 10 10 6 16 6 S24 14 30 14 S38 5 45 5 S53 13 60 13 S67 10 71 10\"/></svg></span><span class=\"rp-chip pb\"><i></i>Reference</span></div><h2 class=\"rp-h2\">",
   "Supporting detail</h2><p class=\"rp-lede\">Not needed to follow the model. Open any item for more.</p></div><div class=\"rp-appx\">\n<details><summary><i>A1</i>Full price list</summary>",
   "<div class=\"in\"><table class=\"rp-price\"><thead><tr><th>Plan</th><th>Monthly</th><th>Yearly</th><th>Finder’s fee, once</th></tr></thead><tbody>\n<tr><td>Free Space</td><td>",
-  "$0</td><td>$0</td><td>Sells nothing. Donations and tips with Crew</td></tr>\n<tr><td>Business</td><td>$49</td><td>$490</td><td>10%, up to $20</td></tr>\n<tr><td>Collective</td><td>$149 ($99 founding rate to January 31)</td>",
+  "$0</td><td>$0</td><td>Sells nothing. Donations and tips with Crew</td></tr>\n<tr><td>Business</td><td>$49</td><td>$490</td><td>10%, up to $20</td></tr>\n<tr><td>Collective</td><td>$149 ($99 founding rate to March 31)</td>",
   "<td>$1,490</td><td>10%, up to $20</td></tr>\n<tr><td>Network</td><td>from $476</td><td>from $4,760</td><td>10%, up to $20</td></tr>\n<tr><td>Non Profit</td><td>$39</td><td>$390</td><td>0%</td>",
   "</tr>\n<tr><td>Independent</td><td>$249</td><td></td><td>Off the network</td></tr>\n<tr><td>Crew (members)</td><td>Pay what you want, from $4.99</td><td></td><td></td>",
   "</tr>\n</tbody></table><p>Vera AI is included with every paid plan. Custom domain $19 a month on Business, included with Collective. Own clients are 0% on every paid plan, plus card processing. Tips carry no platform fee.</p>",

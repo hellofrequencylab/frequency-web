@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
+import { FOUNDING_YEAR } from '@/lib/billing/founding-year'
 import { isError } from '@/lib/action-result'
 import CheckoutPanel from '@/components/billing/checkout-panel'
 import { buttonClasses } from '@/components/ui/button'
@@ -148,7 +149,7 @@ export function MembershipPlans({
             <strong className="text-text">Cancel anytime</strong> on Monthly
           </li>
           <li>
-            <strong className="text-text">Full refund</strong> on the Founding Year before February 1
+            <strong className="text-text">Full refund</strong> on the Founding Year before {FOUNDING_YEAR.yearStartsLabel}
           </li>
           <li>
             <strong className="text-text">Setup call</strong> included with the Year
@@ -306,7 +307,7 @@ function SpaceCard({
       ) : m ? (
         <>
           <Price big={money(m.cents)} unit="/mo" />
-          <p className="min-h-10 text-body-sm text-muted">{y?.founding ? 'First charge February 1. Cancel anytime.' : 'Cancel anytime.'}</p>
+          <p className="min-h-10 text-body-sm text-muted">{y?.founding ? `First charge ${FOUNDING_YEAR.yearStartsLabel}. Cancel anytime.` : 'Cancel anytime.'}</p>
         </>
       ) : null}
       {current && manage ? (

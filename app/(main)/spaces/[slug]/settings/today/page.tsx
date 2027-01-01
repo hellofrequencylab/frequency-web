@@ -1,3 +1,4 @@
+import { GatheringProgressCard } from '@/components/launch/gathering-progress'
 import { Suspense } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -97,6 +98,9 @@ export default async function SpaceTodayPage({
       actions={canEdit ? <AddTodoButton spaces={model.spaces} /> : undefined}
     >
       <div className="flex flex-col gap-6">
+        {canManage && !staffViewing && viewerProfileId === space.ownerProfileId && (
+          <Suspense fallback={null}><GatheringProgressCard spaceId={space.id} ownerId={viewerProfileId} /></Suspense>
+        )}
         {nudge ? (
           <section data-boc-year-nudge className="rounded-card border border-border bg-surface-elevated/50 px-4 py-3">
             <p className="text-body-sm font-semibold text-text">{nudge.title}</p>
