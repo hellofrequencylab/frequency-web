@@ -11,11 +11,16 @@ const offer = read('app/(main)/offer/page.tsx')
 const help = read('content/help/spaces/beta-pricing.md')
 
 if (/Seats taken by Founders|`\$\{shown\} of \$\{cap\}`|\$\{left\} left\./.test(offer)) bad.push('/offer still shows a running Founder seat count')
-if (!/February 1, 2027 to January 31, 2028/.test(help)) bad.push('the help article does not state the paid year')
+if (!/April 1, 2027 to March 31, 2028/.test(help)) bad.push('the help article does not state the paid year')
 if (!/15-minute setup call/.test(help)) bad.push('the help article does not state the setup call')
-// LIVE-4611 folded the January recordings stage into one live run (pay by January 31, live from February 4).
-if (!/recordings and a seat in the next live run|a seat in the live run[^\n]*when you pay by January 31/.test(help)) bad.push('the help article does not state the workshop stage')
-if (!/full refund any time before February 1, 2027/i.test(help)) bad.push('the help article does not state the refund')
+if (!/Pay before February 4 Pacific/.test(help) || !/February 4 through March 31 Pacific for the recordings and a seat in the next live run/.test(help)) bad.push('the help article must describe both stages')
+if (!/full refund any time before April 1, 2027/i.test(help)) bad.push('the help article does not state the refund')
+
+for (const path of ['content/help/spaces/get-paid.md', 'content/help/spaces/plans-and-pricing.md']) {
+  const terms = read(path)
+  if (!terms.includes("no finder's fee on any sale through March 31, 2028")) bad.push(path + ' needs the full paid year benefit')
+  if (!terms.includes('February 1, 2027')) bad.push(path + ' needs the independent processing date')
+}
 
 if (bad.length) {
   console.error(`LIVE-3602 FAIL:\n - ${bad.join('\n - ')}`)
