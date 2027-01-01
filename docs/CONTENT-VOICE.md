@@ -18,6 +18,8 @@
 
 ## 1. What Frequency is (write from this, never paste it)
 
+During Creator Beta, ADR-2052 takes priority on the host landing pages. Start with a gathering people can attend. Say what a host can do this week and give one next step. Keep the course optional. Use the public calendar for guests. Only describe actual RSVPs, attendance and returns as proof.
+
 Frequency is community infrastructure for real-world connection. A worldwide
 community framework (Circles, Hubs, Nexuses, The Quest) plus brick-and-mortar
 third spaces (Outposts, Frequency Labs). The mission: help people calm down, find
@@ -106,7 +108,7 @@ never invent another rule:
   is a Crew member, and nothing else sells on it.
 - Tips go to Crew members and to people who own a Space on a paid plan, with no platform fee, plus card
   processing. A free Member who is not Crew does not take tips. Never write "tips are open on every
-  plan" or "a free Space takes tips". Crew is free during the beta, through January 31, 2027, so never
+  plan" or "a free Space takes tips". Crew is free during the beta, through March 31, 2027, so never
   say taking tips costs money now.
 - Help articles state the rule without the figures and point at /pricing for the current rate and cap
   (`lib/marketing/marketing-figures.test.ts`).

@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5117",
+  "title": "Set the Creator Beta voice and launch rhythm before revising pages",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "docs/ledger/adr/ADR-2052.md",
+    "ref": "Creator Beta handoff, 2027-01-01"
+  },
+  "detail": "Scope the public host promise to Creator Beta, preserve discovery and historical cohort data, and keep course purchase optional.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5117.mjs"
+  },
+  "closed": "2027-01-01",
+  "wave": "W7"
+}
