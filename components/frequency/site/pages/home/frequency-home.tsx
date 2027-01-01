@@ -1,7 +1,7 @@
 // THE HOME PAGE BODY under the Frequency design: templates/website/Home.html, section by section, in the
 // "site" kit's markup plus Home's own styles (.pa-home in app/themes/frequency/site-pages-a.css).
 //
-//   01 Hero       the Browse / Host switch, the location pill, the shared brand headline, the signature ticker
+//   01 Hero       the Browse / Host switch, the location pill, the host and guest headlines, the signature ticker
 //   02 Fold       the vision told over a pinned stage of photos, ending in the two path doors
 //   03 Story      three chapters per side (Find, Show up, Come back), with "Live this week"
 //   07 Questions  the FAQ the page's FAQPage markup carries
@@ -14,7 +14,7 @@
 // separate beta band are gone, and the closer carries the offer. Prices are never typed here: the closer
 // sends both readers to /pricing.
 //
-// Creator Beta (ADR-2052) keeps event discovery separate from the host invitation.
+// Creator Beta keeps event discovery separate from the host invitation.
 // The hero and beta band share the end date and the primary action goes to the beta entry. Feature links
 // that only move down this page
 // ("See how it works") and "Browse this week" (it opens the real list) stay navigation.
