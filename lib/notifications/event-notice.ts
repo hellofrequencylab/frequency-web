@@ -5,6 +5,7 @@
  * recipient's own inapp_events switch, suppression and the outbox retry apply.
  * Best-effort: a notice never fails the action that raised it.
  */
+import { enqueue } from '@/lib/queue/outbox'
 import { routeNotification } from '@/lib/notifications/router'
 
 export async function notifyEventPeople(
@@ -13,13 +14,24 @@ export async function notifyEventPeople(
   type: string,
   eventId: string,
   body: string,
+  seatKey?: string,
 ): Promise<void> {
   const recipients = [...new Set(recipientIds)].filter((id) => id && id !== actorId)
   for (const profileId of recipients) {
     try {
-      await routeNotification('event.notice', { profileId }, { type, actorId, eventId, body })
+      const ctx = { type, actorId, eventId, body }
+      if (!seatKey) {
+        await routeNotification('event.notice', { profileId }, ctx)
+        continue
+      }
+      const dedupeKey = `${seatKey}:${profileId}`
+      await routeNotification('event.notice', { profileId }, ctx, { only: ['inapp'] }, {
+        enqueueJob: async (kind, payload) => {
+          await enqueue(kind, { ...payload, dedupeKey }, { dedupeKey })
+        },
+      })
     } catch {
-      /* best-effort */
+      console.warn('[events] in-app notice failed', { eventId, type })
     }
   }
 }

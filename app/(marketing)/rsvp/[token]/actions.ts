@@ -5,6 +5,7 @@ import { rateLimitOk } from '@/lib/rate-limit'
 import { verifyEventInviteToken } from '@/lib/qr/event-invite'
 import { captureEventGuest, type GuestRsvpStatus } from '@/lib/events/guests'
 import { createClient } from '@/lib/supabase/server'
+import { scheduleGuestHostNotice } from '@/lib/events/host-rsvp-notice'
 import { sendGuestRsvpReceipt } from '@/lib/events/guest-rsvp-email'
 import { recordGuestRsvpConversion } from '@/lib/analytics/rsvp-telemetry'
 
@@ -106,6 +107,7 @@ export async function submitEventGuest(input: {
         })
         if (error) console.error('[rsvp] capture_guest_rsvp failed', { eventId: invite.eventId, error: error.message })
         else {
+          scheduleGuestHostNotice(invite.eventId, email)
           await sendGuestRsvpReceipt(invite.eventId, email)
           await recordGuestRsvpConversion(invite.eventId) // GA4 event_rsvp, LIVE-3630
         }

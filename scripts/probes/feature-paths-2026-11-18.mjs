@@ -59,7 +59,7 @@ const PROBES = {
     if (!/async function notifyHostOfRsvp\(/.test(src)) f.push('events/actions.ts has no host RSVP notice')
     const calls = (src.match(/notifyHostOfRsvp\(eventId, myProfileId, 'rsvp_request'\)/g) ?? []).length
     if (calls < 2) f.push(`a pending RSVP request notifies the host on ${calls} of the 2 RSVP paths`)
-    if (!/notifyEventPeople\(\[ev\.host_id\]/.test(src)) f.push('the host notice does not ride the gated event.notice seam')
+    if (!src.includes('await rsvpRecipient(db, ev)') || !/notifyEventPeople\(\[recipient\]/.test(src)) f.push('the host notice does not ride the gated event.notice seam')
     return f
   },
   // The Mentions switch holds for every bell row typed as a mention, a mention never swallows a reply

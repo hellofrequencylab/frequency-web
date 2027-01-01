@@ -45,6 +45,7 @@ import { getCapacityInfo, promoteFromWaitlist } from '@/lib/events/capacity'
 import { notifyPromotedSeat } from '@/lib/events/waitlist-notify'
 import { capacityRose, fillWaitlistsLater } from '@/lib/events/waitlist-fill'
 import { leaveSeat } from '@/lib/events/leave-seat'
+import { rsvpRecipient } from '@/lib/events/host-rsvp-notice'
 import { notifyEventPeople } from '@/lib/notifications/event-notice'
 import { stampEventSpaceId } from '@/lib/events/store'
 import { loadRootSpaceId } from '@/lib/spaces/store'
@@ -1461,10 +1462,13 @@ async function captureRsvpLead(
  *  `event.notice` row, so the host's own inapp_events switch decides. Best-effort, never throws. */
 async function notifyHostOfRsvp(eventId: string, actorId: string, kind: HostRsvpNotice): Promise<void> {
   try {
-    const { data } = await createAdminClient().from('events').select('host_id, title').eq('id', eventId).maybeSingle()
-    const ev = data as { host_id: string | null; title: string | null } | null
-    if (!ev?.host_id || ev.host_id === actorId) return
-    await notifyEventPeople([ev.host_id], actorId, kind, eventId, hostRsvpLine(kind, ev.title))
+    const db = createAdminClient()
+    const { data: ev, error } = await db.from('events').select('host_id, host_space_id, space_id, title').eq('id', eventId).maybeSingle()
+    if (error) throw error
+    if (!ev) return
+    const recipient = await rsvpRecipient(db, ev)
+    if (!recipient || recipient === actorId) return
+    await notifyEventPeople([recipient], actorId, kind, eventId, hostRsvpLine(kind, ev.title))
   } catch (e) {
     console.error('[events rsvp host notice]', e)
   }
@@ -1578,8 +1582,8 @@ export async function toggleRSVP(eventId: string) {
       const effective: 'going' | 'waitlist' = stored === 'going' ? 'going' : 'waitlist'
       // Nothing that means "you are in" fires while the request is pending (mirrors the
       // first-RSVP arm below): no gems/payout, no feed line, no "you're going" email.
-      if (needsApproval) void notifyHostOfRsvp(eventId, myProfileId, 'rsvp_request')
-      else if (effective === 'going') void notifyHostOfRsvp(eventId, myProfileId, 'rsvp_going')
+      if (needsApproval) await notifyHostOfRsvp(eventId, myProfileId, 'rsvp_request')
+      else if (effective === 'going') await notifyHostOfRsvp(eventId, myProfileId, 'rsvp_going')
       if (!needsApproval) {
         if (effective === 'going') onGoing(false)
         // Post the "RSVP'd" activity entry only for a confirmed seat (never waitlist).
@@ -1625,8 +1629,8 @@ export async function toggleRSVP(eventId: string) {
     // Nothing that means "you are in" fires while a request is pending: no seat-confirming email,
     // no feed line, no gems. Telling someone they are going and then making them wait for a host
     // is worse than either outcome on its own.
-    if (needsApproval) void notifyHostOfRsvp(eventId, myProfileId, 'rsvp_request')
-    else if (effective === 'going') void notifyHostOfRsvp(eventId, myProfileId, 'rsvp_going')
+    if (needsApproval) await notifyHostOfRsvp(eventId, myProfileId, 'rsvp_request')
+    else if (effective === 'going') await notifyHostOfRsvp(eventId, myProfileId, 'rsvp_going')
     if (!needsApproval) {
       if (effective === 'going') onGoing(true)
       await syncRsvpActivityPost(eventId, myProfileId, effective === 'going')
@@ -1793,8 +1797,8 @@ export async function setRsvpStatus(
       const effective: 'going' | 'waitlist' = stored === 'going' ? 'going' : 'waitlist'
       // The host hears about it once (LIVE-4810): this branch only runs for somebody who was not
       // already in. A whole Run is one yes, but each session that needs approval is its own request.
-      if (needsApproval) void notifyHostOfRsvp(eventId, myProfileId, 'rsvp_request')
-      else if (effective === 'going' && !opts?.fromRun) void notifyHostOfRsvp(eventId, myProfileId, 'rsvp_going')
+      if (needsApproval) await notifyHostOfRsvp(eventId, myProfileId, 'rsvp_request')
+      else if (effective === 'going' && !opts?.fromRun) await notifyHostOfRsvp(eventId, myProfileId, 'rsvp_going')
       if (!needsApproval) {
         if (effective === 'going') onGoing(!existing)
         // Post the "RSVP'd" entry (with the note) only for a confirmed seat.

@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5115",
+  "title": "Tell the host about a guest seat or request in the app",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "lib/events/host-rsvp-notice.ts",
+    "ref": "Creator Beta handoff, 2027-01-01"
+  },
+  "detail": "Check the actual seat after the response. Bell only, one per fresh seat and recipient. An explicit hosting Space can supply the recipient when the person host is absent. Never use a venue or the platform root.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5115.mjs"
+  },
+  "closed": "2027-01-01",
+  "wave": "W7"
+}

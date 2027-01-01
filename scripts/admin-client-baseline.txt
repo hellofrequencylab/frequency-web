@@ -1218,6 +1218,8 @@ lib/events/guest-ticket-email.ts
 lib/events/guests.ts
 lib/events/host-gate.ts
 lib/events/host-person.ts
+# Anonymous RSVP confirmation reads only the submitted event and normalized address, never returns a row.
+lib/events/host-rsvp-notice.ts
 lib/events/locked-allowance.ts
 lib/events/matching.ts
 lib/events/member-ticket-email.ts
