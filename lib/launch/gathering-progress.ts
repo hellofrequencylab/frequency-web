@@ -1,8 +1,8 @@
 import { betaOverAt, pacificDay } from '@/lib/core/launch-dates'
 
-export type GatheringStep = 'publish' | 'share' | 'day3' | 'welcome' | 'door' | 'again'
+type GatheringStep = 'publish' | 'share' | 'day3' | 'welcome' | 'door' | 'again'
 export type Gathering = { id: string; slug: string; starts_at: string; ends_at: string | null; published_at: string | null }
-export interface GatheringProgress {
+interface GatheringProgress {
   step: GatheringStep
   published: boolean
   title: string
