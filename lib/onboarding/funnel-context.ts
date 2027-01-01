@@ -272,9 +272,9 @@ export function hostFunnelCopy(ctx: FunnelContext): HostFunnelCopy {
   }
   return {
     eyebrow: place ? `For hosts in ${place}` : 'For hosts',
-    headline: place ? `Start a Circle in ${place}.` : 'Start a Circle near you.',
+    headline: place ? `Post your next gathering in ${place}.` : 'Post your next gathering.',
     body:
-      'You already teach, lead or gather people. Frequency gives that a free local home: a page people find, a calendar your town reads, and a way to keep the people who show up.',
+      'Frequency promotes the people who bring others together. Bring a date and a place. We’ll help you publish a free listing and share one RSVP link.',
     regionLine,
     founderLine: ctx.founderInvite
       ? 'Daniel, who started Frequency, invited you personally. Reply to his email any time with a question.'

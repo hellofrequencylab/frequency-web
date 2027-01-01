@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5119",
+  "title": "Start the Creator Beta host path with one gathering",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/frequency/site/pages/home/frequency-home.tsx",
+    "ref": "Creator Beta handoff, 2027-01-01"
+  },
+  "detail": "Use Start free for the host invitation. Keep the visitor calendar and direct links for people already building a Space. Retire dated pledge language at the Pacific cutoffs.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5119.mjs"
+  },
+  "closed": "2027-01-01",
+  "wave": "W7"
+}

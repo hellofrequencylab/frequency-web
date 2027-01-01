@@ -54,8 +54,8 @@ export const FREQUENCY_PAGE_SEO = {
     // and names the place. Under 160 characters (the test measures it).
     description: `${CATEGORY_LINE} Find Circles and community events in ${FOUNDING_PLACE}. Try a walk, a class or a regular gathering. Free to join.`,
     shareTitle: 'Frequency · Local groups and events in North County San Diego',
-    headline: 'Build circles, not walls.',
-    lede: 'Your dates in one app, payments in another, your people in a group chat. Bring it all into one place, and onto your town’s calendar.',
+    headline: 'You bring people together. We help you keep it going.',
+    lede: 'Post your next gathering on the local calendar. Share one RSVP link, see who comes and invite them back.',
     crumbs: [],
   },
   // components/frequency/site/pages/people/frequency-people.tsx ("Home / For people").

@@ -51,21 +51,21 @@ describe('parseFunnelContext', () => {
 describe('hostFunnelCopy', () => {
   it('speaks to the area and asks the seed region for first hosts', () => {
     const copy = hostFunnelCopy(parseFunnelContext(new URLSearchParams(FLOWWEB_LINK)))
-    expect(copy.headline).toBe('Start a Circle in Oceanside.')
+    expect(copy.headline).toBe('Post your next gathering in Oceanside.')
     expect(copy.regionLine).toContain('first hosts')
     expect(copy.founderLine).toContain('Daniel')
   })
 
   it('borrows proof from North County in a later region, and falls back to the region name', () => {
     const copy = hostFunnelCopy(parseFunnelContext({ region: 'inland-north', utm_medium: 'frequency' }))
-    expect(copy.headline).toBe('Start a Circle in the Temecula Valley.')
+    expect(copy.headline).toBe('Post your next gathering in the Temecula Valley.')
     expect(copy.regionLine).toContain('Hosts in North County are already running Circles')
     expect(copy.founderLine).toBeNull()
   })
 
   it('reads as a plain host page with no link context, and never uses an em dash', () => {
     const copy = hostFunnelCopy(parseFunnelContext({}))
-    expect(copy.headline).toBe('Start a Circle near you.')
+    expect(copy.headline).toBe('Post your next gathering.')
     expect(copy.regionLine).toBeNull()
     for (const line of Object.values(copy)) expect(line ?? '').not.toContain('—')
   })

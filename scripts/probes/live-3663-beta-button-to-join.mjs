@@ -1,15 +1,12 @@
-// LIVE-3663: a button that says "Join the Creator Beta" opens the regular beta sign-up (/join), not the Space builder
-// (owner 2026-12-12: "I don't want people going to start a space from join creator beta. just the regular beta").
-// Fails on the tree before: the hero and closer host buttons named the Creator Beta and linked to /create-a-space,
-// and the Path two card (which stays the builder door, LIVE-2646, SCAN-885) said "Join the Creator Beta".
-// Also re-reads LIVE-2646's tag checks: a Space opened in the Creator Beta (December, Pacific) tags its owner beta_hosts.
+// LIVE-3663, revised for Creator Beta. Host invitations start at /start/host.
+// The explicit builder link and the historical beta_hosts tag are unchanged.
 import { readFileSync } from 'node:fs'
 
 const home = readFileSync('components/frequency/site/pages/home/frequency-home.tsx', 'utf8')
 const fails = []
 
-if (!/function hostsBetaHref\(\): string \{\s*return opensInHostsBeta\(new Date\(\)\) \? SITE\.join : SITE\.createSpace/.test(home))
-  fails.push('home: no beta-aware host link that opens /join while the button names the beta')
+if (!home.includes("const hostHref = '/start/host'") || !home.includes("const hostCta = 'Start free'"))
+  fails.push('home: the primary host invitation must start at /start/host')
 const uses = home.match(/href=\{hostHref\}/g) ?? []
 if (uses.length < 2) fails.push(`home: only ${uses.length} of the 2 host buttons use the beta-aware link`)
 if (!/<Link className="pd r" href=\{SITE\.createSpace\}>[\s\S]{0,600}?<span className="dg">Open your Space →<\/span>/.test(home))
@@ -29,4 +26,4 @@ if (fails.length) {
   console.error('LIVE-3663 FAIL\n- ' + fails.join('\n- '))
   process.exit(1)
 }
-console.log('LIVE-3663 ok: the Join the Creator Beta buttons open /join, and December Spaces still tag their owners beta_hosts')
+console.log('LIVE-3663 ok: the Start free buttons open /start/host, and December Spaces still tag their owners beta_hosts')

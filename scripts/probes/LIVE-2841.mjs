@@ -35,7 +35,7 @@ for (const f of ['app', 'components', 'lib'].flatMap((d) => walk(d))) {
 }
 
 const home = read('components/frequency/site/pages/home/frequency-home.tsx')
-if (!home.includes("'Join the Creator Beta'") || home.includes("'Join the Hosts Beta'")) bad.push('the home host button does not say Join the Creator Beta')
+if (!home.includes("const hostCta = 'Start free'") || !home.includes('Creator Beta') || home.includes("'Join the Hosts Beta'")) bad.push('the home host button must invite hosts to start free in Creator Beta')
 if (!/id: 'hosts', name: 'Creator Beta'/.test(read('lib/core/launch-dates.ts'))) bad.push('the December beta phase is not named the Creator Beta')
 
 if (bad.length) {
