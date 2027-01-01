@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5124",
+  "title": "Add the private Creator Beta operating plan to Build",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "app/(brief)/build/creator-beta/page.tsx",
+    "ref": "Creator Beta plan, 2027-01-01"
+  },
+  "detail": "Render the 13-week timeline, host and guest decision paths, targets and operating notes after both the Build gate and a separate owner check. Keep the private content in the existing server-only settings store.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5124.mjs"
+  },
+  "closed": "2027-01-01",
+  "wave": "W7"
+}

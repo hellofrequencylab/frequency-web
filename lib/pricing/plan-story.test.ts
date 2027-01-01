@@ -30,7 +30,7 @@ describe('public plan story', () => {
   it('keeps Founding Year distinct from Founding Member and avoids a lifetime price promise', () => {
     expect(PLAN_STORY.founding).toContain('Founding Member is free early-member recognition')
     expect(PLAN_STORY.founding).toContain('Founding Year is a separate paid first-year offer')
-    expect(PLAN_STORY.founding).toContain('January 31, 2027')
+    expect(PLAN_STORY.founding).toContain('March 31, 2027')
     expect(PLAN_STORY.founding).not.toMatch(/grandfathered|as long as you keep|founder badge/i)
   })
 

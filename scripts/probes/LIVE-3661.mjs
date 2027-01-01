@@ -1,5 +1,5 @@
-// LIVE-3661: a Business of Community buyer can put the $398 toward a Founding Year by January 31 (owner card
-// 2026-12-11, "Credit $398 thru Jan 31"). The Founding Year checkout reads the buyer's unused course order and takes
+// LIVE-3661: a Business of Community buyer can put the $398 toward a Founding Year by March 31 (owner card
+// 2026-12-11, "Credit $398 thru Mar 31"). The Founding Year checkout reads the buyer's unused course order and takes
 // the course price off the Year's one-time line, and the Founder record keeps the order id so it is used once.
 import { readFileSync } from 'node:fs'
 
@@ -8,7 +8,7 @@ const bad = []
 
 const credit = read('lib/courses/boc-credit.ts')
 if (!/export const BOC_CREDIT_CENTS = 39800\b/.test(credit)) bad.push('no $398 credit constant')
-if (!credit.includes("Date.parse('2027-02-01T08:00:00Z')")) bad.push('the credit does not close at the end of January 31 Pacific')
+if (!credit.includes("Date.parse(LAUNCH_AT)")) bad.push('the credit does not close at the end of March 31 Pacific')
 if (!credit.includes('meta->founding_year->>')) bad.push('the credit does not check whether the order was already used')
 
 const checkout = read('lib/billing/space-plan-checkout.ts')

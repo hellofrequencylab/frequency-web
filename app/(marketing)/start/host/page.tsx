@@ -1,3 +1,5 @@
+import { createClient } from '@/lib/supabase/server'
+import { gatheringHref, tasterWindow, TASTER_SLUG, TASTER_START, TASTER_ZONE } from '@/lib/onboarding/host-invitation'
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { OG_SITE, ROOT_OG_IMAGES } from '@/lib/site'
@@ -51,15 +53,30 @@ async function HostFunnelFromLink({ searchParams }: { searchParams: SearchParams
     const one = Array.isArray(v) ? v[0] : v
     if (typeof one === 'string') params[k] = one.slice(0, 64)
   }
-  return <HostFunnel ctx={parseFunnelContext(params)} params={params} />
+  return <HostFunnel ctx={parseFunnelContext(params)} params={params} preview={await previewListed()} />
 }
 
-function HostFunnel({ ctx, params }: { ctx: FunnelContext; params: Record<string, string> }) {
+// Only advertise the actual public slot. Compare stored clock parts together with their zone.
+async function previewListed(): Promise<boolean> {
+  if (!tasterWindow(Date.now())) return false
+  try {
+    const db = await createClient()
+    const { data, error } = await db.from('events').select('id').eq('slug', TASTER_SLUG)
+      .eq('starts_at', TASTER_START).eq('time_zone', TASTER_ZONE)
+      .eq('visibility', 'public').eq('status', 'published')
+      .eq('is_cancelled', false).is('removed_at', null).maybeSingle()
+    return !error && !!data
+  } catch {
+    return false
+  }
+}
+
+function HostFunnel({ ctx, params, preview = false }: { ctx: FunnelContext; params: Record<string, string>; preview?: boolean }) {
   const copy = hostFunnelCopy(ctx)
   const rec = funnelRecord(ctx)
   return (
     <>
-      <HostFunnelHero image={HOST_STILL} copy={copy} />
+      <HostFunnelHero image={HOST_STILL} copy={copy} eventHref={gatheringHref(ctx)} preview={preview} />
       <HostFunnelForm
         params={params}
         subject={ctx.channelSubject}

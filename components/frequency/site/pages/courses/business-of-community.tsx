@@ -245,7 +245,7 @@ function SaveSeat() {
         priceLabel={BOC_PRICE}
         triggerClassName={cls}
         doneTitle="You are in."
-        doneBody="You are enrolled in The Business of Community 101. Your receipt is on its way, and your Zoom link arrives by email before the first session."
+        doneBody="You are enrolled in The Business of Community. Your receipt is on its way, and your Zoom link arrives by email before the first session."
         doneHref={`/journeys/${BOC_JOURNEY_SLUG}/learn`}
         doneExtra={
           ladder?.addYear ? (

@@ -53,6 +53,9 @@ export const ANALYTICS_EVENTS: readonly AnalyticsEventDef[] = [
   { name: 'circle.joined', category: 'engagement', description: 'Membership became active (props.circleId).', clientEmittable: false },
   { name: 'event.rsvp', category: 'engagement', description: 'RSVP created (props.eventId).', clientEmittable: false },
   { name: 'event.claimed', category: 'lifecycle', description: 'An organizer claimed a posted event with its claim link (no props). GA4 key event event_claimed.', clientEmittable: false },
+  { name: 'host.first_outside_rsvp', category: 'lifecycle', description: 'First valid outside seat observed for a host. First-party only.', clientEmittable: false },
+  { name: 'host.repeat_attendee', category: 'lifecycle', description: 'First verified repeat attendee observed for a host. First-party only.', clientEmittable: false },
+  { name: 'walkthrough.outcome', category: 'lifecycle', description: 'A creator call was marked held or missed. First-party only.', clientEmittable: false },
   { name: 'walkthrough.booked', category: 'lifecycle', description: 'A free Frequency walkthrough was booked (props.guest). GA4 key event walkthrough_booked.', clientEmittable: false },
   { name: 'practice.adopted', category: 'engagement', description: 'A practice was adopted (props.practiceId).', clientEmittable: false },
 

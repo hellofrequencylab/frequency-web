@@ -158,6 +158,18 @@ export async function runSiteWatch(opts: { now?: Date; dry?: boolean; indexNowPi
   await table(db, 'site_watch_runs').insert({
     ran_at: now.toISOString(), signals, sources, finding_count: findings.length, new_count: fresh.length, fixes: result.fixes, duration_ms: Date.now() - started,
   })
+  // After the normal run, never on a dry run. One shared reducer includes guest, member,
+  // approval and door check-in paths. Skip on a partial identity read and retry tomorrow.
+  const withinBudget = () => Date.now() - started < 70_000
+  if (withinBudget()) {
+    try {
+      const { loadHostHealth } = await import('@/lib/ops/host-health')
+      const { recordHostMilestones } = await import('@/lib/ops/creator-milestones')
+      await recordHostMilestones(await loadHostHealth(), withinBudget)
+    } catch (err) {
+      log.warn('site_watch.host_milestones_skipped', { error: briefError(err) })
+    }
+  }
   return result
 }
 

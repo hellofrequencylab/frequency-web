@@ -111,7 +111,7 @@ export const PLAN_STORY = {
   /** Keep the free Founding Member recognition distinct from the paid Founding Year offer. Current
    *  availability and terms belong on /pricing so this shared copy does not promise either. */
   founding:
-    'Founding Member is free early-member recognition. Founding Year is a separate paid first-year offer with its own eligibility and terms. Check /pricing for current availability and terms. The beta runs through January 31, 2027.',
+    'Founding Member is free early-member recognition. Founding Year is a separate paid first-year offer with its own eligibility and terms. Check /pricing for current availability and terms. Creator Beta runs through March 31, 2027.',
   /** CARD PROCESSING (LIVE-913, docs/VALUE-LADDER.md §2). Stripe's processing fee is always passed
    *  through. No percentage or "no fee" claim belongs in shared prose without the card-processing
    *  qualification. Two fragments, not sentences, because the caveat belongs inside the claim it

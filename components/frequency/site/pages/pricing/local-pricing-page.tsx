@@ -7,7 +7,7 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { businessPrice, businessTop, collectivePrice, direct, partnerSpaces } from '@/lib/apps/plan-preview'
 import { notOnSale, previewMessage, previewNetwork } from '@/lib/apps/preview-copy'
-import { FOUNDING_YEAR_PLAIN_LINE } from '@/lib/billing/founding-year'
+import { FOUNDING_YEAR, FOUNDING_YEAR_PLAIN_LINE } from '@/lib/billing/founding-year'
 import { NETWORK_PLAN } from '@/lib/pricing/plans'
 import { PLAN_STORY } from '@/lib/pricing/plan-story'
 import type { AddOnRow } from '@/lib/pricing/pricing-addons'
@@ -86,17 +86,17 @@ export function LocalPricing({ members, spaces, grid, faq, domain, trial, foundi
   const facts = [
     nonprofit && { name: 'Non Profit', price: nonprofit.monthly, text: 'Everything in Business for a verified nonprofit, with no finder’s fee.', link: nonprofit.cta },
     domain && { name: 'Your own domain', price: domain.price, text: 'On Business and Non Profit. Included with Collective.' },
-    trial && { name: 'Try it first', price: trial.replace(/\.$/, ''), text: 'On every paid Space plan. Add a card, cancel before it ends, and you pay nothing.' },
+    trial && { name: 'Try it first', price: trial.replace(/\.$/, ''), text: 'Only where a trial is shown at checkout. The Founding Year is paid today.' },
     fee && { name: 'Finder’s fee', price: fee, text: 'Only on the first purchase from a customer we introduce. Your own people cost nothing beyond card processing.' },
   ].filter((f) => !!f)
   return (
     <>
       <PlanBuilder
         site
-        start={business && { ...business.cta, note: foundingYear ? 'Business is free until February 1, 2027.' : '' }}
+        start={business && { ...business.cta, note: foundingYear ? `Business is free until ${FOUNDING_YEAR.yearStartsLabel}.` : '' }}
         lead={foundingYear && (
           <p className="vl-now">
-            These prices start February 1, 2027. The Founding Year is the better price until then. {FOUNDING_YEAR_PLAIN_LINE}{' '}
+            {FOUNDING_YEAR_PLAIN_LINE}{' '}
             <Link href="/pricing/founding/business" prefetch={false}>Claim a Founding Year</Link>
           </p>
         )}

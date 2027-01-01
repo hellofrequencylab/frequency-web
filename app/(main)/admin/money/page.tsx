@@ -231,7 +231,7 @@ export default async function AdminMoneyPage({ searchParams }: { searchParams: P
               <p>
                 <span className="font-medium text-text">Founding Years are cash up front.</span> {mrr.prepaidCount === 1 ? 'One Space has' : `${mrr.prepaidCount} Spaces have`} paid{' '}
                 {dollars(mrr.prepaidUpFrontCents)} in all for the year {FOUNDING_YEAR.yearStartsLabel} to {FOUNDING_YEAR.yearEndsLabel}. That money is already in, and no more arrives from them
-                until they renew on February 1, 2028. Per month is each price divided by twelve: {dollars(mrr.prepaidCents)}.
+                until renewal. Check each prepaid agreement for its renewal date. Per month is each price divided by twelve: {dollars(mrr.prepaidCents)}.
               </p>
             )}
             <p>

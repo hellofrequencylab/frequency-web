@@ -24,7 +24,7 @@ import { BOC_PRICE, BOC_REFUND_LINE, BOC_SEATS, bocPriceLine } from '@/lib/cours
 // HONESTY CONTRACT (docs/CONTENT-VOICE.md). Course facts only. No prices, no testimonials, no outcomes we can't
 // promise, no invented numbers. "Business" is a plan name per docs/NAMING.md and links /pricing. Certified is a
 // certificate of completion and competency, not an accredited certification. Certified review is free for Community
-// Books submitted by February 28, 2027 (the January launch workshop's window, owner decision 2026-11-17), then comes with
+// Books submitted by March 28, 2027 (the February launch workshop's review window), then comes with
 // the Business plan. The live workshop runs Thursdays February 4 to 25, 2027 (owner card 2026-12-22 moved it from January 7 to 28).
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -49,9 +49,9 @@ const CALENDAR = '/events/business-of-community-pilot-session-1'
 export const BOC_FAQ: { q: string; a: string }[] = [
   {
     q: 'What does it cost?',
-    // A getter, so the inclusion line drops on its own after January 31 (bocPriceLine).
+    // A getter, so the inclusion line drops on its own after March 31 (bocPriceLine).
     get a() {
-      return `${bocPriceLine()} Join on the course page, or book a 15-minute call first if you want to talk. ${BOC_REFUND_LINE} Want a Space after? Until January 31 the ${BOC_PRICE} counts toward a Founding Year. Certified review is free for Community Books submitted by February 28, 2027, then comes with the Business plan.`
+      return `${bocPriceLine()} Join on the course page, or book a 15-minute call first if you want to talk. ${BOC_REFUND_LINE} If you buy the course separately, the ${BOC_PRICE} counts toward an eligible Founding Year through March 31, 2027. Certified review is free for Community Books submitted by March 28, 2027, then comes with the Business plan.`
     },
   },
   {
@@ -127,7 +127,7 @@ export const data: Data = {
         ctaPrimaryHref: BOC_FUNNEL_HREF,
         ctaSecondaryLabel: 'See the first session',
         ctaSecondaryHref: CALENDAR,
-        note: 'Included with a Founding Year paid by January 31. Works on paper and a phone.',
+        get note() { return `${bocPriceLine()} Works on paper and a phone.` },
         tone: 'surface',
         width: 'default',
         align: 'left',
@@ -333,7 +333,7 @@ export const data: Data = {
             icon: 'Shield',
             image: '',
             title: 'Certified',
-            body: 'Send in your Community Book: four one-page sheets, one per meeting, filled in from real gatherings. Frequency reviews it. Review is free for Community Books submitted by February 28, 2027, then comes with the Business plan. Certified is a certificate of completion and competency from Frequency. It is not an accredited certification.',
+            body: 'Send in your Community Book: four one-page sheets, one per meeting, filled in from real gatherings. Frequency reviews it. Review is free for Community Books submitted by March 28, 2027, then comes with the Business plan. Certified is a certificate of completion and competency from Frequency. It is not an accredited certification.',
             href: '',
           },
         ],

@@ -137,6 +137,9 @@ const PIXEL_SENSITIVE_KEYS: ReadonlySet<string> = new Set([
  * pins that every registered `editor.*` event and the three `space.*` activation events are in this set.
  */
 const FIRST_PARTY_ONLY_EVENTS: ReadonlySet<string> = new Set([
+  'host.first_outside_rsvp',
+  'host.repeat_attendee',
+  'walkthrough.outcome',
   'editor.vera_question_accepted',
   'editor.vera_question_dismissed',
   // Space activation (LIVE-2335): what a creator does in their own console is ours to learn from.
