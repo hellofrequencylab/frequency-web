@@ -75,7 +75,7 @@ export function HostFunnelForm({
   return (
     <section className="sec" data-screen-label="02 Host">
       <div className="wrap">
-        <FnHead label="Your Space" title="Start with a name and an email." />
+        <FnHead label="Optional" title="Want a Space for all your events?" />
         <div className="fn-col">
           <form
             className="fn-box jx-f"
