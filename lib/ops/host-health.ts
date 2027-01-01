@@ -130,6 +130,7 @@ export const loadHostHealth = cache(async (): Promise<HostHealthPage> => {
   }
 
   const rootSpaceId = await loadRootSpaceId().catch(() => null)
+  if (!rootSpaceId) unreadable.push('root Space')
   const [circles, team, emails] = await Promise.all([
     side('Circles', async () => (await all(() => db.from('circles').select('id, host_id, space_id, status').order('id', { ascending: true }))).filter((c) => !inSandbox(c.space_id)), [] as Row[]),
     side('the team list', () => all(() => db.from('team_members').select('id, profile_id, role').order('id', { ascending: true })), [] as Row[]),
