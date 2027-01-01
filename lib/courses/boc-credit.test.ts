@@ -12,8 +12,8 @@ describe('Business of Community credit toward a Founding Year', () => {
     expect(creditedYearCents(30000)).toBe(100)
   })
 
-  it('closes at the end of January 31 Pacific', () => {
-    expect(bocCreditOpen(Date.parse('2027-02-01T07:59:59Z'))).toBe(true)
-    expect(bocCreditOpen(Date.parse('2027-02-01T08:00:00Z'))).toBe(false)
+  it('closes at the end of March 31 Pacific', () => {
+    expect(bocCreditOpen(Date.parse('2027-04-01T06:59:59Z'))).toBe(true)
+    expect(bocCreditOpen(Date.parse('2027-04-01T07:00:00Z'))).toBe(false)
   })
 })
