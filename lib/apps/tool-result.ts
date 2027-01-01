@@ -1,4 +1,4 @@
-import { observe } from '@/lib/analytics/observe'
+import { observeTool as observe } from '@/lib/apps/tool-observation'
 
 type Output = 'svg' | 'json' | 'png'
 

@@ -1,0 +1,27 @@
+.preview {
+  display: block;
+  margin: 1rem auto;
+  width: min(100%, 18.75rem);
+  height: auto;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+}
+.result:focus-visible {
+  outline: 3px solid var(--fq-text-strong);
+  outline-offset: 3px;
+}
+.panel {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--fq-border-strong);
+}
+.panel a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.panel input[type='file'] {
+  padding-inline: 0.25rem;
+  overflow: hidden;
+}
