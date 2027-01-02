@@ -6,6 +6,7 @@ import { ImageIcon, Loader2, Upload, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { capsLabel } from '@/components/ui/caps-label'
 import { Input } from '@/components/ui/field'
+import { useLoomEditUpload } from '@/components/image-edit/use-loom-edit-upload'
 import { LoomPicker } from '@/components/loom/loom-picker'
 import { ImageEditButton } from '@/components/image-edit/image-edit-dialog'
 import { droppedFileProblem, looksLikeImage } from '@/lib/library/upload-kinds'
@@ -103,6 +104,7 @@ export function ImageUpload({
   const [dragOver, setDragOver] = useState(false)
   // The Loom picker returns a public URL, so it only applies to URL-mode controls.
   const useLoom = loom && mode === 'url'
+  const saveToLoom = useLoomEditUpload(scopeKey)
   const openSource = () => (useLoom ? setPickerOpen(true) : inputRef.current?.click())
 
   // What the <img> preview shows. In path mode the stored value is a path, so resolve it.
@@ -171,6 +173,14 @@ export function ImageUpload({
 
     setBusy(true)
     try {
+      // Drops and inline crops must resolve the same library as the picker.
+      // Explicit adapters (including path-backed covers) keep their server contract.
+      if (useLoom && scopeKey !== undefined && !uploadFn) {
+        const saved = await saveToLoom(raw)
+        if ('error' in saved) return fail(imageUploadProblem(saved.error, true))
+        emit(saved.url, saved.id)
+        return
+      }
       // Prep in the browser first: an iPhone HEIC is converted to JPEG (a raw HEIC stores fine but
       // renders as a broken image in every browser but Safari), then a big photo is downscaled so it
       // fits under the platform's ~4.3 MB serverless body limit. Above it, a server uploadFn is
@@ -206,7 +216,8 @@ export function ImageUpload({
         if ('error' in next) {
           return fail(imageUploadProblem(next.error, true))
         }
-        emit(next.value, null)
+        if (mode === 'url' && 'id' in res && res.id) emit(next.value, res.id)
+        else emit(next.value, null)
         return
       }
 

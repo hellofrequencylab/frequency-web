@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5147",
+  "title": "Bind image edits and retries to the active Loom",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "components/loom/loom-picker.tsx",
+    "ref": "Bind image edits and retries to the active Loom"
+  },
+  "detail": "Keep selection and late crop results scoped to one library. Save direct edits through authorized uploads, isolate personal duplicates by uploader and await cover persistence.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5147.mjs",
+    "note": "Keep selection and late crop results scoped to one library. Save direct edits through authorized uploads, isolate personal duplicates by uploader and await cover persistence."
+  },
+  "closed": "2027-01-01"
+}

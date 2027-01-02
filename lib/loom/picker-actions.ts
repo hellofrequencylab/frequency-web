@@ -184,7 +184,7 @@ async function resolveScope(
   try {
     const space = await spaceForScopeKey(scopeKey)
     if (!space) return null
-    const caps = await getSpaceCapabilities(space, callerId)
+    const caps = await getSpaceCapabilities(space, callerId, { freshMembership: true })
     if (!caps.canEditProfile) return null
     return { spaceId: space.id }
   } catch {
@@ -275,6 +275,9 @@ export async function uploadLoomImage(
 
   const spaceId = 'spaceId' in scope ? scope.spaceId : await loadRootSpaceId()
   if (!spaceId) return { error: 'Could not resolve your library.' }
+  // Personal uploads share the root bucket. A duplicate by a different
+  // creator would never appear in this person's own library after reload.
+  if ('createdBy' in scope) return uploadAuthorizedLoomImage(spaceId, caller.id, formData, true, 'personal')
   return uploadAuthorizedLoomImage(spaceId, caller.id, formData)
 }
 
@@ -285,7 +288,7 @@ async function loomSpaceAndRole(callerId: string, spaceKey: string) {
   try {
     const space = spaceKey === 'mine' ? null : await spaceForScopeKey(spaceKey)
     if (!space) return null
-    const caps = await getSpaceCapabilities(space, callerId)
+    const caps = await getSpaceCapabilities(space, callerId, { freshMembership: true })
     return { space, role: caps.role }
   } catch {
     return null

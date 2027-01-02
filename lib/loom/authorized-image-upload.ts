@@ -3,12 +3,13 @@ import { slugify } from '@/lib/utils'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { insertSpaceLibraryImage, findLibraryAssetBySha256 } from '@/lib/library/store'
 import { ingestImageBytes } from '@/lib/library/ingest'
+import { imageUploadProblem } from '@/lib/library/upload-result'
 import { loomAdmits } from '@/lib/library/quota'
 import { readImageDescriptor } from '@/lib/library/image-describe'
 import { classifyLoomUpload, effectiveMime, fallbackExtFor, fallbackMimeFor } from '@/lib/library/upload-kinds'
 
 /** Canonical upload pipeline. Callers must authorize the site/scope and profile first. */
-export async function uploadAuthorizedLoomImage(spaceId: string, profileId: string, formData: FormData, websiteSafe = false): Promise<{ url: string; id: string } | { error: string }> {
+export async function uploadAuthorizedLoomImage(spaceId: string, profileId: string, formData: FormData, websiteSafe = true, library: 'space' | 'personal' = 'space'): Promise<{ url: string; id: string } | { error: string }> {
   const file = formData.get('file')
   if (!(file instanceof File) || file.size === 0) return { error: 'No file chosen.' }
   // Recover a missing/misreported MIME from the filename (iPhone .heic photos often arrive with a blank
@@ -33,7 +34,9 @@ export async function uploadAuthorizedLoomImage(spaceId: string, profileId: stri
   // is already there rather than storing a second copy of identical bytes. Note this is now
   // METADATA-INSENSITIVE — two exports of one picture that differ only in their EXIF block hash the
   // same, because the hash is taken AFTER the strip.
-  const existing = websiteSafe
+  const existing = library === 'personal'
+    ? await findLibraryAssetBySha256(spaceId, ingested.sha256, true, profileId)
+    : websiteSafe
     ? await findLibraryAssetBySha256(spaceId, ingested.sha256, true)
     : await findLibraryAssetBySha256(spaceId, ingested.sha256)
   if (existing?.url) return { url: existing.url, id: existing.id }
@@ -49,7 +52,7 @@ export async function uploadAuthorizedLoomImage(spaceId: string, profileId: stri
   const { error: upErr } = await admin.storage
     .from(target.bucket)
     .upload(path, ingested.bytes, { contentType: mime || fallbackMimeFor(target.kind), upsert: false })
-  if (upErr) return { error: upErr.message }
+  if (upErr) return { error: imageUploadProblem(upErr.message) }
 
   const { data: pub } = admin.storage.from(target.bucket).getPublicUrl(path)
   const base = (file.name.replace(/\.[^.]+$/, '') || 'image').slice(0, 120)

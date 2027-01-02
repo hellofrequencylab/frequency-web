@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { ChevronLeft, ChevronRight, ImageIcon, Loader2, Plus, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { capsLabel } from '@/components/ui/caps-label'
+import { useLoomEditUpload } from '@/components/image-edit/use-loom-edit-upload'
 import { LoomPicker } from '@/components/loom/loom-picker'
 import { imageUploadProblem } from '@/lib/library/upload-result'
 import { ImageEditButton } from '@/components/image-edit/image-edit-dialog'
@@ -103,6 +104,7 @@ export function MultiImageUpload({
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [loomOpen, setLoomOpen] = useState(false)
 
+  const saveToLoom = useLoomEditUpload(loomScopeKey)
   async function addFromLoom(urls: string[]) {
     const room = max - value.length
     if (room <= 0) { setError(`You can add up to ${max} images.`); return }
@@ -161,7 +163,10 @@ export function MultiImageUpload({
       // The browser path needs the signer's uid for its owner-scoped storage prefix; the SERVER
       // path (upload action) doesn't — the action derives + gates the path itself.
       let userId: string | null = null
-      if (!upload) {
+      // A full-URL gallery without its own adapter can save the edited copy
+      // directly to its scoped library. Path-based galleries still map through their adapter.
+      const directLoom = loom && loomScopeKey !== undefined && !upload && !onPickFromLoom
+      if (!upload && !directLoom) {
         const {
           data: { user },
         } = await supabase.auth.getUser()
@@ -190,6 +195,12 @@ export function MultiImageUpload({
           continue
         }
 
+        if (directLoom) {
+          const saved = await saveToLoom(raw)
+          if ('error' in saved) report(imageUploadProblem(saved.error, true))
+          else added.push(saved.url)
+          continue
+        }
         // Prep in the browser first: an iPhone HEIC is converted to JPEG (a raw HEIC stores fine but
         // renders broken in every browser but Safari), then big photos are downscaled so they fit under
         // the platform's ~4.3 MB serverless body limit (a server upload action otherwise REJECTS the

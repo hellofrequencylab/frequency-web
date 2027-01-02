@@ -66,19 +66,7 @@ const KINDS_FOR_VIEW: Record<'images' | 'icons' | 'elements', string[]> = {
 /** What an asset-aware pick hands the caller: the URL plus its library reference when one exists. */
 export type LoomAssetPick = { url: string; assetId?: string; alt?: string | null }
 
-export function LoomPicker({
-  open,
-  onClose,
-  onSelect,
-  onSelectMany,
-  onSelectAsset,
-  onSelectManyAssets,
-  multiple = false,
-  title = 'Choose an image',
-  scopeKey,
-  kinds,
-  aspect,
-}: {
+type LoomPickerProps = {
   open: boolean
   onClose: () => void
   /** Single-select: called with the chosen image's public URL; the picker closes itself after. */
@@ -106,7 +94,33 @@ export function LoomPicker({
   /** Lock the editor's crop to this width / height ratio (a 16:9 cover, a square avatar). Unset = the
    *  person picks a shape. Only the Edit step reads it; picking an unedited image is never forced. */
   aspect?: number
-}) {
+}
+
+export function LoomPicker(props: LoomPickerProps) {
+  return <PickerSession key={props.scopeKey === undefined ? 'browse' : 'locked:' + props.scopeKey} {...props} />
+}
+
+function PickerSession(props: LoomPickerProps) {
+  // Reopen the same search, never the previous basket, thumbnails or pending crop.
+  const [query, setQuery] = useState('')
+  return props.open ? <OpenLoomPicker {...props} query={query} setQuery={setQuery} /> : null
+}
+
+function OpenLoomPicker({
+  open,
+  onClose,
+  onSelect,
+  onSelectMany,
+  onSelectAsset,
+  onSelectManyAssets,
+  multiple = false,
+  title = 'Choose an image',
+  scopeKey,
+  kinds,
+  aspect,
+  query,
+  setQuery,
+}: LoomPickerProps & { query: string; setQuery: (value: string) => void }) {
   const scopedActions = useLoomPickerActions()
   const scopeAction = scopedActions?.scope ?? loomScopeAction
   const scopesAction = scopedActions?.scopes ?? loomScopes
@@ -118,7 +132,6 @@ export function LoomPicker({
   const scope = scopeKey ?? selectedScope
   const [view, setView] = useState<View>('images')
   const [tag, setTag] = useState<string | null>(null)
-  const [query, setQuery] = useState('')
   const [assets, setAssets] = useState<LoomPickAsset[]>([])
   const [siteIcons, setSiteIcons] = useState<SiteIcon[]>([])
   const [tags, setTags] = useState<string[]>([])
@@ -128,7 +141,13 @@ export function LoomPicker({
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
-  const [selected, setSelected] = useState<string[]>([])
+  const [selected, setSelected] = useState<LoomAssetPick[]>([])
+  const interacted = useRef(false)
+  const active = useRef(false)
+  useEffect(() => {
+    active.current = true
+    return () => { active.current = false }
+  }, [])
   // The tile being edited (LIVE-4870). While set, the editor takes over the main pane.
   const [editing, setEditing] = useState<{ url: string; title: string } | null>(null)
   const [editSaving, setEditSaving] = useState(false)
@@ -137,7 +156,7 @@ export function LoomPicker({
 
   // Clear the multi-select basket on every close path, so the next open starts empty (no
   // setState-in-effect: reset here, at the close, instead).
-  const close = () => { setSelected([]); setEditing(null); setEditError(null); onClose() }
+  const close = () => { active.current = false; setSelected([]); setEditing(null); setEditError(null); onClose() }
 
   // Resolve scope(s) + the role-gated config once per open. setState lands inside the async callback
   // (not synchronously in the effect body), so it honors the no-setState-in-effect rule.
@@ -163,7 +182,7 @@ export function LoomPicker({
           // Honor the configured default scope: open on the first Space when set to 'space'.
           if (r.config.defaultScope === 'space') {
             const firstSpace = r.scopes.find((s) => s.kind === 'space')
-            if (firstSpace) setScope(firstSpace.key)
+            if (firstSpace && !interacted.current) setScope(firstSpace.key)
           }
         })
         .catch(() => {})
@@ -267,6 +286,7 @@ export function LoomPicker({
 
   const doUpload = useCallback(
     async (files: File[]): Promise<{ url: string; id: string } | null> => {
+      interacted.current = true
       // Accept by MIME OR by image extension: iPhone .heic photos often arrive with a blank File.type,
       // and dropping them here made the uploader silently do nothing. If some files are not images, say so.
       const images = files.filter((f) => looksLikeImage(f.type, f.name))
@@ -337,7 +357,9 @@ export function LoomPicker({
 
   const pick = (url: string, assetId?: string, alt?: string | null) => {
     if (multiple) {
-      setSelected((prev) => (prev.includes(url) ? prev.filter((u) => u !== url) : [...prev, url]))
+      interacted.current = true
+      const choice = assetId ? { url, assetId, alt: alt ?? null } : { url, alt: alt ?? null }
+      setSelected((prev) => prev.some((p) => p.url === url) ? prev.filter((p) => p.url !== url) : [...prev, choice])
       return
     }
     onSelect?.(url)
@@ -358,6 +380,7 @@ export function LoomPicker({
     } finally {
       setEditSaving(false)
     }
+    if (!active.current) return
     if (!made) {
       setEditError('That edit did not save. Try again in a moment.')
       return
@@ -365,24 +388,21 @@ export function LoomPicker({
     const { url: madeUrl, id: madeId } = made
     setEditing(null)
     if (multiple) {
-      setSelected((prev) => (prev.includes(madeUrl) ? prev : [...prev, madeUrl]))
+      setSelected((prev) => {
+        const copy = { url: madeUrl, assetId: madeId, alt: null }
+        const original = prev.findIndex((p) => p.url === editing?.url)
+        if (original === -1) return prev.some((p) => p.url === madeUrl) ? prev : [...prev, copy]
+        return prev.flatMap((p, i) => i === original ? [copy] : p.url === madeUrl ? [] : [p])
+      })
       return
     }
     pick(madeUrl, madeId, null)
   }
   const confirmMany = () => {
     if (selected.length) {
-      onSelectMany?.(selected)
-      if (onSelectManyAssets) {
-        // Selection state is url-keyed (stable across reloads of the grid); map each back to
-        // its tile to recover the reference. A url whose tile scrolled out of the current page
-        // still confirms — it just confirms reference-less, which every reader accepts.
-        const byUrl = new Map(tiles.map((t) => [t.value, t]))
-        onSelectManyAssets(selected.map((url) => {
-          const t = byUrl.get(url)
-          return t?.assetId ? { url, assetId: t.assetId, alt: t.alt ?? null } : { url, alt: null }
-        }))
-      }
+      // A search can remove a chosen tile from the grid. Keep its reference with the pick.
+      onSelectMany?.(selected.map((pick) => pick.url))
+      onSelectManyAssets?.(selected)
     }
     close()
   }
@@ -450,7 +470,8 @@ export function LoomPicker({
                   <button
                     key={s.key}
                     type="button"
-                    onClick={() => { setScope(s.key); setTag(null); if (activeView === 'tags') setView('images') }}
+                    disabled={uploading || !!editing}
+                    onClick={() => { interacted.current = true; if (!on) setSelected([]); setScope(s.key); setTag(null); if (activeView === 'tags') setView('images') }}
                     className={`${rail} ${on ? railOn : railOff}`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
@@ -606,7 +627,7 @@ export function LoomPicker({
                   ) : (
                     <ul className="grid grid-cols-3 gap-2 md:grid-cols-4">
                       {tiles.map((t) => {
-                        const on = multiple && selected.includes(t.value)
+                        const on = multiple && selected.some((p) => p.url === t.value)
                         // Editable = a raster photo the viewer may use (not an icon, not a protected proof).
                         const editable = !t.locked && !t.contain && !t.value.startsWith('data:') && !/\.svg(\?|$)/i.test(t.value)
                         return (
@@ -646,7 +667,7 @@ export function LoomPicker({
                               <button
                                 type="button"
                                 data-loom-edit-tile
-                                onClick={() => { setEditError(null); setEditing({ url: t.value, title: t.label }) }}
+                                onClick={() => { interacted.current = true; setEditError(null); setEditing({ url: t.value, title: t.label }) }}
                                 aria-label={`Edit and crop ${t.label}`}
                                 title="Edit and crop"
                                 className="absolute bottom-1 right-1 inline-flex min-h-7 items-center gap-1 rounded-pill bg-canvas/90 px-2 text-2xs font-semibold text-muted lift-1 transition-colors hover:text-text focus-visible:ring-2 focus-visible:ring-primary/50"
@@ -674,7 +695,7 @@ export function LoomPicker({
             <Button
               type="button"
               onClick={confirmMany}
-              disabled={selected.length === 0}
+              disabled={selected.length === 0 || !!editing || uploading}
               size="md"
             >
               <Check className="h-3.5 w-3.5" /> Add {selected.length > 0 ? selected.length : ''}
