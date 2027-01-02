@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, ImageIcon, Loader2, Plus, X } from 'lucide-r
 import { createClient } from '@/lib/supabase/client'
 import { capsLabel } from '@/components/ui/caps-label'
 import { LoomPicker } from '@/components/loom/loom-picker'
+import { imageUploadProblem } from '@/lib/library/upload-result'
 import { ImageEditButton } from '@/components/image-edit/image-edit-dialog'
 import { looksLikeImage } from '@/lib/library/upload-kinds'
 import { prepareImageForUpload, SERVER_MAX_BYTES } from '@/lib/library/image-shrink'
@@ -132,17 +133,24 @@ export function MultiImageUpload({
   // `replaceIndex` swaps one tile for an edited copy (LIVE-4870) through the same upload path as an add.
   async function addFiles(files: File[], replaceIndex?: number) {
     setError(null)
+    // A batch can partly succeed. An edit is a single file and must return
+    // any failure to the dialog so it keeps the user's work open.
+    let problem: string | undefined
+    function report(message: string) {
+      problem = message
+      setError(message)
+      return message
+    }
     if (!files.length) return
 
     const replacing = typeof replaceIndex === 'number'
     const room = replacing ? 1 : max - value.length
     if (room <= 0) {
-      setError(`You can add up to ${max} images.`)
-      return
+      return report(`You can add up to ${max} images.`)
     }
     const batch = files.slice(0, room)
     if (files.length > room) {
-      setError(`Only ${room} more image${room === 1 ? '' : 's'} fit (max ${max}).`)
+      report(`Only ${room} more image${room === 1 ? '' : 's'} fit (max ${max}).`)
     }
 
     setBusy(true)
@@ -155,8 +163,7 @@ export function MultiImageUpload({
           data: { user },
         } = await supabase.auth.getUser()
         if (!user) {
-          setError('Sign in to upload photos.')
-          return
+          return report('Sign in to upload photos.')
         }
         userId = user.id
       }
@@ -165,18 +172,18 @@ export function MultiImageUpload({
       for (const raw of batch) {
         // Accept by MIME OR by extension so a blank-type iPhone .heic is not wrongly rejected.
         if (!looksLikeImage(raw.type, raw.name)) {
-          setError('Choose image files only.')
+          report('Choose image files only.')
           continue
         }
         // Reject a type the bucket allowlist would bounce, with a clear message instead of a raw
         // "Upload failed: 400". Skip when the type is blank (HEIC with no reported type): the bucket
         // still gates it. This component always uploads into the event-media bucket.
         if (raw.type && !ALLOWED_MIME.has(raw.type)) {
-          setError(ALLOWED_MIME_MESSAGE)
+          report(ALLOWED_MIME_MESSAGE)
           continue
         }
         if (raw.size > MAX_BYTES) {
-          setError(`"${raw.name}" is ${(raw.size / 1024 / 1024).toFixed(1)} MB. The limit is 10 MB.`)
+          report(`"${raw.name}" is ${(raw.size / 1024 / 1024).toFixed(1)} MB. The limit is 10 MB.`)
           continue
         }
 
@@ -186,7 +193,7 @@ export function MultiImageUpload({
         // request, which used to hang the spinner). An unconvertible HEIC gets an inline message.
         const prepared = await prepareImageForUpload(raw)
         if ('error' in prepared) {
-          setError(`"${raw.name}" could not be converted for upload. Save it as a JPEG and try again.`)
+          report(`"${raw.name}" could not be converted for upload. Save it as a JPEG and try again.`)
           continue
         }
         const file = prepared.file
@@ -194,7 +201,7 @@ export function MultiImageUpload({
         // SERVER upload (admin client, bypasses the bucket INSERT RLS) — the event gallery path.
         if (upload) {
           if (file.size > SERVER_MAX_BYTES) {
-            setError(`"${raw.name}" is too large to upload (over 4 MB and could not be resized here). Save it as a smaller JPEG and try again.`)
+            report(`"${raw.name}" is too large to upload (over 4 MB and could not be resized here). Save it as a smaller JPEG and try again.`)
             continue
           }
           const fd = new FormData()
@@ -205,11 +212,15 @@ export function MultiImageUpload({
           try {
             res = await upload(fd)
           } catch {
-            setError('That upload did not go through. Try again in a moment.')
+            report('That upload did not go through. Try again in a moment.')
             continue
           }
           if ('error' in res) {
-            setError(`Upload failed: ${res.error}`)
+            report(imageUploadProblem(res.error, true))
+            continue
+          }
+          if (!res.path?.trim()) {
+            report('The upload returned no photo. Please try again.')
             continue
           }
           added.push(res.path)
@@ -223,9 +234,9 @@ export function MultiImageUpload({
         const path = `${userId}/${folder}/${crypto.randomUUID()}.${ext}`
         const { error: upErr } = await supabase.storage
           .from(bucket)
-          .upload(path, file, { contentType: file.type, upsert: true })
+          .upload(path, file, { contentType: file.type, upsert: false })
         if (upErr) {
-          setError(`Upload failed: ${upErr.message}`)
+          report(imageUploadProblem(upErr.message))
           continue
         }
         added.push(path)
@@ -233,6 +244,9 @@ export function MultiImageUpload({
 
       if (added.length && replacing) onChange(value.map((v, idx) => (idx === replaceIndex ? added[0] : v)))
       else if (added.length) onChange([...value, ...added])
+      return problem
+    } catch {
+      return report('Those photos could not be saved. Please try again.')
     } finally {
       // ALWAYS clear the spinner, whatever happened above (including a thrown server action).
       setBusy(false)
@@ -326,9 +340,7 @@ export function MultiImageUpload({
               label=""
               disabled={disabled || busy}
               className="absolute left-1.5 top-1.5 rounded-pill border-0 bg-ink/60 p-1 text-on-ink opacity-0 lift-1 transition-opacity hover:bg-ink/80 hover:text-on-ink focus:opacity-100 group-hover:opacity-100"
-              onEdited={async ({ file }) => {
-                await addFiles([file], i)
-              }}
+              onEdited={({ file }) => addFiles([file], i)}
             />
             {/* Keyboard + click fallback for reordering (drag needs a pointer). */}
             {reorderable && value.length > 1 && (
