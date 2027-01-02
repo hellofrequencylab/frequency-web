@@ -9,7 +9,7 @@ export const metadata = { title: 'Add an item' }
 
 export default async function NewShopItemPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const { consoleHref, brandName, readOnly, shopTabPublished } = await resolveItemConsole(slug)
+  const { space, consoleHref, brandName, readOnly, shopTabPublished } = await resolveItemConsole(slug)
   return (
     <ConsoleFocusTemplate
       consoleMeasure="full"
@@ -23,7 +23,7 @@ export default async function NewShopItemPage({ params }: { params: Promise<{ sl
           You are viewing this space as staff. Changes are turned off.
         </p>
       ) : (
-        <ItemForm slug={slug} mode="create" shopTabPublished={shopTabPublished} />
+        <ItemForm slug={slug} spaceId={space.id} mode="create" shopTabPublished={shopTabPublished} />
       )}
     </ConsoleFocusTemplate>
   )

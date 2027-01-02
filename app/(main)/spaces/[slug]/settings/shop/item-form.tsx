@@ -31,6 +31,7 @@ import type {
   VariantInput,
 } from '@/lib/commerce/types'
 import { createSpaceProductAction, updateProductAction, draftListingCopyAction, setSpaceProductStatusAction } from './shop-actions'
+import { uploadLoomImage } from '@/lib/loom/picker-actions'
 import { LoomPicker } from '@/components/loom/loom-picker'
 import { RecordingAttachManager } from '@/components/airwaves/recording-attach-manager'
 
@@ -157,6 +158,7 @@ function Panel({ title, hint, children }: { title: string; hint?: ReactNode; chi
 
 export function ItemForm({
   slug,
+  spaceId,
   mode,
   product,
   onDone,
@@ -164,6 +166,7 @@ export function ItemForm({
   shopTabPublished = false,
 }: {
   slug: string
+  spaceId?: string
   mode: 'create' | 'edit'
   product?: ItemFormProduct
   onDone?: () => void
@@ -452,6 +455,15 @@ export function ItemForm({
           {/* Photos: the cover is the first tile; drag or use the arrows to reorder. */}
           <MultiImageUpload
             loom
+            loomScopeKey={spaceId}
+            disabled={!spaceId || spaceId === 'mine'}
+            upload={async (data) => {
+              // Pass the same Space id to the picker and the crop action. A Space slug
+              // may collide with the picker's personal "mine" scope.
+              if (!spaceId || spaceId === 'mine') return { error: 'Reopen the Shop to save this photo.' }
+              const result = await uploadLoomImage(spaceId, data)
+              return 'error' in result ? result : { path: result.url }
+            }}
             label="Photos"
             value={images}
             onChange={(next) => {
