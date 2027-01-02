@@ -1,3 +1,5 @@
+import { contentLoomSpace } from '@/lib/loom/content-space'
+import { loadRootSpaceId } from '@/lib/spaces/store'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/admin/guard'
 import { AdminFamilyTabs } from '@/components/frequency/admin/admin-family-tabs'
@@ -27,6 +29,7 @@ export default async function AdminCirclesPage({
     member_cap: number
     hub_id: string | null
     host_id: string | null
+    space_id: string | null
     image_url: string | null
     city: string | null
     neighborhood: string | null
@@ -43,7 +46,7 @@ export default async function AdminCirclesPage({
     const { data } = await admin
       .from('circles')
       .select(`id, name, about, type, status, member_count, member_cap, hub_id, host_id,
-               image_url, city, neighborhood, resonance_public, featured_at,
+               space_id, image_url, city, neighborhood, resonance_public, featured_at,
                hub:hubs!hub_id ( id, name ),
                host:profiles!host_id ( id, display_name )`)
       .order('name')
@@ -52,7 +55,7 @@ export default async function AdminCirclesPage({
     const { data } = await admin
       .from('circles')
       .select(`id, name, about, type, status, member_count, member_cap, hub_id, host_id,
-               image_url, city, neighborhood, resonance_public, featured_at,
+               space_id, image_url, city, neighborhood, resonance_public, featured_at,
                hub:hubs!hub_id ( id, name ),
                host:profiles!host_id ( id, display_name )`)
       .eq('host_id', profileId)
@@ -65,7 +68,7 @@ export default async function AdminCirclesPage({
       const { data } = await admin
         .from('circles')
         .select(`id, name, about, type, status, member_count, member_cap, hub_id, host_id,
-                 image_url, city, neighborhood, resonance_public, featured_at,
+                 space_id, image_url, city, neighborhood, resonance_public, featured_at,
                  hub:hubs!hub_id ( id, name ),
                  host:profiles!host_id ( id, display_name )`)
         .in('hub_id', hubIds)
@@ -83,7 +86,7 @@ export default async function AdminCirclesPage({
         const { data } = await admin
           .from('circles')
           .select(`id, name, about, type, status, member_count, member_cap, hub_id, host_id,
-                   image_url, city, neighborhood, resonance_public, featured_at,
+                   space_id, image_url, city, neighborhood, resonance_public, featured_at,
                    hub:hubs!hub_id ( id, name ),
                    host:profiles!host_id ( id, display_name )`)
           .in('hub_id', hubIds)
@@ -92,6 +95,9 @@ export default async function AdminCirclesPage({
       }
     }
   }
+
+  const root = await loadRootSpaceId()
+  circles = circles.map(row => ({ ...row, space_id: contentLoomSpace(row.space_id, root) }))
 
   // Hubs for the create form dropdown
   let hubs: { id: string; name: string }[] = []

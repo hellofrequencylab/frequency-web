@@ -1,5 +1,7 @@
 'use server'
 
+import { contentLoomSpace } from '@/lib/loom/content-space'
+import { loadRootSpaceId } from '@/lib/spaces/store'
 import { hidePostsOfClosedCircles, showPostsAgain } from '@/lib/circles/post-audience'
 import { revalidatePath } from 'next/cache'
 import { publishCircleAction } from '@/app/(main)/circles/remix-actions'
@@ -247,6 +249,7 @@ export async function getCircleAdminData(slug: string) {
     type: circle.type,
     member_cap: circle.member_cap,
     status: circle.status,
+    spaceId: contentLoomSpace(circle.space_id, await loadRootSpaceId()),
     image_url: circle.image_url,
     unlisted: circle.unlisted ?? false,
     /** SCAN-689: delete is an ownership act (circle.manageRoles), so the danger zone renders only
