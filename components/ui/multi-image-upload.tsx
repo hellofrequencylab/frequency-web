@@ -58,6 +58,7 @@ export function MultiImageUpload({
   reorderable = false,
   leading = null,
   loom = false,
+  loomScopeKey,
   onPickFromLoom,
 }: {
   /** Ordered storage paths in `bucket`. */
@@ -89,6 +90,8 @@ export function MultiImageUpload({
   /** Show a "Select from Loom" trigger that opens the shared multi-select picker (owner directive:
    *  every image upload opens the Loom). Picked URLs append into `value`. */
   loom?: boolean
+  /** Limit a Space gallery to its own authorized Loom. Other galleries retain the scope switcher. */
+  loomScopeKey?: string
   /** How picked Loom URLs become stored values. Omit -> the URLs append to `value` verbatim (for
    *  URL-tolerant columns). Provide it to transform first (e.g. events copy each URL into event-media
    *  server-side and return PATHS). Receives the picked URLs, returns the next full array. */
@@ -384,6 +387,7 @@ export function MultiImageUpload({
       {loom && (
         <LoomPicker
           open={loomOpen}
+          scopeKey={loomScopeKey}
           onClose={() => setLoomOpen(false)}
           multiple
           onSelectMany={(urls) => void addFromLoom(urls)}

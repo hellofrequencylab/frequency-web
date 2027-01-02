@@ -1,0 +1,12 @@
+{
+  "id": "LIVE-5146",
+  "title": "Open the Shop’s Space Loom and store edited gallery copies there",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": { "file": "app/(main)/spaces/[slug]/settings/shop/item-form.tsx", "ref": "Shop photos opened personal uploads and edited copies bypassed Loom" },
+  "detail": "Bind create and edit forms to the server-resolved Space. Reuse authorized Loom uploads with deduplication and quota enforcement. Existing item URLs do not change.",
+  "verify": { "kind": "cmd", "cmd": "node scripts/probes/LIVE-5146.mjs", "note": "Test the Shop gallery picker, crop persistence and retry after refusal." },
+  "closed": "2027-01-01"
+}

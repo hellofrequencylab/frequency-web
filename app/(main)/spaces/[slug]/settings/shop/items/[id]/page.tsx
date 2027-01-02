@@ -69,6 +69,7 @@ export default async function EditShopItemPage({
       ) : (
         <ItemForm
           slug={slug}
+          spaceId={space.id}
           mode="edit"
           status={p.status}
           shopTabPublished={shopTabPublished}
