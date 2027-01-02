@@ -113,12 +113,13 @@ export async function eraseExternalCopies(
     const targets = [
       ...MEMBER_BUCKETS.map(name => ({ name, prefix: authUserId })),
       { name: 'library-files', prefix: 'mindmap-studio/' + authUserId },
+      { name: 'library-files', prefix: 'qr-studio/' + authUserId },
     ]
     for (const { name, prefix } of targets) {
       try {
         const bucket = deps.admin.storage.from(name)
         const paths = await listUnder(bucket, prefix)
-        if (name === 'library-files') {
+        if (name === 'library-files' && prefix.startsWith('mindmap-studio/')) {
           const links = await eraseMapLinks(bucket, authUserId)
           result.removed['mindmap-studio-links'] = links.links
           result.failures.push(...links.failures.map((f) => `storage library-files: ${f}`))
@@ -127,7 +128,7 @@ export async function eraseExternalCopies(
           const { error } = await deps.admin.storage.from(name).remove(paths.slice(i, i + PAGE))
           if (error) throw new Error(error.message)
         }
-        result.removed[name] = paths.length
+        result.removed[name] = (result.removed[name] ?? 0) + paths.length
       } catch (err) {
         result.failures.push(`storage ${name}: ${err instanceof Error ? err.message : String(err)}`)
       }

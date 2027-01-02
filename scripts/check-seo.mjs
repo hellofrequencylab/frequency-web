@@ -94,6 +94,7 @@ export function siteName(src) {
 // A route that redirects from next.config never reaches this scanner at all, which is the point —
 // there is no page to hold metadata, so there is nothing to exclude.
 const INTENTIONALLY_EXCLUDED = new Map([
+  ['/tools/library', 'LIVE-5141: signed-in QR library, noindex and nofollow. Guests redirect to sign-in. The public generator stays at /tools/qr.'],
   ['/start/host', 'robots noindex (LIVE-2233): the host invite landing FlowWeb links to one to one, like /start/<flow>'],
   ['/subscribe/confirm', 'robots noindex — double-opt-in confirmation landing (transactional)'],
   // LINK-ONLY partner pages (owner 2026-11-17, like /how): shared by link, never in search (lib/seo/link-only.ts).
