@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import { Package, CalendarClock, Ticket } from 'lucide-react'
+import { workshopPhotoSource } from '@/lib/images/workshop-photo'
 import { DEFAULT_OBJECT_POSITION } from '@/lib/images/focal-point'
 import type { MarketGroup } from '@/lib/commerce/types'
 
@@ -35,13 +36,10 @@ export function ProductCover({
   sizes?: string
 }) {
   if (image) {
-    // The workshop imports absolute URLs for photos bundled with this app. Serve the matching
-    // local asset in both the Shop and Market, without an external fetch from the image optimizer.
-    const workshop = /^https:\/\/aidentyack\.com(\/sites\/aiden-tyack\/photos\/[a-z0-9-]+\.webp)$/.exec(image)
     return (
       <Image
         fill
-        src={workshop?.[1] ?? image}
+        src={workshopPhotoSource(image)}
         alt=""
         className="object-cover"
         style={{ objectPosition: focus?.trim() || DEFAULT_OBJECT_POSITION }}

@@ -75,9 +75,9 @@ function whereItShows(p: CommerceProduct, shopTabPublished: boolean): { line: st
   if (p.status === 'draft') return { line: 'Draft. Only you can see it.', isPublic: false }
   if (p.status === 'archived') return { line: 'Archived. Only you can see it.', isPublic: false }
   if (shopTabPublished && p.marketPublished) return { line: 'On your Shop tab and in the Market', isPublic: true }
-  if (shopTabPublished) return { line: 'On your Shop tab only', isPublic: true }
-  if (p.marketPublished) return { line: 'In the Market only. Your Shop tab is unpublished.', isPublic: true }
-  return { line: 'Active, but not public anywhere yet', isPublic: false }
+  if (shopTabPublished) return { line: 'On your Shop tab, off the Market', isPublic: true }
+  if (p.marketPublished) return { line: 'In the Market. Your Shop tab is unpublished.', isPublic: true }
+  return { line: 'Off your Shop tab and the Market', isPublic: false }
 }
 
 export async function CatalogTab({
@@ -187,6 +187,9 @@ export async function CatalogTab({
             }))}
           />
           <CatalogToolbar base={base} query={query} />
+          {items.some((p) => p.status === 'active' && (p.productKind === 'physical' || p.productKind === 'digital')) && (
+            <p className="text-body-sm text-muted">Your website can show live products even when they’re off your Shop tab and the Market.</p>
+          )}
           {rows.length === 0 ? (
             <EmptyState
               icon={SearchX}

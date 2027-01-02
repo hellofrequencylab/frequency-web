@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { workshopPhotoSource } from '@/lib/images/workshop-photo'
+import { ImageEditor } from '@/components/image-edit/image-editor'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -35,6 +38,46 @@ describe('the workshop catalog', () => {
     const url = new URL(src!, 'https://frequencylocal.com')
     expect(url.origin).toBe('https://frequencylocal.com')
     expect(url.searchParams.get('url') ?? url.pathname).toBe(path)
+  })
+
+  it('opens every bundled workshop cover in the photo editor from the current origin', async () => {
+    const host = document.createElement('div')
+    const root = createRoot(host)
+    const request = vi.fn(async (path: string) => {
+      if (!path.startsWith('/sites/aiden-tyack/photos/')) throw new Error('Expected a local workshop asset')
+      const bytes = readFileSync('public' + path)
+      if (bytes.toString('ascii', 8, 12) !== 'WEBP') throw new Error('Expected the original WebP')
+      return { ok: true, blob: async () => new Blob([new Uint8Array(bytes)], { type: 'image/webp' }) }
+    })
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.stubGlobal('fetch', request)
+    vi.stubGlobal('createImageBitmap', async () => ({ width: 886, height: 700, close: vi.fn() }))
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private notify: (entries: { contentRect: { width: number } }[]) => void) {}
+      observe() { this.notify([{ contentRect: { width: 400 } }]) }
+      disconnect() {}
+    })
+    const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    try {
+      for (const photo of ['belt-tan-coiled-studs', 'belt-tan-brass-buckle', 'cuff-tan-brass-stud', 'cuff-black-leather-harbor', 'bracelet-double-wrap-tan']) {
+        const path = '/sites/aiden-tyack/photos/' + photo + '.webp'
+        await act(async () => root.render(<ImageEditor key={path} src={'https://aidentyack.com' + path} onCancel={vi.fn()} onApply={vi.fn()} />))
+        expect(request).toHaveBeenLastCalledWith(path, { mode: 'cors' })
+        expect(host.querySelector('[data-crop-frame]')).not.toBeNull()
+        expect(Array.from(host.querySelectorAll('button')).find(b => b.textContent === 'Use this edit')?.disabled).toBe(false)
+      }
+    } finally {
+      act(() => root.unmount())
+      context.mockRestore()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('leaves unrelated hosts, signed images and replacement photos untouched', () => {
+    const path = '/sites/aiden-tyack/photos/cuff-tan-brass-stud.webp'
+    for (const src of ['https://other.example' + path, 'https://aidentyack.com' + path + '?v=1', 'https://aidentyack.com/other.webp', 'blob:original', path]) {
+      expect(workshopPhotoSource(src)).toBe(src)
+    }
   })
 
   it('uses the active product, including its crop, material and category, and drops stale photo data on replacement', () => {
