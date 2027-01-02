@@ -41,3 +41,12 @@ export function valueFromServerUpload(
   if (!url) return { error: 'That upload did not come back with an image address.' }
   return { value: `${url}?t=${now}` }
 }
+
+/** Raw storage diagnostics are not useful to a member. Preserve the server action's
+ *  own validation guidance, but never expose database policy errors in the editor. */
+export function imageUploadProblem(message: string, fromAction = false) {
+  if (/row.level security|\brls\b|permission denied|not authorized|unauthorized/i.test(message)) {
+    return 'Check that you are signed in and have permission to add photos, then try again.'
+  }
+  return fromAction && message ? message : 'That photo could not be uploaded. Please try again.'
+}

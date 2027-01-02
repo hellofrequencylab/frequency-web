@@ -10,7 +10,7 @@ import { LoomPicker } from '@/components/loom/loom-picker'
 import { ImageEditButton } from '@/components/image-edit/image-edit-dialog'
 import { droppedFileProblem, looksLikeImage } from '@/lib/library/upload-kinds'
 import { prepareImageForUpload, SERVER_MAX_BYTES } from '@/lib/library/image-shrink'
-import { valueFromServerUpload, type ServerUploadResult } from '@/lib/library/upload-result'
+import { imageUploadProblem, valueFromServerUpload, type ServerUploadResult } from '@/lib/library/upload-result'
 import type { ColumnImage } from '@/lib/library/column-image'
 
 // One reusable header/cover photo control for every Studio popup editor (Journey, Practice,
@@ -146,24 +146,27 @@ export function ImageUpload({
 
   async function pick(raw: File) {
     setError(null)
+    // ImageEditDialog closes only after a successful write. Return the same failure
+    // it should show so the crop and adjustments survive a retry.
+    function fail(message: string) {
+      setError(message)
+      return message
+    }
     // Accept by MIME OR by extension: iPhone .heic photos often arrive with a blank File.type, which
     // `type.startsWith('image/')` wrongly rejected even though the bucket allows HEIC (mirrors the Loom
     // picker's gate).
     if (!looksLikeImage(raw.type, raw.name)) {
-      setError('Choose an image file.')
-      return
+      return fail('Choose an image file.')
     }
     // The direct browser path uploads into the event-media bucket, whose MIME allowlist Storage enforces
     // server-side — reject a type it would bounce with a clear message here instead of a raw
     // "Upload failed: 400". Skip when the type is blank (a HEIC with no reported type): the bucket still
     // gates it. A custom uploadFn targets its own bucket and does its own validation.
     if (!uploadFn && raw.type && !ALLOWED_MIME.has(raw.type)) {
-      setError(ALLOWED_MIME_MESSAGE)
-      return
+      return fail(ALLOWED_MIME_MESSAGE)
     }
     if (raw.size > MAX_BYTES) {
-      setError(`Image is ${(raw.size / 1024 / 1024).toFixed(1)} MB. The limit is 10 MB.`)
-      return
+      return fail(`Image is ${(raw.size / 1024 / 1024).toFixed(1)} MB. The limit is 10 MB.`)
     }
 
     setBusy(true)
@@ -175,8 +178,7 @@ export function ImageUpload({
       // forever. A HEIC this browser cannot convert gets an inline message instead of a broken upload.
       const prepared = await prepareImageForUpload(raw)
       if ('error' in prepared) {
-        setError(prepared.error)
-        return
+        return fail(prepared.error)
       }
       const file = prepared.file
 
@@ -186,8 +188,7 @@ export function ImageUpload({
       // both use this).
       if (uploadFn) {
         if (file.size > SERVER_MAX_BYTES) {
-          setError('That image is too large to upload (over 4 MB and could not be resized here). Save it as a smaller JPEG and try again.')
-          return
+          return fail('That image is too large to upload (over 4 MB and could not be resized here). Save it as a smaller JPEG and try again.')
         }
         // WRAP the action: a rejection (framework body-limit, transient network) must show an inline
         // message, never escape and hang the "Uploading…" spinner (the `finally` clears it regardless).
@@ -195,8 +196,7 @@ export function ImageUpload({
         try {
           res = await uploadFn(file)
         } catch {
-          setError('That upload did not go through. Try again in a moment.')
-          return
+          return fail('That upload did not go through. Try again in a moment.')
         }
         // MODE-AWARE, never URL-assuming: mode 'url' stores a cache-busted public URL, mode 'path'
         // stores the storage path verbatim. The one shared decision lives in lib/library/upload-result
@@ -204,8 +204,7 @@ export function ImageUpload({
         // path mode would have stored the literal string "undefined?t=…").
         const next = valueFromServerUpload(mode, res, Date.now())
         if ('error' in next) {
-          setError(`Upload failed: ${next.error}`)
-          return
+          return fail(imageUploadProblem(next.error, true))
         }
         emit(next.value, null)
         return
@@ -216,18 +215,16 @@ export function ImageUpload({
         data: { user },
       } = await supabase.auth.getUser()
       if (!user) {
-        setError('Sign in to upload a photo.')
-        return
+        return fail('Sign in to upload a photo.')
       }
 
       const ext = (file.name.split('.').pop() ?? 'jpg').replace(/[^a-z0-9]/gi, '').toLowerCase() || 'jpg'
-      const path = `${user.id}/${folder}/${Date.now()}.${ext}`
+      const path = `${user.id}/${folder}/${crypto.randomUUID()}.${ext}`
       const { error: upErr } = await supabase.storage
         .from(bucket)
-        .upload(path, file, { contentType: file.type, upsert: true })
+        .upload(path, file, { contentType: file.type, upsert: false })
       if (upErr) {
-        setError(`Upload failed: ${upErr.message}`)
-        return
+        return fail(imageUploadProblem(upErr.message))
       }
 
       if (mode === 'path') {
@@ -239,6 +236,8 @@ export function ImageUpload({
         // Cache-bust so a replace shows immediately.
         emit(`${publicUrl}?t=${Date.now()}`, null)
       }
+    } catch {
+      return fail('That photo could not be saved. Please try again.')
     } finally {
       // ALWAYS clear the spinner, whatever happened above (including a thrown server action).
       setBusy(false)
@@ -290,9 +289,7 @@ export function ImageUpload({
               fileName={folder}
               disabled={disabled || busy}
               className="border-0 bg-canvas/90 px-2.5 py-1 font-medium text-text lift-1 backdrop-blur hover:bg-canvas"
-              onEdited={async ({ file }) => {
-                await pick(file)
-              }}
+              onEdited={({ file }) => pick(file)}
             />
             <button
               type="button"

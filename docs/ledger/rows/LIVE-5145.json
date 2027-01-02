@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5145",
+  "title": "Keep photo edits open on failed saves and insert new copies without overwrite access",
+  "lane": "live",
+  "priority": "P1",
+  "size": "S",
+  "status": "done",
+  "source": {
+    "file": "components/ui/multi-image-upload.tsx",
+    "ref": "Shop gallery photo edit failed under event-media storage policy"
+  },
+  "detail": "Insert a new owner-scoped object on each browser upload. Keep the existing photo, gallery position and editor state until a save succeeds. No storage policy changes.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5145.mjs",
+    "note": "Run components/ui/image-save.test.tsx for permission failures, retry, server uploads and both URL and path storage."
+  },
+  "closed": "2027-01-01"
+}
