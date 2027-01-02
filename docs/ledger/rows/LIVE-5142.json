@@ -9,7 +9,7 @@
     "file": "components/sites/site-product.tsx",
     "ref": "Owner request 2027-01-01"
   },
-  "detail": "Home and Shop draw the same products. Aiden’s website accepts product inquiries until Stripe and the storefront are ready. The Shop block links the owner to product and payment settings. Both canvases use the workshop skin, register, footer and catalog. Preview keeps the selected phone or tablet width. Catalog distinguishes Frequency listings from website availability.",
+  "detail": "Home and Shop draw the same products. Aiden’s website accepts product inquiries until Stripe and the storefront are ready. The Shop block links the owner to product and payment settings. Both canvases use the workshop skin, register, footer and catalog. Preview keeps the selected phone or tablet width. Catalog distinguishes Frequency listings from website availability. The cover and photo editor use the same bundled original across domains.",
   "verify": {
     "kind": "cmd",
     "cmd": "node scripts/probes/LIVE-5142.mjs",

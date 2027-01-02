@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { workshopPhotoSource } from '@/lib/images/workshop-photo'
 import { CROP_FRAMES } from '@/lib/library/renditions'
 import {
   editNote,
@@ -125,7 +126,7 @@ export function ImageEditor({
   useEffect(() => {
     let live = true
     let loaded: ImageBitmap | null = null
-    fetch(src, { mode: 'cors' })
+    fetch(workshopPhotoSource(src), { mode: 'cors' })
       .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
       .then((b) => createImageBitmap(b))
       .then((bmp) => {
