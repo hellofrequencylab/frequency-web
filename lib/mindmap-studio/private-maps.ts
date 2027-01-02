@@ -207,6 +207,41 @@ async function writeRevision(docs: Docs, prefix: string, files: File[], capacity
   return { type: 'save', entry, trimFailed }
 }
 
+// Both studios use the same authenticated, private-only storage boundary. Only
+// these server-side operations ever see the bucket client.
+async function privateStudioOwner(profileId: string) {
+  const user = await getCachedUser()
+  if (!user || !z.string().uuid().safeParse(user.id).success || !profileId || await getMyProfileId() !== profileId)
+    return 'signed-out' as const
+  const storage = createAdminClient().storage
+  const bucket = await storage.getBucket(LIBRARY_FILES_BUCKET)
+  if (bucket.error || bucket.data?.public !== false) return null
+  return { user, docs: storage.from(LIBRARY_FILES_BUCKET), public: bucket.data.public }
+}
+
+/** The QR server action gets only the signed-in user's portable text files.
+ * It cannot request a different folder, a signed URL, an overwrite or a map. */
+export async function privateQrFiles(profile: string) {
+  const owner = await privateStudioOwner(profile)
+  if (!owner || owner === 'signed-out') return null
+  const { docs, user } = owner
+  const prefix = 'qr-studio/' + user.id
+  function path(name: string) {
+    if (!/^[a-f0-9]{64}\.txt$/.test(name)) throw Error('Invalid design key')
+    return prefix + '/' + name
+  }
+  return {
+    prefix, public: owner.public,
+    list: () => docs.list(prefix, {limit:101}),
+    read: (name: string) => docs.download(path(name)),
+    remove: (name: string) => docs.remove([path(name)]),
+    add: (name: string, content: string, options: {upsert: false}) => {
+      if (content.length > 8192 || options.upsert !== false) throw Error('Invalid design')
+      return docs.upload(path(name), new Blob([content], {type:'text/plain'}), upload)
+    },
+  }
+}
+
 /** Private text documents, no asset rows, signed links or client-supplied paths. Authenticate
  * each action again. The profile comparison catches account switches in a second tab.
  *
@@ -219,14 +254,10 @@ async function writeRevision(docs: Docs, prefix: string, files: File[], capacity
  * test/local-db/mindmap_storage.py (another member, the owner calling directly, and anonymous). */
 export async function privateMaps(profileId: string, request: Request): Promise<Reply> {
   try {
-    const user = await getCachedUser()
-    if (!user || !z.string().uuid().safeParse(user.id).success || !profileId || await getMyProfileId() !== profileId) {
-      return fail(signInAgain)
-    }
-    const storage = createAdminClient().storage
-    const bucket = await storage.getBucket(LIBRARY_FILES_BUCKET)
-    if (bucket.error || bucket.data?.public !== false) return fail(unavailable)
-    const docs = storage.from(LIBRARY_FILES_BUCKET)
+    const owner = await privateStudioOwner(profileId)
+    if (owner === 'signed-out') return fail(signInAgain)
+    if (!owner) return fail(unavailable)
+    const { user, docs } = owner
     const prefix = 'mindmap-studio/' + user.id
     const found = await scan(docs, prefix)
     if (!found) return fail(unavailable)
