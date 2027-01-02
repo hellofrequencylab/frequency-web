@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { ChevronLeft, ChevronRight, ImageIcon, Loader2, Plus, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -22,6 +22,15 @@ import { prepareImageForUpload, SERVER_MAX_BYTES } from '@/lib/library/image-shr
 // to a public URL via getPublicUrl for its preview.
 
 const MAX_BYTES = 10 * 1024 * 1024 // 10 MB, matching the event-media bucket limit.
+
+// Applying the same crop again produces another File. Its name and size alone
+// cannot distinguish a retry from a second adjustment.
+async function sameUpload(a: File, b: File) {
+  if (a.size !== b.size || a.type !== b.type) return false
+  const [left, right] = await Promise.all([a.arrayBuffer(), b.arrayBuffer()])
+  const bytes = new Uint8Array(right)
+  return new Uint8Array(left).every((byte, i) => byte === bytes[i])
+}
 
 // Mirror the event-media bucket's MIME allowlist (migration 20261105000000) so a
 // file the bucket would reject fails HERE with a clear message instead of a raw
@@ -46,7 +55,14 @@ export interface LeadingImage {
   onRemove?: () => void
 }
 
-export function MultiImageUpload({
+export function MultiImageUpload(props: Parameters<typeof ScopedGallery>[0]) {
+  // A change of destination discards the old picker, editor and retry path together,
+  // even when both galleries display exactly the same image.
+  const key = JSON.stringify([props.loomScopeKey, props.loom, props.bucket, props.folder])
+  return <ScopedGallery key={key} {...props} />
+}
+
+function ScopedGallery({
   value,
   onChange,
   label = 'Gallery',
@@ -56,6 +72,7 @@ export function MultiImageUpload({
   max = 12,
   disabled = false,
   upload,
+  onUploadPending,
   reorderable = false,
   leading = null,
   loom = false,
@@ -64,8 +81,8 @@ export function MultiImageUpload({
 }: {
   /** Ordered storage paths in `bucket`. */
   value: string[]
-  /** Called with the full next array of paths (added, removed, or unchanged). */
-  onChange: (value: string[]) => void
+  /** Galleries that persist immediately return their save promise and an error string on failure. */
+  onChange: (value: string[]) => void | Promise<void | string>
   label?: string
   hint?: string
   /** Path segment that groups these uploads, e.g. 'event-gallery'. */
@@ -84,6 +101,8 @@ export function MultiImageUpload({
    * session — every event surface now passes an action instead (LIVE-072).
    */
   upload?: (formData: FormData) => Promise<{ path: string } | { error: string }>
+  /** Keep sibling gallery controls locked from the start of an upload through the gallery write. */
+  onUploadPending?: (pending: boolean) => void
   /** Opt in to drag-and-drop + keyboard reordering of the tiles (persisted via onChange). */
   reorderable?: boolean
   /** A pinned first tile (the key/cover image) folded in ahead of the reorderable gallery. */
@@ -103,20 +122,61 @@ export function MultiImageUpload({
   const [error, setError] = useState<string | null>(null)
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const [loomOpen, setLoomOpen] = useState(false)
+  // Retain at most one prepared copy while retrying a failed gallery write.
+  // A different uploader, gallery snapshot or tile cannot inherit the path.
+  const staged = useRef<{ upload: typeof upload; gallery: string[]; index: number; file: File; path: string } | null>(null)
+  const active = useRef(true)
+  const saving = useRef(false)
+  const notify = useRef<typeof onUploadPending>(undefined)
+  useLayoutEffect(() => {
+    active.current = true
+    return () => {
+      active.current = false
+      staged.current = null
+      notify.current?.(false)
+      notify.current = undefined
+    }
+  }, [])
+
+  // Lock synchronously. A second drop or click can precede the disabled render.
+  function beginSave() {
+    if (disabled || !active.current || saving.current) return false
+    saving.current = true
+    setBusy(true)
+    setDragIndex(null)
+    notify.current = onUploadPending
+    notify.current?.(true)
+    return true
+  }
+
+  function finishSave() {
+    if (!active.current) return
+    saving.current = false
+    setBusy(false)
+    notify.current?.(false)
+    notify.current = undefined
+  }
+
+  async function changeGallery(next: () => string[] | Promise<string[]>) {
+    if (!beginSave()) return
+    setError(null)
+    try {
+      const paths = next()
+      const result = Array.isArray(paths) ? paths : await paths
+      if (active.current) await onChange(result)
+    } catch {
+      setError('Those photos could not be saved. Please try again.')
+    } finally {
+      finishSave()
+    }
+  }
 
   const saveToLoom = useLoomEditUpload(loomScopeKey)
-  async function addFromLoom(urls: string[]) {
+  function addFromLoom(urls: string[]) {
     const room = max - value.length
     if (room <= 0) { setError(`You can add up to ${max} images.`); return }
     const picked = urls.slice(0, room)
-    if (onPickFromLoom) {
-      setBusy(true)
-      try { onChange(await onPickFromLoom(picked)) }
-      catch { setError('Those images could not be added. Try again.') }
-      finally { setBusy(false) }
-    } else {
-      onChange([...value, ...picked])
-    }
+    void changeGallery(() => onPickFromLoom ? onPickFromLoom(picked) : [...value, ...picked])
   }
 
   const supabase = createClient()
@@ -128,15 +188,16 @@ export function MultiImageUpload({
 
   /** Move the tile at `from` to `to`, clamped, and persist the new order. */
   function move(from: number, to: number) {
-    if (to < 0 || to >= value.length || from === to) return
+    if (busy || disabled || to < 0 || to >= value.length || from === to) return
     const next = value.slice()
     const [moved] = next.splice(from, 1)
     next.splice(to, 0, moved)
-    onChange(next)
+    void changeGallery(() => next)
   }
 
   // `replaceIndex` swaps one tile for an edited copy (LIVE-4870) through the same upload path as an add.
   async function addFiles(files: File[], replaceIndex?: number) {
+    if (saving.current || disabled || !active.current) return 'Wait for the current save to finish, then try again.'
     setError(null)
     // A batch can partly succeed. An edit is a single file and must return
     // any failure to the dialog so it keeps the user's work open.
@@ -158,7 +219,7 @@ export function MultiImageUpload({
       report(`Only ${room} more image${room === 1 ? '' : 's'} fit (max ${max}).`)
     }
 
-    setBusy(true)
+    if (!beginSave()) return
     try {
       // The browser path needs the signer's uid for its owner-scoped storage prefix; the SERVER
       // path (upload action) doesn't — the action derives + gates the path itself.
@@ -178,6 +239,7 @@ export function MultiImageUpload({
 
       const added: string[] = []
       for (const raw of batch) {
+        if (!active.current) return
         // Accept by MIME OR by extension so a blank-type iPhone .heic is not wrongly rejected.
         if (!looksLikeImage(raw.type, raw.name)) {
           report('Choose image files only.')
@@ -197,6 +259,7 @@ export function MultiImageUpload({
 
         if (directLoom) {
           const saved = await saveToLoom(raw)
+          if (!active.current) return
           if ('error' in saved) report(imageUploadProblem(saved.error, true))
           else added.push(saved.url)
           continue
@@ -206,6 +269,7 @@ export function MultiImageUpload({
         // the platform's ~4.3 MB serverless body limit (a server upload action otherwise REJECTS the
         // request, which used to hang the spinner). An unconvertible HEIC gets an inline message.
         const prepared = await prepareImageForUpload(raw)
+        if (!active.current) return
         if ('error' in prepared) {
           report(`"${raw.name}" could not be converted for upload. Save it as a JPEG and try again.`)
           continue
@@ -218,6 +282,13 @@ export function MultiImageUpload({
             report(`"${raw.name}" is too large to upload (over 4 MB and could not be resized here). Save it as a smaller JPEG and try again.`)
             continue
           }
+          const prior = staged.current
+          if (replacing && prior && prior.upload === upload && prior.gallery === value
+            && prior.index === replaceIndex && await sameUpload(prior.file, file)) {
+            added.push(prior.path)
+            continue
+          }
+          if (!active.current) return
           const fd = new FormData()
           fd.append('file', file)
           // WRAP the action: a rejection (body-limit, transient network) must show an inline message and
@@ -225,6 +296,7 @@ export function MultiImageUpload({
           let res: Awaited<ReturnType<typeof upload>>
           try {
             res = await upload(fd)
+            if (!active.current) return
           } catch {
             report('That upload did not go through. Try again in a moment.')
             continue
@@ -237,6 +309,7 @@ export function MultiImageUpload({
             report('The upload returned no photo. Please try again.')
             continue
           }
+          if (replacing) staged.current = { upload, gallery: value, index: replaceIndex, file, path: res.path }
           added.push(res.path)
           continue
         }
@@ -256,19 +329,26 @@ export function MultiImageUpload({
         added.push(path)
       }
 
-      if (added.length && replacing) onChange(value.map((v, idx) => (idx === replaceIndex ? added[0] : v)))
-      else if (added.length) onChange([...value, ...added])
+      if (active.current && added.length) {
+        const next = replacing
+          ? value.map((v, idx) => (idx === replaceIndex ? added[0] : v))
+          : [...value, ...added]
+        const issue = await onChange(next)
+        // The parent displays its own save error. Also return it to the open editor.
+        if (issue) return imageUploadProblem(issue, true)
+        staged.current = null
+      }
       return problem
     } catch {
       return report('Those photos could not be saved. Please try again.')
     } finally {
       // ALWAYS clear the spinner, whatever happened above (including a thrown server action).
-      setBusy(false)
+      finishSave()
     }
   }
 
   function removeAt(i: number) {
-    onChange(value.filter((_, idx) => idx !== i))
+    void changeGallery(() => value.filter((_, idx) => idx !== i))
   }
 
   return (
@@ -410,6 +490,7 @@ export function MultiImageUpload({
         <input
           ref={inputRef}
           type="file"
+          disabled={disabled || busy}
           accept="image/*"
           multiple
           className="hidden"

@@ -1,12 +1,13 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition, type ComponentProps } from 'react'
 import Image from 'next/image'
 import { ImagePlus, X, Loader2 } from 'lucide-react'
 import { useEditMode } from '@/lib/admin/use-edit-mode'
 import { LoomPicker } from '@/components/loom/loom-picker'
 import { ImageEditButton } from '@/components/image-edit/image-edit-dialog'
 import { useLoomEditUpload } from '@/components/image-edit/use-loom-edit-upload'
+import { useActiveImageSession } from '@/components/image-edit/use-active-image-session'
 import type { ColumnImage } from '@/lib/library/column-image'
 
 // Inline cover-image editor for the tuning layer (ADR-138). Out of Edit Mode it
@@ -16,7 +17,11 @@ import type { ColumnImage } from '@/lib/library/column-image'
 // chosen URL, re-checking the capability server-side. A non-manager who URL-hacks
 // `?edit=1` never sees the controls (canEdit is server-derived), and the actions
 // reject them anyway.
-export function InlineCover({
+export function InlineCover(props: ComponentProps<typeof InlineCoverSession>) {
+  return <InlineCoverSession key={JSON.stringify([props.scopeKey, props.value])} {...props} />
+}
+
+function InlineCoverSession({
   value,
   alt,
   canEdit = false,
@@ -47,6 +52,7 @@ export function InlineCover({
   onChange?: (url: string | null) => void
 }) {
   const { editing } = useEditMode()
+  const active = useActiveImageSession()
   const showEdit = (editing || forceEdit) && canEdit
   const [url, setLocalUrl] = useState(value)
   const [err, setErr] = useState<string | null>(null)
@@ -66,10 +72,12 @@ export function InlineCover({
   // `onRemove` in particular awaited a `Promise<void>` and then cleared the preview regardless, so
   // a refused delete looked like a successful one until the next load. Both paths now catch.
   async function persistCover(picked: string, assetId: string | null) {
+    if (!active.current) return
     if (!setAsset && !setUrl) return 'You cannot change this cover.'
     setErr(null)
     try {
       const res = setAsset ? await setAsset({ url: picked, assetId }) : await setUrl!(picked)
+      if (!active.current) return
       if (res && 'error' in res) return res.error
       setLocalUrl(picked)
       onChange?.(picked)
@@ -95,6 +103,7 @@ export function InlineCover({
         setErr('Could not remove the cover. Try again.')
         return
       }
+      if (!active.current) return
       setLocalUrl(null)
       onChange?.(null)
     })
@@ -137,6 +146,7 @@ export function InlineCover({
               disabled={pending}
               className="border-0 bg-surface/90 px-2.5 py-1 font-medium text-text lift-1 backdrop-blur hover:bg-surface"
               onEdited={async ({ file }) => {
+                if (!active.current) return
                 const res = await saveEdit(file)
                 if ('error' in res) return res.error
                 return persistCover(res.url, res.id)

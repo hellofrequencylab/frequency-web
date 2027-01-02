@@ -6,6 +6,7 @@ import { LoomPicker } from './loom-picker'
 import { ImageUpload } from '@/components/ui/image-upload'
 import { MultiImageUpload } from '@/components/ui/multi-image-upload'
 import { InlineCover } from '@/components/admin/inline/inline-cover'
+import { LoomImageField } from '@/components/entity-blocks/controls/loom-image-field'
 
 const { upload, images } = vi.hoisted(() => ({ upload: vi.fn(), images: vi.fn() }))
 const copy = { id: 'copy', url: 'https://images.example/crop.jpg' }
@@ -81,6 +82,50 @@ it('ignores a late crop result when switched to another Space', async () => {
   await act(async () => finish(copy))
   expect(upload).toHaveBeenCalledWith('first', expect.any(FormData))
   expect(use).not.toHaveBeenCalled()
+})
+
+it.each(['single', 'adapter', 'block', 'cover'])('drops a late %s crop even after returning to the original Space', async kind => {
+  let finish!: (v: typeof copy) => void
+  upload.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  const change = vi.fn()
+  const persist = vi.fn().mockResolvedValue(undefined)
+  const view = (scopeKey: string) => {
+    const value = scopeKey === 'first' ? original.url : 'https://images.example/second.jpg'
+    if (kind === 'cover') return <InlineCover forceEdit canEdit scopeKey={scopeKey} value={value} alt="Cover" onChange={change} setUrl={persist} />
+    if (kind === 'block') return <LoomImageField label="Photo" scopeKey={scopeKey} value={value} onChange={change} />
+    return <ImageUpload scopeKey={scopeKey} value={value} onChange={change} onChangeAsset={change}
+      uploadFn={kind === 'adapter' ? file => upload(scopeKey, file) : undefined} />
+  }
+  await render(view('first'))
+  await click('[data-image-edit-button]')
+  await click('[data-apply]')
+  expect(upload).toHaveBeenCalledWith('first', expect.anything())
+  await render(view('second'))
+  expect(button('[data-apply]')).toBeNull()
+  await render(view('first'))
+  await act(async () => finish(copy))
+  expect(persist).not.toHaveBeenCalled()
+  expect(change).not.toHaveBeenCalled()
+  await click('[data-image-edit-button]')
+  await click('[data-apply]')
+  expect(change).toHaveBeenCalled()
+})
+
+it('keeps the new cover when a previous Space finishes writing its cover', async () => {
+  let finish!: () => void
+  const persist = vi.fn().mockReturnValueOnce(new Promise<void>(resolve => { finish = resolve }))
+  const change = vi.fn()
+  const view = (scopeKey: string, value: string) =>
+    <InlineCover forceEdit canEdit scopeKey={scopeKey} value={value} alt="Cover" onChange={change} setUrl={persist} />
+  await render(view('first', original.url))
+  await click('[data-image-edit-button]')
+  await click('[data-apply]')
+  expect(persist).toHaveBeenCalledWith(copy.url)
+  const second = 'https://images.example/second.jpg'
+  await render(view('second', second))
+  await act(async () => finish())
+  expect(change).not.toHaveBeenCalled()
+  expect(document.querySelector('[data-photo]')?.getAttribute('data-photo')).toBe(second)
 })
 
 it.each(['gallery', 'single', 'adapter'])('saves a %s crop through the owner and reloads its exact URL', async kind => {

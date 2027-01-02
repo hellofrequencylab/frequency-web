@@ -1,12 +1,13 @@
 'use client'
 
-import { useRef, useState, type DragEvent } from 'react'
+import { useRef, useState, type ComponentProps, type DragEvent } from 'react'
 import Image from 'next/image'
 import { ImageIcon, Loader2, Upload, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { capsLabel } from '@/components/ui/caps-label'
 import { Input } from '@/components/ui/field'
 import { useLoomEditUpload } from '@/components/image-edit/use-loom-edit-upload'
+import { useActiveImageSession } from '@/components/image-edit/use-active-image-session'
 import { LoomPicker } from '@/components/loom/loom-picker'
 import { ImageEditButton } from '@/components/image-edit/image-edit-dialog'
 import { droppedFileProblem, looksLikeImage } from '@/lib/library/upload-kinds'
@@ -38,7 +39,11 @@ const ALLOWED_MIME = new Set([
 ])
 const ALLOWED_MIME_MESSAGE = 'That file type is not supported. Use a JPEG, PNG, GIF, WebP, HEIC, or AVIF image.'
 
-export function ImageUpload({
+export function ImageUpload(props: ComponentProps<typeof ImageUploadSession>) {
+  return <ImageUploadSession key={props.scopeKey} {...props} />
+}
+
+function ImageUploadSession({
   value,
   onChange,
   onChangeAsset,
@@ -91,7 +96,9 @@ export function ImageUpload({
   /** Lock the Edit step's crop to this width / height ratio (LIVE-4870). Unset = any shape. */
   aspect?: number
 }) {
+  const active = useActiveImageSession()
   function emit(url: string | null, assetId: string | null = null) {
+    if (!active.current) return
     onChange(url)
     onChangeAsset?.({ url, assetId: url ? assetId : null })
   }
@@ -147,6 +154,7 @@ export function ImageUpload({
   }
 
   async function pick(raw: File) {
+    if (!active.current) return
     setError(null)
     // ImageEditDialog closes only after a successful write. Return the same failure
     // it should show so the crop and adjustments survive a retry.
@@ -187,6 +195,7 @@ export function ImageUpload({
       // REJECTED (a thrown action, not a returned error) — which used to leave the spinner turning
       // forever. A HEIC this browser cannot convert gets an inline message instead of a broken upload.
       const prepared = await prepareImageForUpload(raw)
+      if (!active.current) return
       if ('error' in prepared) {
         return fail(prepared.error)
       }
@@ -225,6 +234,7 @@ export function ImageUpload({
       const {
         data: { user },
       } = await supabase.auth.getUser()
+      if (!active.current) return
       if (!user) {
         return fail('Sign in to upload a photo.')
       }
