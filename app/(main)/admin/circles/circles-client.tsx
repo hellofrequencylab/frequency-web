@@ -25,6 +25,7 @@ type CircleRow = CircleBase & {
   type: string
   hub_id: string | null
   host_id: string | null
+  space_id: string | null
   image_url: string | null
   city: string | null
   neighborhood: string | null
@@ -192,6 +193,7 @@ function CircleForm({
 
       <div className="sm:col-span-2">
         <ImageUpload
+          scopeKey={initial?.space_id ?? 'mine'}
           label="Cover image"
           value={imageUrl || null}
           onChange={(url) => setImageUrl(url ?? '')}

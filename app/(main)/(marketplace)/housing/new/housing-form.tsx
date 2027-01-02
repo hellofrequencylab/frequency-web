@@ -409,6 +409,7 @@ export function HousingForm({
       <div>
         <MultiImageUpload
           loom
+          loomScopeKey="mine"
           value={images}
           onChange={setImages}
           label="Photos"

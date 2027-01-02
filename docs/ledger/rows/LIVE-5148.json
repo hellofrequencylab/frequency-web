@@ -1,0 +1,19 @@
+{
+  "id": "LIVE-5148",
+  "title": "Separate personal listings and Space Circle photos",
+  "lane": "live",
+  "priority": "P1",
+  "size": "M",
+  "status": "done",
+  "source": {
+    "file": "app/(main)/admin/circles/circles-client.tsx",
+    "ref": "Separate personal listings and Space Circle photos"
+  },
+  "detail": "Use the Circle’s Space when linked. Keep personal listings and unhosted Circles in the member library.",
+  "verify": {
+    "kind": "cmd",
+    "cmd": "node scripts/probes/LIVE-5148.mjs",
+    "note": "Use the Circle’s Space when linked. Keep personal listings and unhosted Circles in the member library."
+  },
+  "closed": "2027-01-01"
+}

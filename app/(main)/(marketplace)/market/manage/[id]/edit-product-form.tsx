@@ -39,7 +39,7 @@ export function EditProductForm({
         startTransition(() => action(data))
       }}
     >
-      <MultiImageUpload loom label="Photos" hint="Up to 8. The first one is the cover." value={images} onChange={setImages} folder="commerce-gallery" max={8} reorderable />
+      <MultiImageUpload loom loomScopeKey="mine" label="Photos" hint="Up to 8. The first one is the cover." value={images} onChange={setImages} folder="commerce-gallery" max={8} reorderable />
       <input type="hidden" name="images" value={JSON.stringify(images)} />
       <div>
         <label htmlFor="edit-title" className={LABEL}>Name</label>

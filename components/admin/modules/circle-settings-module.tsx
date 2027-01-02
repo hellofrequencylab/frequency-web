@@ -191,6 +191,7 @@ export function CircleSettingsModule() {
         <div className="space-y-1.5">
           <span className={fieldLabel}>{COVER.label}</span>
           <InlineCover
+            scopeKey={data.spaceId ?? 'mine'}
             value={data.image_url ?? null}
             alt={data.name}
             canEdit

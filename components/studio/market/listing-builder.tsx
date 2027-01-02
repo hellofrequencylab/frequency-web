@@ -247,6 +247,7 @@ export function ListingBuilder(props: ListingBuilderProps) {
           ordered storage paths through the same images patch. */}
       <div className="mt-4">
         <MultiImageUpload
+          loomScopeKey="mine"
           loom
           label="Photos"
           value={images}
