@@ -375,6 +375,7 @@ export async function findLibraryAssetBySha256(
   spaceId: string,
   sha256: string,
   websiteSafe = false,
+  createdBy?: string,
 ): Promise<LibraryDuplicate | null> {
   if (!sha256) return null
   try {
@@ -384,6 +385,7 @@ export async function findLibraryAssetBySha256(
       .eq('space_id', spaceId)
       .eq('sha256', sha256)
       .neq('status', 'archived')
+    if (createdBy) query = query.eq('created_by', createdBy)
     if (websiteSafe) query = query.or('is_protected.is.null,is_protected.eq.false').or(notExpiredOr())
     const { data, error } = await query
       .order('created_at', { ascending: true })

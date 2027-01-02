@@ -1,12 +1,13 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition, type ComponentProps } from 'react'
 import Image from 'next/image'
 import { ImagePlus, X, Loader2 } from 'lucide-react'
 import { useEditMode } from '@/lib/admin/use-edit-mode'
 import { LoomPicker } from '@/components/loom/loom-picker'
 import { ImageEditButton } from '@/components/image-edit/image-edit-dialog'
 import { useLoomEditUpload } from '@/components/image-edit/use-loom-edit-upload'
+import { useActiveImageSession } from '@/components/image-edit/use-active-image-session'
 import type { ColumnImage } from '@/lib/library/column-image'
 
 // Inline cover-image editor for the tuning layer (ADR-138). Out of Edit Mode it
@@ -16,19 +17,25 @@ import type { ColumnImage } from '@/lib/library/column-image'
 // chosen URL, re-checking the capability server-side. A non-manager who URL-hacks
 // `?edit=1` never sees the controls (canEdit is server-derived), and the actions
 // reject them anyway.
-export function InlineCover({
+export function InlineCover(props: ComponentProps<typeof InlineCoverSession>) {
+  return <InlineCoverSession key={JSON.stringify([props.scopeKey, props.value])} {...props} />
+}
+
+function InlineCoverSession({
   value,
   alt,
   canEdit = false,
   setUrl,
   setAsset,
   remove,
+  scopeKey,
   forceEdit = false,
   onChange,
 }: {
   value: string | null
   alt: string
   canEdit?: boolean
+  scopeKey?: string
   /** The Change/Add controls open the Loom picker; the chosen URL is persisted through this action,
    *  which validates it and writes the column (re-checking the capability server-side). Without it the
    *  cover is read-only: there is deliberately no file-upload fallback. */
@@ -45,12 +52,13 @@ export function InlineCover({
   onChange?: (url: string | null) => void
 }) {
   const { editing } = useEditMode()
+  const active = useActiveImageSession()
   const showEdit = (editing || forceEdit) && canEdit
   const [url, setLocalUrl] = useState(value)
   const [err, setErr] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
   const [pickerOpen, setPickerOpen] = useState(false)
-  const saveEdit = useLoomEditUpload()
+  const saveEdit = useLoomEditUpload(scopeKey)
 
   // ONE way in: the Loom picker.
   const openSource = () => setPickerOpen(true)
@@ -63,20 +71,25 @@ export function InlineCover({
   // THROWING — and a throw inside a transition callback is an unhandled rejection, not a message.
   // `onRemove` in particular awaited a `Promise<void>` and then cleared the preview regardless, so
   // a refused delete looked like a successful one until the next load. Both paths now catch.
-  function onPick(picked: string, assetId: string | null = null) {
-    if (!setAsset && !setUrl) return
+  async function persistCover(picked: string, assetId: string | null) {
+    if (!active.current) return
+    if (!setAsset && !setUrl) return 'You cannot change this cover.'
     setErr(null)
+    try {
+      const res = setAsset ? await setAsset({ url: picked, assetId }) : await setUrl!(picked)
+      if (!active.current) return
+      if (res && 'error' in res) return res.error
+      setLocalUrl(picked)
+      onChange?.(picked)
+    } catch {
+      return 'Could not save that image. Try again.'
+    }
+  }
+
+  function onPick(picked: string, assetId: string | null = null) {
     startTransition(async () => {
-      try {
-        const res = setAsset
-          ? await setAsset({ url: picked, assetId })
-          : await setUrl!(picked)
-        if (res && 'error' in res) { setErr(res.error); return }
-        setLocalUrl(picked)
-        onChange?.(picked)
-      } catch {
-        setErr('Could not save that image. Try again.')
-      }
+      const problem = await persistCover(picked, assetId)
+      if (problem) setErr(problem)
     })
   }
 
@@ -90,6 +103,7 @@ export function InlineCover({
         setErr('Could not remove the cover. Try again.')
         return
       }
+      if (!active.current) return
       setLocalUrl(null)
       onChange?.(null)
     })
@@ -132,9 +146,10 @@ export function InlineCover({
               disabled={pending}
               className="border-0 bg-surface/90 px-2.5 py-1 font-medium text-text lift-1 backdrop-blur hover:bg-surface"
               onEdited={async ({ file }) => {
+                if (!active.current) return
                 const res = await saveEdit(file)
                 if ('error' in res) return res.error
-                onPick(res.url, res.id)
+                return persistCover(res.url, res.id)
               }}
             />
           )}
@@ -153,6 +168,7 @@ export function InlineCover({
       {(setUrl || setAsset) && (
         <LoomPicker
           open={pickerOpen}
+          scopeKey={scopeKey}
           onClose={() => setPickerOpen(false)}
           onSelectAsset={(pick) => onPick(pick.url, pick.assetId ?? null)}
           title="Choose a cover image"

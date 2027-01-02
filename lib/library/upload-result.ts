@@ -13,7 +13,7 @@
 
 /** A server upload action's result. An action may return either shape, or both. */
 export type ServerUploadResult =
-  | { url: string; path?: string }
+  | { url: string; path?: string; id?: string }
   | { path: string; url?: string }
   | { error: string }
 
@@ -39,6 +39,8 @@ export function valueFromServerUpload(
 
   const url = 'url' in res ? res.url : undefined
   if (!url) return { error: 'That upload did not come back with an image address.' }
+  // A catalogued Loom object already has a unique path. Its exact URL identifies the asset.
+  if ('id' in res && res.id) return { value: url }
   return { value: `${url}?t=${now}` }
 }
 

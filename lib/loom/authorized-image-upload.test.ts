@@ -32,4 +32,19 @@ describe('shared authorized Loom image ingestion', () => {
     expect(await uploadAuthorizedLoomImage('site', 'owner', data())).toEqual({ id: 'existing', url: 'https://images.example/existing.jpg' })
     expect(mocks.quota).not.toHaveBeenCalled(); expect(mocks.storageUpload).not.toHaveBeenCalled()
   })
+  it('explains a storage denial without exposing database diagnostics or inserting a row', async () => {
+    mocks.storageUpload.mockResolvedValueOnce({ error: { message: 'new row violates row-level security policy' } })
+    expect(await uploadAuthorizedLoomImage('site', 'owner', data())).toEqual({
+      error: 'Check that you are signed in and have permission to add photos, then try again.',
+    })
+    expect(mocks.insert).not.toHaveBeenCalled()
+  })
+
+  it('excludes protected and expired copies by default and limits personal matches to their uploader', async () => {
+    mocks.dedupe.mockReset().mockResolvedValue({ id: 'same', url: 'https://images.example/same.jpg' })
+    await uploadAuthorizedLoomImage('site', 'owner', data())
+    expect(mocks.dedupe).toHaveBeenCalledWith('site', 'stripped-hash', true)
+    await uploadAuthorizedLoomImage('root', 'owner', data(), true, 'personal')
+    expect(mocks.dedupe).toHaveBeenCalledWith('root', 'stripped-hash', true, 'owner')
+  })
 })

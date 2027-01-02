@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { ImagePlus, X } from 'lucide-react'
 import { LoomPicker } from '@/components/loom/loom-picker'
 import { ImageEditButton } from '@/components/image-edit/image-edit-dialog'
 import { useLoomEditUpload } from '@/components/image-edit/use-loom-edit-upload'
+import { useActiveImageSession } from '@/components/image-edit/use-active-image-session'
 import { assetRefUrl, assetValueFromPick, type AssetValue } from '@/lib/library/asset-ref'
 import { safeImageSrc } from '@/lib/safe-image-src'
 import { capsLabel } from '@/components/ui/caps-label'
@@ -38,7 +39,11 @@ import { capsLabel } from '@/components/ui/caps-label'
 // names a Space it cannot manage gets an empty, unwritable picker.
 //
 // Semantic DAWN tokens only, no hex. Voice canon on every visible word (plain, no em dashes).
-export function LoomImageField({
+export function LoomImageField(props: ComponentProps<typeof LoomImageSession>) {
+  return <LoomImageSession key={props.scopeKey} {...props} />
+}
+
+function LoomImageSession({
   label,
   value,
   scopeKey,
@@ -56,6 +61,7 @@ export function LoomImageField({
   onChange: (value: AssetValue | undefined) => void
 }) {
   const [open, setOpen] = useState(false)
+  const active = useActiveImageSession()
   const saveEdit = useLoomEditUpload(scopeKey)
   const lower = label.toLowerCase()
   const safeValue = safeImageSrc(assetRefUrl(value)) ?? ''
@@ -88,7 +94,9 @@ export function LoomImageField({
             fileName={lower}
             className="shrink-0 px-1.5 py-0.5 text-2xs"
             onEdited={async ({ file }) => {
+              if (!active.current) return
               const res = await saveEdit(file)
+              if (!active.current) return
               if ('error' in res) return res.error
               onChange(assetValueFromPick({ url: res.url, assetId: res.id, alt: null }))
             }}

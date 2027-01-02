@@ -1,11 +1,13 @@
 'use client'
 
-import { useRef, useState, type DragEvent } from 'react'
+import { useRef, useState, type ComponentProps, type DragEvent } from 'react'
 import Image from 'next/image'
 import { ImageIcon, Loader2, Upload, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { capsLabel } from '@/components/ui/caps-label'
 import { Input } from '@/components/ui/field'
+import { useLoomEditUpload } from '@/components/image-edit/use-loom-edit-upload'
+import { useActiveImageSession } from '@/components/image-edit/use-active-image-session'
 import { LoomPicker } from '@/components/loom/loom-picker'
 import { ImageEditButton } from '@/components/image-edit/image-edit-dialog'
 import { droppedFileProblem, looksLikeImage } from '@/lib/library/upload-kinds'
@@ -37,7 +39,11 @@ const ALLOWED_MIME = new Set([
 ])
 const ALLOWED_MIME_MESSAGE = 'That file type is not supported. Use a JPEG, PNG, GIF, WebP, HEIC, or AVIF image.'
 
-export function ImageUpload({
+export function ImageUpload(props: ComponentProps<typeof ImageUploadSession>) {
+  return <ImageUploadSession key={props.scopeKey} {...props} />
+}
+
+function ImageUploadSession({
   value,
   onChange,
   onChangeAsset,
@@ -90,7 +96,9 @@ export function ImageUpload({
   /** Lock the Edit step's crop to this width / height ratio (LIVE-4870). Unset = any shape. */
   aspect?: number
 }) {
+  const active = useActiveImageSession()
   function emit(url: string | null, assetId: string | null = null) {
+    if (!active.current) return
     onChange(url)
     onChangeAsset?.({ url, assetId: url ? assetId : null })
   }
@@ -103,6 +111,7 @@ export function ImageUpload({
   const [dragOver, setDragOver] = useState(false)
   // The Loom picker returns a public URL, so it only applies to URL-mode controls.
   const useLoom = loom && mode === 'url'
+  const saveToLoom = useLoomEditUpload(scopeKey)
   const openSource = () => (useLoom ? setPickerOpen(true) : inputRef.current?.click())
 
   // What the <img> preview shows. In path mode the stored value is a path, so resolve it.
@@ -145,6 +154,7 @@ export function ImageUpload({
   }
 
   async function pick(raw: File) {
+    if (!active.current) return
     setError(null)
     // ImageEditDialog closes only after a successful write. Return the same failure
     // it should show so the crop and adjustments survive a retry.
@@ -171,12 +181,21 @@ export function ImageUpload({
 
     setBusy(true)
     try {
+      // Drops and inline crops must resolve the same library as the picker.
+      // Explicit adapters (including path-backed covers) keep their server contract.
+      if (useLoom && scopeKey !== undefined && !uploadFn) {
+        const saved = await saveToLoom(raw)
+        if ('error' in saved) return fail(imageUploadProblem(saved.error, true))
+        emit(saved.url, saved.id)
+        return
+      }
       // Prep in the browser first: an iPhone HEIC is converted to JPEG (a raw HEIC stores fine but
       // renders as a broken image in every browser but Safari), then a big photo is downscaled so it
       // fits under the platform's ~4.3 MB serverless body limit. Above it, a server uploadFn is
       // REJECTED (a thrown action, not a returned error) — which used to leave the spinner turning
       // forever. A HEIC this browser cannot convert gets an inline message instead of a broken upload.
       const prepared = await prepareImageForUpload(raw)
+      if (!active.current) return
       if ('error' in prepared) {
         return fail(prepared.error)
       }
@@ -206,7 +225,8 @@ export function ImageUpload({
         if ('error' in next) {
           return fail(imageUploadProblem(next.error, true))
         }
-        emit(next.value, null)
+        if (mode === 'url' && 'id' in res && res.id) emit(next.value, res.id)
+        else emit(next.value, null)
         return
       }
 
@@ -214,6 +234,7 @@ export function ImageUpload({
       const {
         data: { user },
       } = await supabase.auth.getUser()
+      if (!active.current) return
       if (!user) {
         return fail('Sign in to upload a photo.')
       }
